@@ -110,7 +110,10 @@ Fonctions actuellement raccordées :
 
 Les intérêts d'épargne et les crédits restent désactivés : les taux, durées, plafonds, critères d'éligibilité, réserve bancaire et règles de défaut n'ont pas encore été validés par simulation. Le service ne promet donc aucun rendement et ne crée aucune dette implicite. Les taxes détaillées restent hors V1 ; aucune retenue fiscale non approuvée n'est appliquée.
 
-La banque ne dispose pas encore de son interface finale dans le jeu. L'écran prévu reste compact : Mon compte, Épargne, Emprunter et Historique, avec les coûts et échéances clairement affichés lorsque le crédit sera activé.
+La première interface locale CAPITAL ONEIR est maintenant accessible depuis le compteur de pièces et le résumé de carrière. Elle permet les dépôts/retraits joueur et, lorsqu'un club est associé à la carrière, les dépôts/retraits de sa trésorerie. L'écran présente aussi les mouvements récents et indique clairement que crédits et intérêts sont désactivés. La présentation finale Emprunter/Épargne/Historique reste à perfectionner.
 
 
 Le parcours hors ligne utilise également `src/p27-local-bank.js` : le portefeuille local et la trésorerie locale des clubs sont les comptes courants de référence, tandis que l'épargne est conservée séparément. Le raccourci du solde de pièces ouvre l'écran CAPITAL ONEIR ; un accès complémentaire est présent dans le résumé de carrière. Les dépôts et retraits locaux sont journalisés et protégés contre les doubles opérations.
+
+
+**Limite de synchronisation à traiter avant une sortie en ligne :** le registre local d'épargne et le registre serveur sont deux stockages distincts. Les opérations hors ligne sont conservées sur l'appareil ; elles ne sont pas encore réconciliées avec le compte bancaire serveur lors de la synchronisation Google. Ne pas présenter l'épargne locale comme synchronisée entre appareils avant cette étape.
