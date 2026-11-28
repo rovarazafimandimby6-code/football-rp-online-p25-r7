@@ -32,3 +32,23 @@ export function reviewP27SponsorApplicationAdmin({
     return { status:503, body:{ error:'SPONSOR_PERSISTENCE_FAILED' } };
   return { status:409, body:{ error:'SPONSOR_APPLICATION_NOT_REVIEWABLE', reason:result.reason } };
 }
+
+const REVIEWABLE_APPLICATION_STATUSES = new Set([
+  'pending', 'withdrawn', 'approved', 'rejected', 'offered', 'contracted'
+]);
+
+export function listP27SponsorApplicationsAdmin({
+  service, token, status = 'pending',
+  expectedToken = process.env.P27_ADMIN_TOKEN
+} = {}) {
+  if (!isAdminTokenConfigured(expectedToken))
+    return { status:503, body:{ error:'ADMIN_TOKEN_NOT_CONFIGURED' } };
+  if (!isValidAdminToken(token, expectedToken))
+    return { status:401, body:{ error:'ADMIN_UNAUTHORIZED' } };
+  if (typeof status !== 'string' || (status !== 'all' && !REVIEWABLE_APPLICATION_STATUSES.has(status)))
+    return { status:400, body:{ error:'INVALID_SPONSOR_APPLICATION_STATUS' } };
+  if (!service || typeof service.getApplications !== 'function')
+    return { status:503, body:{ error:'SPONSOR_REVIEW_SERVICE_UNAVAILABLE' } };
+  const applications = service.getApplications(status === 'all' ? {} : { status });
+  return { status:200, body:{ applications } };
+}
