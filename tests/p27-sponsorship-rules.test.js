@@ -60,5 +60,7 @@ test('fixed sponsor contract payments follow the approved 30/40/30 schedule', ()
   assert.equal(result.ok, true);
   assert.deepEqual(result.payments.map(item => item.amount), [3000, 4000, 3001]);
   assert.equal(result.payments.reduce((sum, item) => sum + item.amount, 0), 10001);
+  const maximum = calculateP27SponsorMilestones(Number.MAX_SAFE_INTEGER);
+  assert.equal(maximum.payments.reduce((sum, item) => sum + item.amount, 0), Number.MAX_SAFE_INTEGER);
   assert.equal(calculateP27SponsorMilestones(0).ok, false);
 });
