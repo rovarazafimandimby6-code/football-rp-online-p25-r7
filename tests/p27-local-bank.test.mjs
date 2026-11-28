@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PlayerProfileStore } from '../src/player-profile.js';
+import { P27LocalEconomy } from '../src/p27-local-economy.js';
+import { P27LocalBank } from '../src/p27-local-bank.js';
+
+function storage(){
+  const data=new Map();
+  return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
+}
+function setup(){
+  const localStorage=storage(),profile=new PlayerProfileStore(localStorage);
+  const economy=new P27LocalEconomy({storage:localStorage,clubs:[{id:'club-local',budget:2000}],playerWallet:profile});
+  const bank=new P27LocalBank({storage:localStorage,playerWallet:profile,clubFinanceStore:economy.store,now:()=>1700000000000});
+  return {localStorage,profile,economy,bank};
+}
+
+test('P27 banque locale : dépôt et retrait joueur synchronisent portefeuille et épargne',()=>{
+  const f=setup();
+  const deposit=f.bank.transfer({ownerType:'player',ownerId:'player-local',action:'deposit',amount:100,operationId:'local-deposit-1'});
+  assert.equal(deposit.ok,true);
+  assert.equal(f.profile.profile.progression.coins,150);
+  assert.equal(f.bank.summary('player','player-local').savingsBalance,100);
+  const withdrawal=f.bank.transfer({ownerType:'player',ownerId:'player-local',action:'withdraw',amount:40,operationId:'local-withdraw-1'});
+  assert.equal(withdrawal.ok,true);
+  assert.equal(f.profile.profile.progression.coins,190);
+  assert.equal(f.bank.summary('player','player-local').savingsBalance,60);
+});
+
+test('P27 banque locale : dépôts club isolés des pièces du joueur',()=>{
+  const f=setup();
+  const result=f.bank.transfer({ownerType:'club',ownerId:'club-local',action:'deposit',amount:300,operationId:'club-local-deposit'});
+  assert.equal(result.ok,true);
+  assert.equal(f.economy.store.balance('club-local'),1700);
+  assert.equal(f.bank.summary('club','club-local').savingsBalance,300);
+  assert.equal(f.profile.profile.progression.coins,250);
+});
+
+test('P27 banque locale : identifiants idempotents et refus des montants non finançables',()=>{
+  const f=setup();
+  const input={ownerType:'player',ownerId:'player-local',action:'deposit',amount:100,operationId:'same-local-operation'};
+  assert.equal(f.bank.transfer(input).ok,true);
+  assert.equal(f.bank.transfer(input).duplicate,true);
+  assert.equal(f.profile.profile.progression.coins,150);
+  assert.equal(f.bank.transfer({...input,amount:99}).reason,'transaction-id-conflict');
+  assert.equal(f.bank.transfer({ownerType:'player',ownerId:'player-local',action:'withdraw',amount:500,operationId:'local-too-large'}).reason,'insufficient-savings');
+});
