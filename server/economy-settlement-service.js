@@ -63,7 +63,7 @@ export class P27EconomySettlementService {
   }
 
   payPlayerFromClub({ paymentId, clubId, accountId, amount, category = 'player-bonus', description = 'Prime versée par le club', createdAt = this.now() } = {}) {
-    const id = strictId(paymentId), club = strictId(clubId, 80), account = strictId(accountId, 64);
+    const id = strictId(paymentId, 60), club = strictId(clubId, 48), account = strictId(accountId, 64);
     const value = safeAmount(amount);
     if (!id || !club || !account || value === null || !['wages', 'player-bonus'].includes(category) ||
         typeof description !== 'string' || !Number.isSafeInteger(createdAt) || createdAt < 0) {
@@ -130,7 +130,7 @@ export class P27EconomySettlementService {
   }
 
   recordClubReward({ rewardId, clubId, amount, category = 'competition-prize', description = 'Récompense collective', createdAt = this.now() } = {}) {
-    const id = strictId(rewardId), club = strictId(clubId, 80), value = safeAmount(amount);
+    const id = strictId(rewardId, 66), club = strictId(clubId, 48), value = safeAmount(amount);
     if (!id || !club || value === null || !['competition-prize', 'matchday', 'ticketing', 'other'].includes(category) ||
         typeof description !== 'string' || !Number.isSafeInteger(createdAt) || createdAt < 0) {
       return { ok: false, reason: 'invalid-club-reward' };
@@ -162,6 +162,7 @@ export class P27EconomySettlementService {
 
   payValidatedContractBonus({ bonusId, clubId, accountId, amount, objectiveValidated = false, createdAt = this.now() } = {}) {
     if (objectiveValidated !== true) return { ok:false, reason:'bonus-objective-not-validated' };
+    if (!strictId(bonusId, 45)) return { ok:false, reason:'invalid-bonus-id' };
     return this.payPlayerFromClub({
       paymentId:`contract-bonus-${bonusId}`, clubId, accountId, amount,
       category:'player-bonus', description:'Prime contractuelle validée', createdAt
