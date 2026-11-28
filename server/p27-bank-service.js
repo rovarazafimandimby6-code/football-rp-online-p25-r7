@@ -104,7 +104,9 @@ export class P27BankService {
       operation=this.state.operations.find(x=>x.id===opId);
     }
     if(action==='deposit'&&operation.status==='prepared'){
-      const source=this.postSource(type,id,action,value,opId,operation.createdAt);
+      let source;
+      try { source=this.postSource(type,id,action,value,opId,operation.createdAt); }
+      catch(error) { return {ok:false,reason:String(error?.message||'source-debit-failed'),pending:true}; }
       if(!source.ok)return {ok:false,reason:source.reason||'source-debit-failed',pending:true};
       const next=clone(this.state);next.operations.find(x=>x.id===opId).status='source-posted';
       if(!this.persist(next))return {ok:false,reason:'bank-persistence-failed',pending:true};
