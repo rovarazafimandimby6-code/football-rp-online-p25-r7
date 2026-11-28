@@ -74,10 +74,10 @@ export function createP27SponsorOfferAdmin({
       !Number.isSafeInteger(now) || now < 0 ||
       !Number.isSafeInteger(body.fixedAmount) || body.fixedAmount <= 0 ||
       (body.bonusBudget !== undefined &&
-        (!Number.isSafeInteger(body.bonusBudget) || body.bonusBudget < 0)) ||
+        (!Number.isSafeInteger(body.bonusBudget) || body.bonusBudget < 0 || body.bonusBudget > 1_000_000_000)) ||
       !Number.isSafeInteger(body.expiresAt) || body.expiresAt <= now ||
       !Number.isSafeInteger(body.midSeasonAt) || body.midSeasonAt <= now ||
-      body.expiresAt > body.midSeasonAt ||
+      body.expiresAt >= body.midSeasonAt ||
       !Number.isSafeInteger(body.endsAt) || body.endsAt <= body.midSeasonAt) {
     return { status:400, body:{ error:'INVALID_SPONSOR_OFFER_TERMS' } };
   }
