@@ -101,6 +101,13 @@ function settleP27Economy(now = Date.now()) {
 }
 const startupEconomySettlement = settleP27Economy();
 if (!startupEconomySettlement.ok) process.stderr.write('P27 economy startup settlement incomplete; pending operations will be retried\\n');
+function withUnifiedPlayerWallet(accountId, payload) {
+  const economy = playerEconomy.reconcileAccount(accountId);
+  if (!economy.ok) return { ...payload, economyPending:true, economyReason:economy.reason };
+  return payload?.career
+    ? { ...payload, career:{ ...payload.career, wallet:economy.progression.coins } }
+    : payload;
+}
 const shopDirectory = process.env.SHOP_INVENTORY_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'shop');
 const shopService = new JsonShopService(shopDirectory, {
   progressionStore, clubFinanceService:clubFinance,
@@ -467,15 +474,15 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         const admission = serverClubManager.canAcceptHuman(body.clubId, career?.playerId);
         if (!admission.ok) return json(res, 409, { ok:false, reason:admission.reason });
         const result = transferStore.signContract(account.id, body);
-        return json(res, 200, { ...result, rosterSync:syncPendingHumanRosters() });
+        return json(res, 200, { ...withUnifiedPlayerWallet(account.id, result), rosterSync:syncPendingHumanRosters() });
       }
       if (req.method === 'POST' && url.pathname === '/api/contract/renew') {
         const result = transferStore.renewContract(account.id, await readBody(req));
-        return json(res, 200, { ...result, rosterSync:syncPendingHumanRosters() });
+        return json(res, 200, { ...withUnifiedPlayerWallet(account.id, result), rosterSync:syncPendingHumanRosters() });
       }
       if (req.method === 'POST' && url.pathname === '/api/contract/terminate') {
         const result = transferStore.terminateContract(account.id);
-        return json(res, 200, { ...result, rosterSync:syncPendingHumanRosters() });
+        return json(res, 200, { ...withUnifiedPlayerWallet(account.id, result), rosterSync:syncPendingHumanRosters() });
       }
       if (req.method === 'POST' && url.pathname === '/api/loan/offers') {
         const body = await readBody(req);
@@ -484,7 +491,7 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         const admission = serverClubManager.canAcceptHuman(body.toClubId, career?.playerId);
         if (!admission.ok) return json(res,409,{ok:false,reason:admission.reason});
         const result = transferStore.requestLoanOffer(account.id,body);
-        return json(res,200,{...result,rosterSync:syncPendingHumanRosters()});
+        return json(res,200,{...withUnifiedPlayerWallet(account.id,result),rosterSync:syncPendingHumanRosters()});
       }
       const loanAction = url.pathname.match(/^\/api\/loan\/offers\/([a-z0-9-]{8,96})\/(accept|reject)$/i);
       if (req.method === 'POST' && loanAction) {
@@ -500,7 +507,7 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         const result = loanAction[2] === 'accept'
           ? transferStore.acceptLoanOffer(account.id,loanAction[1])
           : transferStore.rejectLoanOffer(account.id,loanAction[1]);
-        return json(res,200,{...result,rosterSync:syncPendingHumanRosters()});
+        return json(res,200,{...withUnifiedPlayerWallet(account.id,result),rosterSync:syncPendingHumanRosters()});
       }
       if (req.method === 'POST' && url.pathname === '/api/transfer/offers') {
         const body = await readBody(req);
@@ -509,7 +516,7 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         const admission = serverClubManager.canAcceptHuman(body.toClubId, career?.playerId);
         if (!admission.ok) return json(res, 409, { ok:false, reason:admission.reason });
         const result = transferStore.requestOffer(account.id, body);
-        return json(res, 200, { ...result, rosterSync:syncPendingHumanRosters() });
+        return json(res, 200, { ...withUnifiedPlayerWallet(account.id, result), rosterSync:syncPendingHumanRosters() });
       }
       const offerAction = url.pathname.match(/^\/api\/transfer\/offers\/([a-z0-9-]{8,96})\/(accept|reject)$/i);
       if (req.method === 'POST' && offerAction) {
