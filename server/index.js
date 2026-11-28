@@ -645,7 +645,7 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
       const offers = recipientIds.flatMap(recipientId => sponsorshipService.getOffers({ recipientId }));
       return json(res, 200, { contracts, offers });
     }
-    const sponsorOfferAction = url.pathname.match(/^\\/api\\/sponsorships\\/offers\\/([A-Za-z0-9_-]{1,48})\\/(accept|decline)$/);
+    const sponsorOfferAction = url.pathname.match(/^\/api\/sponsorships\/offers\/([A-Za-z0-9_-]{1,48})\/(accept|decline)$/);
     if (req.method === 'POST' && sponsorOfferAction) {
       const account = accountStore.resolve(accountSessionToken(req));
       if (!account) return json(res, 401, { error:'SESSION_EXPIRED' });
