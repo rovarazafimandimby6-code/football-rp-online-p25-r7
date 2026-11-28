@@ -36,9 +36,9 @@ export class P27LocalBank {
   balance(type,id){return type==='player'?this.playerWallet.profile.progression.coins:this.clubFinanceStore.balance(id);}
   postSource(type,id,action,amount,op){
     if(type==='player')return action==='deposit'
-      ?this.playerWallet.spendCoins({transactionId:'bank-savings-'+op.id,amount})
-      :this.playerWallet.creditCoins({transactionId:'bank-savings-'+op.id,amount});
-    return this.clubFinanceStore.post(id,{id:'bank-savings-'+op.id,category:'other',amount,direction:action==='deposit'?'expense':'income',description:action==='deposit'?'Versement vers épargne':'Retrait depuis épargne',createdAt:op.createdAt,referenceId:op.id});
+      ?this.playerWallet.spendCoins({transactionId:'bk-'+op.id,amount})
+      :this.playerWallet.creditCoins({transactionId:'bk-'+op.id,amount});
+    return this.clubFinanceStore.post(id,{id:'bk-'+op.id,category:'other',amount,direction:action==='deposit'?'expense':'income',description:action==='deposit'?'Versement vers épargne':'Retrait depuis épargne',createdAt:op.createdAt,referenceId:op.id});
   }
   transfer({ownerType='player',ownerId,action,amount,operationId}={}){
     const type=ownerType,id=ownerId,opId=operationId;
