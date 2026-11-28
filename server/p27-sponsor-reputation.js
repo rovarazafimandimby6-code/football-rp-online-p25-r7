@@ -17,7 +17,7 @@ export function buildP27PlayerSponsorEvidence(career) {
   const goals = nonNegative(totals.goals), assists = nonNegative(totals.assists);
   const rated = matches.filter(match => Number.isFinite(match.rating));
   const average = values => values.length
-    ? Math.round(values.reduce((sum,value)=>sum+value,0)/values.length*100)/100
+    ? Math.round(values.reduce((sum,value)=>sum+value,0)/values.length*10)/10
     : null;
   const recent = matches.slice(-5).map(match => ({
     matchId:typeof match.matchId==='string'?match.matchId:null,
