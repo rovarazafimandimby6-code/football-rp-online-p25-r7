@@ -1,0 +1,147 @@
+import { mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+
+const strictId = (value, max = 100) =>
+  typeof value === 'string' && value.length > 0 && value.length <= max &&
+  value.trim() === value && !/[<>\u0000-\u001f\u007f]/.test(value) ? value : null;
+const safeAmount = value => Number.isSafeInteger(value) && value > 0 && value <= 1_000_000_000 ? value : null;
+
+/**
+ * Coordinates payments that cross the club and player stores.
+ * The durable journal makes club debits and player credits replay-safe.
+ */
+export class P27EconomySettlementService {
+  constructor(directory, { clubFinanceService, progressionStore, now = () => Date.now() } = {}) {
+    if (!clubFinanceService?.store || !progressionStore) throw new Error('ECONOMY_SETTLEMENT_DEPENDENCIES_REQUIRED');
+    this.directory = path.resolve(directory);
+    mkdirSync(this.directory, { recursive: true });
+    this.file = path.join(this.directory, 'player-payments.json');
+    this.clubFinanceService = clubFinanceService;
+    this.progressionStore = progressionStore;
+    this.now = now;
+    this.state = this.load();
+  }
+
+  load() {
+    try {
+      const parsed = JSON.parse(readFileSync(this.file, 'utf8'));
+      if (parsed?.version !== 1 || !Array.isArray(parsed.payments)) throw new Error('bad schema');
+      const ids = new Set();
+      for (const item of parsed.payments) {
+        if (!item || !strictId(item.id) || ids.has(item.id) || !strictId(item.clubId, 80) ||
+            !strictId(item.accountId, 64) || safeAmount(item.amount) === null ||
+            !['wages', 'player-bonus'].includes(item.category) ||
+            !Number.isSafeInteger(item.createdAt) || item.createdAt < 0 ||
+            typeof item.debitPosted !== 'boolean' || typeof item.creditPosted !== 'boolean') {
+          throw new Error('bad payment');
+        }
+        ids.add(item.id);
+      }
+      return parsed;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw new Error('ECONOMY_PAYMENT_JOURNAL_CORRUPT');
+      const initial = { version: 1, payments: [] };
+      if (!this.persist(initial)) throw new Error('ECONOMY_PAYMENT_JOURNAL_INITIALIZATION_FAILED');
+      return initial;
+    }
+  }
+
+  persist(next = this.state) {
+    const temporary = `${this.file}.${process.pid}.${randomUUID()}.tmp`;
+    try {
+      writeFileSync(temporary, JSON.stringify(next), { mode: 0o600 });
+      renameSync(temporary, this.file);
+      this.state = next;
+      return true;
+    } catch {
+      try { unlinkSync(temporary); } catch {}
+      return false;
+    }
+  }
+
+  payPlayerFromClub({ paymentId, clubId, accountId, amount, category = 'player-bonus', description = 'Prime versée par le club', createdAt = this.now() } = {}) {
+    const id = strictId(paymentId), club = strictId(clubId, 80), account = strictId(accountId, 64);
+    const value = safeAmount(amount);
+    if (!id || !club || !account || value === null || !['wages', 'player-bonus'].includes(category) ||
+        typeof description !== 'string' || !Number.isSafeInteger(createdAt) || createdAt < 0) {
+      return { ok: false, reason: 'invalid-player-payment' };
+    }
+    let record = this.state.payments.find(item => item.id === id);
+    if (record && (record.clubId !== club || record.accountId !== account || record.amount !== value ||
+        record.category !== category || record.description !== description || record.createdAt !== createdAt)) {
+      return { ok: false, reason: 'payment-id-conflict' };
+    }
+    if (!record) {
+      const next = structuredClone(this.state);
+      record = { id, clubId: club, accountId: account, amount: value, category,
+        description: description.replace(/[<>\u0000-\u001f]/g, '').slice(0, 120),
+        createdAt, debitPosted: false, creditPosted: false, status: 'pending' };
+      next.payments.push(record);
+      if (!this.persist(next)) return { ok: false, reason: 'journal-persistence-failed', stage: 'prepare' };
+      record = this.state.payments.find(item => item.id === id);
+    }
+
+    const debit = this.clubFinanceService.store.post(club, {
+      id: `player-payment-out-${id}`, category, amount: value, direction: 'expense',
+      description: record.description, createdAt, referenceId: id
+    });
+    if (!debit.ok) return { ok: false, reason: debit.reason, stage: 'club-debit', pending: true };
+    if (!record.debitPosted) {
+      const next = structuredClone(this.state);
+      next.payments.find(item => item.id === id).debitPosted = true;
+      if (!this.persist(next)) return { ok: false, reason: 'journal-persistence-failed', stage: 'debit-checkpoint', pending: true };
+      record = this.state.payments.find(item => item.id === id);
+    }
+
+    const credit = this.progressionStore.creditCoins(account, {
+      transactionId: `club-payment-in-${id}`, amount: value
+    });
+    if (!credit.ok) return { ok: false, reason: credit.reason, stage: 'player-credit', pending: true };
+    const next = structuredClone(this.state);
+    const completed = next.payments.find(item => item.id === id);
+    completed.debitPosted = true;
+    completed.creditPosted = true;
+    completed.status = 'completed';
+    if (!this.persist(next)) return { ok: false, reason: 'journal-persistence-failed', stage: 'completion-checkpoint', pending: true };
+    return { ok: true, duplicate: debit.duplicate === true && credit.duplicate === true,
+      payment: structuredClone(this.state.payments.find(item => item.id === id)),
+      clubBalance: this.clubFinanceService.store.balance(club),
+      playerBalance: credit.progression.coins };
+  }
+
+  recordClubReward({ rewardId, clubId, amount, category = 'competition-prize', description = 'Récompense collective', createdAt = this.now() } = {}) {
+    const id = strictId(rewardId), club = strictId(clubId, 80), value = safeAmount(amount);
+    if (!id || !club || value === null || !['competition-prize', 'matchday', 'ticketing', 'other'].includes(category) ||
+        typeof description !== 'string' || !Number.isSafeInteger(createdAt) || createdAt < 0) {
+      return { ok: false, reason: 'invalid-club-reward' };
+    }
+    const result = this.clubFinanceService.store.post(club, {
+      id: `club-reward-${id}`, category, amount: value, direction: 'income',
+      description: description.replace(/[<>\u0000-\u001f]/g, '').slice(0, 120),
+      createdAt, referenceId: id
+    });
+    return result.ok ? { ok: true, duplicate: result.duplicate === true, account: result.account } : result;
+  }
+
+  audit() {
+    const issues = [];
+    const ids = new Set();
+    for (const payment of this.state.payments) {
+      if (ids.has(payment.id)) issues.push({ type: 'duplicate-payment-id', paymentId: payment.id });
+      ids.add(payment.id);
+      const account = this.clubFinanceService.store.getAccount(payment.clubId);
+      const debit = account?.entries.find(entry => entry.id === `player-payment-out-${payment.id}`);
+      const player = this.progressionStore.get(payment.accountId);
+      const credit = player.coinTransactions.find(entry => entry.id === `club-payment-in-${payment.id}`);
+      if (payment.debitPosted !== Boolean(debit)) issues.push({ type: 'payment-debit-checkpoint-mismatch', paymentId: payment.id });
+      if (payment.creditPosted !== Boolean(credit)) issues.push({ type: 'payment-credit-checkpoint-mismatch', paymentId: payment.id });
+      if (debit && (debit.amount !== payment.amount || debit.direction !== 'expense' || debit.referenceId !== payment.id))
+        issues.push({ type: 'payment-debit-entry-invalid', paymentId: payment.id });
+      if (credit && (credit.amount !== payment.amount || credit.direction !== 'credit'))
+        issues.push({ type: 'payment-credit-entry-invalid', paymentId: payment.id });
+      if (payment.status === 'completed' && (!debit || !credit)) issues.push({ type: 'completed-payment-incomplete', paymentId: payment.id });
+    }
+    return { ok: issues.length === 0, payments: this.state.payments.length, pending: this.state.payments.filter(item => item.status !== 'completed').length, issues };
+  }
+}
