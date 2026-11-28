@@ -201,3 +201,27 @@ test('P27 admin sponsor : refuse une offre avec des dates ou montants invalides 
     assert.equal(f.service.getOffers().length, 0);
   } finally { f.cleanup(); }
 });
+
+
+test('P27 admin sponsor : refuse les plafonds techniques et une expiration égale à la mi-saison', () => {
+  const f = setup();
+  try {
+    assert.equal(reviewP27SponsorApplicationAdmin({
+      service:f.service, applicationId:'admin-review-app-001', token,
+      body:{ decision:'approved' }, expectedToken:token, now:1200
+    }).status, 200);
+    const invalidTerms = [
+      { fixedAmount:1_000_000_001, expiresAt:2000, midSeasonAt:3000, endsAt:4000 },
+      { fixedAmount:1000, bonusBudget:1_000_000_001, expiresAt:2000, midSeasonAt:3000, endsAt:4000 },
+      { fixedAmount:1000, expiresAt:3000, midSeasonAt:3000, endsAt:4000 }
+    ];
+    for (const body of invalidTerms) {
+      assert.equal(createP27SponsorOfferAdmin({
+        service:f.service, applicationId:'admin-review-app-001', token,
+        body, expectedToken:token, now:1200
+      }).status, 400);
+    }
+    assert.equal(f.service.getApplications()[0].status, 'approved');
+    assert.equal(f.service.getOffers().length, 0);
+  } finally { f.cleanup(); }
+});
