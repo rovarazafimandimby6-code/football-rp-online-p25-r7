@@ -321,6 +321,8 @@ export class P27SponsorshipService {
 
   settleDue(now = this.now()) {
     if (!Number.isSafeInteger(now) || now < 0) return { ok: false, reason: 'invalid-time', paid: 0, failed: [] };
+    const expiry = this.expireOffers(now);
+    if (!expiry.ok) return { ok: false, reason: expiry.reason, paid: 0, failed: [] };
     let paid = 0;
     const failed = [];
     for (const contractSnapshot of this.state.contracts) {
@@ -359,7 +361,7 @@ export class P27SponsorshipService {
         paid++;
       }
     }
-    return { ok: failed.length === 0, paid, failed, remainingBudget: { ...this.state.remainingBudget } };
+    return { ok: failed.length === 0, paid, failed, expiredOffers: expiry.expired, remainingBudget: { ...this.state.remainingBudget } };
   }
 
   payBonus({ contractId, bonusId, amount, objectiveValidated = false, validatedAt = this.now() } = {}) {
@@ -414,6 +416,13 @@ export class P27SponsorshipService {
   audit() {
     const issues = [];
     const paidEvents = new Set();
+    const offerIds = new Set();
+    for (const offer of this.state.offers) {
+      if (offerIds.has(offer.id)) issues.push({ type: 'sponsor-offer-duplicate', offerId: offer.id });
+      offerIds.add(offer.id);
+      if (offer.status === 'accepted' && !this.state.contracts.some(contract => contract.id === offer.contractId))
+        issues.push({ type: 'sponsor-offer-contract-missing', offerId: offer.id });
+    }
     for (const contract of this.state.contracts) {
       const sponsor = getP27Sponsor(contract.sponsorId);
       if (!sponsor || !isP27SponsorEligible({ sponsorId: contract.sponsorId, division: contract.division, contractType: contract.contractType }))
