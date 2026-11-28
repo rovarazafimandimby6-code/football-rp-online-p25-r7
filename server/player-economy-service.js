@@ -48,6 +48,7 @@ export class P27PlayerEconomyService {
 
     return {
       ok: true,
+      legacyWalletMigrated: importedLegacyWallet,
       importedLegacyWallet: importedLegacyWallet ? currentCareer.wallet : 0,
       salaryEventsCredited: credited,
       progression,
@@ -67,7 +68,7 @@ export class P27PlayerEconomyService {
         results.push({ accountId, ok: false, reason: result.reason });
         continue;
       }
-      if (result.salaryEventsCredited || result.progression.legacyWalletImported) migrated++;
+      if (result.legacyWalletMigrated) migrated++;
       credited += result.salaryEventsCredited;
     }
     return { ok: failed === 0, accounts: accountIds.length, migrated, salaryEventsCredited: credited, failed, results };
