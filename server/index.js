@@ -626,21 +626,40 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         ...sponsorshipService.getContracts({ recipientId:account.id }),
         ...clubs.flatMap(club => sponsorshipService.getContracts({ recipientId:club.id }))
       ];
+      const sponsorOffers = [
+        ...sponsorshipService.getOffers({ recipientId:account.id }),
+        ...clubs.flatMap(club => sponsorshipService.getOffers({ recipientId:club.id }))
+      ];
       return json(res, 200, {
         currency:'coins', currencyLabel:'pièces',
         player:{ balance:economy.progression.coins, recentTransactions:economy.progression.coinTransactions.slice(-50) },
-        clubs, sponsorships
+        clubs, sponsorships, sponsorOffers
       });
     }
     if (req.method === 'GET' && url.pathname === '/api/sponsorships') {
       const account = accountStore.resolve(accountSessionToken(req));
       if (!account) return json(res, 401, { error:'SESSION_EXPIRED' });
       const clubs = [...serverClubManager.clubs.values()].filter(club => club.managerId === account.id);
-      const contracts = [
-        ...sponsorshipService.getContracts({ recipientId:account.id }),
-        ...clubs.flatMap(club => sponsorshipService.getContracts({ recipientId:club.id }))
-      ];
-      return json(res, 200, { contracts });
+      const recipientIds = [account.id, ...clubs.map(club => club.id)];
+      const contracts = recipientIds.flatMap(recipientId => sponsorshipService.getContracts({ recipientId }));
+      const offers = recipientIds.flatMap(recipientId => sponsorshipService.getOffers({ recipientId }));
+      return json(res, 200, { contracts, offers });
+    }
+    const sponsorOfferAction = url.pathname.match(/^\\/api\\/sponsorships\\/offers\\/([A-Za-z0-9_-]{1,48})\\/(accept|decline)$/);
+    if (req.method === 'POST' && sponsorOfferAction) {
+      const account = accountStore.resolve(accountSessionToken(req));
+      if (!account) return json(res, 401, { error:'SESSION_EXPIRED' });
+      const offer = sponsorshipService.getOffers().find(item => item.id === sponsorOfferAction[1]);
+      if (!offer) return json(res, 404, { error:'SPONSOR_OFFER_NOT_FOUND' });
+      const ownsRecipient = offer.recipientId === account.id ||
+        [...serverClubManager.clubs.values()].some(club =>
+          club.id === offer.recipientId && club.managerId === account.id
+        );
+      if (!ownsRecipient) return json(res, 403, { error:'SPONSOR_OFFER_ACCESS_DENIED' });
+      const result = sponsorOfferAction[2] === 'accept'
+        ? sponsorshipService.acceptOffer(offer.id)
+        : sponsorshipService.declineOffer(offer.id);
+      return json(res, result.ok ? 200 : 409, result);
     }
     if (req.method === 'GET' && url.pathname === '/api/shop/clubs') {
       const account = accountStore.resolve(accountSessionToken(req));
