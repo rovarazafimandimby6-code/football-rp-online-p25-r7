@@ -65,7 +65,7 @@ export class P27BankService {
   sourceBalance(type,id){
     return type==='player'?this.progressionStore.get(id).coins:this.clubFinanceService.store.balance(id);
   }
-  postSource(type,id,action,amount,operationId){
+  postSource(type,id,action,amount,operationId,createdAt){
     const direction=action==='deposit'?'expense':'income';
     if(type==='player'){
       return action==='deposit'
@@ -75,7 +75,7 @@ export class P27BankService {
     return this.clubFinanceService.store.post(id,{
       id:`bank-${operationId}`,category:'other',amount,direction,
       description:action==='deposit'?'Versement vers épargne':'Retrait depuis épargne',
-      createdAt:this.now(),referenceId:operationId
+      createdAt,referenceId:operationId
     });
   }
   transfer({ownerType='player',ownerId,action,amount,operationId}={}){
@@ -104,7 +104,7 @@ export class P27BankService {
       operation=this.state.operations.find(x=>x.id===opId);
     }
     if(action==='deposit'&&operation.status==='prepared'){
-      const source=this.postSource(type,id,action,value,opId);
+      const source=this.postSource(type,id,action,value,opId,operation.createdAt);
       if(!source.ok)return {ok:false,reason:source.reason||'source-debit-failed',pending:true};
       const next=clone(this.state);next.operations.find(x=>x.id===opId).status='source-posted';
       if(!this.persist(next))return {ok:false,reason:'bank-persistence-failed',pending:true};
