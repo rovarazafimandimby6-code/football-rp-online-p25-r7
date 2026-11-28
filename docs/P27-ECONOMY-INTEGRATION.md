@@ -133,3 +133,18 @@ La première couche vérifie :
 Exemple de lancement : `npm run simulate:p27:economy -- --sponsor-budget=475000`. Le montant passé en argument est une hypothèse de scénario, pas une approbation du budget sponsor de 475 000 pièces.
 
 Cette étape n'est pas encore une simulation complète de saison : les salaires, primes, transferts, recettes de billetterie, renouvellements et risques de trésorerie restent exclus du rapport. Les budgets catalogués sont des soldes d'ouverture historiques du monde P27, pas les soldes de départ définitifs des nouveaux clubs. La prochaine couche doit brancher les contrats et événements réellement générés avant toute calibration des barèmes.
+
+
+## Simulation des flux de trésorerie de saison
+
+Le module `server/p27-season-cashflow-simulator.js` rejoue une liste d'événements économiques fournie en entrée sur les soldes d'ouverture du catalogue. Il ne génère aucun salaire, bonus, tarif de billet ou indemnité de transfert. Les montants doivent provenir d'un scénario explicitement construit ou d'événements émis par les services de jeu.
+
+Catégories d'événements acceptées :
+- recettes : `ticketing`, `sponsorship`, `competition-prize`, `transfer-income`, `other-income` ;
+- dépenses : `salary`, `player-bonus`, `transfer-fee`, `operating-cost`, `other-expense`.
+
+Chaque événement fournit un identifiant unique, un club, une catégorie, une direction cohérente, un montant entier positif et un horodatage entier. Les événements sont rejoués par ordre chronologique. Une dépense supérieure au solde disponible est marquée impayée et ne crée pas de découvert ni de prêt automatique ; les recettes ultérieures ne règlent pas automatiquement cette obligation.
+
+Commande : `npm run simulate:p27:cashflow -- --events=./scenario.json`. Le fichier de scénario doit contenir un tableau JSON d'événements. Sans fichier, le rapport donne l'état d'ouverture sans flux. Le rapport détaille la trésorerie, les recettes, les dépenses payées/impayées et les clubs à risque, par club et par division.
+
+Cette simulation est un moteur de relecture de scénario, pas encore un générateur complet de saison. Elle doit ensuite consommer les événements réels de match, de contrats, de transferts, de billetterie et de sponsoring ; les règles de crédit, d'intérêts et de recouvrement restent désactivées jusqu'à validation.
