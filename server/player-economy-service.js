@@ -23,12 +23,14 @@ export class P27PlayerEconomyService {
       event?.type === 'salary-payment' && event.playerId === currentCareer.playerId
     );
     let progression = this.progressionStore.get(id);
+    let importedLegacyWallet = false;
     if (!progression.legacyWalletImported) {
       const imported = this.progressionStore.importLegacyWallet(id, {
         amount: currentCareer.wallet,
         coveredSalaryEventIds: salaryEvents.map(event => event.id)
       });
       if (!imported.ok) return { ok: false, reason: imported.reason, progression: imported.progression };
+      importedLegacyWallet = !imported.duplicate;
       progression = imported.progression;
     }
 
@@ -46,7 +48,7 @@ export class P27PlayerEconomyService {
 
     return {
       ok: true,
-      importedLegacyWallet: !career && !progression.legacyWalletImported ? currentCareer.wallet : 0,
+      importedLegacyWallet: importedLegacyWallet ? currentCareer.wallet : 0,
       salaryEventsCredited: credited,
       progression,
       career: { ...currentCareer, wallet: progression.coins }
