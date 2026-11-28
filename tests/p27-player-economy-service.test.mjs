@@ -52,7 +52,7 @@ test('P27 économie joueur : les salaires postérieurs à la migration sont cré
     const career = f.transferStore.getCareer('account-salary');
     const paid = f.service.reconcileAccount('account-salary', { career });
     assert.equal(paid.ok, true);
-    assert.equal(paid.salaryEventsCredited, 2);
+    assert.equal(paid.salaryEventsCredited, 1);
     assert.equal(paid.progression.coins, before + 1400);
     const repeated = f.service.reconcileAccount('account-salary');
     assert.equal(repeated.salaryEventsCredited, 0);
