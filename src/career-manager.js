@@ -254,7 +254,7 @@ export class CareerManager {
     const before = this.captureState();
     const accrual = calculateSalaryAccrual(this.contract, this.wallet, now);
     if (!accrual.ok) return { ok:false, reason:accrual.reason };
-    const salaryCredit = this.creditWallet(accrual.paid, this.salaryTransactionId(this.contract, accrual.paidThrough));
+    const salaryCredit = this.settleSalary(accrual.paid, this.contract, accrual.paidThrough);
     if (!salaryCredit.ok) return { ok:false, reason:salaryCredit.reason || 'wallet-credit-failed' };
     if (accrual.periods > 0 && accrual.paid > 0) this.history.push({ type:'salary', salary:this.contract.salary, periods:accrual.periods, amount:accrual.paid, date:new Date(accrual.paidThrough).toISOString(), paidAt:new Date(now).toISOString() });
     const days = Math.max(1, Math.min(3650, nonNegativeInt(durationDays, 180) || 180));
