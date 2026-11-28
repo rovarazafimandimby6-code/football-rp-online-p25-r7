@@ -99,8 +99,9 @@ export function calculateP27SponsorMilestones(fixedAmount) {
   if (!Number.isSafeInteger(fixedAmount) || fixedAmount <= 0) {
     return { ok: false, reason: 'invalid-fixed-sponsor-amount' };
   }
-  const activation = Math.floor(fixedAmount * 30 / 100);
-  const midSeason = Math.floor(fixedAmount * 40 / 100);
+  const total = BigInt(fixedAmount);
+  const activation = Number(total * 30n / 100n);
+  const midSeason = Number(total * 40n / 100n);
   const endSeason = fixedAmount - activation - midSeason;
   return {
     ok: true,
