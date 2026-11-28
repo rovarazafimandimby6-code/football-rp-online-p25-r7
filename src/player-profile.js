@@ -22,6 +22,8 @@ export function createDefaultProfile() {
     appearance: { kit: 'emerald', skinTone: 'medium', hairStyle: 'short', hairColor: 'dark', bodyBuild: 'athletic', faceShape:'oval', eyeShape:'almond' },
     progression: { level: 1, experience: 0, coins: 250, trainingPoints: 0, attributes: { ...DEFAULT_ATTRIBUTES } },
     appliedMatchIds: [],
+    careerWalletImported: false,
+    coinTransactions: [],
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
@@ -59,6 +61,8 @@ export function validateProfile(input) {
       attributes: Object.fromEntries(Object.keys(DEFAULT_ATTRIBUTES).map(k => [k, Math.round(clamp(attrs[k] ?? DEFAULT_ATTRIBUTES[k], 1, 99))]))
     },
     appliedMatchIds: Array.isArray(p.appliedMatchIds) ? [...new Set(p.appliedMatchIds.filter(validMatchId))].slice(-2000) : [],
+    careerWalletImported: p.careerWalletImported === true,
+    coinTransactions: Array.isArray(p.coinTransactions) ? p.coinTransactions.filter(tx => tx && typeof tx.id === 'string' && tx.id.trim() && ['spend','credit'].includes(tx.direction) && Number.isSafeInteger(tx.amount) && tx.amount > 0).slice(-12000).map(tx => ({ id:tx.id.slice(0,100), direction:tx.direction, amount:tx.amount })) : [],
     createdAt: typeof p.createdAt === 'string' ? p.createdAt : base.createdAt,
     updatedAt: new Date().toISOString()
   };
@@ -109,6 +113,47 @@ export class PlayerProfileStore {
     if (id) { p.appliedMatchIds.push(id); p.appliedMatchIds = p.appliedMatchIds.slice(-2000); }
     if (!this.save(p)) return { ok:false, reason:'persistence-failed', progression:this.profile.progression };
     return { ok: true, duplicate: false, progression: this.profile.progression };
+  }
+  importCareerWallet({ amount = 0, coveredMatchRewardAmount = 0 } = {}) {
+    if (!Number.isSafeInteger(amount) || amount < 0 || amount > 1_000_000_000 ||
+        !Number.isSafeInteger(coveredMatchRewardAmount) || coveredMatchRewardAmount < 0 || coveredMatchRewardAmount > amount) {
+      return { ok:false, reason:'invalid-career-wallet-import', progression:this.profile.progression };
+    }
+    if (this.profile.careerWalletImported) return { ok:true, duplicate:true, imported:0, progression:this.profile.progression };
+    const imported = amount - coveredMatchRewardAmount;
+    const next = structuredClone(this.profile);
+    if (next.progression.coins + imported > 1_000_000_000) return { ok:false, reason:'coin-balance-limit', progression:this.profile.progression };
+    next.progression.coins += imported;
+    next.careerWalletImported = true;
+    if (imported > 0) next.coinTransactions.push({ id:'legacy-career-wallet-import', direction:'credit', amount:imported });
+    next.coinTransactions = next.coinTransactions.slice(-12000);
+    if (!this.save(next)) return { ok:false, reason:'persistence-failed', progression:this.profile.progression };
+    return { ok:true, duplicate:false, imported, progression:this.profile.progression };
+  }
+  adjustCoins({ transactionId, amount, direction } = {}) {
+    const id = typeof transactionId === 'string' ? transactionId.trim() : '';
+    if (!id || id.length > 100 || !Number.isSafeInteger(amount) || amount <= 0 || !['spend','credit'].includes(direction))
+      return { ok:false, reason:'invalid-coin-transaction', progression:this.profile.progression };
+    const prior = this.profile.coinTransactions.find(tx => tx.id === id);
+    if (prior) {
+      if (prior.direction !== direction || prior.amount !== amount) return { ok:false, reason:'transaction-conflict', progression:this.profile.progression };
+      return { ok:true, duplicate:true, progression:this.profile.progression };
+    }
+    const balance = this.profile.progression.coins + (direction === 'credit' ? amount : -amount);
+    if (balance < 0) return { ok:false, reason:'insufficient-coins', progression:this.profile.progression };
+    if (balance > 1_000_000_000) return { ok:false, reason:'coin-balance-limit', progression:this.profile.progression };
+    const next = structuredClone(this.profile);
+    next.progression.coins = balance;
+    next.coinTransactions.push({ id, direction, amount });
+    next.coinTransactions = next.coinTransactions.slice(-12000);
+    if (!this.save(next)) return { ok:false, reason:'persistence-failed', progression:this.profile.progression };
+    return { ok:true, duplicate:false, progression:this.profile.progression };
+  }
+  creditCoins({ transactionId, amount } = {}) {
+    return this.adjustCoins({ transactionId, amount, direction:'credit' });
+  }
+  spendCoins({ transactionId, amount } = {}) {
+    return this.adjustCoins({ transactionId, amount, direction:'spend' });
   }
   addExperience(amount) {
     const p = structuredClone(this.profile);
