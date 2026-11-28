@@ -1,21 +1,16 @@
-# P27 — Données de réputation pour le sponsoring
+# P27 — Indicateurs de réputation pour le sponsoring
 
-## Première étape : preuves de carrière joueur
+## Joueurs
+Le module expose les indicateurs bruts issus des carrières serveur finalisées : matchs, résultats, buts, passes, notes disponibles, distinctions et forme récente. Les données indiquent la taille de l'échantillon et les limites de conservation de l'historique.
 
-Le module `server/p27-sponsor-reputation.js` expose des indicateurs bruts issus de `JsonCareerStore.getPlayerCareer()`, donc des matchs finalisés et enregistrés côté serveur. Il fournit notamment les matchs, victoires/nuls/défaites, taux de victoire, buts, passes décisives, ratios par match, minutes, distinctions, notes disponibles et forme récente.
+## Clubs
+Les indicateurs de club sont agrégés depuis `CompetitionStore.competitionHistoricalRecords()`, qui reconstruit les statistiques à partir des rencontres officielles finalisées. Cette première version limite volontairement l'agrégation aux compétitions de type `league` afin de ne pas mélanger championnats, coupes et barrages. Les saisons/compétitions sont conservées séparément dans l'historique.
 
-La sortie précise la taille de l'échantillon de notes et indique si l'historique conservé est tronqué. Les totaux de carrière restent distincts des statistiques calculées sur les matchs encore conservés.
-
-## Ce qui n'est volontairement pas activé
-
+## Limites
 - Aucun score global de réputation.
 - Aucun poids arbitraire entre résultats, notes, buts ou régularité.
 - Aucun seuil de déblocage des cinq niveaux de sponsors.
-- Aucune génération automatique d'offre.
-- Aucune réputation de club : les indicateurs de classement/résultats des clubs doivent être raccordés à leur source compétitive autoritaire avant calcul.
+- Les coupes et barrages ne sont pas encore inclus dans l'évidence club.
+- Aucune génération automatique d'offre ni candidature n'est activée par ces indicateurs.
 
-Cette étape prépare une calibration fondée sur les données réelles. Les règles de score et de déblocage seront ajoutées seulement après validation des critères et des seuils.
-
-## Exposition API
-
-La réponse authentifiée de `GET /api/sponsorships` inclut maintenant `playerEvidence` pour le joueur lié à la session. Cette propriété contient uniquement les indicateurs bruts ci-dessus ; elle ne détermine ni admissibilité ni niveau sponsor. Les propositions et contrats restent inchangés.
+Les règles de score et de déblocage ne seront ajoutées qu'après calibration et validation.
