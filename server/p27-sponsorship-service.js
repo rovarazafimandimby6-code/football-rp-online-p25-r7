@@ -45,7 +45,7 @@ export class P27SponsorshipService {
       }
       const ids = new Set();
       for (const contract of parsed.contracts) {
-        if (!contract || !safeId(contract.id) || ids.has(contract.id) ||
+        if (!contract || !safeId(contract.id, 48) || ids.has(contract.id) ||
             !getP27Sponsor(contract.sponsorId) || !DIVISIONS.has(contract.division) ||
             !['club-main', 'club-secondary', 'player-personal', 'competition-event'].includes(contract.contractType) ||
             !safeId(contract.recipientId) || positiveAmount(contract.fixedAmount) === null ||
@@ -96,7 +96,7 @@ export class P27SponsorshipService {
     id, sponsorId, division, contractType, recipientId, fixedAmount,
     bonusBudget = 0, signedAt = this.now(), midSeasonAt, endsAt
   } = {}) {
-    const contractId = safeId(id), recipient = safeId(recipientId);
+    const contractId = safeId(id, 48), recipient = safeId(recipientId, 64);
     const sponsor = getP27Sponsor(sponsorId);
     const fixed = positiveAmount(fixedAmount);
     if (!contractId || !recipient || !sponsor || !DIVISIONS.has(division) ||
@@ -162,7 +162,7 @@ export class P27SponsorshipService {
       if (contractSnapshot.status !== 'active') continue;
       for (const paymentSnapshot of contractSnapshot.payments) {
         if (paymentSnapshot.status === 'paid' || paymentSnapshot.dueAt > now) continue;
-        const paymentId = `p27-sponsor-${contractSnapshot.id}-${paymentSnapshot.milestone}`;
+        const paymentId = `sp-${contractSnapshot.id}-${paymentSnapshot.milestone}`;
         const result = this.postRecipientPayment(
           contractSnapshot, paymentId, paymentSnapshot.amount, paymentSnapshot.dueAt,
           `Sponsoring ${contractSnapshot.sponsorName} · ${paymentSnapshot.milestone}`
@@ -198,7 +198,7 @@ export class P27SponsorshipService {
   }
 
   payBonus({ contractId, bonusId, amount, objectiveValidated = false, validatedAt = this.now() } = {}) {
-    const id = safeId(contractId), bonus = safeId(bonusId);
+    const id = safeId(contractId, 48), bonus = safeId(bonusId, 24);
     const value = positiveAmount(amount);
     if (!id || !bonus || value === null || objectiveValidated !== true ||
         !Number.isSafeInteger(validatedAt) || validatedAt < 0) {
@@ -221,7 +221,7 @@ export class P27SponsorshipService {
     }
     const contract = this.state.contracts.find(item => item.id === id);
     const result = this.postRecipientPayment(
-      contract, `p27-sponsor-bonus-${id}-${bonus}`, value, validatedAt,
+      contract, `sb-${id}-${bonus}`, value, validatedAt,
       `Bonus sponsor ${contract.sponsorName}`
     );
     if (!result.ok) return { ok: false, reason: result.reason || 'sponsor-bonus-payment-failed', pending: true };
@@ -231,7 +231,7 @@ export class P27SponsorshipService {
     completed.paidAt = validatedAt;
     if (contract.contractType === 'competition-event') {
       next.eventPayments.push({
-        id: `p27-sponsor-bonus-${id}-${bonus}`, contractId: id,
+        id: `sb-${id}-${bonus}`, contractId: id,
         eventId: contract.recipientId, sponsorId: contract.sponsorId, amount: value, paidAt: validatedAt
       });
     }
@@ -258,7 +258,7 @@ export class P27SponsorshipService {
         issues.push({ type: 'sponsor-contract-payment-total-invalid', contractId: contract.id });
       for (const payment of contract.payments) {
         if (payment.status === 'paid') {
-          const expected = `p27-sponsor-${contract.id}-${payment.milestone}`;
+          const expected = `sp-${contract.id}-${payment.milestone}`;
           if (paidEvents.has(expected)) issues.push({ type: 'sponsor-payment-duplicate', paymentId: expected });
           paidEvents.add(expected);
         }
