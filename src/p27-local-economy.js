@@ -49,6 +49,30 @@ export class P27LocalEconomy {
     };
   }
 
+  settleTransferFee({ fromClubId, toClubId, amount, transactionId, createdAt = Date.now() } = {}) {
+    const value = safeAmount(amount);
+    if (!validId(fromClubId) || !validId(toClubId) || fromClubId === toClubId ||
+        !validId(transactionId) || value === null || !Number.isSafeInteger(createdAt) || createdAt < 0 ||
+        !this.store.getAccount(fromClubId) || !this.store.getAccount(toClubId)) {
+      return { ok:false, reason:'invalid-club-transfer' };
+    }
+    if (value === 0) return { ok:true, skipped:true };
+    const debit = this.store.post(fromClubId, {
+      id:`transfer-fee-out-${transactionId}`, category:'transfer-expense',
+      amount:value, direction:'expense', description:'Indemnité de transfert versée',
+      createdAt, referenceId:transactionId
+    });
+    if (!debit.ok) return { ok:false, reason:debit.reason, stage:'debit' };
+    const credit = this.store.post(toClubId, {
+      id:`transfer-fee-in-${transactionId}`, category:'transfer-income',
+      amount:value, direction:'income', description:'Indemnité de transfert reçue',
+      createdAt, referenceId:transactionId
+    });
+    if (!credit.ok) return { ok:false, reason:credit.reason, stage:'credit', pending:true };
+    return { ok:true, duplicate:debit.duplicate === true && credit.duplicate === true,
+      fromBalance:debit.account.balance, toBalance:credit.account.balance };
+  }
+
   recordClubReward({ rewardId, clubId, amount, category = 'competition-prize', description = 'Récompense collective', createdAt = Date.now() } = {}) {
     if (!validId(rewardId) || !validId(clubId) || safeAmount(amount) === null || amount <= 0 ||
         !['competition-prize','matchday','ticketing','other'].includes(category) ||
