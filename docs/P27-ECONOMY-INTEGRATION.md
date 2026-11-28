@@ -95,3 +95,19 @@ Dans le parcours local, les indemnités de transfert sont débitées du nouveau 
 - La liste actuellement codée comporte 11 marques réelles et 4 marques fictives, alors que la cible précédemment notée était 12 réelles et 3 fictives. Cette divergence doit être tranchée avant le verrouillage du catalogue.
 - Le parcours de banque (épargne, crédits, remboursements) et les écrans financiers finaux ne sont pas encore intégrés.
 - Les modifications sont sur une branche de travail. Aucun déploiement, migration distante ou APK de production n'a été lancé.
+
+
+## Banque centrale — première intégration technique
+
+Le service `server/p27-bank-service.js` introduit CAPITAL ONEIR comme registre bancaire central. Les comptes courants restent adossés aux soldes faisant autorité (portefeuille de progression du joueur et trésorerie du club) ; le registre bancaire conserve séparément l'épargne et l'historique des opérations.
+
+Fonctions actuellement raccordées :
+- consultation du solde courant et de l'épargne du joueur ;
+- consultation des comptes d'épargne des clubs gérés par le joueur ;
+- dépôts et retraits pour joueur et club ;
+- journal d'opérations idempotent, reprise des opérations interrompues et audit d'intégrité ;
+- accès API authentifié et contrôle de propriété pour les comptes de club.
+
+Les intérêts d'épargne et les crédits restent désactivés : les taux, durées, plafonds, critères d'éligibilité, réserve bancaire et règles de défaut n'ont pas encore été validés par simulation. Le service ne promet donc aucun rendement et ne crée aucune dette implicite. Les taxes détaillées restent hors V1 ; aucune retenue fiscale non approuvée n'est appliquée.
+
+La banque ne dispose pas encore de son interface finale dans le jeu. L'écran prévu reste compact : Mon compte, Épargne, Emprunter et Historique, avec les coûts et échéances clairement affichés lorsque le crédit sera activé.
