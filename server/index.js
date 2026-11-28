@@ -456,7 +456,9 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
       if (!account) return json(res, 401, { error: 'SESSION_EXPIRED' });
       if (req.method === 'GET' && url.pathname === '/api/contract') {
         const career = transferStore.getCareer(account.id);
-        return json(res, 200, { career, rosterSync:syncPendingHumanRosters() });
+        const economy = playerEconomy.reconcileAccount(account.id, { career });
+        if (!economy.ok) return json(res, 503, { error:'PLAYER_ECONOMY_RECONCILIATION_PENDING', reason:economy.reason });
+        return json(res, 200, { career:economy.career, rosterSync:syncPendingHumanRosters() });
       }
       if (req.method === 'POST' && url.pathname === '/api/contract/sign') {
         const body = await readBody(req);
@@ -528,8 +530,14 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
     if (url.pathname === '/api/progression') {
       const account = accountStore.resolve(accountSessionToken(req));
       if (!account) return json(res, 401, { error: 'SESSION_EXPIRED' });
-      if (req.method === 'GET') return json(res, 200, { progression: progressionStore.get(account.id) });
+      if (req.method === 'GET') {
+        const economy = playerEconomy.reconcileAccount(account.id);
+        if (!economy.ok) return json(res, 503, { error:'PLAYER_ECONOMY_RECONCILIATION_PENDING', reason:economy.reason });
+        return json(res, 200, { progression:economy.progression });
+      }
       if (req.method === 'POST') {
+        const economy = playerEconomy.reconcileAccount(account.id);
+        if (!economy.ok) return json(res, 503, { error:'PLAYER_ECONOMY_RECONCILIATION_PENDING', reason:economy.reason });
         const body = await readBody(req);
         if (!body || typeof body !== 'object' || Array.isArray(body)) return json(res, 400, { error: 'INVALID_PROGRESSION_ACTION' });
         try {
@@ -564,6 +572,10 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         return json(res, 403, { error:'CLUB_OWNER_REQUIRED' });
       const ownerId = shop === 'player' ? account.id : clubId;
       if (url.pathname === '/api/shop/history') return json(res, 200, shopService.getHistory({shop,ownerId}));
+      if (shop === 'player') {
+        const economy = playerEconomy.reconcileAccount(account.id);
+        if (!economy.ok) return json(res, 503, { error:'PLAYER_ECONOMY_RECONCILIATION_PENDING', reason:economy.reason });
+      }
       const balance = shop === 'player' ? progressionStore.get(account.id).coins : clubFinance.store.balance(clubId);
       return json(res, 200, {
         shop, currency:shop === 'player' ? 'player-coins' : 'club-coins', balance,
@@ -577,6 +589,10 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
       if (!body || typeof body !== 'object' || Array.isArray(body)) return json(res, 400, { error:'INVALID_SHOP_ACTION' });
       const shop = body.shop;
       if (!['player','club'].includes(shop)) return json(res, 400, { error:'INVALID_SHOP' });
+      if (shop === 'player') {
+        const economy = playerEconomy.reconcileAccount(account.id);
+        if (!economy.ok) return json(res, 503, { error:'PLAYER_ECONOMY_RECONCILIATION_PENDING', reason:economy.reason });
+      }
       const result = url.pathname === '/api/shop/purchase'
         ? shopService.purchase({shop,itemId:body.itemId,actorId:account.id,clubId:body.clubId,purchaseId:body.purchaseId})
         : url.pathname === '/api/shop/resale'
@@ -618,6 +634,9 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         })),
         processedMatchIds: playerCareer.matches.map(match => match.matchId).filter(id => typeof id === 'string' && id)
       } : null;
+      const contract = transferStore.getCareer(account.id);
+      const economy = playerEconomy.reconcileAccount(account.id, { career:contract });
+      if (!economy.ok) return json(res, 503, { error:'PLAYER_ECONOMY_RECONCILIATION_PENDING', reason:economy.reason });
       const snapshot = {
         schemaVersion: 1,
         player: identity ? { playerId: identity.playerId, createdAt: identity.createdAt } : null,
@@ -626,7 +645,7 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         career: careerStore.get(account.id),
         playerCareer,
         seasonStats,
-        contract: transferStore.getCareer(account.id)
+        contract: economy.career
       };
       const revision = createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
       return json(res, 200, {
