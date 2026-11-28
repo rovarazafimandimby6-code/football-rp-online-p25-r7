@@ -551,6 +551,42 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         } catch (error) { return json(res, 400, { error: String(error?.message || 'INVALID_PROGRESSION_ACTION') }); }
       }
     }
+    if (req.method === 'GET' && url.pathname === '/api/economy/summary') {
+      const account = accountStore.resolve(accountSessionToken(req));
+      if (!account) return json(res, 401, { error:'SESSION_EXPIRED' });
+      const economy = playerEconomy.reconcileAccount(account.id);
+      if (!economy.ok) return json(res, 503, { error:'PLAYER_ECONOMY_RECONCILIATION_PENDING', reason:economy.reason });
+      const clubs = [...serverClubManager.clubs.values()]
+        .filter(club => club.managerId === account.id)
+        .map(club => {
+          const finance = clubFinance.getClubFinance(club.id);
+          return {
+            id:club.id, name:club.name, division:club.division,
+            balance:clubFinance.store.balance(club.id),
+            weeklyPayroll:finance?.payroll?.weeklyPayroll ?? 0,
+            weeklyNet:finance?.budget?.weeklyNet ?? 0
+          };
+        });
+      const sponsorships = [
+        ...sponsorshipService.getContracts({ recipientId:account.id }),
+        ...clubs.flatMap(club => sponsorshipService.getContracts({ recipientId:club.id }))
+      ];
+      return json(res, 200, {
+        currency:'coins', currencyLabel:'pièces',
+        player:{ balance:economy.progression.coins, recentTransactions:economy.progression.coinTransactions.slice(-50) },
+        clubs, sponsorships
+      });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/sponsorships') {
+      const account = accountStore.resolve(accountSessionToken(req));
+      if (!account) return json(res, 401, { error:'SESSION_EXPIRED' });
+      const clubs = [...serverClubManager.clubs.values()].filter(club => club.managerId === account.id);
+      const contracts = [
+        ...sponsorshipService.getContracts({ recipientId:account.id }),
+        ...clubs.flatMap(club => sponsorshipService.getContracts({ recipientId:club.id }))
+      ];
+      return json(res, 200, { contracts });
+    }
     if (req.method === 'GET' && url.pathname === '/api/shop/clubs') {
       const account = accountStore.resolve(accountSessionToken(req));
       if (!account) return json(res, 401, { error:'SESSION_EXPIRED' });
@@ -578,7 +614,7 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
       }
       const balance = shop === 'player' ? progressionStore.get(account.id).coins : clubFinance.store.balance(clubId);
       return json(res, 200, {
-        shop, currency:shop === 'player' ? 'player-coins' : 'club-coins', balance,
+        shop, currency:shop === 'player' ? 'player-coins' : 'club-coins', currencyLabel:'pièces', balance,
         catalog:shopService.catalog(shop), inventory:shopService.inventory(shop,ownerId)
       });
     }
