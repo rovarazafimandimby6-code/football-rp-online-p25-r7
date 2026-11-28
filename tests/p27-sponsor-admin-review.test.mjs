@@ -114,3 +114,16 @@ test('P27 admin sponsor : candidature absente ou déjà traitée renvoie un conf
     }).status, 409);
   } finally { f.cleanup(); }
 });
+
+test('P27 admin sponsor : file administrative filtre les candidatures par statut', () => {
+  const f = setup();
+  try {
+    assert.equal(reviewP27SponsorApplicationAdmin({
+      service:f.service, applicationId:'admin-review-app-001', token,
+      body:{ decision:'approved' }, expectedToken:token, now:1200
+    }).status, 200);
+    assert.equal(f.service.getApplications({ status:'pending' }).length, 0);
+    assert.equal(f.service.getApplications({ status:'approved' }).length, 1);
+    assert.equal(f.service.getApplications().length, 1);
+  } finally { f.cleanup(); }
+});
