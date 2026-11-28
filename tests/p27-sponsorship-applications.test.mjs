@@ -174,3 +174,28 @@ test('P27 sponsoring : un refus sponsorisé est définitif et ne permet pas de g
     assert.equal(f.service.state.offers.length, 0);
   } finally { f.cleanup(); }
 });
+
+
+test('P27 sponsoring : une offre liée expirée remet la candidature en attente de nouvelle offre', () => {
+  const f = setup();
+  try {
+    const clubId = DEFAULT_CLUBS[0].id;
+    f.service.applyForSponsorship({
+      id:'expiry-application-001', sponsorId:'orange', division:'D5',
+      contractType:'club-main', applicantType:'club', recipientId:clubId,
+      evidence, appliedAt:1000
+    });
+    f.service.reviewApplication('expiry-application-001', {
+      decision:'approved', reviewerId:'sponsor-operator-1', reviewedAt:1100
+    });
+    f.service.createOffer({
+      id:'expiry-application-offer', applicationId:'expiry-application-001',
+      sponsorId:'orange', division:'D5', contractType:'club-main', recipientId:clubId,
+      fixedAmount:1000, offeredAt:1200, expiresAt:1300,
+      midSeasonAt:2000, endsAt:3000
+    });
+    assert.equal(f.service.acceptOffer('expiry-application-offer', 1300).reason, 'sponsor-offer-expired');
+    assert.equal(f.service.getApplications({ status:'approved' }).length, 1);
+    assert.equal(f.service.state.remainingBudget.clubs, 60000);
+  } finally { f.cleanup(); }
+});
