@@ -49,31 +49,35 @@ export class P27LocalEconomy {
     };
   }
 
-  settleTransferFee({ fromClubId, toClubId, amount, transactionId, createdAt = Date.now() } = {}) {
+  settleTransferFee({ fromClubId, toClubId, amount, transactionId, createdAt = null } = {}) {
     const value = safeAmount(amount);
     if (!validId(fromClubId, 48) || !validId(toClubId, 48) || fromClubId === toClubId ||
-        !validId(transactionId, 62) || value === null || !Number.isSafeInteger(createdAt) || createdAt < 0 ||
+        !validId(transactionId, 62) || value === null || (createdAt !== null && (!Number.isSafeInteger(createdAt) || createdAt < 0)) ||
         !this.store.getAccount(fromClubId) || !this.store.getAccount(toClubId)) {
       return { ok:false, reason:'invalid-club-transfer' };
     }
     if (value === 0) return { ok:true, skipped:true };
+    const debitId = `transfer-fee-out-${transactionId}`;
+    const prior = this.store.getAccount(fromClubId)?.entries.find(entry => entry.id === debitId);
+    const timestamp = createdAt === null ? (prior?.createdAt ?? Date.now()) : createdAt;
+    if (!Number.isSafeInteger(timestamp) || timestamp < 0) return { ok:false, reason:'invalid-transfer-time' };
     const debit = this.store.post(fromClubId, {
-      id:`transfer-fee-out-${transactionId}`, category:'transfer-expense',
+      id:debitId, category:'transfer-expense',
       amount:value, direction:'expense', description:'Indemnité de transfert versée',
-      createdAt, referenceId:transactionId
+      createdAt:timestamp, referenceId:transactionId
     });
     if (!debit.ok) return { ok:false, reason:debit.reason, stage:'debit' };
     const credit = this.store.post(toClubId, {
       id:`transfer-fee-in-${transactionId}`, category:'transfer-income',
       amount:value, direction:'income', description:'Indemnité de transfert reçue',
-      createdAt, referenceId:transactionId
+      createdAt:timestamp, referenceId:transactionId
     });
     if (!credit.ok) return { ok:false, reason:credit.reason, stage:'credit', pending:true };
     return { ok:true, duplicate:debit.duplicate === true && credit.duplicate === true,
       fromBalance:debit.account.balance, toBalance:credit.account.balance };
   }
 
-  recordClubReward({ rewardId, clubId, amount, category = 'competition-prize', description = 'Récompense collective', createdAt = Date.now() } = {}) {
+  recordClubReward({ rewardId, clubId, amount, category = 'competition-prize', description = 'Récompense collective', createdAt = null } = {}) {
     if (!validId(rewardId, 66) || !validId(clubId, 48) || safeAmount(amount) === null || amount <= 0 ||
         !['competition-prize','matchday','ticketing','other'].includes(category) ||
         !Number.isSafeInteger(createdAt) || createdAt < 0) return { ok:false, reason:'invalid-club-reward' };
@@ -85,7 +89,7 @@ export class P27LocalEconomy {
     return result.ok ? { ok:true, duplicate:result.duplicate === true, account:result.account } : result;
   }
 
-  recordMatchdayRevenue({ revenueId, clubId, attendance, averageTicketPrice, createdAt = Date.now() } = {}) {
+  recordMatchdayRevenue({ revenueId, clubId, attendance, averageTicketPrice, createdAt = null } = {}) {
     const calculation = ClubFinanceStore.calculateMatchdayRevenue({ attendance, averageTicketPrice });
     if (!calculation.ok) return calculation;
     if (calculation.revenue === 0) return { ok:true, skipped:true, revenue:0 };
