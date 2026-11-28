@@ -24,6 +24,7 @@ import { JsonProgressionStore } from './progression-store.js';
 import { P27PlayerEconomyService } from './player-economy-service.js';
 import { P27EconomySettlementService } from './economy-settlement-service.js';
 import { P27SponsorshipService } from './p27-sponsorship-service.js';
+import { P27BankService } from './p27-bank-service.js';
 import { JsonShopService } from './shop-service.js';
 import { getScheduledShopPromotion } from './shop-promotion-scheduler.js';
 import { JsonCompetitionStore } from './competition-store.js';
@@ -91,13 +92,16 @@ const sponsorshipDirectory = process.env.P27_SPONSORSHIP_DIR || path.join(path.d
 const sponsorshipService = new P27SponsorshipService(sponsorshipDirectory, {
   clubFinanceService:clubFinance, progressionStore, programBudget:sponsorProgramBudget
 });
+const bankDirectory = process.env.P27_BANK_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'bank');
+const bankService = new P27BankService(bankDirectory, { progressionStore, clubFinanceService:clubFinance });
 function settleP27Economy(now = Date.now()) {
   const players = playerEconomy.reconcileAll();
   const clubs = clubFinance.settleScheduledItems(now);
   const crossLedger = economySettlement.retryPendingPayments();
+  const bank = bankService.retryPending();
   const sponsors = sponsorshipService.settleDue(now);
-  const ok = players.ok && clubs.ok && crossLedger.ok && sponsors.ok;
-  return { ok, at:now, players, clubs, crossLedger, sponsors };
+  const ok = players.ok && clubs.ok && crossLedger.ok && bank.ok && sponsors.ok;
+  return { ok, at:now, players, clubs, crossLedger, bank, sponsors };
 }
 const startupEconomySettlement = settleP27Economy();
 if (!startupEconomySettlement.ok) process.stderr.write('P27 economy startup settlement incomplete; pending operations will be retried\\n');
@@ -262,7 +266,8 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         player:playerEconomy.audit(),
         clubs:clubFinance.auditReconciliation(),
         crossLedger:economySettlement.audit(),
-        sponsorship:sponsorshipService.audit()
+        sponsorship:sponsorshipService.audit(),
+        bank:bankService.audit()
       };
       const economyOk = Object.values(economy).every(report => report.ok);
       return json(res, audit.ok && economyOk ? 200 : 409, { ...audit, economy, ok:audit.ok && economyOk });
@@ -564,6 +569,41 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
           return json(res, result.ok ? 200 : 409, result);
         } catch (error) { return json(res, 400, { error: String(error?.message || 'INVALID_PROGRESSION_ACTION') }); }
       }
+    }
+    if (req.method === 'GET' && url.pathname === '/api/bank') {
+      const account = accountStore.resolve(accountSessionToken(req));
+      if (!account) return json(res, 401, { error:'SESSION_EXPIRED' });
+      const economy = playerEconomy.reconcileAccount(account.id);
+      if (!economy.ok) return json(res, 503, { error:'PLAYER_ECONOMY_RECONCILIATION_PENDING', reason:economy.reason });
+      const clubs = [...serverClubManager.clubs.values()]
+        .filter(club => club.managerId === account.id)
+        .map(club => bankService.summary('club',club.id));
+      return json(res, 200, {
+        bank:'CAPITAL ONEIR',
+        player:bankService.summary('player',account.id),
+        clubs,
+        creditAvailable:false,
+        notice:'Les paramètres d’épargne rémunérée et de crédit restent désactivés jusqu’à validation des simulations économiques.'
+      });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/bank/savings') {
+      const account = accountStore.resolve(accountSessionToken(req));
+      if (!account) return json(res, 401, { error:'SESSION_EXPIRED' });
+      const economy = playerEconomy.reconcileAccount(account.id);
+      if (!economy.ok) return json(res, 503, { error:'PLAYER_ECONOMY_RECONCILIATION_PENDING', reason:economy.reason });
+      const body = await readBody(req);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return json(res, 400, { error:'INVALID_BANK_ACTION' });
+      const ownerType = body.ownerType === 'club' ? 'club' : 'player';
+      let ownerId = account.id;
+      if (ownerType === 'club') {
+        ownerId = typeof body.ownerId === 'string' ? body.ownerId : '';
+        const club = serverClubManager.clubs.get(ownerId);
+        if (!club || club.managerId !== account.id) return json(res, 403, { error:'CLUB_ACCESS_DENIED' });
+      }
+      const result = bankService.transfer({
+        ownerType, ownerId, action:body.action, amount:body.amount, operationId:body.operationId
+      });
+      return json(res, result.ok ? 200 : 409, result);
     }
     if (req.method === 'GET' && url.pathname === '/api/economy/summary') {
       const account = accountStore.resolve(accountSessionToken(req));
@@ -1174,4 +1214,4 @@ if (isMainModule) {
   process.once('SIGTERM', () => handleSignal('SIGTERM'));
   process.once('SIGINT', () => handleSignal('SIGINT'));
 }
-export { server, manager, clubFinance, playerEconomy, economySettlement, sponsorshipService, settleP27Economy, serverClubManager, clubWorld, rpClubStore, accountStore, playerIdentityStore, playerBackupScheduler, careerSyncQueue, careerSyncService, careerStore, rpClubSeasonStore, shutdownP27Server };
+export { server, manager, clubFinance, playerEconomy, economySettlement, sponsorshipService, bankService, settleP27Economy, serverClubManager, clubWorld, rpClubStore, accountStore, playerIdentityStore, playerBackupScheduler, careerSyncQueue, careerSyncService, careerStore, rpClubSeasonStore, shutdownP27Server };
