@@ -77,8 +77,9 @@ export function splitP27SponsorBudget(totalBudget) {
   if (!Number.isSafeInteger(totalBudget) || totalBudget < 0) {
     return { ok: false, reason: 'invalid-sponsor-budget' };
   }
-  const players = Math.floor(totalBudget * P27_SPONSOR_BUDGET_SPLIT.players / 100);
-  const competitionsAndEvents = Math.floor(totalBudget * P27_SPONSOR_BUDGET_SPLIT.competitionsAndEvents / 100);
+  const total = BigInt(totalBudget);
+  const players = Number(total * 25n / 100n);
+  const competitionsAndEvents = Number(total * 15n / 100n);
   const clubs = totalBudget - players - competitionsAndEvents;
   return {
     ok: true,
