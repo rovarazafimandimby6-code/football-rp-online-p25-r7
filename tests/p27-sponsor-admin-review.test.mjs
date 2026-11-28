@@ -189,6 +189,7 @@ test('P27 admin sponsor : refuse une offre avec des dates ou montants invalides 
       { fixedAmount:0, expiresAt:2000, midSeasonAt:3000, endsAt:4000 },
       { fixedAmount:100, expiresAt:1200, midSeasonAt:3000, endsAt:4000 },
       { fixedAmount:100, expiresAt:2000, midSeasonAt:3000, endsAt:3000 },
+      { fixedAmount:100, expiresAt:3500, midSeasonAt:3000, endsAt:4000 },
       { fixedAmount:100, expiresAt:2000, midSeasonAt:3000, endsAt:4000, bonusBudget:-1 }
     ]) {
       assert.equal(createP27SponsorOfferAdmin({
