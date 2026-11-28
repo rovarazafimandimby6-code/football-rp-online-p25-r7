@@ -15,3 +15,7 @@ La sortie précise la taille de l'échantillon de notes et indique si l'historiq
 - Aucune réputation de club : les indicateurs de classement/résultats des clubs doivent être raccordés à leur source compétitive autoritaire avant calcul.
 
 Cette étape prépare une calibration fondée sur les données réelles. Les règles de score et de déblocage seront ajoutées seulement après validation des critères et des seuils.
+
+## Exposition API
+
+La réponse authentifiée de `GET /api/sponsorships` inclut maintenant `playerEvidence` pour le joueur lié à la session. Cette propriété contient uniquement les indicateurs bruts ci-dessus ; elle ne détermine ni admissibilité ni niveau sponsor. Les propositions et contrats restent inchangés.
