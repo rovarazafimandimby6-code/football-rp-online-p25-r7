@@ -79,5 +79,24 @@ export class P27LocalBank {
   }
   retryPending(){const pending=this.state.operations.filter(x=>x.status!=='completed');const results=pending.map(x=>this.transfer({ownerType:x.ownerType,ownerId:x.ownerId,action:x.action,amount:x.amount,operationId:x.id}));return {ok:results.every(x=>x.ok),pending:results.filter(x=>!x.ok).length,processed:results.length};}
   summary(type,id){const account=this.getAccount(type,id);return account?{bank:'CAPITAL ONEIR',ownerType:type,ownerId:id,currentBalance:this.balance(type,id),savingsBalance:account.savings,savingsRateBps:0,creditAvailable:false,recentTransactions:this.state.history.filter(x=>x.ownerType===type&&x.ownerId===id).slice(-20).reverse()}:null;}
-  audit(){const issues=[];for(const op of this.state.operations)if(op.status!=='completed')issues.push({type:'bank-operation-pending',operationId:op.id});for(const row of this.state.accounts)if(!Number.isSafeInteger(row.savings)||row.savings<0)issues.push({type:'invalid-savings-balance',ownerId:row.ownerId});return {ok:issues.length===0,accounts:this.state.accounts.length,operations:this.state.operations.length,issues};}
+  audit(){
+    const issues=[],counts=new Map(),expected=new Map();
+    for(const item of this.state.history){
+      if(!item||!validId(item.id,75)||!['player','club'].includes(item.ownerType)||!validId(item.ownerId,64)||
+          !['deposit','withdraw'].includes(item.action)||!validAmount(item.amount)||!Number.isSafeInteger(item.createdAt)||item.createdAt<0){
+        issues.push({type:'invalid-bank-history-entry'});continue;
+      }
+      counts.set(item.id,(counts.get(item.id)||0)+1);
+    }
+    for(const op of this.state.operations){
+      const count=counts.get(op.id)||0;
+      if(op.status!=='completed')issues.push({type:'bank-operation-pending',operationId:op.id});
+      if(op.status==='completed'&&count!==1)issues.push({type:'bank-operation-history-mismatch',operationId:op.id});
+      if(op.status!=='completed'&&count!==0)issues.push({type:'pending-bank-operation-has-history',operationId:op.id});
+      if(op.status==='completed'){const key=this.key(op.ownerType,op.ownerId);expected.set(key,(expected.get(key)||0)+(op.action==='deposit'?op.amount:-op.amount));}
+    }
+    for(const [id,count] of counts){if(count!==1)issues.push({type:'duplicate-bank-history-entry',operationId:id,count});if(!this.state.operations.some(op=>op.id===id))issues.push({type:'orphan-bank-history-entry',operationId:id});}
+    for(const row of this.state.accounts){const balance=expected.get(this.key(row.ownerType,row.ownerId))||0;if(!Number.isSafeInteger(row.savings)||row.savings<0)issues.push({type:'invalid-savings-balance',ownerId:row.ownerId});if(row.savings!==balance)issues.push({type:'bank-savings-ledger-mismatch',ownerId:row.ownerId,expected:balance,actual:row.savings});}
+    return {ok:issues.length===0,accounts:this.state.accounts.length,operations:this.state.operations.length,issues};
+  }
 }
