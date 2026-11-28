@@ -1,4 +1,5 @@
 import { ClubManager } from './club-manager.js';
+import { P27LocalEconomy } from './p27-local-economy.js';
 import { PlayerProfileStore } from './player-profile.js';
 import { LocalPlayerProfile } from './local-player-profile.js';
 import { CareerManager } from './career-manager.js';
@@ -131,7 +132,8 @@ function buildTransferWindows() {
   }
   return windows;
 }
-const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTransferWindows(), walletStore:profileStore });
+const localEconomy = new P27LocalEconomy({ storage:profileStore.storage, clubs:clubs.listClubs(), playerWallet:profileStore });
+const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTransferWindows(), walletStore:profileStore, salarySettlement:payment => localEconomy.payPlayerSalary(payment) });
 const careerRewardRecovery = reconcileCareerProfileRewards({ career, profileStore });
 const careerWalletMigration = career.migrateLegacyWallet();
 if (!careerRewardRecovery.ok) console.warn('[Football RP Online] Récompenses en attente de récupération :', careerRewardRecovery.reason);
