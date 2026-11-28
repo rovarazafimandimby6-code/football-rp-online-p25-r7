@@ -264,6 +264,7 @@ export class P27SponsorshipService {
         }
       }
     }
+    const allocation = splitP27SponsorBudget(this.state.totalBudget);
     const reserved = { clubs: 0, players: 0, competitionsAndEvents: 0 };
     for (const contract of this.state.contracts) {
       if (contract.status === 'active') {
@@ -272,7 +273,7 @@ export class P27SponsorshipService {
       }
     }
     for (const key of Object.keys(reserved)) {
-      if (this.state.remainingBudget[key] + reserved[key] > this.state.totalBudget)
+      if (!allocation.ok || this.state.remainingBudget[key] + reserved[key] > allocation[key])
         issues.push({ type: 'sponsor-budget-overcommitted', pool: key });
     }
     return { ok: issues.length === 0, totalBudget: this.state.totalBudget, remainingBudget: { ...this.state.remainingBudget }, contracts: this.state.contracts.length, eventPayments: this.state.eventPayments.length, issues };
