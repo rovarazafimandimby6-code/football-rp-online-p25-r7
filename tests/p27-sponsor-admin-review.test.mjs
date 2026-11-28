@@ -7,7 +7,7 @@ import { DEFAULT_CLUBS } from '../src/club-manager.js';
 import { JsonProgressionStore } from '../server/progression-store.js';
 import { JsonClubFinanceService } from '../server/club-finance-service.js';
 import { P27SponsorshipService } from '../server/p27-sponsorship-service.js';
-import { reviewP27SponsorApplicationAdmin } from '../server/p27-sponsor-admin-review.js';
+import { reviewP27SponsorApplicationAdmin, listP27SponsorApplicationsAdmin } from '../server/p27-sponsor-admin-review.js';
 
 const token = 'p27-admin-test-secret-0123456789abcdef';
 const evidence = {
@@ -115,15 +115,23 @@ test('P27 admin sponsor : candidature absente ou déjà traitée renvoie un conf
   } finally { f.cleanup(); }
 });
 
-test('P27 admin sponsor : file administrative filtre les candidatures par statut', () => {
+test('P27 admin sponsor : file administrative protégée et filtrable par statut', () => {
   const f = setup();
   try {
-    assert.equal(reviewP27SponsorApplicationAdmin({
-      service:f.service, applicationId:'admin-review-app-001', token,
-      body:{ decision:'approved' }, expectedToken:token, now:1200
-    }).status, 200);
-    assert.equal(f.service.getApplications({ status:'pending' }).length, 0);
-    assert.equal(f.service.getApplications({ status:'approved' }).length, 1);
-    assert.equal(f.service.getApplications().length, 1);
+    assert.equal(listP27SponsorApplicationsAdmin({
+      service:f.service, token:'bad-token', expectedToken:token
+    }).status, 401);
+    const pending = listP27SponsorApplicationsAdmin({
+      service:f.service, token, expectedToken:token
+    });
+    assert.equal(pending.status, 200);
+    assert.equal(pending.body.applications.length, 1);
+    assert.equal(pending.body.applications[0].status, 'pending');
+    assert.equal(listP27SponsorApplicationsAdmin({
+      service:f.service, token, status:'all', expectedToken:token
+    }).body.applications.length, 1);
+    assert.equal(listP27SponsorApplicationsAdmin({
+      service:f.service, token, status:'invalid', expectedToken:token
+    }).status, 400);
   } finally { f.cleanup(); }
 });
