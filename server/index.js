@@ -43,7 +43,7 @@ import { LEAGUE_DIVISIONS, CONFERENCE_NAMES, TOTAL_LEAGUE_CLUBS } from '../src/l
 import { listPublicClubs, resolvePublicClub } from './club-catalog.js';
 import { listP27Players } from '../src/p27-player-library.js';
 import { isAdminTokenConfigured, isValidAdminToken } from './admin-auth.js';
-import { reviewP27SponsorApplicationAdmin, listP27SponsorApplicationsAdmin } from './p27-sponsor-admin-review.js';
+import { reviewP27SponsorApplicationAdmin, listP27SponsorApplicationsAdmin, createP27SponsorOfferAdmin } from './p27-sponsor-admin-review.js';
 import { runP27DeploymentPreflight } from './deployment-preflight.js';
 import { createPlayerBackupScheduler, resolvePlayerBackupConfig } from './player-backup-scheduler.js';
 
@@ -645,6 +645,17 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         service:sponsorshipService,
         token:bearer(req),
         status:url.searchParams.get('status') || 'pending'
+      });
+      return json(res, result.status, result.body);
+    }
+    const sponsorApplicationOffer = url.pathname.match(/^\/api\/admin\/sponsorships\/applications\/([A-Za-z0-9_-]{1,48})\/offer$/);
+    if (req.method === 'POST' && sponsorApplicationOffer) {
+      const body = await readBody(req);
+      const result = createP27SponsorOfferAdmin({
+        service:sponsorshipService,
+        applicationId:sponsorApplicationOffer[1],
+        token:bearer(req),
+        body
       });
       return json(res, result.status, result.body);
     }
