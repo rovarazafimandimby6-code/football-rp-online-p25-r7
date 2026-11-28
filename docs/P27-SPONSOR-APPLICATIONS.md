@@ -33,7 +33,7 @@ Une candidature répétée vers le même sponsor pour le même bénéficiaire et
 
 ## Décision et offre
 
-Le service interne `reviewApplication` permet à un opérateur sponsor autorisé par la couche appelante d'approuver ou de refuser une candidature. Cette méthode n'est pas exposée en route publique tant que l'autorisation administrative dédiée n'est pas configurée.
+Le service `reviewApplication` permet à un administrateur authentifié d'approuver ou de refuser une candidature. La route n'est accessible qu'avec `P27_ADMIN_TOKEN` configuré et valide.
 
 Une offre peut être liée à une candidature approuvée. Le service vérifie le sponsor, la division, le bénéficiaire et le type de contrat. La création de l'offre ne réserve pas de budget ; seule son acceptation réserve le montant fixe et l'enveloppe de bonus, puis crée le contrat. Une offre refusée ou expirée ne consomme pas de budget et remet la candidature au statut approuvé.
 
@@ -63,3 +63,19 @@ Par défaut, elle retourne les candidatures `pending`. Le paramètre
 `status` accepte `pending`, `withdrawn`, `approved`, `rejected`,
 `offered`, `contracted` ou `all`. La réponse ne contient que les
 candidatures et leurs preuves déjà enregistrées côté serveur.
+
+
+## Création contrôlée d'une offre
+
+Après approbation, un administrateur peut créer une invitation avec
+`POST /api/admin/sponsorships/applications/:id/offer`. La route exige le
+même `P27_ADMIN_TOKEN`. Le corps doit fournir explicitement `fixedAmount`,
+`expiresAt`, `midSeasonAt`, `endsAt` et, facultativement, `bonusBudget`.
+L'identifiant d'offre est généré côté serveur. Sponsor, division, type de
+contrat et bénéficiaire sont repris de la candidature approuvée et ne peuvent
+pas être remplacés par des valeurs envoyées par le client.
+
+La création de l'offre ne réserve toujours aucun budget et ne crée aucun
+contrat. Le bénéficiaire authentifié conserve seul le droit de l'accepter ou
+de la refuser. Les montants et dates sont des conditions explicites fournies
+par l'administrateur ; aucun barème automatique n'est encore activé.
