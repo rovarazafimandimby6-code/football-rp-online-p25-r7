@@ -79,3 +79,9 @@ La création de l'offre ne réserve toujours aucun budget et ne crée aucun
 contrat. Le bénéficiaire authentifié conserve seul le droit de l'accepter ou
 de la refuser. Les montants et dates sont des conditions explicites fournies
 par l'administrateur ; aucun barème automatique n'est encore activé.
+
+
+Validation complémentaire des dates : la date d'expiration de l'invitation
+doit précéder ou coïncider avec le jalon de mi-saison ; la mi-saison doit
+être antérieure à la fin du contrat. Une invitation ne peut donc pas rester
+acceptée après le jalon de démarrage tardif du contrat.
