@@ -1,0 +1,145 @@
+import { mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+
+const idOf = (value, max=80) => typeof value==='string' && value.length>0 && value.length<=max && value.trim()===value && !/[<>\\u0000-\\u001f\\u007f]/.test(value) ? value : null;
+const amountOf = value => Number.isSafeInteger(value) && value>0 && value<=1_000_000_000 ? value : null;
+const clone = value => structuredClone(value);
+
+/**
+ * Central P27 bank ledger. Current-account money remains in the authoritative
+ * player wallet / club treasury; this service stores savings liabilities and
+ * an idempotent journal for transfers between those ledgers.
+ */
+export class P27BankService {
+  constructor(directory,{progressionStore,clubFinanceService,now=()=>Date.now(),savingsRateBps=0,creditEnabled=false}={}) {
+    if(!progressionStore || !clubFinanceService?.store) throw new Error('BANK_DEPENDENCIES_REQUIRED');
+    this.directory=path.resolve(directory);
+    mkdirSync(this.directory,{recursive:true});
+    this.file=path.join(this.directory,'p27-bank.json');
+    this.progressionStore=progressionStore;
+    this.clubFinanceService=clubFinanceService;
+    this.now=now;
+    this.savingsRateBps=Number.isSafeInteger(savingsRateBps)&&savingsRateBps>=0&&savingsRateBps<=10000?savingsRateBps:0;
+    this.creditEnabled=creditEnabled===true;
+    this.state=this.load();
+  }
+  load(){
+    try{
+      const value=JSON.parse(readFileSync(this.file,'utf8'));
+      if(value?.version!==1||!Array.isArray(value.accounts)||!Array.isArray(value.operations)||!Array.isArray(value.history))throw new Error('bad schema');
+      const accounts=new Map();
+      for(const row of value.accounts){
+        if(!row||!['player','club'].includes(row.ownerType)||!idOf(row.ownerId,64)||!Number.isSafeInteger(row.savings)||row.savings<0||row.savings>1_000_000_000_000||accounts.has(this.key(row.ownerType,row.ownerId)))throw new Error('bad account');
+        accounts.set(this.key(row.ownerType,row.ownerId),{ownerType:row.ownerType,ownerId:row.ownerId,savings:row.savings,interestPaid:row.interestPaid||0});
+      }
+      const ids=new Set();
+      for(const op of value.operations){
+        if(!op||!idOf(op.id,80)||ids.has(op.id)||!['deposit','withdraw'].includes(op.action)||!['player','club'].includes(op.ownerType)||!idOf(op.ownerId,64)||amountOf(op.amount)===null||!['prepared','source-posted','completed'].includes(op.status))throw new Error('bad operation');
+        ids.add(op.id);
+      }
+      return {version:1,accounts:[...accounts.values()],operations:value.operations,history:value.history.slice(-10000)};
+    }catch(error){
+      if(error.code!=='ENOENT')throw new Error('BANK_STORE_CORRUPT');
+      const initial={version:1,accounts:[],operations:[],history:[]};
+      if(!this.persist(initial))throw new Error('BANK_STORE_INITIALIZATION_FAILED');
+      return initial;
+    }
+  }
+  persist(next=this.state){
+    const temp=`${this.file}.${process.pid}.${randomUUID()}.tmp`;
+    try{writeFileSync(temp,JSON.stringify(next),{mode:0o600});renameSync(temp,this.file);this.state=next;return true;}
+    catch{try{unlinkSync(temp);}catch{}return false;}
+  }
+  key(type,id){return `${type}:${id}`;}
+  account(type,id,{create=true}={}){
+    const key=this.key(type,id);
+    let row=this.state.accounts.find(x=>this.key(x.ownerType,x.ownerId)===key);
+    if(!row&&create){
+      row={ownerType:type,ownerId:id,savings:0,interestPaid:0};
+      const next=clone(this.state);next.accounts.push(row);
+      if(!this.persist(next))return null;
+    }
+    return row||null;
+  }
+  sourceBalance(type,id){
+    return type==='player'?this.progressionStore.get(id).coins:this.clubFinanceService.store.balance(id);
+  }
+  postSource(type,id,action,amount,operationId){
+    const direction=action==='deposit'?'expense':'income';
+    if(type==='player'){
+      return action==='deposit'
+        ? this.progressionStore.spendCoins(id,{transactionId:`bank-${operationId}`,amount})
+        : this.progressionStore.creditCoins(id,{transactionId:`bank-${operationId}`,amount});
+    }
+    return this.clubFinanceService.store.post(id,{
+      id:`bank-${operationId}`,category:'other',amount,direction,
+      description:action==='deposit'?'Versement vers épargne':'Retrait depuis épargne',
+      createdAt:this.now(),referenceId:operationId
+    });
+  }
+  transfer({ownerType='player',ownerId,action,amount,operationId}={}){
+    const type=ownerType,id=idOf(ownerId,64),opId=idOf(operationId,80),value=amountOf(amount);
+    if(!['player','club'].includes(type)||!id||!opId||!['deposit','withdraw'].includes(action)||value===null)return {ok:false,reason:'invalid-bank-transfer'};
+    if(!Number.isSafeInteger(this.now())||this.now()<0)return {ok:false,reason:'invalid-time'};
+    let account=this.account(type,id);
+    if(!account)return {ok:false,reason:'bank-persistence-failed'};
+    let operation=this.state.operations.find(x=>x.id===opId);
+    if(operation&&(operation.ownerType!==type||operation.ownerId!==id||operation.action!==action||operation.amount!==value))return {ok:false,reason:'transaction-id-conflict'};
+    if(operation?.status==='completed')return {ok:true,duplicate:true,account:clone(account)};
+    if(!operation){
+      if(action==='withdraw'&&account.savings<value)return {ok:false,reason:'insufficient-savings'};
+      if(action==='deposit'&&this.sourceBalance(type,id)<value)return {ok:false,reason:'insufficient-funds'};
+      operation={id:opId,ownerType:type,ownerId:id,action,amount:value,status:'prepared',createdAt:this.now()};
+      const next=clone(this.state);next.operations.push(operation);
+      if(!this.persist(next))return {ok:false,reason:'bank-persistence-failed'};
+    }
+    operation=this.state.operations.find(x=>x.id===opId);
+    account=this.account(type,id);
+    if(action==='withdraw'&&operation.status==='prepared'){
+      const next=clone(this.state),row=next.accounts.find(x=>x.ownerType===type&&x.ownerId===id),op=next.operations.find(x=>x.id===opId);
+      if(row.savings<value)return {ok:false,reason:'insufficient-savings'};
+      row.savings-=value;op.status='source-posted';
+      if(!this.persist(next))return {ok:false,reason:'bank-persistence-failed',pending:true};
+      operation=this.state.operations.find(x=>x.id===opId);
+    }
+    if(action==='deposit'&&operation.status==='prepared'){
+      const source=this.postSource(type,id,action,value,opId);
+      if(!source.ok)return {ok:false,reason:source.reason||'source-debit-failed',pending:true};
+      const next=clone(this.state);next.operations.find(x=>x.id===opId).status='source-posted';
+      if(!this.persist(next))return {ok:false,reason:'bank-persistence-failed',pending:true};
+      operation=this.state.operations.find(x=>x.id===opId);
+    }
+    if(action==='withdraw'&&operation.status==='source-posted'){
+      const source=this.postSource(type,id,action,value,opId);
+      if(!source.ok)return {ok:false,reason:source.reason||'source-credit-failed',pending:true};
+    }
+    const next=clone(this.state),row=next.accounts.find(x=>x.ownerType===type&&x.ownerId===id),op=next.operations.find(x=>x.id===opId);
+    if(action==='deposit')row.savings+=value;
+    op.status='completed';
+    next.history.push({id:opId,ownerType:type,ownerId:id,action,amount:value,createdAt:op.createdAt});
+    if(!this.persist(next))return {ok:false,reason:'bank-persistence-failed',pending:true};
+    return {ok:true,duplicate:false,account:clone(this.account(type,id)),sourceBalance:this.sourceBalance(type,id)};
+  }
+  retryPending(){
+    const pending=this.state.operations.filter(x=>x.status!=='completed');
+    const results=pending.map(x=>this.transfer({ownerType:x.ownerType,ownerId:x.ownerId,action:x.action,amount:x.amount,operationId:x.id}));
+    return {ok:results.every(x=>x.ok),pending:results.filter(x=>!x.ok).length,processed:results.length};
+  }
+  summary(type,id){
+    if(!['player','club'].includes(type)||!idOf(id,64))return null;
+    const account=this.account(type,id);
+    if(!account)return null;
+    return {bank:'CAPITAL ONEIR',ownerType:type,ownerId:id,currentBalance:this.sourceBalance(type,id),savingsBalance:account.savings,savingsRateBps:this.savingsRateBps,creditAvailable:this.creditEnabled,loans:[],recentTransactions:this.state.history.filter(x=>x.ownerType===type&&x.ownerId===id).slice(-30).reverse()};
+  }
+  audit(){
+    const issues=[];
+    for(const account of this.state.accounts){
+      if(!Number.isSafeInteger(account.savings)||account.savings<0)issues.push({type:'invalid-savings-balance',ownerType:account.ownerType,ownerId:account.ownerId});
+    }
+    for(const op of this.state.operations){
+      if(op.status!=='completed')issues.push({type:'bank-operation-pending',operationId:op.id,status:op.status});
+    }
+    return {ok:issues.length===0,accounts:this.state.accounts.length,operations:this.state.operations.length,issues};
+  }
+}
