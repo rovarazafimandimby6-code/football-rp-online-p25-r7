@@ -113,7 +113,9 @@ export class P27BankService {
       operation=this.state.operations.find(x=>x.id===opId);
     }
     if(action==='withdraw'&&operation.status==='source-posted'){
-      const source=this.postSource(type,id,action,value,opId,operation.createdAt);
+      let source;
+      try { source=this.postSource(type,id,action,value,opId,operation.createdAt); }
+      catch(error) { return {ok:false,reason:String(error?.message||'source-credit-failed'),pending:true}; }
       if(!source.ok)return {ok:false,reason:source.reason||'source-credit-failed',pending:true};
     }
     const next=clone(this.state),row=next.accounts.find(x=>x.ownerType===type&&x.ownerId===id),op=next.operations.find(x=>x.id===opId);
