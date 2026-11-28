@@ -27,8 +27,8 @@ export class P27LocalEconomy {
   payPlayerSalary({ contract, amount, transactionId, paidThrough } = {}) {
     const clubId = contract?.clubId;
     const value = safeAmount(amount);
-    if (!validId(clubId) || !this.store.getAccount(clubId) || value === null ||
-        !validId(transactionId) || !Number.isSafeInteger(paidThrough) || paidThrough < 0) {
+    if (!validId(clubId, 48) || !this.store.getAccount(clubId) || value === null ||
+        !validId(transactionId, 62) || !Number.isSafeInteger(paidThrough) || paidThrough < 0) {
       return { ok:false, reason:'invalid-player-salary' };
     }
     if (value === 0) return { ok:true, skipped:true };
@@ -51,8 +51,8 @@ export class P27LocalEconomy {
 
   settleTransferFee({ fromClubId, toClubId, amount, transactionId, createdAt = Date.now() } = {}) {
     const value = safeAmount(amount);
-    if (!validId(fromClubId) || !validId(toClubId) || fromClubId === toClubId ||
-        !validId(transactionId) || value === null || !Number.isSafeInteger(createdAt) || createdAt < 0 ||
+    if (!validId(fromClubId, 48) || !validId(toClubId, 48) || fromClubId === toClubId ||
+        !validId(transactionId, 62) || value === null || !Number.isSafeInteger(createdAt) || createdAt < 0 ||
         !this.store.getAccount(fromClubId) || !this.store.getAccount(toClubId)) {
       return { ok:false, reason:'invalid-club-transfer' };
     }
@@ -74,7 +74,7 @@ export class P27LocalEconomy {
   }
 
   recordClubReward({ rewardId, clubId, amount, category = 'competition-prize', description = 'Récompense collective', createdAt = Date.now() } = {}) {
-    if (!validId(rewardId) || !validId(clubId) || safeAmount(amount) === null || amount <= 0 ||
+    if (!validId(rewardId, 66) || !validId(clubId, 48) || safeAmount(amount) === null || amount <= 0 ||
         !['competition-prize','matchday','ticketing','other'].includes(category) ||
         !Number.isSafeInteger(createdAt) || createdAt < 0) return { ok:false, reason:'invalid-club-reward' };
     const result = this.store.post(clubId, {
