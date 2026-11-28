@@ -37,8 +37,9 @@ const normalizeCareerState = state => {
 };
 
 export class CareerManager {
-  constructor({ initialCoins = 500, transferWindows = [], storage, storageKey = 'football-rp-online.career.v1', walletStore = null } = {}) {
+  constructor({ initialCoins = 500, transferWindows = [], storage, storageKey = 'football-rp-online.career.v1', walletStore = null, salarySettlement = null } = {}) {
     this.walletStore = walletStore;
+    this.salarySettlement = typeof salarySettlement === 'function' ? salarySettlement : null;
     if (storage === undefined) { try { storage = globalThis.localStorage; } catch (_) { storage = null; } }
     this.storage = storage;
     this.storageKey = storageKey;
@@ -96,6 +97,16 @@ export class CareerManager {
     if (this.walletStore?.creditCoins) return this.walletStore.creditCoins({ transactionId, amount:value });
     this.wallet = this.wallet + value;
     return { ok:true, duplicate:false };
+  }
+
+  settleSalary(amount, contract, paidThrough) {
+    const value = nonNegativeInt(amount);
+    if (!value) return { ok:true, skipped:true };
+    const transactionId = this.salaryTransactionId(contract, paidThrough);
+    if (this.salarySettlement) return this.salarySettlement({
+      contract:structuredClone(contract), amount:value, transactionId, paidThrough
+    });
+    return this.creditWallet(value, transactionId);
   }
 
   spendWallet(amount, transactionId) {
@@ -162,7 +173,7 @@ export class CareerManager {
     if (!accrual.periods) return { ok:true, paid:0, periods:0 };
     const now = timestamp(at);
     const before = this.captureState();
-    const salaryCredit = this.creditWallet(accrual.paid, this.salaryTransactionId(this.contract, accrual.paidThrough));
+    const salaryCredit = this.settleSalary(accrual.paid, this.contract, accrual.paidThrough);
     if (!salaryCredit.ok) return { ok:false, reason:salaryCredit.reason || 'wallet-credit-failed', paid:0, periods:0 };
     this.contract = { ...this.contract, lastSalaryPaidAt:new Date(accrual.paidThrough).toISOString() };
     if (accrual.paid > 0) this.history.push({ type:'salary', salary:this.contract.salary, periods:accrual.periods, amount:accrual.paid, date:new Date(accrual.paidThrough).toISOString(), paidAt:new Date(now).toISOString() });
