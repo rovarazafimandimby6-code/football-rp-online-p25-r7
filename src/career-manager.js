@@ -37,7 +37,8 @@ const normalizeCareerState = state => {
 };
 
 export class CareerManager {
-  constructor({ initialCoins = 500, transferWindows = [], storage, storageKey = 'football-rp-online.career.v1' } = {}) {
+  constructor({ initialCoins = 500, transferWindows = [], storage, storageKey = 'football-rp-online.career.v1', walletStore = null } = {}) {
+    this.walletStore = walletStore;
     if (storage === undefined) { try { storage = globalThis.localStorage; } catch (_) { storage = null; } }
     this.storage = storage;
     this.storageKey = storageKey;
@@ -53,6 +54,50 @@ export class CareerManager {
     this.processedMatchIds = [];
     this.nextOfferNumber = 1;
     this.load();
+  }
+
+  get wallet() {
+    return this.walletStore?.profile?.progression
+      ? nonNegativeInt(this.walletStore.profile.progression.coins)
+      : this._wallet;
+  }
+
+  set wallet(value) {
+    this._wallet = nonNegativeInt(value);
+  }
+
+  migrateLegacyWallet() {
+    if (!this.walletStore || typeof this.walletStore.importCareerWallet !== 'function')
+      return { ok:true, skipped:true, imported:0 };
+    const applied = new Set(this.walletStore.profile?.appliedMatchIds || []);
+    const duplicatedMatchRewards = this.matchRewards
+      .filter(reward => applied.has(reward.matchId))
+      .reduce((sum, reward) => sum + nonNegativeInt(reward.coins), 0);
+    return this.walletStore.importCareerWallet({
+      amount:this._wallet,
+      coveredMatchRewardAmount:Math.min(this._wallet, duplicatedMatchRewards)
+    });
+  }
+
+  salaryTransactionId(contract, paidThrough) {
+    return `career-salary:${contract?.clubId || 'club'}:${contract?.signedAt || 'unsigned'}:${paidThrough}`;
+  }
+
+  creditWallet(amount, transactionId) {
+    const value = nonNegativeInt(amount);
+    if (!value) return { ok:true, duplicate:false };
+    if (this.walletStore?.creditCoins) return this.walletStore.creditCoins({ transactionId, amount:value });
+    this.wallet = this.wallet + value;
+    return { ok:true, duplicate:false };
+  }
+
+  spendWallet(amount, transactionId) {
+    const value = nonNegativeInt(amount);
+    if (!value) return { ok:true, duplicate:false };
+    if (this.walletStore?.spendCoins) return this.walletStore.spendCoins({ transactionId, amount:value });
+    if (this.wallet < value) return { ok:false, reason:'insufficient-coins' };
+    this.wallet = this.wallet - value;
+    return { ok:true, duplicate:false };
   }
 
   snapshot() {
@@ -110,7 +155,8 @@ export class CareerManager {
     if (!accrual.periods) return { ok:true, paid:0, periods:0 };
     const now = timestamp(at);
     const before = this.captureState();
-    this.wallet += accrual.paid;
+    const salaryCredit = this.creditWallet(accrual.paid, this.salaryTransactionId(this.contract, accrual.paidThrough));
+    if (!salaryCredit.ok) return { ok:false, reason:salaryCredit.reason || 'wallet-credit-failed', paid:0, periods:0 };
     this.contract = { ...this.contract, lastSalaryPaidAt:new Date(accrual.paidThrough).toISOString() };
     if (accrual.paid > 0) this.history.push({ type:'salary', salary:this.contract.salary, periods:accrual.periods, amount:accrual.paid, date:new Date(accrual.paidThrough).toISOString(), paidAt:new Date(now).toISOString() });
     if (!this.saveState()) {
@@ -189,7 +235,8 @@ export class CareerManager {
     const before = this.captureState();
     const accrual = calculateSalaryAccrual(this.contract, this.wallet, now);
     if (!accrual.ok) return { ok:false, reason:accrual.reason };
-    this.wallet += accrual.paid;
+    const salaryCredit = this.creditWallet(accrual.paid, this.salaryTransactionId(this.contract, accrual.paidThrough));
+    if (!salaryCredit.ok) return { ok:false, reason:salaryCredit.reason || 'wallet-credit-failed' };
     if (accrual.periods > 0 && accrual.paid > 0) this.history.push({ type:'salary', salary:this.contract.salary, periods:accrual.periods, amount:accrual.paid, date:new Date(accrual.paidThrough).toISOString(), paidAt:new Date(now).toISOString() });
     const days = Math.max(1, Math.min(3650, nonNegativeInt(durationDays, 180) || 180));
     const wage = salary === undefined ? this.contract.salary : nonNegativeInt(salary);
@@ -347,9 +394,11 @@ export class CareerManager {
     const before = this.captureState();
     const previousClub = this.contract.clubId;
     const signedAt = new Date(now).toISOString();
-    this.wallet += accrual.paid;
+    const salaryCredit = this.creditWallet(accrual.paid, this.salaryTransactionId(this.contract, accrual.paidThrough));
+    if (!salaryCredit.ok) return { ok:false, reason:salaryCredit.reason || 'wallet-credit-failed' };
+    const transferDebit = this.spendWallet(offer.fee, `career-transfer-fee:${offer.id}`);
+    if (!transferDebit.ok) return { ok:false, reason:transferDebit.reason || 'insufficient-funds' };
     if (accrual.periods > 0 && accrual.paid > 0) this.history.push({ type:'salary', salary:this.contract.salary, periods:accrual.periods, amount:accrual.paid, date:new Date(accrual.paidThrough).toISOString(), paidAt:signedAt });
-    this.wallet -= offer.fee;
     this.clubId = offer.fromClubId;
     this.contract = {
       clubId: offer.fromClubId,
@@ -406,7 +455,7 @@ export class CareerManager {
     const assisted = nonNegativeInt(assists, 0, 99);
     const points = (result === 'win' ? 30 : result === 'draw' ? 15 : 5) + scored * 12 + assisted * 8 + (cleanSheet ? 8 : 0);
     const reward = Math.floor(points / 5);
-    this.wallet = Math.min(1_000_000_000, this.wallet + reward);
+    if (!this.walletStore) this.wallet = Math.min(1_000_000_000, this.wallet + reward);
     this.history.push({ type: 'match', ...(id ? { matchId: id } : {}), result, goals: scored, assists: assisted, cleanSheet: !!cleanSheet, reward, date: new Date().toISOString() });
     if (id) {
       this.processedMatchIds.push(id); this.processedMatchIds = this.processedMatchIds.slice(-2000);
