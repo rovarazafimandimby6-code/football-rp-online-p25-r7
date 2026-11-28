@@ -33,7 +33,8 @@ export class P27EconomySettlementService {
             !strictId(item.accountId, 64) || safeAmount(item.amount) === null ||
             !['wages', 'player-bonus'].includes(item.category) ||
             !Number.isSafeInteger(item.createdAt) || item.createdAt < 0 ||
-            typeof item.debitPosted !== 'boolean' || typeof item.creditPosted !== 'boolean') {
+            typeof item.debitPosted !== 'boolean' || typeof item.creditPosted !== 'boolean' ||
+            !['pending', 'completed'].includes(item.status)) {
           throw new Error('bad payment');
         }
         ids.add(item.id);
@@ -67,9 +68,10 @@ export class P27EconomySettlementService {
         typeof description !== 'string' || !Number.isSafeInteger(createdAt) || createdAt < 0) {
       return { ok: false, reason: 'invalid-player-payment' };
     }
+    const safeDescription = description.replace(/[<>\\u0000-\\u001f]/g, '').slice(0, 120);
     let record = this.state.payments.find(item => item.id === id);
     if (record && (record.clubId !== club || record.accountId !== account || record.amount !== value ||
-        record.category !== category || record.description !== description || record.createdAt !== createdAt)) {
+        record.category !== category || record.description !== safeDescription || record.createdAt !== createdAt)) {
       return { ok: false, reason: 'payment-id-conflict' };
     }
     if (!record) {
@@ -108,6 +110,22 @@ export class P27EconomySettlementService {
       payment: structuredClone(this.state.payments.find(item => item.id === id)),
       clubBalance: this.clubFinanceService.store.balance(club),
       playerBalance: credit.progression.coins };
+  }
+
+  retryPendingPayments() {
+    const pending = this.state.payments.filter(item => item.status !== 'completed');
+    let completed = 0;
+    const failed = [];
+    for (const item of pending) {
+      const result = this.payPlayerFromClub({
+        paymentId: item.id, clubId: item.clubId, accountId: item.accountId,
+        amount: item.amount, category: item.category,
+        description: item.description, createdAt: item.createdAt
+      });
+      if (result.ok) completed++;
+      else failed.push({ paymentId: item.id, reason: result.reason, stage: result.stage || null });
+    }
+    return { ok: failed.length === 0, attempted: pending.length, completed, failed };
   }
 
   recordClubReward({ rewardId, clubId, amount, category = 'competition-prize', description = 'Récompense collective', createdAt = this.now() } = {}) {
