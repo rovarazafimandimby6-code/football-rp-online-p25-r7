@@ -593,7 +593,8 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
       if (!economy.ok) return json(res, 503, { error:'PLAYER_ECONOMY_RECONCILIATION_PENDING', reason:economy.reason });
       const body = await readBody(req);
       if (!body || typeof body !== 'object' || Array.isArray(body)) return json(res, 400, { error:'INVALID_BANK_ACTION' });
-      const ownerType = body.ownerType === 'club' ? 'club' : 'player';
+      const ownerType = body.ownerType === undefined ? 'player' : body.ownerType;
+      if (!['player','club'].includes(ownerType)) return json(res, 400, { error:'INVALID_BANK_OWNER_TYPE' });
       let ownerId = account.id;
       if (ownerType === 'club') {
         ownerId = typeof body.ownerId === 'string' ? body.ownerId : '';
