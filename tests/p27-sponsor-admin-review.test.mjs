@@ -165,6 +165,16 @@ test('P27 admin sponsor : crée une offre uniquement depuis une candidature appr
     assert.equal(f.service.getApplications()[0].status, 'offered');
     assert.equal(f.service.state.remainingBudget.clubs, 60000);
     assert.equal(f.service.state.contracts.length, 0);
+    const accepted = f.service.acceptOffer('admin-offer-001', 1400);
+    assert.equal(accepted.ok, true);
+    assert.equal(accepted.contract.fixedAmount, 9000);
+    assert.equal(f.service.getApplications()[0].status, 'contracted');
+    assert.equal(f.service.state.remainingBudget.clubs, 50500);
+    const duplicate = f.service.acceptOffer('admin-offer-001', 1500);
+    assert.equal(duplicate.ok, true);
+    assert.equal(duplicate.duplicate, true);
+    assert.equal(f.service.state.contracts.length, 1);
+    assert.equal(f.service.state.remainingBudget.clubs, 50500);
   } finally { f.cleanup(); }
 });
 
