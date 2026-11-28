@@ -38,3 +38,20 @@ Le service interne `reviewApplication` permet à un opérateur sponsor autorisé
 Une offre peut être liée à une candidature approuvée. Le service vérifie le sponsor, la division, le bénéficiaire et le type de contrat. La création de l'offre ne réserve pas de budget ; seule son acceptation réserve le montant fixe et l'enveloppe de bonus, puis crée le contrat. Une offre refusée ou expirée ne consomme pas de budget et remet la candidature au statut approuvé.
 
 États : `pending`, `withdrawn`, `approved`, `rejected`, `offered`, `contracted`.
+
+
+## Revue administrative des candidatures
+
+La décision sponsor est exposée uniquement sur la route protégée
+`POST /api/admin/sponsorships/applications/:id/review`. Elle exige le
+`P27_ADMIN_TOKEN` configuré (au moins 32 octets) dans l'en-tête
+`Authorization: Bearer …`. Sans secret configuré, la route renvoie
+`503 ADMIN_TOKEN_NOT_CONFIGURED`; un jeton absent ou invalide renvoie
+`401 ADMIN_UNAUTHORIZED`. La comparaison du secret réutilise la comparaison
+à temps constant déjà employée par les autres routes administratives.
+
+Le corps accepte `decision: "approved" | "rejected"` et une note facultative
+de 240 caractères maximum. L'identité de revue est attribuée côté serveur
+(`p27-admin`) et ne peut pas être fournie par le client. Une approbation ne
+crée aucun contrat et ne réserve aucun budget : une offre explicite reste
+nécessaire, puis le bénéficiaire doit l'accepter.
