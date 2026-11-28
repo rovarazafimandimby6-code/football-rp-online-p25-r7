@@ -33,7 +33,7 @@ const normalizeCareerState = state => {
     && timestamp(state.contract.expiresAt) !== null && ['active','expired','terminated'].includes(state.contract.status)
     ? { ...state.contract, clubId: idOf(state.contract.clubId), salary: nonNegativeInt(state.contract.salary), status: state.contract.status, lastSalaryPaidAt: timestamp(state.contract.lastSalaryPaidAt) !== null ? new Date(timestamp(state.contract.lastSalaryPaidAt)).toISOString() : (typeof state.contract.signedAt === 'string' ? state.contract.signedAt : null) } : null;
   const offers = Array.isArray(state.offers) ? state.offers.filter(item => item && typeof item === 'object' && idOf(item.id) && idOf(item.fromClubId) && ['pending','accepted','rejected','expired','cancelled'].includes(item.status)).map(item => ({ ...item, id: idOf(item.id), fromClubId: idOf(item.fromClubId), salary: nonNegativeInt(item.salary), fee: nonNegativeInt(item.fee) })) : [];
-  return { wallet: nonNegativeInt(state.wallet, 500), clubId: contract?.status === 'active' ? contract.clubId : null, contract, offers, history: Array.isArray(state.history) ? state.history.filter(item => item && typeof item === 'object').slice(-200) : [], matchRewards: Array.isArray(state.matchRewards) ? state.matchRewards.filter(item => item && validMatchId(item.matchId)).slice(-2000).map(item => ({ matchId: item.matchId, experience: nonNegativeInt(item.experience), coins: nonNegativeInt(item.coins) })) : [], processedMatchIds: Array.isArray(state.processedMatchIds) ? [...new Set(state.processedMatchIds.filter(validMatchId))].slice(-2000) : [], nextOfferNumber: Math.max(1, nonNegativeInt(state.nextOfferNumber, 1)) };
+  return { wallet: nonNegativeInt(state.wallet, 500), clubId: contract?.status === 'active' ? contract.clubId : null, contract, offers, history: Array.isArray(state.history) ? state.history.filter(item => item && typeof item === 'object').slice(-200) : [], matchRewards: Array.isArray(state.matchRewards) ? state.matchRewards.filter(item => item && validMatchId(item.matchId)).slice(-2000).map(item => ({ matchId: item.matchId, experience: nonNegativeInt(item.experience), coins: nonNegativeInt(item.coins) })) : [], processedMatchIds: Array.isArray(state.processedMatchIds) ? [...new Set(state.processedMatchIds.filter(validMatchId))].slice(-2000) : [], nextOfferNumber: Math.max(1, nonNegativeInt(state.nextOfferNumber, 1)), walletUnified:state.walletUnified===true };
 };
 
 export class CareerManager {
@@ -41,6 +41,7 @@ export class CareerManager {
     this.walletStore = walletStore;
     this.salarySettlement = typeof salarySettlement === 'function' ? salarySettlement : null;
     this.transferSettlement = typeof transferSettlement === 'function' ? transferSettlement : null;
+    this.walletUnified = false;
     if (storage === undefined) { try { storage = globalThis.localStorage; } catch (_) { storage = null; } }
     this.storage = storage;
     this.storageKey = storageKey;
@@ -71,14 +72,24 @@ export class CareerManager {
   migrateLegacyWallet() {
     if (!this.walletStore || typeof this.walletStore.importCareerWallet !== 'function')
       return { ok:true, skipped:true, imported:0 };
+    if (this.walletUnified || this.walletStore.profile?.careerWalletImported) {
+      this.walletUnified = true;
+      this.saveState();
+      return { ok:true, duplicate:true, imported:0 };
+    }
     const applied = new Set(this.walletStore.profile?.appliedMatchIds || []);
     const duplicatedMatchRewards = this.matchRewards
       .filter(reward => applied.has(reward.matchId))
       .reduce((sum, reward) => sum + nonNegativeInt(reward.coins), 0);
-    return this.walletStore.importCareerWallet({
+    const result = this.walletStore.importCareerWallet({
       amount:this._wallet,
       coveredMatchRewardAmount:Math.min(this._wallet, duplicatedMatchRewards)
     });
+    if (result.ok) {
+      this.walletUnified = true;
+      this.saveState();
+    }
+    return result;
   }
 
   salaryTransactionId(contract, paidThrough) {
@@ -120,7 +131,7 @@ export class CareerManager {
   }
 
   snapshot() {
-    return { wallet: this.wallet, clubId: this.clubId, contract: this.contract, offers: [...this.offers.values()], history: this.history, matchRewards: this.matchRewards, processedMatchIds: this.processedMatchIds, nextOfferNumber: this.nextOfferNumber };
+    return { wallet: this.wallet, clubId: this.clubId, contract: this.contract, offers: [...this.offers.values()], history: this.history, matchRewards: this.matchRewards, processedMatchIds: this.processedMatchIds, nextOfferNumber: this.nextOfferNumber, walletUnified:this.walletUnified===true };
   }
 
   persist() { return writeJsonWithBackup(this.storage, this.storageKey, this.snapshot(), normalizeCareerState); }
@@ -138,6 +149,7 @@ export class CareerManager {
     this.matchRewards = state.matchRewards;
     this.processedMatchIds = state.processedMatchIds;
     this.nextOfferNumber = state.nextOfferNumber;
+    this.walletUnified = state.walletUnified === true;
   }
 
   load() {
@@ -145,7 +157,7 @@ export class CareerManager {
     if (!state) return this.snapshot();
     this.wallet = state.wallet; this.clubId = state.clubId; this.contract = state.contract;
     this.offers = new Map(state.offers.map(item => [item.id, item]));
-    this.history = state.history; this.matchRewards = state.matchRewards || []; this.processedMatchIds = state.processedMatchIds; this.nextOfferNumber = state.nextOfferNumber;
+    this.history = state.history; this.matchRewards = state.matchRewards || []; this.processedMatchIds = state.processedMatchIds; this.nextOfferNumber = state.nextOfferNumber; this.walletUnified = state.walletUnified === true;
     return this.snapshot();
   }
 
