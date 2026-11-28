@@ -80,8 +80,8 @@ export class P27EconomySettlementService {
     if (!record) {
       const next = structuredClone(this.state);
       record = { id, clubId: club, accountId: account, amount: value, category,
-        description: description.replace(/[<>\u0000-\u001f]/g, '').slice(0, 120),
-        createdAt, debitPosted: false, creditPosted: false, status: 'pending' };
+        description:safeDescription,
+        createdAt:timestamp, debitPosted: false, creditPosted: false, status: 'pending' };
       next.payments.push(record);
       if (!this.persist(next)) return { ok: false, reason: 'journal-persistence-failed', stage: 'prepare' };
       record = this.state.payments.find(item => item.id === id);
