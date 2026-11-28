@@ -45,6 +45,10 @@ Les niveaux décrivent la portée commerciale du sponsor, pas une division sport
 
 Types de contrats : sponsor principal de club, sponsor secondaire de club, sponsor personnel de joueur humain, sponsor d'événement/compétition.
 
+Cycle d'offre intégré côté service serveur : création d'une invitation avec montant fixe, enveloppe de bonus, dates de contrat et date limite de réponse ; acceptation atomique avec réservation du budget et création du contrat ; refus idempotent ; expiration automatique au règlement économique ; consultation filtrée par bénéficiaire. Une offre refusée ou expirée ne réserve aucune pièce. Une acceptation répétée renvoie le même contrat sans nouveau paiement ni nouvelle réservation.
+
+Les dates et montants d'une offre doivent être fournis explicitement. Le service ne fabrique pas de prix, de durée ou de seuil de réputation. La lecture d'une réputation de carrière et les seuils qui débloquent les niveaux commerciaux restent à raccorder à un système de réputation autoritaire avant d'activer la génération autonome d'offres. Les contre-propositions et renouvellements restent à développer.
+
 ## Paramètres à ne pas figer avant simulation
 
 - Montants de départ du joueur et du nouveau club.
@@ -82,7 +86,7 @@ Les valeurs 1 000 pièces (joueur), 100 000 pièces (club D5) et 475 000 pièces
 
 Le dépôt contient déjà un grand livre de trésorerie des clubs, un suivi de contrats sponsor simple, des paiements programmés, des prêts club, ainsi que le suivi des salaires et indemnités de transfert. Le travail P27 V1 doit étendre ces mécanismes plutôt que créer un second système financier.
 
-Le module `server/p27-sponsorship-rules.js` contient le catalogue de 25 sponsors (18 réels, 7 fictifs) organisé en cinq niveaux et les règles validées. `server/p27-sponsorship-service.js` gère désormais la réservation des enveloppes, les contrats, les paiements fixes 30/40/30, les bonus validés et le registre des financements d'événements. Le budget global est configuré par `P27_SPONSOR_PROGRAM_BUDGET` et reste à 0 par défaut : aucun contrat sponsor ne peut donc être signé avant validation d'une enveloppe réelle.
+Le module `server/p27-sponsorship-rules.js` contient le catalogue de 25 sponsors (18 réels, 7 fictifs) organisé en cinq niveaux et les règles validées. `server/p27-sponsorship-service.js` gère la réservation des enveloppes, les invitations sponsor persistantes, leur acceptation/refus/expiration, les contrats, les paiements fixes 30/40/30, les bonus validés et le registre des financements d'événements. Le budget global est configuré par `P27_SPONSOR_PROGRAM_BUDGET` et reste à 0 par défaut : aucun contrat sponsor ne peut donc être signé avant validation d'une enveloppe réelle.
 
 Le portefeuille joueur est raccordé à la progression dans les deux parcours :
 - hors ligne, `src/p27-local-economy.js` relie le solde du profil, les salaires et les trésoreries de clubs ;
@@ -98,7 +102,7 @@ Dans le parcours local, les indemnités de transfert sont débitées du nouveau 
 - Les anciens soldes de clubs servent de soldes d'ouverture du nouveau registre local. Les anciennes dépenses salariales des saisons passées ne sont pas reconstituées automatiquement.
 - Les montants de récompenses, primes contractuelles, billetterie et sponsoring ne sont pas encore calibrés sur les 156 clubs. Les fonctions de règlement existent, mais les barèmes définitifs ne sont pas activés.
 - Les paiements de sponsoring d'événement sont conservés dans un registre d'affectation ; le compte de trésorerie des compétitions reste à raccorder.
-- Le catalogue est maintenant aligné sur la décision de 25 sponsors : 18 marques réelles et 7 fictives, organisées en cinq niveaux. Les seuils de réputation et la logique d'apparition progressive des offres restent à implémenter/calibrer.
+- Le catalogue est aligné sur 25 sponsors (18 réels, 7 fictifs) en cinq niveaux. Le cycle invitation/acceptation/refus/expiration est intégré au service serveur. La réputation autoritaire, les seuils de déblocage, les contre-propositions et les renouvellements restent à raccorder/développer.
 - Le parcours de banque (épargne, crédits, remboursements) et les écrans financiers finaux ne sont pas encore intégrés.
 - Les modifications sont sur une branche de travail. Aucun déploiement, migration distante ou APK de production n'a été lancé.
 
