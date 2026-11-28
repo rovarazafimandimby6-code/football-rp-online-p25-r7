@@ -21,6 +21,9 @@ import { JsonCareerSyncQueue, CareerStoreSyncQueue } from './career-sync-queue.j
 import { CareerSyncService } from './career-sync-service.js';
 import { JsonPlayerProfileStore } from './player-profile-store.js';
 import { JsonProgressionStore } from './progression-store.js';
+import { P27PlayerEconomyService } from './player-economy-service.js';
+import { P27EconomySettlementService } from './economy-settlement-service.js';
+import { P27SponsorshipService } from './p27-sponsorship-service.js';
 import { JsonShopService } from './shop-service.js';
 import { getScheduledShopPromotion } from './shop-promotion-scheduler.js';
 import { JsonCompetitionStore } from './competition-store.js';
@@ -76,6 +79,18 @@ function syncPendingHumanRosters() {
 const startupRosterSync = syncPendingHumanRosters();
 if (startupRosterSync.processed.length) process.stdout.write(`P27 human roster sync recovered: ${startupRosterSync.processed.length} operation(s)\\n`);
 const clubFinance = new JsonClubFinanceService(financeDirectory, { clubs:[...serverClubManager.clubs.values()], transferStore });
+const playerEconomyDirectory = process.env.PLAYER_ECONOMY_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'player-economy');
+const playerEconomy = new P27PlayerEconomyService({ progressionStore, transferStore });
+const playerEconomyStartup = playerEconomy.reconcileAll();
+if (!playerEconomyStartup.ok) process.stderr.write(`P27 player economy migration pending: ${playerEconomyStartup.failed} account(s)\\n`);
+const economySettlementDirectory = process.env.ECONOMY_SETTLEMENT_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'economy-settlement');
+const economySettlement = new P27EconomySettlementService(economySettlementDirectory, { clubFinanceService:clubFinance, progressionStore });
+const sponsorProgramBudget = process.env.P27_SPONSOR_PROGRAM_BUDGET === undefined ? 0 : Number(process.env.P27_SPONSOR_PROGRAM_BUDGET);
+if (!Number.isSafeInteger(sponsorProgramBudget) || sponsorProgramBudget < 0) throw new Error('INVALID_P27_SPONSOR_PROGRAM_BUDGET');
+const sponsorshipDirectory = process.env.P27_SPONSORSHIP_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'sponsorship');
+const sponsorshipService = new P27SponsorshipService(sponsorshipDirectory, {
+  clubFinanceService:clubFinance, progressionStore, programBudget:sponsorProgramBudget
+});
 const shopDirectory = process.env.SHOP_INVENTORY_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'shop');
 const shopService = new JsonShopService(shopDirectory, {
   progressionStore, clubFinanceService:clubFinance,
