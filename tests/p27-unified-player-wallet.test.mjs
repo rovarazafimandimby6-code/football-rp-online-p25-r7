@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PlayerProfileStore } from '../src/player-profile.js';
 import { CareerManager } from '../src/career-manager.js';
+import { P27LocalEconomy } from '../src/p27-local-economy.js';
 import { applyCareerMatchReward } from '../src/career-reward-reconciliation.js';
 
 function memoryStorage() {
@@ -12,9 +13,10 @@ function memoryStorage() {
 test('P27 portefeuille local : carrière, salaires et progression partagent le même solde', () => {
   const storage = memoryStorage();
   const profile = new PlayerProfileStore(storage);
+  const localEconomy = new P27LocalEconomy({ storage, clubs:[{id:'club-origin',budget:5000}], playerWallet:profile });
   const career = new CareerManager({
     initialCoins:2500, storage, storageKey:'career-shared-wallet',
-    walletStore:profile,
+    walletStore:profile, salarySettlement:payment=>localEconomy.payPlayerSalary(payment),
     transferWindows:[{start:'2027-01-01T00:00:00.000Z',end:'2027-01-31T23:59:59.999Z'}]
   });
   const migration = career.migrateLegacyWallet();
@@ -31,6 +33,7 @@ test('P27 portefeuille local : carrière, salaires et progression partagent le m
   assert.equal(salary.paid,200);
   assert.equal(career.wallet,2950);
   assert.equal(profile.profile.progression.coins,2950);
+  assert.equal(localEconomy.store.balance('club-origin'),4800);
 
   const practice = profile.practice('control',1);
   assert.equal(practice.ok,true);
@@ -41,9 +44,11 @@ test('P27 portefeuille local : carrière, salaires et progression partagent le m
 test('P27 portefeuille local : le transfert débite les pièces communes et ne facture pas deux fois', () => {
   const storage = memoryStorage();
   const profile = new PlayerProfileStore(storage);
+  const localEconomy = new P27LocalEconomy({ storage, clubs:[{id:'club-a',budget:5000},{id:'club-b',budget:5000}], playerWallet:profile });
   const career = new CareerManager({
     initialCoins:2500, storage, storageKey:'career-transfer-wallet',
-    walletStore:profile,
+    walletStore:profile, salarySettlement:payment=>localEconomy.payPlayerSalary(payment),
+    transferSettlement:payment=>localEconomy.settleTransferFee(payment),
     transferWindows:[{start:'2027-01-01T00:00:00.000Z',end:'2027-01-31T23:59:59.999Z'}]
   });
   career.migrateLegacyWallet();
@@ -52,10 +57,12 @@ test('P27 portefeuille local : le transfert débite les pièces communes et ne f
   assert.equal(offer.ok,true);
   const accepted = career.acceptOffer(offer.offer.id,Date.UTC(2027,0,15));
   assert.equal(accepted.ok,true);
-  assert.equal(career.wallet,2450);
-  assert.equal(profile.profile.progression.coins,2450);
+  assert.equal(career.wallet,2950);
+  assert.equal(profile.profile.progression.coins,2950);
+  assert.equal(localEconomy.store.balance('club-a'),5300);
+  assert.equal(localEconomy.store.balance('club-b'),4500);
   assert.equal(career.acceptOffer(offer.offer.id,Date.UTC(2027,0,15)).reason,'offer-unavailable');
-  assert.equal(profile.profile.progression.coins,2450);
+  assert.equal(profile.profile.progression.coins,2950);
 });
 
 test('P27 portefeuille local : une récompense de match est créditée une seule fois dans le portefeuille commun', () => {
