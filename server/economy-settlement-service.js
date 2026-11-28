@@ -142,10 +142,14 @@ export class P27EconomySettlementService {
         typeof description !== 'string' || (createdAt !== null && (!Number.isSafeInteger(createdAt) || createdAt < 0))) {
       return { ok: false, reason: 'invalid-club-reward' };
     }
+    const entryId = `club-reward-${id}`;
+    const prior = this.clubFinanceService.store.getAccount(club)?.entries.find(entry => entry.id === entryId);
+    const timestamp = createdAt === null ? (prior?.createdAt ?? this.now()) : createdAt;
+    if (!Number.isSafeInteger(timestamp) || timestamp < 0) return { ok:false, reason:'invalid-reward-time' };
     const result = this.clubFinanceService.store.post(club, {
-      id: `club-reward-${id}`, category, amount: value, direction: 'income',
-      description: description.replace(/[<>\u0000-\u001f]/g, '').slice(0, 120),
-      createdAt, referenceId: id
+      id:entryId, category, amount:value, direction:'income',
+      description:description.replace(/[<>]/g, '').replace(/[\x00-\x1f\x7f]/g, '').slice(0,120),
+      createdAt:timestamp, referenceId:id
     });
     return result.ok ? { ok: true, duplicate: result.duplicate === true, account: result.account } : result;
   }
