@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   P27_SPONSOR_CATALOGUE,
+  P27_SPONSOR_LEVELS,
   P27_SPONSOR_BUDGET_SPLIT,
   P27_SPONSOR_PAYMENT_MILESTONES,
   calculateP27SponsorMilestones,
@@ -10,35 +11,37 @@ import {
   splitP27SponsorBudget
 } from '../server/p27-sponsorship-rules.js';
 
-test('P27 V1 catalogue contains the 15 selected sponsors', () => {
-  assert.equal(P27_SPONSOR_CATALOGUE.length, 15);
-  assert.equal(P27_SPONSOR_CATALOGUE.filter(item => item.tier === 'accessible').length, 10);
-  assert.equal(P27_SPONSOR_CATALOGUE.filter(item => item.tier === 'rare').length, 5);
-  assert.equal(new Set(P27_SPONSOR_CATALOGUE.map(item => item.id)).size, 15);
-});
-
-test('accessible sponsors can sponsor clubs in every division', () => {
-  for (const division of ['D1', 'D2', 'D3', 'D4', 'D5']) {
-    assert.equal(isP27SponsorEligible({ sponsorId: 'orange', division, contractType: 'club-main' }), true);
+test('P27 V1 catalogue contains 25 sponsors: 18 real and 7 fictional', () => {
+  assert.equal(P27_SPONSOR_CATALOGUE.length, 25);
+  assert.equal(P27_SPONSOR_CATALOGUE.filter(item => item.brandType === 'real').length, 18);
+  assert.equal(P27_SPONSOR_CATALOGUE.filter(item => item.brandType === 'fictional').length, 7);
+  assert.equal(new Set(P27_SPONSOR_CATALOGUE.map(item => item.id)).size, 25);
+  assert.deepEqual(P27_SPONSOR_LEVELS, [
+    { level: 1, name: 'local', sponsorCount: 5 },
+    { level: 2, name: 'regional', sponsorCount: 5 },
+    { level: 3, name: 'national', sponsorCount: 5 },
+    { level: 4, name: 'international', sponsorCount: 5 },
+    { level: 5, name: 'global', sponsorCount: 5 }
+  ]);
+  for (const level of P27_SPONSOR_LEVELS) {
+    assert.equal(P27_SPONSOR_CATALOGUE.filter(item => item.level === level.level).length, 5);
   }
 });
 
-test('rare sponsors are restricted to D1 and D2 clubs and players', () => {
-  for (const division of ['D1', 'D2']) {
-    assert.equal(isP27SponsorEligible({ sponsorId: 'nike', division, contractType: 'club-main' }), true);
-    assert.equal(isP27SponsorEligible({ sponsorId: 'nike', division, contractType: 'player-personal' }), true);
-    assert.equal(isP27SponsorEligible({ sponsorId: 'nike', division, contractType: 'competition-event' }), true);
-  }
-  for (const division of ['D3', 'D4', 'D5']) {
-    assert.equal(isP27SponsorEligible({ sponsorId: 'nike', division, contractType: 'club-main' }), false);
-    assert.equal(isP27SponsorEligible({ sponsorId: 'nike', division, contractType: 'player-personal' }), false);
-    assert.equal(isP27SponsorEligible({ sponsorId: 'nike', division, contractType: 'competition-event' }), false);
+test('all catalogue levels cover every league division pending reputation thresholds', () => {
+  for (const sponsor of P27_SPONSOR_CATALOGUE) {
+    for (const division of ['D1', 'D2', 'D3', 'D4', 'D5']) {
+      assert.equal(isP27SponsorEligible({
+        sponsorId: sponsor.id, division, contractType: 'club-main'
+      }), true);
+    }
   }
 });
 
-test('catalogue rejects unknown sponsors and contract types', () => {
+test('catalogue rejects unknown sponsors, divisions and contract types', () => {
   assert.equal(getP27Sponsor('unknown'), null);
   assert.equal(isP27SponsorEligible({ sponsorId: 'unknown', division: 'D1', contractType: 'club-main' }), false);
+  assert.equal(isP27SponsorEligible({ sponsorId: 'orange', division: 'D6', contractType: 'club-main' }), false);
   assert.equal(isP27SponsorEligible({ sponsorId: 'orange', division: 'D1', contractType: 'unapproved' }), false);
 });
 
