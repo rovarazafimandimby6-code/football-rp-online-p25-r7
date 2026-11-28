@@ -52,7 +52,7 @@ test('P27 sponsoring : un sponsor personnel crédite le portefeuille joueur et s
   try {
     const start = Date.UTC(2027, 0, 1);
     const rejected = f.service.signContract({
-      id: 'rare-d3', sponsorId: 'nike', division: 'D3', contractType: 'player-personal',
+      id: 'unknown-sponsor', sponsorId: 'unknown-brand', division: 'D3', contractType: 'player-personal',
       recipientId: 'player-d3', fixedAmount: 1000, signedAt: start,
       midSeasonAt: start + 7, endsAt: start + 14
     });
