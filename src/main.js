@@ -798,6 +798,7 @@ function renderPage(page = 'home') {
           <div><small>NOTE MOYENNE</small><strong>${seasonSnapshot.averageRating === null ? '—' : Number(seasonSnapshot.averageRating).toFixed(1) + '/10'}</strong></div>
           <button data-page="results">DERNIERS MATCHS <b>›</b></button>
           <button data-page="player">FICHE JOUEUR <b>›</b></button>
+          <button data-page="bank">CAPITAL ONEIR · BANQUE <b>›</b></button>
         </div>
       </section>` : `<section class="p27-dls-home" aria-label="Accueil du jeu">
         <article class="p27-hub-career">
