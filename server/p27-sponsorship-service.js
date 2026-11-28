@@ -233,8 +233,13 @@ export class P27SponsorshipService {
     if (acceptedAt < snapshot.offeredAt) return { ok: false, reason: 'invalid-sponsor-offer-time' };
     if (acceptedAt >= snapshot.expiresAt) {
       const next = structuredClone(this.state);
-      next.offers.find(item => item.id === id).status = 'expired';
-      next.offers.find(item => item.id === id).expiredAt = acceptedAt;
+      const expiredOffer = next.offers.find(item => item.id === id);
+      expiredOffer.status = 'expired';
+      expiredOffer.expiredAt = acceptedAt;
+      if (expiredOffer.applicationId) {
+        const application = next.applications.find(item => item.id === expiredOffer.applicationId);
+        if (application?.status === 'offered') application.status = 'approved';
+      }
       if (!this.persist(next)) return { ok: false, reason: 'sponsor-persistence-failed' };
       return { ok: false, reason: 'sponsor-offer-expired' };
     }
