@@ -37,9 +37,10 @@ const normalizeCareerState = state => {
 };
 
 export class CareerManager {
-  constructor({ initialCoins = 500, transferWindows = [], storage, storageKey = 'football-rp-online.career.v1', walletStore = null, salarySettlement = null } = {}) {
+  constructor({ initialCoins = 500, transferWindows = [], storage, storageKey = 'football-rp-online.career.v1', walletStore = null, salarySettlement = null, transferSettlement = null } = {}) {
     this.walletStore = walletStore;
     this.salarySettlement = typeof salarySettlement === 'function' ? salarySettlement : null;
+    this.transferSettlement = typeof transferSettlement === 'function' ? transferSettlement : null;
     if (storage === undefined) { try { storage = globalThis.localStorage; } catch (_) { storage = null; } }
     this.storage = storage;
     this.storageKey = storageKey;
@@ -408,14 +409,16 @@ export class CareerManager {
     if (offer.fromClubId === this.contract.clubId) return { ok: false, reason: 'same-club' };
     const accrual = calculateSalaryAccrual(this.contract, this.wallet, now);
     if (!accrual.ok) return { ok:false, reason:accrual.reason };
-    if (this.wallet + accrual.paid < offer.fee) return { ok: false, reason: 'insufficient-funds' };
+    if (!this.transferSettlement && this.wallet + accrual.paid < offer.fee) return { ok: false, reason: 'insufficient-funds' };
 
     const before = this.captureState();
     const previousClub = this.contract.clubId;
     const signedAt = new Date(now).toISOString();
     const salaryCredit = this.creditWallet(accrual.paid, this.salaryTransactionId(this.contract, accrual.paidThrough));
     if (!salaryCredit.ok) return { ok:false, reason:salaryCredit.reason || 'wallet-credit-failed' };
-    const transferDebit = this.spendWallet(offer.fee, `career-transfer-fee:${offer.id}`);
+    const transferDebit = this.transferSettlement
+      ? this.transferSettlement({ fromClubId:offer.fromClubId, toClubId:previousClub, amount:offer.fee, transactionId:`career-transfer-fee:${offer.id}` })
+      : this.spendWallet(offer.fee, `career-transfer-fee:${offer.id}`);
     if (!transferDebit.ok) return { ok:false, reason:transferDebit.reason || 'insufficient-funds' };
     if (accrual.periods > 0 && accrual.paid > 0) this.history.push({ type:'salary', salary:this.contract.salary, periods:accrual.periods, amount:accrual.paid, date:new Date(accrual.paidThrough).toISOString(), paidAt:signedAt });
     this.clubId = offer.fromClubId;
