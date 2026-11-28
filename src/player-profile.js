@@ -102,7 +102,9 @@ export class PlayerProfileStore {
     if (id && this.profile.appliedMatchIds.includes(id)) return { ok: true, duplicate: true, progression: this.profile.progression };
     const p = structuredClone(this.profile);
     p.progression.experience += Math.round(clamp(experience, 0, 100_000));
-    p.progression.coins = Math.min(1_000_000_000, p.progression.coins + Math.round(clamp(coins, 0, 100_000)));
+    const coinReward = Math.round(clamp(coins, 0, 100_000));
+    p.progression.coins = Math.min(1_000_000_000, p.progression.coins + coinReward);
+    if (id && coinReward > 0) { p.coinTransactions.push({ id:'match-reward:' + id, direction:'credit', amount:coinReward }); p.coinTransactions = p.coinTransactions.slice(-12000); }
     while (p.progression.level < 99 && p.progression.experience >= p.progression.level * 100) {
       p.progression.experience -= p.progression.level * 100;
       p.progression.level++;
