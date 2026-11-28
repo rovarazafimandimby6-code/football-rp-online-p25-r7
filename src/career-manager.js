@@ -80,7 +80,14 @@ export class CareerManager {
   }
 
   salaryTransactionId(contract, paidThrough) {
-    return `career-salary:${contract?.clubId || 'club'}:${contract?.signedAt || 'unsigned'}:${paidThrough}`;
+    const source = `${contract?.clubId || 'club'}|${contract?.signedAt || 'unsigned'}|${paidThrough}`;
+    let left = 0x811c9dc5, right = 0x9e3779b9;
+    for (let index = 0; index < source.length; index++) {
+      const code = source.charCodeAt(index);
+      left = Math.imul(left ^ code, 0x01000193);
+      right = Math.imul(right ^ code, 0x85ebca6b);
+    }
+    return `salary-${(left >>> 0).toString(16)}${(right >>> 0).toString(16)}`;
   }
 
   creditWallet(amount, transactionId) {
