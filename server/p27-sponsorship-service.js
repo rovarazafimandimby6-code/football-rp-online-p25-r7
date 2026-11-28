@@ -206,6 +206,7 @@ export class P27SponsorshipService {
         : { ok: false, reason: 'sponsor-offer-contract-missing' };
     }
     if (snapshot.status !== 'pending') return { ok: false, reason: 'sponsor-offer-not-pending' };
+    if (acceptedAt < snapshot.offeredAt) return { ok: false, reason: 'invalid-sponsor-offer-time' };
     if (acceptedAt >= snapshot.expiresAt) {
       const next = structuredClone(this.state);
       next.offers.find(item => item.id === id).status = 'expired';
