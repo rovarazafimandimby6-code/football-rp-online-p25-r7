@@ -1,10 +1,9 @@
 /**
- * P27 V1 sponsorship rules.
+ * P27 V1 sponsorship catalogue and validated payment/allocation rules.
  *
- * This module contains only validated catalogue and allocation rules.
- * Contract prices, sponsor capacities, term lengths and market budgets remain
- * deliberately configurable until the 156-club multi-season economy simulation
- * has been completed.
+ * The catalogue is fixed at 25 brands across five commercial levels.
+ * Reputation thresholds for progressively unlocking offers are deliberately
+ * not invented here; they require a separate calibration pass.
  */
 export const P27_SPONSOR_BUDGET_SPLIT = Object.freeze({
   clubs: 60,
@@ -18,35 +17,70 @@ export const P27_SPONSOR_PAYMENT_MILESTONES = Object.freeze([
   Object.freeze({ milestone: 'end-season', percentage: 30 })
 ]);
 
-const accessible = Object.freeze(['D1', 'D2', 'D3', 'D4', 'D5']);
-const rare = Object.freeze(['D1', 'D2']);
+const allDivisions = Object.freeze(['D1', 'D2', 'D3', 'D4', 'D5']);
+const levelNames = Object.freeze({
+  1: 'local',
+  2: 'regional',
+  3: 'national',
+  4: 'international',
+  5: 'global'
+});
 
-const sponsors = [
-  ['orange', 'Orange', 'accessible', 'telecommunications'],
-  ['airtel', 'Airtel', 'accessible', 'telecommunications'],
-  ['decathlon', 'Decathlon', 'accessible', 'sports-retail'],
-  ['puma', 'Puma', 'accessible', 'sports-equipment'],
-  ['ford', 'Ford', 'accessible', 'automotive'],
-  ['coca-cola', 'Coca-Cola', 'accessible', 'beverages'],
-  ['mavoka', 'MAVOKA', 'accessible', 'fictional-multisector'],
-  ['teloza', 'TELOZA', 'accessible', 'fictional-technology'],
-  ['kavero', 'KAVERO', 'accessible', 'fictional-lifestyle'],
-  ['axion', 'AXION', 'accessible', 'fictional-energy'],
-  ['nike', 'Nike', 'rare', 'sports-equipment'],
-  ['adidas', 'Adidas', 'rare', 'sports-equipment'],
-  ['samsung', 'Samsung', 'rare', 'technology'],
-  ['emirates', 'Emirates', 'rare', 'airline'],
-  ['red-bull', 'Red Bull', 'rare', 'beverages']
+// [id, name, brandType, specialty]
+const sponsorLevels = [
+  [
+    ['orange', 'Orange', 'real', 'telecommunications'],
+    ['airtel', 'Airtel', 'real', 'telecommunications'],
+    ['decathlon', 'Decathlon', 'real', 'sports-retail'],
+    ['mavoka', 'MAVOKA', 'fictional', 'commerce-distribution'],
+    ['teloza', 'TELOZA', 'fictional', 'water-beverages']
+  ],
+  [
+    ['puma', 'Puma', 'real', 'sports-equipment'],
+    ['ford', 'Ford', 'real', 'automotive'],
+    ['coca-cola', 'Coca-Cola', 'real', 'beverages'],
+    ['pepsi', 'Pepsi', 'real', 'beverages'],
+    ['kavero', 'KAVERO', 'fictional', 'hotels-tourism']
+  ],
+  [
+    ['nike', 'Nike', 'real', 'sports-equipment'],
+    ['adidas', 'Adidas', 'real', 'sports-equipment'],
+    ['samsung', 'Samsung', 'real', 'technology'],
+    ['visa', 'Visa', 'real', 'payment-services'],
+    ['axion', 'AXION', 'fictional', 'automotive-mobility']
+  ],
+  [
+    ['spotify', 'Spotify', 'real', 'music-entertainment'],
+    ['sony', 'Sony', 'real', 'technology-entertainment'],
+    ['dhl', 'DHL', 'real', 'logistics'],
+    ['emirates', 'Emirates', 'real', 'airline'],
+    ['veyra', 'VEYRA', 'fictional', 'financial-services']
+  ],
+  [
+    ['mastercard', 'Mastercard', 'real', 'financial-services-payments'],
+    ['toyota', 'Toyota', 'real', 'automotive'],
+    ['red-bull', 'Red Bull', 'real', 'beverages-sports-events'],
+    ['aureon', 'AUREON', 'fictional', 'global-technology'],
+    ['strivex', 'STRIVEX', 'fictional', 'premium-sports-equipment']
+  ]
 ];
 
-export const P27_SPONSOR_CATALOGUE = Object.freeze(sponsors.map(([id, name, tier, specialty]) =>
-  Object.freeze({
+export const P27_SPONSOR_LEVELS = Object.freeze(
+  Object.entries(levelNames).map(([level, name]) =>
+    Object.freeze({ level: Number(level), name, sponsorCount: 5 })
+  )
+);
+
+export const P27_SPONSOR_CATALOGUE = Object.freeze(sponsorLevels.flatMap((items, index) =>
+  items.map(([id, name, brandType, specialty]) => Object.freeze({
     id,
     name,
-    tier,
+    brandType,
+    level: index + 1,
+    tier: levelNames[index + 1],
     specialty,
-    eligibleDivisions: tier === 'rare' ? rare : accessible
-  })
+    eligibleDivisions: allDivisions
+  }))
 ));
 
 export const P27_SPONSOR_TYPES = Object.freeze([
