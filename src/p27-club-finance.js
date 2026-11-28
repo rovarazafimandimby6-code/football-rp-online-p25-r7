@@ -1,7 +1,7 @@
 const MAX_MONEY = 1_000_000_000_000;
 const cleanId = value => String(value ?? '').trim().slice(0,80);
 const money = value => Number.isSafeInteger(value) && value >= 0 && value <= MAX_MONEY ? value : null;
-const categories = new Set(['sponsorship','ticketing','matchday','merchandise','transfer-income','transfer-expense','wages','staff','stadium-maintenance','medical','training','travel','competition-prize','loan','other']);
+const categories = new Set(['sponsorship','ticketing','matchday','merchandise','transfer-income','transfer-expense','wages','player-bonus','staff','stadium-maintenance','medical','training','travel','competition-prize','loan','other']);
 const clone = value => JSON.parse(JSON.stringify(value));
 const normalizeEntry = entry => {
   if (!entry || typeof entry !== 'object') return null;
