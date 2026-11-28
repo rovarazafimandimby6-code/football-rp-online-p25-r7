@@ -91,6 +91,16 @@ const sponsorshipDirectory = process.env.P27_SPONSORSHIP_DIR || path.join(path.d
 const sponsorshipService = new P27SponsorshipService(sponsorshipDirectory, {
   clubFinanceService:clubFinance, progressionStore, programBudget:sponsorProgramBudget
 });
+function settleP27Economy(now = Date.now()) {
+  const players = playerEconomy.reconcileAll();
+  const clubs = clubFinance.settleScheduledItems(now);
+  const crossLedger = economySettlement.retryPendingPayments();
+  const sponsors = sponsorshipService.settleDue(now);
+  const ok = players.ok && clubs.ok && crossLedger.ok && sponsors.ok;
+  return { ok, at:now, players, clubs, crossLedger, sponsors };
+}
+const startupEconomySettlement = settleP27Economy();
+if (!startupEconomySettlement.ok) process.stderr.write('P27 economy startup settlement incomplete; pending operations will be retried\\n');
 const shopDirectory = process.env.SHOP_INVENTORY_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'shop');
 const shopService = new JsonShopService(shopDirectory, {
   progressionStore, clubFinanceService:clubFinance,
@@ -1009,6 +1019,13 @@ server.keepAliveTimeout = 5_000;
 server.maxRequestsPerSocket = 1_000;
 
 const tick = setInterval(() => manager.tick(0.05), 50);
+const economyTick = setInterval(() => {
+  try {
+    const result = settleP27Economy();
+    if (!result.ok) process.stderr.write('P27 economy settlement incomplete; retry scheduled\\n');
+  } catch (error) { process.stderr.write(`P27 economy settlement failed: ${error.message}\\n`); }
+}, 60 * 1000);
+economyTick.unref();
 playerBackupScheduler.start();
 const assignmentSyncTick = setInterval(() => {
   if (!assignmentSyncPending) return;
@@ -1044,6 +1061,7 @@ let shutdownPromise = null;
 function shutdownP27Server() {
   if (shutdownPromise) return shutdownPromise;
   clearInterval(tick);
+  clearInterval(economyTick);
   clearInterval(assignmentSyncTick);
   clearInterval(humanRosterSyncTick);
   clearInterval(clubWorldTick);
@@ -1087,4 +1105,4 @@ if (isMainModule) {
   process.once('SIGTERM', () => handleSignal('SIGTERM'));
   process.once('SIGINT', () => handleSignal('SIGINT'));
 }
-export { server, manager, clubFinance, serverClubManager, clubWorld, rpClubStore, accountStore, playerIdentityStore, playerBackupScheduler, careerSyncQueue, careerSyncService, careerStore, rpClubSeasonStore, shutdownP27Server };
+export { server, manager, clubFinance, playerEconomy, economySettlement, sponsorshipService, settleP27Economy, serverClubManager, clubWorld, rpClubStore, accountStore, playerIdentityStore, playerBackupScheduler, careerSyncQueue, careerSyncService, careerStore, rpClubSeasonStore, shutdownP27Server };
