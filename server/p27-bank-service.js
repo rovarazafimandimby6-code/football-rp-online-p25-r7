@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync } from '
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-const idOf = (value, max=80) => typeof value==='string' && value.length>0 && value.length<=max && value.trim()===value && !/[<>\\u0000-\\u001f\\u007f]/.test(value) ? value : null;
+const idOf = (value, max=80) => typeof value==='string' && value.length>0 && value.length<=max && value.trim()===value && !/[<>\u0000-\u001f\u007f]/.test(value) ? value : null;
 const amountOf = value => Number.isSafeInteger(value) && value>0 && value<=1_000_000_000 ? value : null;
 const clone = value => structuredClone(value);
 
@@ -113,7 +113,7 @@ export class P27BankService {
       operation=this.state.operations.find(x=>x.id===opId);
     }
     if(action==='withdraw'&&operation.status==='source-posted'){
-      const source=this.postSource(type,id,action,value,opId);
+      const source=this.postSource(type,id,action,value,opId,operation.createdAt);
       if(!source.ok)return {ok:false,reason:source.reason||'source-credit-failed',pending:true};
     }
     const next=clone(this.state),row=next.accounts.find(x=>x.ownerType===type&&x.ownerId===id),op=next.operations.find(x=>x.id===opId);
