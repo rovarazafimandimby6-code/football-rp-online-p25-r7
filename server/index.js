@@ -43,6 +43,7 @@ import { LEAGUE_DIVISIONS, CONFERENCE_NAMES, TOTAL_LEAGUE_CLUBS } from '../src/l
 import { listPublicClubs, resolvePublicClub } from './club-catalog.js';
 import { listP27Players } from '../src/p27-player-library.js';
 import { isAdminTokenConfigured, isValidAdminToken } from './admin-auth.js';
+import { reviewP27SponsorApplicationAdmin } from './p27-sponsor-admin-review.js';
 import { runP27DeploymentPreflight } from './deployment-preflight.js';
 import { createPlayerBackupScheduler, resolvePlayerBackupConfig } from './player-backup-scheduler.js';
 
@@ -637,6 +638,20 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         player:{ balance:economy.progression.coins, recentTransactions:economy.progression.coinTransactions.slice(-50) },
         clubs, sponsorships, sponsorOffers
       });
+    }
+
+    const sponsorApplicationReview = url.pathname.match(/^\\/api\\/admin\\/sponsorships\\/applications\\/([A-Za-z0-9_-]{1,48})\\/review$/);
+    if (req.method === 'POST' && sponsorApplicationReview) {
+      if (!isAdminTokenConfigured()) return json(res, 503, { error:'ADMIN_TOKEN_NOT_CONFIGURED' });
+      if (!isValidAdminToken(bearer(req))) return json(res, 401, { error:'ADMIN_UNAUTHORIZED' });
+      const body = await readBody(req);
+      const result = reviewP27SponsorApplicationAdmin({
+        service:sponsorshipService,
+        applicationId:sponsorApplicationReview[1],
+        token:bearer(req),
+        body
+      });
+      return json(res, result.status, result.body);
     }
 
     if (req.method === 'POST' && url.pathname === '/api/sponsorships/applications') {
