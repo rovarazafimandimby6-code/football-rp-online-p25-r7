@@ -62,17 +62,19 @@ export class P27EconomySettlementService {
     }
   }
 
-  payPlayerFromClub({ paymentId, clubId, accountId, amount, category = 'player-bonus', description = 'Prime versée par le club', createdAt = this.now() } = {}) {
+  payPlayerFromClub({ paymentId, clubId, accountId, amount, category = 'player-bonus', description = 'Prime versée par le club', createdAt = null } = {}) {
     const id = strictId(paymentId, 60), club = strictId(clubId, 48), account = strictId(accountId, 64);
     const value = safeAmount(amount);
     if (!id || !club || !account || value === null || !['wages', 'player-bonus'].includes(category) ||
-        typeof description !== 'string' || !Number.isSafeInteger(createdAt) || createdAt < 0) {
+        typeof description !== 'string' || (createdAt !== null && (!Number.isSafeInteger(createdAt) || createdAt < 0))) {
       return { ok: false, reason: 'invalid-player-payment' };
     }
-    const safeDescription = description.replace(/[<>\\u0000-\\u001f]/g, '').slice(0, 120);
+    const safeDescription = description.replace(/[<>]/g, '').replace(/[\\x00-\\x1f\\x7f]/g, '').slice(0, 120);
     let record = this.state.payments.find(item => item.id === id);
+    const timestamp = createdAt === null ? (record?.createdAt ?? this.now()) : createdAt;
+    if (!Number.isSafeInteger(timestamp) || timestamp < 0) return { ok:false, reason:'invalid-payment-time' };
     if (record && (record.clubId !== club || record.accountId !== account || record.amount !== value ||
-        record.category !== category || record.description !== safeDescription || record.createdAt !== createdAt)) {
+        record.category !== category || record.description !== safeDescription || record.createdAt !== timestamp)) {
       return { ok: false, reason: 'payment-id-conflict' };
     }
     if (!record) {
@@ -87,7 +89,7 @@ export class P27EconomySettlementService {
 
     const debit = this.clubFinanceService.store.post(club, {
       id: `player-payment-out-${id}`, category, amount: value, direction: 'expense',
-      description: record.description, createdAt, referenceId: id
+      description: record.description, createdAt:timestamp, referenceId: id
     });
     if (!debit.ok) return { ok: false, reason: debit.reason, stage: 'club-debit', pending: true };
     if (!record.debitPosted) {
@@ -97,9 +99,14 @@ export class P27EconomySettlementService {
       record = this.state.payments.find(item => item.id === id);
     }
 
-    const credit = this.progressionStore.creditCoins(account, {
-      transactionId: `club-payment-in-${id}`, amount: value
-    });
+    let credit;
+    try {
+      credit = this.progressionStore.creditCoins(account, {
+        transactionId: `club-payment-in-${id}`, amount: value
+      });
+    } catch (error) {
+      return { ok:false, reason:String(error?.message || 'player-credit-failed'), stage:'player-credit', pending:true };
+    }
     if (!credit.ok) return { ok: false, reason: credit.reason, stage: 'player-credit', pending: true };
     const next = structuredClone(this.state);
     const completed = next.payments.find(item => item.id === id);
@@ -129,10 +136,10 @@ export class P27EconomySettlementService {
     return { ok: failed.length === 0, attempted: pending.length, completed, failed };
   }
 
-  recordClubReward({ rewardId, clubId, amount, category = 'competition-prize', description = 'Récompense collective', createdAt = this.now() } = {}) {
+  recordClubReward({ rewardId, clubId, amount, category = 'competition-prize', description = 'Récompense collective', createdAt = null } = {}) {
     const id = strictId(rewardId, 66), club = strictId(clubId, 48), value = safeAmount(amount);
     if (!id || !club || value === null || !['competition-prize', 'matchday', 'ticketing', 'other'].includes(category) ||
-        typeof description !== 'string' || !Number.isSafeInteger(createdAt) || createdAt < 0) {
+        typeof description !== 'string' || (createdAt !== null && (!Number.isSafeInteger(createdAt) || createdAt < 0))) {
       return { ok: false, reason: 'invalid-club-reward' };
     }
     const result = this.clubFinanceService.store.post(club, {
@@ -143,13 +150,13 @@ export class P27EconomySettlementService {
     return result.ok ? { ok: true, duplicate: result.duplicate === true, account: result.account } : result;
   }
 
-  recordCompetitionPrize({ prizeId, clubId, amount, description = 'Prime de compétition', createdAt = this.now() } = {}) {
+  recordCompetitionPrize({ prizeId, clubId, amount, description = 'Prime de compétition', createdAt = null } = {}) {
     return this.recordClubReward({
       rewardId:prizeId, clubId, amount, category:'competition-prize', description, createdAt
     });
   }
 
-  recordMatchdayRevenue({ revenueId, clubId, attendance, averageTicketPrice, createdAt = this.now() } = {}) {
+  recordMatchdayRevenue({ revenueId, clubId, attendance, averageTicketPrice, createdAt = null } = {}) {
     const calculation = ClubFinanceStore.calculateMatchdayRevenue({ attendance, averageTicketPrice });
     if (!calculation.ok) return calculation;
     if (calculation.revenue === 0) return { ok:true, skipped:true, revenue:0 };
@@ -160,7 +167,7 @@ export class P27EconomySettlementService {
     return { ...result, revenue:calculation.revenue };
   }
 
-  payValidatedContractBonus({ bonusId, clubId, accountId, amount, objectiveValidated = false, createdAt = this.now() } = {}) {
+  payValidatedContractBonus({ bonusId, clubId, accountId, amount, objectiveValidated = false, createdAt = null } = {}) {
     if (objectiveValidated !== true) return { ok:false, reason:'bonus-objective-not-validated' };
     if (!strictId(bonusId, 45)) return { ok:false, reason:'invalid-bonus-id' };
     return this.payPlayerFromClub({
