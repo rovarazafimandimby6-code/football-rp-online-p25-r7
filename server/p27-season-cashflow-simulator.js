@@ -117,3 +117,67 @@ export function simulateP27SeasonCashflow({ clubs, events = [] } = {}) {
     ]
   };
 }
+
+const FINANCE_CATEGORY_MAP = Object.freeze({
+  sponsorship: 'sponsorship',
+  ticketing: 'ticketing',
+  matchday: 'ticketing',
+  merchandise: 'other',
+  'transfer-income': 'transfer-income',
+  'transfer-expense': 'transfer-fee',
+  wages: 'salary',
+  'player-bonus': 'player-bonus',
+  staff: 'operating-cost',
+  'stadium-maintenance': 'operating-cost',
+  medical: 'operating-cost',
+  training: 'operating-cost',
+  travel: 'operating-cost',
+  'competition-prize': 'competition-prize',
+  other: 'other'
+});
+
+/**
+ * Adapts the real ClubFinanceStore ledger to the season simulator.
+ * Loan entries are rejected because credit/repayment policy is not enabled
+ * for this P27 V1 simulation and must not be silently treated as income.
+ */
+export function simulateP27ClubFinanceLedger({ clubs, financeStore } = {}) {
+  if (!Array.isArray(clubs) || !financeStore?.accounts || !(financeStore.accounts instanceof Map)) {
+    return { ok: false, reason: 'invalid-finance-store-input' };
+  }
+  const accounts = [...financeStore.accounts.values()];
+  const accountById = new Map();
+  for (const account of accounts) {
+    if (!account || typeof account.clubId !== 'string' || accountById.has(account.clubId) ||
+        !Number.isSafeInteger(account.openingBalance) || account.openingBalance < 0 ||
+        !Array.isArray(account.entries)) {
+      return { ok: false, reason: 'invalid-finance-account', clubId: account?.clubId ?? null };
+    }
+    accountById.set(account.clubId, account);
+  }
+  const scenarioClubs = [];
+  const events = [];
+  for (const club of clubs) {
+    const account = accountById.get(club?.id);
+    if (!account) return { ok: false, reason: 'finance-account-not-found', clubId: club?.id ?? null };
+    scenarioClubs.push({ ...club, budget: account.openingBalance });
+    for (const entry of account.entries) {
+      if (entry?.category === 'loan') {
+        return { ok: false, reason: 'unsupported-loan-ledger-entry', eventId: entry.id };
+      }
+      const mapped = FINANCE_CATEGORY_MAP[entry?.category];
+      const category = mapped === 'other'
+        ? (entry?.direction === 'income' ? 'other-income' : 'other-expense')
+        : mapped;
+      events.push({
+        id: entry?.id,
+        clubId: account.clubId,
+        category,
+        direction: entry?.direction,
+        amount: entry?.amount,
+        createdAt: entry?.createdAt
+      });
+    }
+  }
+  return simulateP27SeasonCashflow({ clubs: scenarioClubs, events });
+}
