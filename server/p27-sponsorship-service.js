@@ -52,7 +52,9 @@ export class P27SponsorshipService {
             !safeId(offer.recipientId) || positiveAmount(offer.fixedAmount) === null ||
             !Number.isSafeInteger(offer.bonusBudget) || offer.bonusBudget < 0 ||
             !Number.isSafeInteger(offer.offeredAt) || !Number.isSafeInteger(offer.expiresAt) ||
-            offer.offeredAt >= offer.expiresAt ||
+            !Number.isSafeInteger(offer.midSeasonAt) || !Number.isSafeInteger(offer.endsAt) ||
+            offer.offeredAt >= offer.expiresAt || offer.offeredAt >= offer.midSeasonAt ||
+            offer.midSeasonAt >= offer.endsAt ||
             !['pending', 'accepted', 'declined', 'expired'].includes(offer.status)) {
           throw new Error('bad offer');
         }
@@ -162,7 +164,7 @@ export class P27SponsorshipService {
    */
   createOffer({
     id, sponsorId, division, contractType, recipientId, fixedAmount,
-    bonusBudget = 0, offeredAt = this.now(), expiresAt
+    bonusBudget = 0, offeredAt = this.now(), expiresAt, midSeasonAt, endsAt
   } = {}) {
     const offerId = safeId(id, 48), recipient = safeId(recipientId, 64);
     const sponsor = getP27Sponsor(sponsorId);
@@ -171,7 +173,9 @@ export class P27SponsorshipService {
         positiveAmount(fixedAmount) === null ||
         !Number.isSafeInteger(bonusBudget) || bonusBudget < 0 || bonusBudget > 1_000_000_000 ||
         !Number.isSafeInteger(offeredAt) || offeredAt < 0 ||
-        !Number.isSafeInteger(expiresAt) || expiresAt <= offeredAt) {
+        !Number.isSafeInteger(expiresAt) || expiresAt <= offeredAt ||
+        !Number.isSafeInteger(midSeasonAt) || !Number.isSafeInteger(endsAt) ||
+        midSeasonAt <= offeredAt || endsAt <= midSeasonAt) {
       return { ok: false, reason: 'invalid-sponsor-offer' };
     }
     if (contractType.startsWith('club-') && !this.clubFinanceService.store.getAccount(recipient))
@@ -181,7 +185,7 @@ export class P27SponsorshipService {
     const offer = {
       id: offerId, sponsorId: sponsor.id, sponsorName: sponsor.name, sponsorTier: sponsor.tier,
       division, contractType, recipientId: recipient, fixedAmount,
-      bonusBudget, offeredAt, expiresAt, status: 'pending'
+      bonusBudget, offeredAt, expiresAt, midSeasonAt, endsAt, status: 'pending'
     };
     const next = structuredClone(this.state);
     next.offers.push(offer);
@@ -223,6 +227,8 @@ export class P27SponsorshipService {
       };
     const milestones = calculateP27SponsorMilestones(snapshot.fixedAmount);
     if (!milestones.ok) return milestones;
+    if (acceptedAt >= snapshot.midSeasonAt)
+      return { ok: false, reason: 'sponsor-offer-contract-start-too-late' };
     const contractId = `offer-${id}`;
     if (this.state.contracts.some(item => item.id === contractId))
       return { ok: false, reason: 'sponsor-contract-id-exists' };
@@ -232,14 +238,12 @@ export class P27SponsorshipService {
       contractType: snapshot.contractType, recipientId: snapshot.recipientId, pool,
       fixedAmount: snapshot.fixedAmount, bonusBudget: snapshot.bonusBudget,
       remainingBonusBudget: snapshot.bonusBudget, signedAt: acceptedAt,
-      midSeasonAt: acceptedAt + Math.floor((snapshot.expiresAt - snapshot.offeredAt) / 2),
-      endsAt: snapshot.expiresAt,
+      midSeasonAt: snapshot.midSeasonAt,
+      endsAt: snapshot.endsAt,
       payments: milestones.payments.map(payment => ({
         milestone: payment.milestone, amount: payment.amount,
         dueAt: payment.milestone === 'activation' ? acceptedAt
-          : payment.milestone === 'mid-season'
-            ? acceptedAt + Math.floor((snapshot.expiresAt - snapshot.offeredAt) / 2)
-            : snapshot.expiresAt,
+          : payment.milestone === 'mid-season' ? snapshot.midSeasonAt : snapshot.endsAt,
         status: 'pending'
       })),
       bonuses: [], status: 'active'
