@@ -79,7 +79,7 @@ export class P27BankService {
     });
   }
   transfer({ownerType='player',ownerId,action,amount,operationId}={}){
-    const type=ownerType,id=idOf(ownerId,64),opId=idOf(operationId,80),value=amountOf(amount);
+    const type=ownerType,id=idOf(ownerId,64),opId=idOf(operationId,75),value=amountOf(amount);
     if(!['player','club'].includes(type)||!id||!opId||!['deposit','withdraw'].includes(action)||value===null)return {ok:false,reason:'invalid-bank-transfer'};
     if(!Number.isSafeInteger(this.now())||this.now()<0)return {ok:false,reason:'invalid-time'};
     let account=this.account(type,id);
