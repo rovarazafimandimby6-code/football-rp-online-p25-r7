@@ -56,6 +56,39 @@ export class P27PlayerEconomyService {
     };
   }
 
+  audit() {
+    const issues = [];
+    const careers = this.transferStore.state?.careers || [];
+    const events = this.transferStore.state?.events || [];
+    const accountByPlayer = new Map();
+    for (const career of careers) {
+      if (!career?.accountId || !career?.playerId) {
+        issues.push({ type:'career-player-link-invalid' });
+        continue;
+      }
+      if (accountByPlayer.has(career.playerId)) {
+        issues.push({ type:'duplicate-player-account-link', playerId:career.playerId });
+        continue;
+      }
+      accountByPlayer.set(career.playerId, career.accountId);
+      const progression = this.progressionStore.get(career.accountId);
+      if (!progression.legacyWalletImported) issues.push({ type:'legacy-wallet-not-migrated', accountId:career.accountId });
+      if (!Number.isSafeInteger(progression.coins) || progression.coins < 0 || progression.coins > 1_000_000_000)
+        issues.push({ type:'player-wallet-invalid', accountId:career.accountId });
+    }
+    for (const event of events) {
+      if (event?.type !== 'salary-payment') continue;
+      const accountId = accountByPlayer.get(event.playerId);
+      if (!accountId) {
+        issues.push({ type:'salary-event-player-not-linked', eventId:event.id || null });
+        continue;
+      }
+      if (!this.progressionStore.get(accountId).processedSalaryEventIds.includes(event.id))
+        issues.push({ type:'salary-event-not-credited', accountId, eventId:event.id || null });
+    }
+    return { ok:issues.length === 0, accounts:careers.length, salaryEvents:events.filter(event=>event?.type==='salary-payment').length, issues };
+  }
+
   reconcileAll() {
     const accountIds = [...new Set((this.transferStore.state?.careers || [])
       .map(row => row?.accountId).filter(id => typeof id === 'string' && id.length > 0 && id.length <= 64))];
