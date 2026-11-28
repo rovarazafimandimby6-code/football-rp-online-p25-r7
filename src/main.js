@@ -1586,6 +1586,13 @@ menu.addEventListener('input', event => {
 });
 menu.addEventListener('keydown', event => { if(event.target.closest('[data-club-card]')) { const action=event.target.closest('[data-action]')?.dataset.action; if(!action) { const card=event.target.closest('[data-club-card]'); if(card){event.preventDefault();const opening=!card.classList.contains('is-expanded');menu.querySelectorAll('.club-card.compact-club-card.is-expanded').forEach(item=>{if(item!==card){item.classList.remove('is-expanded');item.setAttribute('aria-expanded','false');}});card.classList.toggle('is-expanded',opening);card.setAttribute('aria-expanded',String(opening));}} } });
 menu.addEventListener('keydown', event => {
+  if (event.target.closest('.p27-top-currency[role="button"]') && (event.key === 'Enter' || event.key === ' ')) {
+    event.preventDefault();
+    renderPage('bank');
+    return;
+  }
+});
+menu.addEventListener('keydown', event => {
   const rosterRow = event.target.closest('tr[data-player-profile][data-player-row]');
   if (rosterRow && (event.key === 'Enter' || event.key === ' ')) {
     event.preventDefault();
