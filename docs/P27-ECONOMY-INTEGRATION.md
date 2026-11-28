@@ -117,3 +117,19 @@ Le parcours hors ligne utilise également `src/p27-local-bank.js` : le portefeui
 
 
 **Limite de synchronisation à traiter avant une sortie en ligne :** le registre local d'épargne et le registre serveur sont deux stockages distincts. Les opérations hors ligne sont conservées sur l'appareil ; elles ne sont pas encore réconciliées avec le compte bancaire serveur lors de la synchronisation Google. Ne pas présenter l'épargne locale comme synchronisée entre appareils avant cette étape.
+
+
+## Simulation économique — première couche de référence
+
+Le module `server/p27-economy-simulation.js` et la commande `npm run simulate:p27:economy` ajoutent un audit déterministe du catalogue des 156 clubs avant de calibrer les flux de saison.
+
+La première couche vérifie :
+- l'unicité des identifiants et la présence exacte de 156 clubs ;
+- les effectifs attendus par division (D1 16, D2 20, D3 24, D4 32, D5 64) ;
+- les conférences D4 (2 × 16) et D5 (4 × 16) ;
+- les budgets d'ouverture actuellement présents dans le catalogue, avec total, minimum, maximum et médiane par division ;
+- la répartition 60/25/15 du budget sponsor fourni en entrée, sans activer de budget par défaut.
+
+Exemple de lancement : `npm run simulate:p27:economy -- --sponsor-budget=475000`. Le montant passé en argument est une hypothèse de scénario, pas une approbation du budget sponsor de 475 000 pièces.
+
+Cette étape n'est pas encore une simulation complète de saison : les salaires, primes, transferts, recettes de billetterie, renouvellements et risques de trésorerie restent exclus du rapport. Les budgets catalogués sont des soldes d'ouverture historiques du monde P27, pas les soldes de départ définitifs des nouveaux clubs. La prochaine couche doit brancher les contrats et événements réellement générés avant toute calibration des barèmes.
