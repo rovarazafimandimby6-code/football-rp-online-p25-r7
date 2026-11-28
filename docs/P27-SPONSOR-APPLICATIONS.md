@@ -30,3 +30,11 @@ Une candidature répétée vers le même sponsor pour le même bénéficiaire et
 - Pas de montant demandé par le client.
 - Pas de génération automatique d'offre, de négociation, ni de contrat à la suite d'une candidature.
 - La décision sponsor et les règles d'évaluation autonomes constituent l'étape suivante ; les montants et pondérations doivent être calibrés avant activation.
+
+## Décision et offre
+
+Le service interne `reviewApplication` permet à un opérateur sponsor autorisé par la couche appelante d'approuver ou de refuser une candidature. Cette méthode n'est pas exposée en route publique tant que l'autorisation administrative dédiée n'est pas configurée.
+
+Une offre peut être liée à une candidature approuvée. Le service vérifie le sponsor, la division, le bénéficiaire et le type de contrat. La création de l'offre ne réserve pas de budget ; seule son acceptation réserve le montant fixe et l'enveloppe de bonus, puis crée le contrat. Une offre refusée ou expirée ne consomme pas de budget et remet la candidature au statut approuvé.
+
+États : `pending`, `withdrawn`, `approved`, `rejected`, `offered`, `contracted`.
