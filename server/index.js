@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createGoogleAuthorizationUrl, createGoogleLoginAuthorizationUrl, completeGoogleAuthorization, createGoogleBrowserBinding } from './google-oidc-service.js';
 import { JsonGoogleIdentityStore } from './google-identity-store.js';
 import { readFile, realpath } from 'node:fs/promises';
@@ -638,6 +638,58 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         clubs, sponsorships, sponsorOffers
       });
     }
+
+    if (req.method === 'POST' && url.pathname === '/api/sponsorships/applications') {
+      const account = accountStore.resolve(accountSessionToken(req));
+      if (!account) return json(res, 401, { error:'SESSION_EXPIRED' });
+      const body = await readBody(req);
+      const applicantType = body.applicantType;
+      let recipientId, division, evidence;
+      if (applicantType === 'club') {
+        const club = serverClubManager.getClub(body.clubId);
+        if (!club || club.managerId !== account.id)
+          return json(res, 403, { error:'CLUB_OWNER_REQUIRED' });
+        recipientId = club.id;
+        division = club.division;
+        evidence = buildP27ClubSponsorEvidence({
+          club, competitionRecords:competitionStore.competitionHistoricalRecords()
+        });
+      } else if (applicantType === 'player') {
+        const identity = playerIdentityStore.getByAccountId(account.id);
+        const career = identity ? careerStore.getPlayerCareer(identity.playerId) : null;
+        const membership = identity ? [...serverClubManager.clubs.values()].find(club =>
+          club.roster.some(player => player.id === identity.playerId && player.playerType === 'human')
+        ) : null;
+        if (!identity || !career || !career.totals?.matches || !membership)
+          return json(res, 409, { error:'PLAYER_CAREER_OR_CLUB_MEMBERSHIP_REQUIRED' });
+        recipientId = account.id;
+        division = membership.division;
+        evidence = buildP27PlayerSponsorEvidence(career);
+      } else {
+        return json(res, 400, { error:'INVALID_SPONSOR_APPLICANT_TYPE' });
+      }
+      if (!evidence?.ok) return json(res, 409, { error:'SPONSOR_EVIDENCE_UNAVAILABLE', evidence });
+      const result = sponsorshipService.applyForSponsorship({
+        id:randomUUID(), sponsorId:body.sponsorId, division,
+        contractType:body.contractType, applicantType, recipientId,
+        evidence, appliedAt:Date.now()
+      });
+      return json(res, result.ok ? 201 : 409, result);
+    }
+    const sponsorApplicationWithdrawal = url.pathname.match(/^\\/api\\/sponsorships\\/applications\\/([A-Za-z0-9_-]{1,48})\\/withdraw$/);
+    if (req.method === 'POST' && sponsorApplicationWithdrawal) {
+      const account = accountStore.resolve(accountSessionToken(req));
+      if (!account) return json(res, 401, { error:'SESSION_EXPIRED' });
+      const application = sponsorshipService.getApplications().find(item => item.id === sponsorApplicationWithdrawal[1]);
+      if (!application) return json(res, 404, { error:'SPONSOR_APPLICATION_NOT_FOUND' });
+      const ownsRecipient = application.recipientId === account.id ||
+        [...serverClubManager.clubs.values()].some(club =>
+          club.id === application.recipientId && club.managerId === account.id
+        );
+      if (!ownsRecipient) return json(res, 403, { error:'SPONSOR_APPLICATION_ACCESS_DENIED' });
+      const result = sponsorshipService.withdrawApplication(application.id);
+      return json(res, result.ok ? 200 : 409, result);
+    }
     if (req.method === 'GET' && url.pathname === '/api/sponsorships') {
       const account = accountStore.resolve(accountSessionToken(req));
       if (!account) return json(res, 401, { error:'SESSION_EXPIRED' });
@@ -645,6 +697,7 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
       const recipientIds = [account.id, ...clubs.map(club => club.id)];
       const contracts = recipientIds.flatMap(recipientId => sponsorshipService.getContracts({ recipientId }));
       const offers = recipientIds.flatMap(recipientId => sponsorshipService.getOffers({ recipientId }));
+      const applications = recipientIds.flatMap(recipientId => sponsorshipService.getApplications({ recipientId }));
       const identity = playerIdentityStore.getByAccountId(account.id);
       const playerCareer = identity ? careerStore.getPlayerCareer(identity.playerId) : null;
       const playerEvidence = playerCareer
@@ -655,7 +708,7 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         clubId:club.id,
         evidence:buildP27ClubSponsorEvidence({ club, competitionRecords })
       }));
-      return json(res, 200, { contracts, offers, playerEvidence, clubEvidence });
+      return json(res, 200, { contracts, offers, applications, playerEvidence, clubEvidence });
     }
     const sponsorOfferAction = url.pathname.match(/^\/api\/sponsorships\/offers\/([A-Za-z0-9_-]{1,48})\/(accept|decline)$/);
     if (req.method === 'POST' && sponsorOfferAction) {
