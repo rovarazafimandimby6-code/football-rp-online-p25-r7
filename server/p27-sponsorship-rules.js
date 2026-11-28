@@ -63,8 +63,7 @@ export function getP27Sponsor(sponsorId) {
 export function isP27SponsorEligible({ sponsorId, division, contractType } = {}) {
   const sponsor = getP27Sponsor(sponsorId);
   if (!sponsor || !P27_SPONSOR_TYPES.includes(contractType)) return false;
-  if (contractType.startsWith('club-') && !sponsor.eligibleDivisions.includes(String(division || '').toUpperCase())) return false;
-  if (contractType === 'player-personal' && sponsor.tier === 'rare' && !['D1', 'D2'].includes(String(division || '').toUpperCase())) return false;
+  if (!sponsor.eligibleDivisions.includes(String(division || '').toUpperCase())) return false;
   return true;
 }
 
