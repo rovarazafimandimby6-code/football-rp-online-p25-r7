@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { P27BankService } from '../server/p27-bank-service.js';
+import { ClubFinanceStore } from '../src/p27-club-finance.js';
+
+class MemoryProgression {
+  constructor(coins=500){this.coins=coins;this.transactions=new Map();this.failCreditOnce=false;}
+  get(){return {coins:this.coins};}
+  spendCoins(_id,{transactionId,amount}){
+    const old=this.transactions.get(transactionId);
+    if(old)return {...old,duplicate:true};
+    if(this.coins<amount)return {ok:false,reason:'insufficient-coins'};
+    this.coins-=amount;const result={ok:true};this.transactions.set(transactionId,result);return result;
+  }
+  creditCoins(_id,{transactionId,amount}){
+    const old=this.transactions.get(transactionId);
+    if(old)return {...old,duplicate:true};
+    if(this.failCreditOnce){this.failCreditOnce=false;throw new Error('TEMPORARY_CREDIT_FAILURE');}
+    this.coins+=amount;const result={ok:true};this.transactions.set(transactionId,result);return result;
+  }
+}
+function setup(){
+  const directory=mkdtempSync(path.join(tmpdir(),'p27-bank-'));
+  const progressionStore=new MemoryProgression(500);
+  const storageData=new Map();
+  const storage={getItem:key=>storageData.get(key)??null,setItem:(key,value)=>storageData.set(key,String(value))};
+  const store=new ClubFinanceStore(storage,'bank-test');
+  store.openAccount('club-human',2000);
+  const clubFinanceService={store};
+  const service=new P27BankService(directory,{progressionStore,clubFinanceService,now:()=>1700000000000});
+  return {directory,progressionStore,store,service,cleanup:()=>rmSync(directory,{recursive:true,force:true})};
+}
+
+test('P27 banque : dépôt joueur débite le portefeuille une seule fois',()=>{
+  const f=setup();try{
+    const result=f.service.transfer({ownerType:'player',ownerId:'player-1',action:'deposit',amount:100,operationId:'player-deposit-1'});
+    assert.equal(result.ok,true);
+    assert.equal(f.progressionStore.coins,400);
+    assert.equal(f.service.summary('player','player-1').savingsBalance,100);
+    assert.equal(f.service.transfer({ownerType:'player',ownerId:'player-1',action:'deposit',amount:100,operationId:'player-deposit-1'}).duplicate,true);
+    assert.equal(f.progressionStore.coins,400);
+    assert.equal(f.service.audit().ok,true);
+  }finally{f.cleanup();}
+});
+
+test('P27 banque : retrait joueur crédite le portefeuille et réduit l’épargne',()=>{
+  const f=setup();try{
+    f.service.transfer({ownerType:'player',ownerId:'player-1',action:'deposit',amount:100,operationId:'deposit-before-withdraw'});
+    const result=f.service.transfer({ownerType:'player',ownerId:'player-1',action:'withdraw',amount:40,operationId:'player-withdraw-1'});
+    assert.equal(result.ok,true);
+    assert.equal(f.progressionStore.coins,440);
+    assert.equal(f.service.summary('player','player-1').savingsBalance,60);
+  }finally{f.cleanup();}
+});
+
+test('P27 banque : épargne club séparée de la trésorerie et transactions tracées',()=>{
+  const f=setup();try{
+    const deposit=f.service.transfer({ownerType:'club',ownerId:'club-human',action:'deposit',amount:300,operationId:'club-deposit-1'});
+    assert.equal(deposit.ok,true);
+    assert.equal(f.store.balance('club-human'),1700);
+    assert.equal(f.service.summary('club','club-human').savingsBalance,300);
+    const withdrawal=f.service.transfer({ownerType:'club',ownerId:'club-human',action:'withdraw',amount:100,operationId:'club-withdraw-1'});
+    assert.equal(withdrawal.ok,true);
+    assert.equal(f.store.balance('club-human'),1800);
+    assert.equal(f.service.summary('club','club-human').savingsBalance,200);
+    assert.equal(f.service.audit().ok,true);
+  }finally{f.cleanup();}
+});
+
+test('P27 banque : retrait interrompu reprend sans perdre ni dupliquer les pièces',()=>{
+  const f=setup();try{
+    f.service.transfer({ownerType:'player',ownerId:'player-1',action:'deposit',amount:100,operationId:'deposit-recovery'});
+    f.progressionStore.failCreditOnce=true;
+    const first=f.service.transfer({ownerType:'player',ownerId:'player-1',action:'withdraw',amount:40,operationId:'withdraw-recovery'});
+    assert.equal(first.ok,false);
+    assert.equal(first.pending,true);
+    assert.equal(f.service.summary('player','player-1').savingsBalance,60);
+    const retry=f.service.retryPending();
+    assert.equal(retry.ok,true);
+    assert.equal(f.progressionStore.coins,440);
+    assert.equal(f.service.summary('player','player-1').savingsBalance,60);
+    assert.equal(f.service.audit().ok,true);
+  }finally{f.cleanup();}
+});
+
+test('P27 banque : refuse les identifiants réutilisés avec un montant différent et les retraits sans solde',()=>{
+  const f=setup();try{
+    f.service.transfer({ownerType:'player',ownerId:'player-1',action:'deposit',amount:100,operationId:'fixed-operation'});
+    assert.equal(f.service.transfer({ownerType:'player',ownerId:'player-1',action:'deposit',amount:99,operationId:'fixed-operation'}).reason,'transaction-id-conflict');
+    assert.equal(f.service.transfer({ownerType:'player',ownerId:'player-1',action:'withdraw',amount:200,operationId:'too-large-withdraw'}).reason,'insufficient-savings');
+  }finally{f.cleanup();}
+});
