@@ -650,6 +650,8 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
     }
     const sponsorApplicationOffer = url.pathname.match(/^\/api\/admin\/sponsorships\/applications\/([A-Za-z0-9_-]{1,48})\/offer$/);
     if (req.method === 'POST' && sponsorApplicationOffer) {
+      if (!isAdminTokenConfigured()) return json(res, 503, { error:'ADMIN_TOKEN_NOT_CONFIGURED' });
+      if (!isValidAdminToken(bearer(req))) return json(res, 401, { error:'ADMIN_UNAUTHORIZED' });
       const body = await readBody(req);
       const result = createP27SponsorOfferAdmin({
         service:sponsorshipService,
