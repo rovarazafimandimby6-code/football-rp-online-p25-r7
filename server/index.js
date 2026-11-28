@@ -258,7 +258,14 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         profileState:playerProfileStore.state,
         progressionState:progressionStore.state
       });
-      return json(res, audit.ok ? 200 : 409, audit);
+      const economy = {
+        player:playerEconomy.audit(),
+        clubs:clubFinance.auditReconciliation(),
+        crossLedger:economySettlement.audit(),
+        sponsorship:sponsorshipService.audit()
+      };
+      const economyOk = Object.values(economy).every(report => report.ok);
+      return json(res, audit.ok && economyOk ? 200 : 409, { ...audit, economy, ok:audit.ok && economyOk });
     }
     if (req.method === 'POST' && url.pathname === '/api/admin/system-transfers/simulate') {
       if (!isAdminTokenConfigured()) return json(res, 503, { error:'ADMIN_TOKEN_NOT_CONFIGURED' });
