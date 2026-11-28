@@ -111,3 +111,6 @@ Fonctions actuellement raccordées :
 Les intérêts d'épargne et les crédits restent désactivés : les taux, durées, plafonds, critères d'éligibilité, réserve bancaire et règles de défaut n'ont pas encore été validés par simulation. Le service ne promet donc aucun rendement et ne crée aucune dette implicite. Les taxes détaillées restent hors V1 ; aucune retenue fiscale non approuvée n'est appliquée.
 
 La banque ne dispose pas encore de son interface finale dans le jeu. L'écran prévu reste compact : Mon compte, Épargne, Emprunter et Historique, avec les coûts et échéances clairement affichés lorsque le crédit sera activé.
+
+
+Le parcours hors ligne utilise également `src/p27-local-bank.js` : le portefeuille local et la trésorerie locale des clubs sont les comptes courants de référence, tandis que l'épargne est conservée séparément. Le raccourci du solde de pièces ouvre l'écran CAPITAL ONEIR ; un accès complémentaire est présent dans le résumé de carrière. Les dépôts et retraits locaux sont journalisés et protégés contre les doubles opérations.
