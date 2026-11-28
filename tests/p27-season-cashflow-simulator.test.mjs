@@ -55,3 +55,16 @@ test('P27 cashflow : refuse les catalogues de clubs dupliqués ou les entrées m
   assert.equal(simulateP27SeasonCashflow({ clubs: [], events: [] }).reason, 'empty-club-catalogue');
   assert.equal(simulateP27SeasonCashflow({ clubs: [club], events: null }).reason, 'invalid-simulation-input');
 });
+
+test('P27 cashflow : inclut les 156 clubs et restitue les agrégats par division', () => {
+  const report = simulateP27SeasonCashflow({ clubs: DEFAULT_CLUBS });
+  assert.equal(report.ok, true);
+  assert.equal(report.clubCount, 156);
+  assert.deepEqual(Object.fromEntries(Object.entries(report.divisions).map(([id, row]) => [id, row.clubs])), {
+    D1: 16, D2: 20, D3: 24, D4: 32, D5: 64
+  });
+  assert.equal(report.totals.openingBalance, report.totals.closingBalance);
+  assert.equal(report.totals.income, 0);
+  assert.equal(report.totals.expensesPaid, 0);
+  assert.equal(report.totals.expensesUnpaid, 0);
+});
