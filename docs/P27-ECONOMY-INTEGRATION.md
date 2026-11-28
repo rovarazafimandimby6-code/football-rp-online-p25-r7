@@ -33,9 +33,15 @@ Les paiements sont enregistrés côté serveur, idempotents et attribués à leu
 
 ## Catalogue sponsor P27 V1
 
-Sponsors accessibles (D1 à D5) : Orange, Airtel, Decathlon, Puma, Ford, Coca-Cola, MAVOKA, TELOZA, KAVERO, AXION.
+Le catalogue P27 V1 comprend 25 marques réparties en cinq niveaux commerciaux de cinq sponsors chacun : 18 marques réelles (72 %) et 7 marques fictives (28 %).
 
-Sponsors rares (D1/D2) : Nike, Adidas, Samsung, Emirates, Red Bull.
+- Niveau 1 — Local : Orange, Airtel, Decathlon, MAVOKA, TELOZA.
+- Niveau 2 — Régional : Puma, Ford, Coca-Cola, Pepsi, KAVERO.
+- Niveau 3 — National : Nike, Adidas, Samsung, Visa, AXION.
+- Niveau 4 — International : Spotify, Sony, DHL, Emirates, VEYRA.
+- Niveau 5 — Mondial : Mastercard, Toyota, Red Bull, AUREON, STRIVEX.
+
+Les niveaux décrivent la portée commerciale du sponsor, pas une division sportive. Les cinq niveaux sont référencés dans toutes les divisions D1 à D5 ; les seuils de réputation qui débloqueront progressivement les offres restent à calibrer et ne sont pas inventés dans cette étape.
 
 Types de contrats : sponsor principal de club, sponsor secondaire de club, sponsor personnel de joueur humain, sponsor d'événement/compétition.
 
@@ -76,7 +82,7 @@ Les valeurs 1 000 pièces (joueur), 100 000 pièces (club D5) et 475 000 pièces
 
 Le dépôt contient déjà un grand livre de trésorerie des clubs, un suivi de contrats sponsor simple, des paiements programmés, des prêts club, ainsi que le suivi des salaires et indemnités de transfert. Le travail P27 V1 doit étendre ces mécanismes plutôt que créer un second système financier.
 
-Le module `server/p27-sponsorship-rules.js` contient le catalogue et les règles validées. `server/p27-sponsorship-service.js` gère désormais la réservation des enveloppes, les contrats, les paiements fixes 30/40/30, les bonus validés et le registre des financements d'événements. Le budget global est configuré par `P27_SPONSOR_PROGRAM_BUDGET` et reste à 0 par défaut : aucun contrat sponsor ne peut donc être signé avant validation d'une enveloppe réelle.
+Le module `server/p27-sponsorship-rules.js` contient le catalogue de 25 sponsors (18 réels, 7 fictifs) organisé en cinq niveaux et les règles validées. `server/p27-sponsorship-service.js` gère désormais la réservation des enveloppes, les contrats, les paiements fixes 30/40/30, les bonus validés et le registre des financements d'événements. Le budget global est configuré par `P27_SPONSOR_PROGRAM_BUDGET` et reste à 0 par défaut : aucun contrat sponsor ne peut donc être signé avant validation d'une enveloppe réelle.
 
 Le portefeuille joueur est raccordé à la progression dans les deux parcours :
 - hors ligne, `src/p27-local-economy.js` relie le solde du profil, les salaires et les trésoreries de clubs ;
@@ -92,7 +98,7 @@ Dans le parcours local, les indemnités de transfert sont débitées du nouveau 
 - Les anciens soldes de clubs servent de soldes d'ouverture du nouveau registre local. Les anciennes dépenses salariales des saisons passées ne sont pas reconstituées automatiquement.
 - Les montants de récompenses, primes contractuelles, billetterie et sponsoring ne sont pas encore calibrés sur les 156 clubs. Les fonctions de règlement existent, mais les barèmes définitifs ne sont pas activés.
 - Les paiements de sponsoring d'événement sont conservés dans un registre d'affectation ; le compte de trésorerie des compétitions reste à raccorder.
-- La liste actuellement codée comporte 11 marques réelles et 4 marques fictives, alors que la cible précédemment notée était 12 réelles et 3 fictives. Cette divergence doit être tranchée avant le verrouillage du catalogue.
+- Le catalogue est maintenant aligné sur la décision de 25 sponsors : 18 marques réelles et 7 fictives, organisées en cinq niveaux. Les seuils de réputation et la logique d'apparition progressive des offres restent à implémenter/calibrer.
 - Le parcours de banque (épargne, crédits, remboursements) et les écrans financiers finaux ne sont pas encore intégrés.
 - Les modifications sont sur une branche de travail. Aucun déploiement, migration distante ou APK de production n'a été lancé.
 
