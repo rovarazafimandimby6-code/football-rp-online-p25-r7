@@ -76,6 +76,22 @@ Les valeurs 1 000 pièces (joueur), 100 000 pièces (club D5) et 475 000 pièces
 
 Le dépôt contient déjà un grand livre de trésorerie des clubs, un suivi de contrats sponsor simple, des paiements programmés, des prêts club, ainsi que le suivi des salaires et indemnités de transfert. Le travail P27 V1 doit étendre ces mécanismes plutôt que créer un second système financier.
 
-Le module `server/p27-sponsorship-rules.js` contient les règles validées du catalogue, de répartition budgétaire et des trois échéances fixes. Il ne signe pas encore de contrat et ne déclenche aucun paiement réel.
+Le module `server/p27-sponsorship-rules.js` contient le catalogue et les règles validées. `server/p27-sponsorship-service.js` gère désormais la réservation des enveloppes, les contrats, les paiements fixes 30/40/30, les bonus validés et le registre des financements d'événements. Le budget global est configuré par `P27_SPONSOR_PROGRAM_BUDGET` et reste à 0 par défaut : aucun contrat sponsor ne peut donc être signé avant validation d'une enveloppe réelle.
 
-Le portefeuille personnel actuel est encore représenté par le solde de progression du joueur ; son rapprochement avec le grand livre central reste une étape d'intégration à effectuer avec migration et tests de non-régression.
+Le portefeuille joueur est raccordé à la progression dans les deux parcours :
+- hors ligne, `src/p27-local-economy.js` relie le solde du profil, les salaires et les trésoreries de clubs ;
+- côté serveur, `server/player-economy-service.js` importe une fois l'ancien portefeuille des contrats et crédite ensuite les événements de salaire avec des identifiants idempotents.
+
+`server/economy-settlement-service.js` coordonne les paiements club-vers-joueur, les primes contractuelles validées, les récompenses collectives, les primes de compétition et la billetterie. Les opérations transverses sont journalisées et peuvent être reprises après une interruption. Le serveur exécute une réconciliation périodique et expose un audit d'intégrité économique réservé à l'administration.
+
+Dans le parcours local, les indemnités de transfert sont débitées du nouveau club et créditées à l'ancien club ; elles ne sont plus retirées du portefeuille personnel. Les salaires sont débités du club employeur avant le crédit au joueur.
+
+## Limites et validations restantes
+
+- Les montants de départ restent à simuler ; les valeurs historiques 250 pièces de progression et 2 500 pièces de portefeuille de carrière sont fusionnées lors de la migration locale, sans décider le montant définitif de départ P27.
+- Les anciens soldes de clubs servent de soldes d'ouverture du nouveau registre local. Les anciennes dépenses salariales des saisons passées ne sont pas reconstituées automatiquement.
+- Les montants de récompenses, primes contractuelles, billetterie et sponsoring ne sont pas encore calibrés sur les 156 clubs. Les fonctions de règlement existent, mais les barèmes définitifs ne sont pas activés.
+- Les paiements de sponsoring d'événement sont conservés dans un registre d'affectation ; le compte de trésorerie des compétitions reste à raccorder.
+- La liste actuellement codée comporte 11 marques réelles et 4 marques fictives, alors que la cible précédemment notée était 12 réelles et 3 fictives. Cette divergence doit être tranchée avant le verrouillage du catalogue.
+- Le parcours de banque (épargne, crédits, remboursements) et les écrans financiers finaux ne sont pas encore intégrés.
+- Les modifications sont sur une branche de travail. Aucun déploiement, migration distante ou APK de production n'a été lancé.
