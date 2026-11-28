@@ -1,75 +1,56 @@
 /**
- * Raw, server-derived evidence for future P27 player sponsorship decisions.
- *
- * This deliberately does not calculate a reputation score or unlock tier:
- * sponsor weights and thresholds have not been approved.
+ * Evidence-based sponsor indicators for P27.
+ * Scores and tier thresholds remain intentionally undefined until calibrated.
  */
-const count = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
-const ratio = (numerator, denominator) => denominator > 0
-  ? Math.round((numerator / denominator) * 10000) / 10000
-  : null;
-const rating = value => Number.isFinite(value) && value >= 1 && value <= 10
-  ? Math.round(value * 10) / 10
-  : null;
+const nonNegative = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
+const rate = (n, d) => d > 0 ? Math.round((n / d) * 10000) / 10000 : null;
 
-export function buildP27PlayerSponsorEvidence(career) {
-  if (!career || typeof career !== 'object' || Array.isArray(career))
-    return { ok: false, reason: 'player-career-required' };
+export function buildP27ClubSponsorEvidence({ club, competitionRecords = [] } = {}) {
+  if (!club || typeof club !== 'object' || typeof club.id !== 'string' || !club.id)
+    return { ok:false, reason:'club-required' };
+  if (!Array.isArray(competitionRecords))
+    return { ok:false, reason:'competition-records-required' };
 
-  const totals = career.totals && typeof career.totals === 'object' ? career.totals : {};
-  const matches = Array.isArray(career.matches) ? career.matches.filter(match =>
-    match && typeof match === 'object' && ['win', 'draw', 'loss'].includes(match.result)
-  ) : [];
-  const matchesPlayed = count(totals.matches);
-  const wins = count(totals.wins);
-  const draws = count(totals.draws);
-  const losses = count(totals.losses);
-  const ratedMatches = matches.map(match => rating(match.rating)).filter(value => value !== null);
-  const recent = matches.slice(-5).map(match => ({
-    result: match.result,
-    rating: rating(match.rating),
-    finalizedAt: Number.isSafeInteger(match.finalizedAt) && match.finalizedAt >= 0
-      ? match.finalizedAt : null,
-    goals: count(match.stats?.goals),
-    assists: count(match.stats?.assists),
-    playerOfMatch: match.playerOfMatch === true
-  }));
-  const recentRatings = recent.map(match => match.rating).filter(value => value !== null);
-
+  const leagueRecords = competitionRecords.filter(record =>
+    record && record.competitionType === 'league' && Array.isArray(record.clubs)
+  );
+  const seasons = new Map();
+  let matches = 0, wins = 0, draws = 0, losses = 0, goalsFor = 0, goalsAgainst = 0;
+  for (const record of leagueRecords) {
+    const row = record.clubs.find(item => item?.clubId === club.id);
+    if (!row) continue;
+    const seasonMatches = nonNegative(row.matches);
+    const seasonWins = nonNegative(row.wins);
+    const seasonDraws = nonNegative(row.draws);
+    const seasonLosses = nonNegative(row.losses);
+    const season = {
+      seasonId: typeof record.seasonId === 'string' ? record.seasonId : '',
+      competitionId: typeof record.competitionId === 'string' ? record.competitionId : '',
+      matches:seasonMatches, wins:seasonWins, draws:seasonDraws, losses:seasonLosses,
+      goalsFor:nonNegative(row.goalsFor), goalsAgainst:nonNegative(row.goalsAgainst),
+      completedFixtures:nonNegative(record.completedFixtures)
+    };
+    seasons.set(season.seasonId + '|' + season.competitionId, season);
+    matches += seasonMatches; wins += seasonWins; draws += seasonDraws; losses += seasonLosses;
+    goalsFor += season.goalsFor; goalsAgainst += season.goalsAgainst;
+  }
+  const seasonRows = [...seasons.values()];
   return {
-    ok: true,
-    source: 'server-finalized-player-career',
-    player: career.player ? {
-      name: typeof career.player.name === 'string' ? career.player.name : '',
-      role: ['GK', 'DEF', 'MID', 'FWD'].includes(career.player.role) ? career.player.role : 'MID',
-      clubName: typeof career.player.clubName === 'string' ? career.player.clubName : ''
-    } : null,
-    metrics: {
-      matches: matchesPlayed,
-      wins, draws, losses,
-      winRate: ratio(wins, matchesPlayed),
-      goals: count(totals.goals),
-      assists: count(totals.assists),
-      goalsPerMatch: ratio(count(totals.goals), matchesPlayed),
-      assistsPerMatch: ratio(count(totals.assists), matchesPlayed),
-      minutesPlayedMs: count(totals.minutesPlayedMs),
-      playerOfMatch: count(totals.playerOfMatch),
-      cleanSheets: count(totals.cleanSheets),
-      averageRating: ratedMatches.length
-        ? Math.round(ratedMatches.reduce((sum, value) => sum + value, 0) / ratedMatches.length * 10) / 10
-        : null,
-      ratingSampleSize: ratedMatches.length,
-      recentForm: {
-        matches: recent,
-        averageRating: recentRatings.length
-          ? Math.round(recentRatings.reduce((sum, value) => sum + value, 0) / recentRatings.length * 10) / 10
-          : null
-      }
+    ok:true,
+    source:'server-finalized-official-league-results',
+    club:{ id:club.id, name:typeof club.name === 'string' ? club.name : '', division:typeof club.division === 'string' ? club.division : null },
+    metrics:{
+      seasons:seasonRows.length, matches, wins, draws, losses,
+      winRate:rate(wins,matches), points: wins * 3 + draws,
+      goalsFor, goalsAgainst, goalDifference:goalsFor-goalsAgainst,
+      goalsForPerMatch:rate(goalsFor,matches),
+      goalsAgainstPerMatch:rate(goalsAgainst,matches)
     },
-    dataCoverage: {
-      retainedMatchCount: matches.length,
-      careerMatchCount: matchesPlayed,
-      historyTruncated: matches.length < matchesPlayed
-    }
+    coverage:{
+      competitions:seasonRows.length,
+      completedFixtures:seasonRows.reduce((sum,row)=>sum+row.completedFixtures,0),
+      sourceScope:'league-only; cup and promotion-playoff records excluded'
+    },
+    seasonHistory:seasonRows.sort((a,b)=>a.seasonId.localeCompare(b.seasonId))
   };
 }
