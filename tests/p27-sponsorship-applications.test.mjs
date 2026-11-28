@@ -94,3 +94,83 @@ test('P27 sponsoring : refuse les preuves client invalides et les types de candi
     assert.equal(f.service.state.applications.length, 0);
   } finally { f.cleanup(); }
 });
+
+
+test('P27 sponsoring : une décision sponsor approuve une candidature sans créer de contrat ni réserver de budget', () => {
+  const f = setup();
+  try {
+    const clubId = DEFAULT_CLUBS[0].id;
+    f.service.applyForSponsorship({
+      id:'review-application-001', sponsorId:'orange', division:'D5',
+      contractType:'club-main', applicantType:'club', recipientId:clubId,
+      evidence, appliedAt:1000
+    });
+    const before = { ...f.service.state.remainingBudget };
+    const reviewed = f.service.reviewApplication('review-application-001', {
+      decision:'approved', reviewerId:'sponsor-operator-1', reviewedAt:1100,
+      note:'Dossier complet'
+    });
+    assert.equal(reviewed.ok, true);
+    assert.equal(reviewed.application.status, 'approved');
+    assert.equal(reviewed.application.review.reviewerId, 'sponsor-operator-1');
+    assert.equal(f.service.state.contracts.length, 0);
+    assert.deepEqual(f.service.state.remainingBudget, before);
+    assert.equal(f.service.reviewApplication('review-application-001', {
+      decision:'approved', reviewerId:'sponsor-operator-1', reviewedAt:1200
+    }).duplicate, true);
+  } finally { f.cleanup(); }
+});
+
+test('P27 sponsoring : une offre issue d’une candidature lie les deux cycles et ne réserve qu’à acceptation', () => {
+  const f = setup();
+  try {
+    const clubId = DEFAULT_CLUBS[0].id;
+    f.service.applyForSponsorship({
+      id:'offer-application-001', sponsorId:'orange', division:'D5',
+      contractType:'club-main', applicantType:'club', recipientId:clubId,
+      evidence, appliedAt:1000
+    });
+    f.service.reviewApplication('offer-application-001', {
+      decision:'approved', reviewerId:'sponsor-operator-1', reviewedAt:1100
+    });
+    const before = { ...f.service.state.remainingBudget };
+    const offer = f.service.createOffer({
+      id:'application-offer-001', applicationId:'offer-application-001',
+      sponsorId:'orange', division:'D5', contractType:'club-main', recipientId:clubId,
+      fixedAmount:10000, bonusBudget:500, offeredAt:1200, expiresAt:1300,
+      midSeasonAt:2000, endsAt:3000
+    });
+    assert.equal(offer.ok, true);
+    assert.equal(f.service.getApplications({ status:'offered' }).length, 1);
+    assert.deepEqual(f.service.state.remainingBudget, before);
+    const accepted = f.service.acceptOffer('application-offer-001', 1250);
+    assert.equal(accepted.ok, true);
+    assert.equal(f.service.getApplications({ status:'contracted' }).length, 1);
+    assert.equal(f.service.state.remainingBudget.clubs, before.clubs - 10500);
+  } finally { f.cleanup(); }
+});
+
+test('P27 sponsoring : un refus sponsorisé est définitif et ne permet pas de générer une offre', () => {
+  const f = setup();
+  try {
+    const clubId = DEFAULT_CLUBS[0].id;
+    f.service.applyForSponsorship({
+      id:'rejected-application-001', sponsorId:'orange', division:'D5',
+      contractType:'club-main', applicantType:'club', recipientId:clubId,
+      evidence, appliedAt:1000
+    });
+    const rejected = f.service.reviewApplication('rejected-application-001', {
+      decision:'rejected', reviewerId:'sponsor-operator-1', reviewedAt:1100,
+      note:'Critères commerciaux non satisfaits'
+    });
+    assert.equal(rejected.ok, true);
+    assert.equal(rejected.application.status, 'rejected');
+    const offer = f.service.createOffer({
+      id:'rejected-application-offer', applicationId:'rejected-application-001',
+      sponsorId:'orange', division:'D5', contractType:'club-main', recipientId:clubId,
+      fixedAmount:1000, offeredAt:1200, expiresAt:1300, midSeasonAt:2000, endsAt:3000
+    });
+    assert.equal(offer.reason, 'sponsor-application-not-approved-or-mismatch');
+    assert.equal(f.service.state.offers.length, 0);
+  } finally { f.cleanup(); }
+});
