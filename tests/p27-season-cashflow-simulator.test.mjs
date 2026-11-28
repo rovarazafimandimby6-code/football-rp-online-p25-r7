@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_CLUBS } from '../src/club-manager.js';
-import { simulateP27SeasonCashflow } from '../server/p27-season-cashflow-simulator.js';
+import { simulateP27SeasonCashflow, simulateP27ClubFinanceLedger } from '../server/p27-season-cashflow-simulator.js';
+import { ClubFinanceStore } from '../src/p27-club-finance.js';
 
 test('P27 cashflow : rejoue les recettes et dépenses dans l’ordre chronologique', () => {
   const club = DEFAULT_CLUBS[0];
@@ -67,4 +68,53 @@ test('P27 cashflow : inclut les 156 clubs et restitue les agrégats par division
   assert.equal(report.totals.income, 0);
   assert.equal(report.totals.expensesPaid, 0);
   assert.equal(report.totals.expensesUnpaid, 0);
+});
+
+test('P27 cashflow : adapte les écritures réelles de ClubFinanceStore sans inventer de montants', () => {
+  const club = DEFAULT_CLUBS[0];
+  const storage = {
+    value: null,
+    getItem() { return this.value; },
+    setItem(_key, value) { this.value = value; }
+  };
+  const financeStore = new ClubFinanceStore(storage, 'finance-test');
+  assert.equal(financeStore.openAccount(club.id, 5000).ok, true);
+  assert.equal(financeStore.post(club.id, {
+    id: 'real-ticketing', category: 'ticketing', amount: 300,
+    direction: 'income', description: 'Billetterie', createdAt: 10
+  }).ok, true);
+  assert.equal(financeStore.post(club.id, {
+    id: 'real-wages', category: 'wages', amount: 500,
+    direction: 'expense', description: 'Salaires', createdAt: 20
+  }).ok, true);
+  assert.equal(financeStore.post(club.id, {
+    id: 'real-transfer', category: 'transfer-expense', amount: 200,
+    direction: 'expense', description: 'Indemnité', createdAt: 30
+  }).ok, true);
+
+  const report = simulateP27ClubFinanceLedger({ clubs: [club], financeStore });
+  assert.equal(report.ok, true);
+  assert.equal(report.clubs[0].openingBalance, 5000);
+  assert.equal(report.clubs[0].income, 300);
+  assert.equal(report.clubs[0].expensesPaid, 700);
+  assert.equal(report.clubs[0].balance, 4600);
+  assert.deepEqual(report.ledger.map(item => item.category), ['ticketing', 'salary', 'transfer-fee']);
+});
+
+test('P27 cashflow : refuse les prêts non validés et les comptes club manquants dans le registre source', () => {
+  const club = DEFAULT_CLUBS[0];
+  const storage = {
+    value: null,
+    getItem() { return this.value; },
+    setItem(_key, value) { this.value = value; }
+  };
+  const financeStore = new ClubFinanceStore(storage, 'finance-loan-test');
+  financeStore.openAccount(club.id, 5000);
+  financeStore.post(club.id, {
+    id: 'legacy-loan', category: 'loan', amount: 1000,
+    direction: 'income', description: 'Prêt', createdAt: 10
+  });
+  assert.equal(simulateP27ClubFinanceLedger({ clubs: [club], financeStore }).reason, 'unsupported-loan-ledger-entry');
+  const emptyStore = new ClubFinanceStore(null, 'finance-empty');
+  assert.equal(simulateP27ClubFinanceLedger({ clubs: [club], financeStore: emptyStore }).reason, 'finance-account-not-found');
 });
