@@ -216,3 +216,23 @@ test('P27 sponsoring : le renouvellement d’offre après redémarrage conserve 
     assert.equal(restarted.getOffers({ status: 'expired' }).length, 1);
   } finally { f.cleanup(); }
 });
+
+
+test('P27 sponsoring : le règlement économique expire automatiquement les invitations échues', () => {
+  const f = setup();
+  try {
+    const start = Date.UTC(2027, 0, 1);
+    const clubId = DEFAULT_CLUBS[0].id;
+    f.service.createOffer({
+      id: 'auto-expire-offer', sponsorId: 'airtel', division: 'D5',
+      contractType: 'club-main', recipientId: clubId,
+      fixedAmount: 1200, offeredAt: start, expiresAt: start + 100,
+      midSeasonAt: start + 1000, endsAt: start + 2000
+    });
+    const settlement = f.service.settleDue(start + 100);
+    assert.equal(settlement.ok, true);
+    assert.equal(settlement.expiredOffers, 1);
+    assert.equal(f.service.getOffers({ status: 'expired' }).length, 1);
+    assert.equal(f.service.state.remainingBudget.clubs, 60000);
+  } finally { f.cleanup(); }
+});
