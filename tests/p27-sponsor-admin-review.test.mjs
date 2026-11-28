@@ -7,7 +7,7 @@ import { DEFAULT_CLUBS } from '../src/club-manager.js';
 import { JsonProgressionStore } from '../server/progression-store.js';
 import { JsonClubFinanceService } from '../server/club-finance-service.js';
 import { P27SponsorshipService } from '../server/p27-sponsorship-service.js';
-import { reviewP27SponsorApplicationAdmin, listP27SponsorApplicationsAdmin } from '../server/p27-sponsor-admin-review.js';
+import { reviewP27SponsorApplicationAdmin, listP27SponsorApplicationsAdmin, createP27SponsorOfferAdmin } from '../server/p27-sponsor-admin-review.js';
 
 const token = 'p27-admin-test-secret-0123456789abcdef';
 const evidence = {
@@ -133,5 +133,60 @@ test('P27 admin sponsor : file administrative protégée et filtrable par statut
     assert.equal(listP27SponsorApplicationsAdmin({
       service:f.service, token, status:'invalid', expectedToken:token
     }).status, 400);
+  } finally { f.cleanup(); }
+});
+
+
+test('P27 admin sponsor : crée une offre uniquement depuis une candidature approuvée et des conditions explicites', () => {
+  const f = setup();
+  try {
+    assert.equal(createP27SponsorOfferAdmin({
+      service:f.service, applicationId:'admin-review-app-001', token,
+      body:{ fixedAmount:9000, expiresAt:2000, midSeasonAt:3000, endsAt:4000 },
+      expectedToken:token, now:1200, createId:()=>'admin-offer-001'
+    }).status, 409);
+    assert.equal(reviewP27SponsorApplicationAdmin({
+      service:f.service, applicationId:'admin-review-app-001', token,
+      body:{ decision:'approved' }, expectedToken:token, now:1200
+    }).status, 200);
+    const created = createP27SponsorOfferAdmin({
+      service:f.service, applicationId:'admin-review-app-001', token,
+      body:{ fixedAmount:9000, bonusBudget:500, expiresAt:2000, midSeasonAt:3000, endsAt:4000,
+        sponsorId:'attacker-sponsor', recipientId:'attacker-recipient', division:'D1' },
+      expectedToken:token, now:1300, createId:()=>'admin-offer-001'
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.offer.sponsorId, 'orange');
+    assert.equal(created.body.offer.recipientId, DEFAULT_CLUBS[0].id);
+    assert.equal(created.body.offer.division, 'D5');
+    assert.equal(created.body.offer.fixedAmount, 9000);
+    assert.equal(created.body.offer.bonusBudget, 500);
+    assert.equal(created.body.offer.applicationId, 'admin-review-app-001');
+    assert.equal(f.service.getApplications()[0].status, 'offered');
+    assert.equal(f.service.state.remainingBudget.clubs, 60000);
+    assert.equal(f.service.state.contracts.length, 0);
+  } finally { f.cleanup(); }
+});
+
+test('P27 admin sponsor : refuse une offre avec des dates ou montants invalides sans toucher au dossier', () => {
+  const f = setup();
+  try {
+    reviewP27SponsorApplicationAdmin({
+      service:f.service, applicationId:'admin-review-app-001', token,
+      body:{ decision:'approved' }, expectedToken:token, now:1200
+    });
+    for (const body of [
+      { fixedAmount:0, expiresAt:2000, midSeasonAt:3000, endsAt:4000 },
+      { fixedAmount:100, expiresAt:1200, midSeasonAt:3000, endsAt:4000 },
+      { fixedAmount:100, expiresAt:2000, midSeasonAt:3000, endsAt:3000 },
+      { fixedAmount:100, expiresAt:2000, midSeasonAt:3000, endsAt:4000, bonusBudget:-1 }
+    ]) {
+      assert.equal(createP27SponsorOfferAdmin({
+        service:f.service, applicationId:'admin-review-app-001', token,
+        body, expectedToken:token, now:1200
+      }).status, 400);
+    }
+    assert.equal(f.service.getApplications()[0].status, 'approved');
+    assert.equal(f.service.getOffers().length, 0);
   } finally { f.cleanup(); }
 });
