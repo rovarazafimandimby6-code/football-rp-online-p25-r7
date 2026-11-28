@@ -44,6 +44,20 @@ export class P27SponsorshipService {
         throw new Error('bad schema');
       }
       const offers = Array.isArray(parsed.offers) ? parsed.offers : [];
+      const applications = Array.isArray(parsed.applications) ? parsed.applications : [];
+      const applicationIds = new Set();
+      for (const application of applications) {
+        if (!application || !safeId(application.id, 48) || applicationIds.has(application.id) ||
+            !getP27Sponsor(application.sponsorId) || !DIVISIONS.has(application.division) ||
+            !['club-main', 'club-secondary', 'player-personal'].includes(application.contractType) ||
+            !['club', 'player'].includes(application.applicantType) || !safeId(application.recipientId) ||
+            !Number.isSafeInteger(application.appliedAt) ||
+            !['pending', 'withdrawn'].includes(application.status) ||
+            !application.evidence || typeof application.evidence !== 'object' || Array.isArray(application.evidence)) {
+          throw new Error('bad application');
+        }
+        applicationIds.add(application.id);
+      }
       const offerIds = new Set();
       for (const offer of offers) {
         if (!offer || !safeId(offer.id, 48) || offerIds.has(offer.id) ||
@@ -77,7 +91,7 @@ export class P27SponsorshipService {
         }
         ids.add(contract.id);
       }
-      return { ...parsed, offers };
+      return { ...parsed, offers, applications };
     } catch (error) {
       if (error.code !== 'ENOENT') throw new Error('P27_SPONSORSHIP_STORE_CORRUPT');
       const initial = {
@@ -90,6 +104,7 @@ export class P27SponsorshipService {
         },
         contracts: [],
         offers: [],
+        applications: [],
         eventPayments: []
       };
       if (!this.persist(initial)) throw new Error('P27_SPONSORSHIP_STORE_INITIALIZATION_FAILED');
@@ -405,6 +420,83 @@ export class P27SponsorshipService {
     }
     if (!this.persist(next)) return { ok: false, reason: 'sponsor-persistence-failed', stage: 'completion', pending: true };
     return { ok: true, duplicate: false, bonus: structuredClone(completed) };
+  }
+
+
+  /**
+   * Submit a player or club application using evidence assembled by the
+   * authenticated server route. Applications do not reserve money or create
+   * contracts; a sponsor decision must produce a separate explicit offer.
+   */
+  applyForSponsorship({
+    id, sponsorId, division, contractType, applicantType, recipientId,
+    evidence, appliedAt = this.now()
+  } = {}) {
+    const applicationId = safeId(id, 48), recipient = safeId(recipientId, 64);
+    const sponsor = getP27Sponsor(sponsorId);
+    let evidenceSize = Infinity;
+    try { evidenceSize = Buffer.byteLength(JSON.stringify(evidence), 'utf8'); } catch {}
+    if (!applicationId || !recipient || !sponsor || !DIVISIONS.has(division) ||
+        !['club-main', 'club-secondary', 'player-personal'].includes(contractType) ||
+        !['club', 'player'].includes(applicantType) ||
+        (applicantType === 'club' && !contractType.startsWith('club-')) ||
+        (applicantType === 'player' && contractType !== 'player-personal') ||
+        !isP27SponsorEligible({ sponsorId, division, contractType }) ||
+        !Number.isSafeInteger(appliedAt) || appliedAt < 0 ||
+        !evidence || typeof evidence !== 'object' || Array.isArray(evidence) ||
+        typeof evidence.source !== 'string' || !evidence.metrics ||
+        typeof evidence.metrics !== 'object' || evidenceSize > 16_384) {
+      return { ok:false, reason:'invalid-sponsor-application' };
+    }
+    if (applicantType === 'club' && !this.clubFinanceService.store.getAccount(recipient))
+      return { ok:false, reason:'club-account-not-found' };
+    const existing = this.state.applications.find(item =>
+      item.sponsorId === sponsor.id && item.contractType === contractType &&
+      item.recipientId === recipient && item.status === 'pending'
+    );
+    if (existing) return { ok:true, duplicate:true, application:structuredClone(existing) };
+    if (this.state.contracts.some(item =>
+      item.sponsorId === sponsor.id && item.contractType === contractType &&
+      item.recipientId === recipient && item.status === 'active'
+    )) return { ok:false, reason:'sponsor-contract-already-active' };
+    if (this.state.applications.some(item => item.id === applicationId))
+      return { ok:false, reason:'sponsor-application-id-exists' };
+    const application = {
+      id:applicationId, sponsorId:sponsor.id, sponsorName:sponsor.name,
+      sponsorTier:sponsor.tier, division, contractType, applicantType,
+      recipientId:recipient, evidence:structuredClone(evidence),
+      appliedAt, status:'pending'
+    };
+    const next = structuredClone(this.state);
+    next.applications.push(application);
+    if (!this.persist(next)) return { ok:false, reason:'sponsor-persistence-failed' };
+    return { ok:true, duplicate:false, application:structuredClone(application) };
+  }
+
+  withdrawApplication(applicationId, withdrawnAt = this.now()) {
+    const id = safeId(applicationId, 48);
+    if (!id || !Number.isSafeInteger(withdrawnAt) || withdrawnAt < 0)
+      return { ok:false, reason:'invalid-sponsor-application' };
+    const snapshot = this.state.applications.find(item => item.id === id);
+    if (!snapshot) return { ok:false, reason:'sponsor-application-not-found' };
+    if (snapshot.status === 'withdrawn')
+      return { ok:true, duplicate:true, application:structuredClone(snapshot) };
+    if (snapshot.status !== 'pending')
+      return { ok:false, reason:'sponsor-application-not-pending' };
+    const next = structuredClone(this.state);
+    const application = next.applications.find(item => item.id === id);
+    application.status = 'withdrawn';
+    application.withdrawnAt = withdrawnAt;
+    if (!this.persist(next)) return { ok:false, reason:'sponsor-persistence-failed' };
+    return { ok:true, duplicate:false, application:structuredClone(application) };
+  }
+
+  getApplications({ recipientId, status, applicantType } = {}) {
+    return (this.state.applications || []).filter(application =>
+      (!recipientId || application.recipientId === recipientId) &&
+      (!status || application.status === status) &&
+      (!applicantType || application.applicantType === applicantType)
+    ).map(application => structuredClone(application));
   }
 
   getContracts({ recipientId, contractType } = {}) {
