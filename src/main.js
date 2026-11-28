@@ -1662,6 +1662,23 @@ menu.addEventListener('click', event => {
     clubCard.setAttribute('aria-expanded',String(opening));
     return;
   }
+  if (['bank-player-deposit','bank-player-withdraw','bank-club-deposit','bank-club-withdraw'].includes(action)) {
+    const isClub = action.includes('-club-');
+    const isDeposit = action.endsWith('deposit');
+    const amountInput = document.getElementById(isClub ? 'club-bank-amount' : 'player-bank-amount');
+    const amount = Number(amountInput?.value);
+    const ownerId = isClub ? career.clubId : 'local-player';
+    const operationId = 'local-bank-' + (globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
+    const result = localBank.transfer({
+      ownerType:isClub ? 'club' : 'player', ownerId,
+      action:isDeposit ? 'deposit' : 'withdraw', amount, operationId
+    });
+    bankActionNotice = result.ok
+      ? (isDeposit ? 'Dépôt effectué.' : 'Retrait effectué.')
+      : 'Opération non effectuée : ' + String(result.reason || 'erreur bancaire');
+    renderPage('bank');
+    return;
+  }
   if (action === 'club-division-tab') {
     const tab=event.target.closest('[data-division]');
     const select=document.getElementById('club-division-filter');
