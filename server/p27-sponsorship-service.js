@@ -52,7 +52,7 @@ export class P27SponsorshipService {
             !['club-main', 'club-secondary', 'player-personal'].includes(application.contractType) ||
             !['club', 'player'].includes(application.applicantType) || !safeId(application.recipientId) ||
             !Number.isSafeInteger(application.appliedAt) ||
-            !['pending', 'withdrawn'].includes(application.status) ||
+            !['pending', 'withdrawn', 'approved', 'rejected', 'offered', 'contracted'].includes(application.status) ||
             !application.evidence || typeof application.evidence !== 'object' || Array.isArray(application.evidence)) {
           throw new Error('bad application');
         }
@@ -179,7 +179,8 @@ export class P27SponsorshipService {
    */
   createOffer({
     id, sponsorId, division, contractType, recipientId, fixedAmount,
-    bonusBudget = 0, offeredAt = this.now(), expiresAt, midSeasonAt, endsAt
+    bonusBudget = 0, offeredAt = this.now(), expiresAt, midSeasonAt, endsAt,
+    applicationId
   } = {}) {
     const offerId = safeId(id, 48), recipient = safeId(recipientId, 64);
     const sponsor = getP27Sponsor(sponsorId);
@@ -197,13 +198,21 @@ export class P27SponsorshipService {
       return { ok: false, reason: 'club-account-not-found' };
     if (this.state.offers.some(item => item.id === offerId))
       return { ok: false, reason: 'sponsor-offer-id-exists' };
+    const application = applicationId
+      ? this.state.applications.find(item => item.id === applicationId) : null;
+    if (applicationId && (!application || application.status !== 'approved' ||
+        application.sponsorId !== sponsor.id || application.division !== division ||
+        application.contractType !== contractType || application.recipientId !== recipient))
+      return { ok: false, reason: 'sponsor-application-not-approved-or-mismatch' };
     const offer = {
       id: offerId, sponsorId: sponsor.id, sponsorName: sponsor.name, sponsorTier: sponsor.tier,
       division, contractType, recipientId: recipient, fixedAmount,
-      bonusBudget, offeredAt, expiresAt, midSeasonAt, endsAt, status: 'pending'
+      bonusBudget, offeredAt, expiresAt, midSeasonAt, endsAt, status: 'pending',
+      ...(application ? { applicationId: application.id } : {})
     };
     const next = structuredClone(this.state);
     next.offers.push(offer);
+    if (application) next.applications.find(item => item.id === application.id).status = 'offered';
     if (!this.persist(next)) return { ok: false, reason: 'sponsor-persistence-failed' };
     return { ok: true, offer: structuredClone(offer) };
   }
@@ -272,6 +281,10 @@ export class P27SponsorshipService {
     const offer = next.offers.find(item => item.id === id);
     offer.status = 'accepted';
     offer.acceptedAt = acceptedAt;
+    if (offer.applicationId) {
+      const application = next.applications.find(item => item.id === offer.applicationId);
+      if (application) application.status = 'contracted';
+    }
     offer.contractId = contractId;
     if (!this.persist(next)) return { ok: false, reason: 'sponsor-persistence-failed' };
     return {
@@ -293,6 +306,10 @@ export class P27SponsorshipService {
     offer.status = declinedAt >= offer.expiresAt ? 'expired' : 'declined';
     if (offer.status === 'declined') offer.declinedAt = declinedAt;
     else offer.expiredAt = declinedAt;
+    if (offer.applicationId) {
+      const application = next.applications.find(item => item.id === offer.applicationId);
+      if (application?.status === 'offered') application.status = 'approved';
+    }
     if (!this.persist(next)) return { ok: false, reason: 'sponsor-persistence-failed' };
     return { ok: true, duplicate: false, offer: structuredClone(offer) };
   }
@@ -306,6 +323,10 @@ export class P27SponsorshipService {
       if (offer.status === 'pending' && offer.expiresAt <= now) {
         offer.status = 'expired';
         offer.expiredAt = now;
+        if (offer.applicationId) {
+          const application = next.applications.find(item => item.id === offer.applicationId);
+          if (application?.status === 'offered') application.status = 'approved';
+        }
         expired++;
       }
     }
@@ -471,6 +492,31 @@ export class P27SponsorshipService {
     };
     const next = structuredClone(this.state);
     next.applications.push(application);
+    if (!this.persist(next)) return { ok:false, reason:'sponsor-persistence-failed' };
+    return { ok:true, duplicate:false, application:structuredClone(application) };
+  }
+
+
+  /**
+   * Record an explicit sponsor-side decision. This method is intentionally
+   * internal: expose it only behind a trusted sponsor/admin authorization.
+   */
+  reviewApplication(applicationId, { decision, reviewerId, reviewedAt = this.now(), note = '' } = {}) {
+    const id = safeId(applicationId, 48), reviewer = safeId(reviewerId, 64);
+    if (!id || !reviewer || !['approved', 'rejected'].includes(decision) ||
+        !Number.isSafeInteger(reviewedAt) || reviewedAt < 0 ||
+        typeof note !== 'string' || note.length > 240)
+      return { ok:false, reason:'invalid-sponsor-application-review' };
+    const snapshot = this.state.applications.find(item => item.id === id);
+    if (!snapshot) return { ok:false, reason:'sponsor-application-not-found' };
+    if (snapshot.status === decision)
+      return { ok:true, duplicate:true, application:structuredClone(snapshot) };
+    if (snapshot.status !== 'pending')
+      return { ok:false, reason:'sponsor-application-not-pending' };
+    const next = structuredClone(this.state);
+    const application = next.applications.find(item => item.id === id);
+    application.status = decision;
+    application.review = { reviewerId:reviewer, reviewedAt, note:note.trim() };
     if (!this.persist(next)) return { ok:false, reason:'sponsor-persistence-failed' };
     return { ok:true, duplicate:false, application:structuredClone(application) };
   }
