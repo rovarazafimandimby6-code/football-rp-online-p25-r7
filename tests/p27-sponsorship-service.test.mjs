@@ -136,3 +136,83 @@ test('P27 sponsoring : les paiements de compétition sont affectés à un regist
     assert.equal(f.service.audit().ok, true);
   } finally { f.cleanup(); }
 });
+
+
+test('P27 sponsoring : une offre acceptée crée le contrat et réserve le budget en une seule opération', () => {
+  const f = setup();
+  try {
+    const start = Date.UTC(2027, 0, 1);
+    const clubId = DEFAULT_CLUBS[0].id;
+    const offer = f.service.createOffer({
+      id: 'orange-offer-001', sponsorId: 'orange', division: 'D5',
+      contractType: 'club-main', recipientId: clubId,
+      fixedAmount: 10000, bonusBudget: 1000,
+      offeredAt: start, expiresAt: start + 2 * 86400000,
+      midSeasonAt: start + 7 * 86400000, endsAt: start + 14 * 86400000
+    });
+    assert.equal(offer.ok, true);
+    assert.equal(f.service.state.remainingBudget.clubs, 60000);
+    const accepted = f.service.acceptOffer('orange-offer-001', start + 1000);
+    assert.equal(accepted.ok, true);
+    assert.equal(accepted.contract.fixedAmount, 10000);
+    assert.equal(accepted.contract.midSeasonAt, start + 7 * 86400000);
+    assert.equal(accepted.contract.endsAt, start + 14 * 86400000);
+    assert.equal(f.service.state.remainingBudget.clubs, 49000);
+    const duplicate = f.service.acceptOffer('orange-offer-001', start + 2000);
+    assert.equal(duplicate.ok, true);
+    assert.equal(duplicate.duplicate, true);
+    assert.equal(f.service.state.contracts.length, 1);
+    assert.equal(f.service.state.remainingBudget.clubs, 49000);
+    assert.equal(f.service.settleDue(start + 2000).paid, 1);
+    assert.equal(f.service.audit().ok, true, JSON.stringify(f.service.audit().issues));
+  } finally { f.cleanup(); }
+});
+
+test('P27 sponsoring : les offres expirées ou refusées ne réservent aucun budget', () => {
+  const f = setup();
+  try {
+    const start = Date.UTC(2027, 0, 1);
+    const clubId = DEFAULT_CLUBS[0].id;
+    const expired = f.service.createOffer({
+      id: 'expired-offer', sponsorId: 'airtel', division: 'D5',
+      contractType: 'club-secondary', recipientId: clubId,
+      fixedAmount: 5000, offeredAt: start, expiresAt: start + 100,
+      midSeasonAt: start + 1000, endsAt: start + 2000
+    });
+    assert.equal(expired.ok, true);
+    assert.equal(f.service.acceptOffer('expired-offer', start + 100).reason, 'sponsor-offer-expired');
+    assert.equal(f.service.state.remainingBudget.clubs, 60000);
+    const declined = f.service.createOffer({
+      id: 'declined-offer', sponsorId: 'decathlon', division: 'D5',
+      contractType: 'club-secondary', recipientId: clubId,
+      fixedAmount: 5000, offeredAt: start, expiresAt: start + 500,
+      midSeasonAt: start + 1000, endsAt: start + 2000
+    });
+    assert.equal(declined.ok, true);
+    assert.equal(f.service.declineOffer('declined-offer', start + 50).ok, true);
+    assert.equal(f.service.declineOffer('declined-offer', start + 60).duplicate, true);
+    assert.equal(f.service.getOffers({ recipientId: clubId, status: 'declined' }).length, 1);
+    assert.equal(f.service.state.remainingBudget.clubs, 60000);
+  } finally { f.cleanup(); }
+});
+
+test('P27 sponsoring : le renouvellement d’offre après redémarrage conserve son état', () => {
+  const f = setup();
+  try {
+    const start = Date.UTC(2027, 0, 1);
+    const clubId = DEFAULT_CLUBS[0].id;
+    f.service.createOffer({
+      id: 'persisted-offer', sponsorId: 'mavoka', division: 'D5',
+      contractType: 'club-main', recipientId: clubId,
+      fixedAmount: 2500, offeredAt: start, expiresAt: start + 500,
+      midSeasonAt: start + 1000, endsAt: start + 2000
+    });
+    const restarted = new P27SponsorshipService(path.join(f.directory, 'sponsorship'), {
+      clubFinanceService: f.clubFinanceService, progressionStore: f.progressionStore,
+      programBudget: 100000, now: () => start
+    });
+    assert.equal(restarted.getOffers({ status: 'pending' })[0].id, 'persisted-offer');
+    assert.equal(restarted.expireOffers(start + 500).expired, 1);
+    assert.equal(restarted.getOffers({ status: 'expired' }).length, 1);
+  } finally { f.cleanup(); }
+});
