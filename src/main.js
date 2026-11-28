@@ -833,6 +833,23 @@ function renderPage(page = 'home') {
           <span class="p27-hub-kicker">HISTORIQUE</span><strong>RÉSULTATS</strong><small>${latestMatch ? `${latestMatch.result === 'win' ? 'Victoire' : latestMatch.result === 'draw' ? 'Match nul' : 'Défaite'} · ${latestMatch.rating.toFixed(1)}/10` : 'Aucun match enregistré'}</small><i>›</i>
         </button>
       </section>`;
+  } else if (page === 'bank') {
+    const playerBank = localBank.summary('player','local-player');
+    const activeClub = career.clubId ? clubs.getClub(career.clubId) : null;
+    const clubBank = activeClub && localEconomy.store.getAccount(activeClub.id)
+      ? localBank.summary('club',activeClub.id) : null;
+    const transactions = localBank.state.history.slice(-12).reverse();
+    title.textContent = 'CAPITAL ONEIR';
+    subtitle.textContent = 'BANQUE CENTRALE · COMPTES ET ÉPARGNE';
+    content.innerHTML = `<section class="competition-panel p27-bank-panel">
+      <div class="panel-heading"><div><span class="eyebrow">VOTRE COMPTE</span><h2>Mon compte</h2></div><strong class="bank-balance">${Number(playerBank.currentBalance||0).toLocaleString('fr-FR')} <small>PIÈCES</small></strong></div>
+      <div class="quick-grid"><div class="quick-card"><b>${Number(playerBank.savingsBalance||0).toLocaleString('fr-FR')}</b><small>Épargne disponible</small></div><div class="quick-card"><b>0 %</b><small>Frais de dépôt et retrait</small></div><div class="quick-card"><b>0 %</b><small>Intérêt actuellement activé</small></div></div>
+      <div class="bank-action-row"><label>Montant en pièces<input id="player-bank-amount" type="number" min="1" max="${Math.max(1,Number(playerBank.currentBalance||0))}" step="1" value="100"></label><button class="primary-cta" data-action="bank-player-deposit">DÉPOSER</button><button class="small-action" data-action="bank-player-withdraw">RETIRER</button></div>
+      <p class="notice" id="bank-player-status" role="status" aria-live="polite">${escapeHTML(bankActionNotice || 'Votre argent reste disponible dans votre compte courant ou votre épargne.')}</p>
+    </section>
+    ${clubBank ? `<section class="competition-panel p27-bank-panel"><div class="panel-heading"><div><span class="eyebrow">COMPTE DU CLUB</span><h2>${escapeHTML(activeClub.name)}</h2></div><strong class="bank-balance">${Number(clubBank.currentBalance||0).toLocaleString('fr-FR')} <small>PIÈCES</small></strong></div><div class="quick-grid"><div class="quick-card"><b>${Number(clubBank.savingsBalance||0).toLocaleString('fr-FR')}</b><small>Épargne du club</small></div><div class="quick-card"><b>${Number(clubBank.currentBalance||0).toLocaleString('fr-FR')}</b><small>Trésorerie disponible</small></div></div><div class="bank-action-row"><label>Montant en pièces<input id="club-bank-amount" type="number" min="1" max="${Math.max(1,Number(clubBank.currentBalance||0))}" step="1" value="100"></label><button class="primary-cta" data-action="bank-club-deposit">DÉPOSER</button><button class="small-action" data-action="bank-club-withdraw">RETIRER</button></div><p class="notice">Les fonds épargnés restent séparés de la trésorerie opérationnelle du club.</p></section>` : ''}
+    <section class="competition-panel p27-bank-panel"><div class="panel-heading"><div><span class="eyebrow">SERVICES BANCAIRES</span><h2>Épargne et crédits</h2></div></div><div class="quick-grid"><div class="quick-card"><b>Épargne</b><small>Dépôts et retraits sans frais</small></div><div class="quick-card"><b>Crédit</b><small>Indisponible avant validation des taux et critères</small></div><div class="quick-card"><b>Intérêts</b><small>Non activés pour éviter un rendement non calibré</small></div></div><p class="notice">Les taux, plafonds et échéances seront activés après simulation de l'économie des 156 clubs. Aucun prêt ni intérêt automatique n'est appliqué pour le moment.</p></section>
+    <section class="competition-panel p27-bank-panel"><div class="panel-heading"><div><span class="eyebrow">MOUVEMENTS</span><h2>Historique bancaire</h2></div></div>${transactions.length ? `<div class="history-list">${transactions.map(tx=>`<div><b>${tx.action==='deposit'?'Dépôt':'Retrait'} · ${Number(tx.amount).toLocaleString('fr-FR')} pièces</b><span>${tx.ownerType==='club'?'Compte club':'Compte joueur'}</span><small>${new Date(tx.createdAt).toLocaleString('fr-FR')}</small></div>`).join('')}</div>` : '<p class="notice">Aucune opération enregistrée.</p>'}</section>`;
   } else if (page === 'boutique') {
     title.textContent = 'Boutique joueur'; subtitle.textContent = 'Articles personnels · pièces · inventaire';
     content.innerHTML = '<div id="p27-player-shop-mount"></div>';
