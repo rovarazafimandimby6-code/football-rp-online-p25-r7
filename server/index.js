@@ -676,7 +676,7 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
       });
       return json(res, result.ok ? 201 : 409, result);
     }
-    const sponsorApplicationWithdrawal = url.pathname.match(/^\\/api\\/sponsorships\\/applications\\/([A-Za-z0-9_-]{1,48})\\/withdraw$/);
+    const sponsorApplicationWithdrawal = url.pathname.match(/^\/api\/sponsorships\/applications\/([A-Za-z0-9_-]{1,48})\/withdraw$/);
     if (req.method === 'POST' && sponsorApplicationWithdrawal) {
       const account = accountStore.resolve(accountSessionToken(req));
       if (!account) return json(res, 401, { error:'SESSION_EXPIRED' });
