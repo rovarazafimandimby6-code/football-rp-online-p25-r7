@@ -1,6 +1,6 @@
 import { ClubFinanceStore } from './p27-club-finance.js';
 
-const validId = value => typeof value === 'string' && value.trim() === value && value.length > 0 && value.length <= 80;
+const validId = (value, max = 80) => typeof value === 'string' && value.trim() === value && value.length > 0 && value.length <= max;
 const safeAmount = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
 
 /** Lightweight offline economy using the same club ledger rules as the server. */
@@ -80,11 +80,15 @@ export class P27LocalEconomy {
   recordClubReward({ rewardId, clubId, amount, category = 'competition-prize', description = 'Récompense collective', createdAt = null } = {}) {
     if (!validId(rewardId, 66) || !validId(clubId, 48) || safeAmount(amount) === null || amount <= 0 ||
         !['competition-prize','matchday','ticketing','other'].includes(category) ||
-        !Number.isSafeInteger(createdAt) || createdAt < 0) return { ok:false, reason:'invalid-club-reward' };
+        (createdAt !== null && (!Number.isSafeInteger(createdAt) || createdAt < 0))) return { ok:false, reason:'invalid-club-reward' };
+    const entryId = `club-reward-${rewardId}`;
+    const prior = this.store.getAccount(clubId)?.entries.find(entry => entry.id === entryId);
+    const timestamp = createdAt === null ? (prior?.createdAt ?? Date.now()) : createdAt;
+    if (!Number.isSafeInteger(timestamp) || timestamp < 0) return { ok:false, reason:'invalid-reward-time' };
     const result = this.store.post(clubId, {
-      id:`club-reward-${rewardId}`, category, amount, direction:'income',
-      description:String(description).replace(/[<>\u0000-\u001f]/g,'').slice(0,120),
-      createdAt, referenceId:rewardId
+      id:entryId, category, amount, direction:'income',
+      description:String(description).replace(/[<>]/g,'').replace(/[\x00-\x1f\x7f]/g,'').slice(0,120),
+      createdAt:timestamp, referenceId:rewardId
     });
     return result.ok ? { ok:true, duplicate:result.duplicate === true, account:result.account } : result;
   }
