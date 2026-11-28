@@ -133,7 +133,7 @@ function buildTransferWindows() {
   return windows;
 }
 const localEconomy = new P27LocalEconomy({ storage:profileStore.storage, clubs:clubs.listClubs(), playerWallet:profileStore });
-const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTransferWindows(), walletStore:profileStore, salarySettlement:payment => localEconomy.payPlayerSalary(payment) });
+const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTransferWindows(), walletStore:profileStore, salarySettlement:payment => localEconomy.payPlayerSalary(payment), transferSettlement:payment => localEconomy.settleTransferFee(payment) });
 const careerRewardRecovery = reconcileCareerProfileRewards({ career, profileStore });
 const careerWalletMigration = career.migrateLegacyWallet();
 if (!careerRewardRecovery.ok) console.warn('[Football RP Online] Récompenses en attente de récupération :', careerRewardRecovery.reason);
