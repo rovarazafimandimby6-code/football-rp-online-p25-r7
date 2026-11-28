@@ -444,7 +444,9 @@ export class P27SponsorshipService {
         !isP27SponsorEligible({ sponsorId, division, contractType }) ||
         !Number.isSafeInteger(appliedAt) || appliedAt < 0 ||
         !evidence || typeof evidence !== 'object' || Array.isArray(evidence) ||
-        typeof evidence.source !== 'string' || !evidence.metrics ||
+        evidence.source !== (applicantType === 'club'
+          ? 'server-finalized-official-league-results'
+          : 'server-finalized-player-career') || !evidence.metrics ||
         typeof evidence.metrics !== 'object' || evidenceSize > 16_384) {
       return { ok:false, reason:'invalid-sponsor-application' };
     }
