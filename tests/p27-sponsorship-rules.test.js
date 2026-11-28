@@ -27,10 +27,12 @@ test('rare sponsors are restricted to D1 and D2 clubs and players', () => {
   for (const division of ['D1', 'D2']) {
     assert.equal(isP27SponsorEligible({ sponsorId: 'nike', division, contractType: 'club-main' }), true);
     assert.equal(isP27SponsorEligible({ sponsorId: 'nike', division, contractType: 'player-personal' }), true);
+    assert.equal(isP27SponsorEligible({ sponsorId: 'nike', division, contractType: 'competition-event' }), true);
   }
   for (const division of ['D3', 'D4', 'D5']) {
     assert.equal(isP27SponsorEligible({ sponsorId: 'nike', division, contractType: 'club-main' }), false);
     assert.equal(isP27SponsorEligible({ sponsorId: 'nike', division, contractType: 'player-personal' }), false);
+    assert.equal(isP27SponsorEligible({ sponsorId: 'nike', division, contractType: 'competition-event' }), false);
   }
 });
 
