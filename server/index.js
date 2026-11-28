@@ -24,6 +24,7 @@ import { JsonProgressionStore } from './progression-store.js';
 import { P27PlayerEconomyService } from './player-economy-service.js';
 import { P27EconomySettlementService } from './economy-settlement-service.js';
 import { P27SponsorshipService } from './p27-sponsorship-service.js';
+import { buildP27PlayerSponsorEvidence } from './p27-sponsor-reputation.js';
 import { P27BankService } from './p27-bank-service.js';
 import { JsonShopService } from './shop-service.js';
 import { getScheduledShopPromotion } from './shop-promotion-scheduler.js';
@@ -643,7 +644,12 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
       const recipientIds = [account.id, ...clubs.map(club => club.id)];
       const contracts = recipientIds.flatMap(recipientId => sponsorshipService.getContracts({ recipientId }));
       const offers = recipientIds.flatMap(recipientId => sponsorshipService.getOffers({ recipientId }));
-      return json(res, 200, { contracts, offers });
+      const identity = playerIdentityStore.getByAccountId(account.id);
+      const playerCareer = identity ? careerStore.getPlayerCareer(identity.playerId) : null;
+      const playerEvidence = playerCareer
+        ? buildP27PlayerSponsorEvidence(playerCareer)
+        : null;
+      return json(res, 200, { contracts, offers, playerEvidence });
     }
     const sponsorOfferAction = url.pathname.match(/^\/api\/sponsorships\/offers\/([A-Za-z0-9_-]{1,48})\/(accept|decline)$/);
     if (req.method === 'POST' && sponsorOfferAction) {
