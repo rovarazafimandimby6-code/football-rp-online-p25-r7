@@ -55,3 +55,11 @@ de 240 caractères maximum. L'identité de revue est attribuée côté serveur
 (`p27-admin`) et ne peut pas être fournie par le client. Une approbation ne
 crée aucun contrat et ne réserve aucun budget : une offre explicite reste
 nécessaire, puis le bénéficiaire doit l'accepter.
+
+
+La file administrative est consultable via
+`GET /api/admin/sponsorships/applications`, protégée par le même jeton.
+Par défaut, elle retourne les candidatures `pending`. Le paramètre
+`status` accepte `pending`, `withdrawn`, `approved`, `rejected`,
+`offered`, `contracted` ou `all`. La réponse ne contient que les
+candidatures et leurs preuves déjà enregistrées côté serveur.
