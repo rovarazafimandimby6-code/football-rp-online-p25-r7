@@ -131,8 +131,9 @@ function buildTransferWindows() {
   }
   return windows;
 }
-const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTransferWindows() });
+const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTransferWindows(), walletStore:profileStore });
 const careerRewardRecovery = reconcileCareerProfileRewards({ career, profileStore });
+const careerWalletMigration = career.migrateLegacyWallet();
 if (!careerRewardRecovery.ok) console.warn('[Football RP Online] Récompenses en attente de récupération :', careerRewardRecovery.reason);
 syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
 let game = null;
