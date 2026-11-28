@@ -530,7 +530,7 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
           }
         }
         const result = offerAction[2] === 'accept' ? transferStore.acceptOffer(account.id, offerAction[1]) : transferStore.rejectOffer(account.id, offerAction[1]);
-        return json(res, 200, { ...result, rosterSync:syncPendingHumanRosters() });
+        return json(res, 200, { ...withUnifiedPlayerWallet(account.id, result), rosterSync:syncPendingHumanRosters() });
       }
       return json(res, 404, { error: 'NOT_FOUND' });
     }
