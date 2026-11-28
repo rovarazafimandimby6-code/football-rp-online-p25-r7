@@ -426,7 +426,7 @@ export class CareerManager {
     const before = this.captureState();
     const previousClub = this.contract.clubId;
     const signedAt = new Date(now).toISOString();
-    const salaryCredit = this.creditWallet(accrual.paid, this.salaryTransactionId(this.contract, accrual.paidThrough));
+    const salaryCredit = this.settleSalary(accrual.paid, this.contract, accrual.paidThrough);
     if (!salaryCredit.ok) return { ok:false, reason:salaryCredit.reason || 'wallet-credit-failed' };
     const transferDebit = this.transferSettlement
       ? this.transferSettlement({ fromClubId:offer.fromClubId, toClubId:previousClub, amount:offer.fee, transactionId:`career-transfer-fee:${offer.id}` })
