@@ -1,5 +1,6 @@
 import { ClubManager } from './club-manager.js';
 import { P27LocalEconomy } from './p27-local-economy.js';
+import { P27LocalBank } from './p27-local-bank.js';
 import { PlayerProfileStore } from './player-profile.js';
 import { LocalPlayerProfile } from './local-player-profile.js';
 import { CareerManager } from './career-manager.js';
@@ -133,6 +134,8 @@ function buildTransferWindows() {
   return windows;
 }
 const localEconomy = new P27LocalEconomy({ storage:profileStore.storage, clubs:clubs.listClubs(), playerWallet:profileStore });
+const localBank = new P27LocalBank({ storage:profileStore.storage, playerWallet:profileStore, clubFinanceStore:localEconomy.store });
+let bankActionNotice = '';
 const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTransferWindows(), walletStore:profileStore, salarySettlement:payment => localEconomy.payPlayerSalary(payment), transferSettlement:payment => localEconomy.settleTransferFee(payment) });
 const careerRewardRecovery = reconcileCareerProfileRewards({ career, profileStore });
 const careerWalletMigration = career.migrateLegacyWallet();
