@@ -48,6 +48,8 @@ test('sponsor budget allocation preserves the complete budget and approved split
   assert.equal(split.players, 118750);
   assert.equal(split.competitionsAndEvents, 71250);
   assert.equal(split.clubs, 285001);
+  const maximum = splitP27SponsorBudget(Number.MAX_SAFE_INTEGER);
+  assert.equal(maximum.clubs + maximum.players + maximum.competitionsAndEvents, Number.MAX_SAFE_INTEGER);
   assert.equal(splitP27SponsorBudget(-1).ok, false);
   assert.equal(splitP27SponsorBudget(1.5).ok, false);
 });
