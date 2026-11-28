@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { ClubFinanceStore } from '../src/p27-club-finance.js';
 
 const strictId = (value, max = 100) =>
   typeof value === 'string' && value.length > 0 && value.length <= max &&
@@ -140,6 +141,31 @@ export class P27EconomySettlementService {
       createdAt, referenceId: id
     });
     return result.ok ? { ok: true, duplicate: result.duplicate === true, account: result.account } : result;
+  }
+
+  recordCompetitionPrize({ prizeId, clubId, amount, description = 'Prime de compétition', createdAt = this.now() } = {}) {
+    return this.recordClubReward({
+      rewardId:prizeId, clubId, amount, category:'competition-prize', description, createdAt
+    });
+  }
+
+  recordMatchdayRevenue({ revenueId, clubId, attendance, averageTicketPrice, createdAt = this.now() } = {}) {
+    const calculation = ClubFinanceStore.calculateMatchdayRevenue({ attendance, averageTicketPrice });
+    if (!calculation.ok) return calculation;
+    if (calculation.revenue === 0) return { ok:true, skipped:true, revenue:0 };
+    const result = this.recordClubReward({
+      rewardId:revenueId, clubId, amount:calculation.revenue,
+      category:'matchday', description:'Recettes de billetterie', createdAt
+    });
+    return { ...result, revenue:calculation.revenue };
+  }
+
+  payValidatedContractBonus({ bonusId, clubId, accountId, amount, objectiveValidated = false, createdAt = this.now() } = {}) {
+    if (objectiveValidated !== true) return { ok:false, reason:'bonus-objective-not-validated' };
+    return this.payPlayerFromClub({
+      paymentId:`contract-bonus-${bonusId}`, clubId, accountId, amount,
+      category:'player-bonus', description:'Prime contractuelle validée', createdAt
+    });
   }
 
   audit() {
