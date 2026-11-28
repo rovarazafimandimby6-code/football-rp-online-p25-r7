@@ -9,7 +9,7 @@
 - Dépôt, retrait et consultation authentifiés des candidatures.
 - Revue administrative protégée par `P27_ADMIN_TOKEN`, avec décision et note.
 - File administrative filtrable par statut.
-- Création d'une offre explicite depuis une candidature approuvée ; les termes commerciaux sont fournis par l'administrateur et les attributs du bénéficiaire sont verrouillés depuis la candidature.
+- Création d'une offre explicite depuis une candidature approuvée ; les termes commerciaux sont fournis par l'administrateur, les plafonds techniques sont validés, et les attributs du bénéficiaire sont verrouillés depuis la candidature.
 - Acceptation/refus côté bénéficiaire, contrôle de propriété, idempotence, réservation du budget et création du contrat à l'acceptation uniquement.
 - Expiration/refus sans prélèvement ; rétablissement de la candidature à l'état approuvé lorsque le cycle le prévoit.
 
@@ -36,3 +36,12 @@ Ces validations sont celles du pipeline CI, pas une recette en production ni un 
 ## Critère de clôture V1
 
 Le parcours manuel candidature → décision admin → offre explicite → acceptation bénéficiaire → contrat et échéancier est implémenté et couvert par les tests. La clôture de l'ensemble économique P27 nécessite encore la configuration d'environnement, une validation en recette, les règles commerciales approuvées et la vérification de la réconciliation offline/online.
+
+
+## Durcissement final du flux d'offre
+
+La route administrative contrôle maintenant les bornes de montant (maximum
+technique de 1 000 000 000 unités pour le fixe et le bonus), les dates et
+l'ordre de l'expiration avant la mi-saison. Ces plafonds sont des protections
+de validation de données du service, pas un barème commercial ni une valeur
+de contrat recommandée.
