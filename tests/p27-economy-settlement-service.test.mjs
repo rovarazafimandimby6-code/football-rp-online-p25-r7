@@ -93,3 +93,28 @@ test('P27 économie : les récompenses collectives sont créditées à la tréso
     assert.equal(f.service.recordClubReward({ rewardId: 'division-prize-2027', clubId, amount: 12001 }).reason, 'transaction-id-conflict');
   } finally { f.cleanup(); }
 });
+
+test('P27 économie : billetterie, primes de compétition et bonus validés rejoignent les bons comptes', () => {
+  const f = setup();
+  try {
+    const clubId = DEFAULT_CLUBS[2].id;
+    const before = f.clubFinanceService.store.balance(clubId);
+    const matchday = f.service.recordMatchdayRevenue({
+      revenueId:'matchday-revenue-1', clubId, attendance:200, averageTicketPrice:15, createdAt:5000
+    });
+    assert.equal(matchday.ok,true);
+    assert.equal(matchday.revenue,3000);
+    const prize = f.service.recordCompetitionPrize({ prizeId:'league-prize-1', clubId, amount:9000 });
+    assert.equal(prize.ok,true);
+    const denied = f.service.payValidatedContractBonus({
+      bonusId:'goal-bonus-1', clubId, accountId:'bonus-player', amount:400
+    });
+    assert.equal(denied.reason,'bonus-objective-not-validated');
+    const paid = f.service.payValidatedContractBonus({
+      bonusId:'goal-bonus-1', clubId, accountId:'bonus-player', amount:400, objectiveValidated:true
+    });
+    assert.equal(paid.ok,true);
+    assert.equal(paid.playerBalance,650);
+    assert.equal(f.clubFinanceService.store.balance(clubId),before + 3000 + 9000 - 400);
+  } finally { f.cleanup(); }
+});
