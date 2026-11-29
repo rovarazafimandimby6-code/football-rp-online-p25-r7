@@ -145,7 +145,37 @@ export class P27SponsorshipService {
             !Number.isSafeInteger(payment.paidAt) || payment.paidAt < 0) {
           throw new Error('bad event payment');
         }
+        const contract = parsed.contracts.find(item => item.id === payment.contractId);
+        if (!contract || contract.contractType !== 'competition-event' ||
+            payment.eventId !== contract.recipientId || payment.sponsorId !== contract.sponsorId) {
+          throw new Error('orphan event payment');
+        }
+        const milestone = contract.payments.find(item =>
+          `sp-${contract.id}-${item.milestone}` === payment.id && item.status === 'paid');
+        const bonus = contract.bonuses.find(item =>
+          `sb-${contract.id}-${item.id}` === payment.id && item.status === 'paid');
+        const checkpoint = milestone || bonus;
+        if (!checkpoint || checkpoint.amount !== payment.amount || checkpoint.paidAt !== payment.paidAt) {
+          throw new Error('event payment checkpoint mismatch');
+        }
         eventPaymentIds.add(payment.id);
+      }
+      const budgetUsed = { clubs: 0, players: 0, competitionsAndEvents: 0 };
+      for (const contract of parsed.contracts) {
+        const used = contract.fixedAmount +
+          contract.bonuses.reduce((sum, bonus) => sum + bonus.amount, 0) +
+          (contract.status === 'active' ? contract.remainingBonusBudget : 0);
+        if (!Number.isSafeInteger(used) ||
+            !Number.isSafeInteger(budgetUsed[contract.pool] + used)) {
+          throw new Error('sponsor budget overflow');
+        }
+        budgetUsed[contract.pool] += used;
+      }
+      if (parsed.totalBudget !== allocation.total ||
+          ['clubs', 'players', 'competitionsAndEvents'].some(key =>
+            !Number.isSafeInteger(budgetUsed[key] + parsed.remainingBudget[key]) ||
+            budgetUsed[key] + parsed.remainingBudget[key] !== allocation[key])) {
+        throw new Error('sponsor budget reconciliation mismatch');
       }
       return { ...parsed, offers, applications };
     } catch (error) {
