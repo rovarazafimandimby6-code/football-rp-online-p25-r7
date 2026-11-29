@@ -55,20 +55,32 @@ export function simulateP27SeasonCashflow({ clubs, events = [] } = {}) {
       if (!Number.isSafeInteger(next) || !Number.isSafeInteger(account.income + event.amount)) {
         return { ok: false, reason: 'cashflow-overflow', eventId: event.id };
       }
+      const nextIncome = account.income + event.amount;
+      if (!Number.isSafeInteger(nextIncome)) {
+        return { ok: false, reason: 'cashflow-overflow', eventId: event.id };
+      }
       account.balance = next;
-      account.income += event.amount;
+      account.income = nextIncome;
       account.paidEvents++;
       ledger.push({ eventId: event.id, clubId: event.clubId, category, direction, amount: event.amount, paid: true, balanceAfter: account.balance });
       continue;
     }
     if (account.balance >= event.amount) {
+      const nextExpensesPaid = account.expensesPaid + event.amount;
+      if (!Number.isSafeInteger(nextExpensesPaid)) {
+        return { ok: false, reason: 'cashflow-overflow', eventId: event.id };
+      }
       account.balance -= event.amount;
-      account.expensesPaid += event.amount;
+      account.expensesPaid = nextExpensesPaid;
       account.paidEvents++;
       account.lowestBalance = Math.min(account.lowestBalance, account.balance);
       ledger.push({ eventId: event.id, clubId: event.clubId, category, direction, amount: event.amount, paid: true, balanceAfter: account.balance });
     } else {
-      account.expensesUnpaid += event.amount;
+      const nextExpensesUnpaid = account.expensesUnpaid + event.amount;
+      if (!Number.isSafeInteger(nextExpensesUnpaid)) {
+        return { ok: false, reason: 'cashflow-overflow', eventId: event.id };
+      }
+      account.expensesUnpaid = nextExpensesUnpaid;
       account.unpaidEvents++;
       ledger.push({
         eventId: event.id, clubId: event.clubId, category, direction,
@@ -76,6 +88,20 @@ export function simulateP27SeasonCashflow({ clubs, events = [] } = {}) {
         balanceAfter: account.balance
       });
     }
+  }
+
+  const rows = [...accounts.values()];
+  const totals = {
+    openingBalance: rows.reduce((sum, row) => sum + row.openingBalance, 0),
+    closingBalance: rows.reduce((sum, row) => sum + row.balance, 0),
+    income: rows.reduce((sum, row) => sum + row.income, 0),
+    expensesPaid: rows.reduce((sum, row) => sum + row.expensesPaid, 0),
+    expensesUnpaid: rows.reduce((sum, row) => sum + row.expensesUnpaid, 0),
+    unpaidEvents: rows.reduce((sum, row) => sum + row.unpaidEvents, 0),
+    clubsWithUnpaidExpenses: rows.filter(row => row.unpaidEvents > 0).length
+  };
+  if (Object.values(totals).some(value => !Number.isSafeInteger(value))) {
+    return { ok: false, reason: 'cashflow-overflow' };
   }
 
   const divisions = {};
@@ -92,20 +118,11 @@ export function simulateP27SeasonCashflow({ clubs, events = [] } = {}) {
       clubsWithUnpaidExpenses: rows.filter(row => row.unpaidEvents > 0).length
     };
   }
-  const rows = [...accounts.values()];
   return {
     ok: true,
     clubCount: rows.length,
     eventCount: ledger.length,
-    totals: {
-      openingBalance: rows.reduce((sum, row) => sum + row.openingBalance, 0),
-      closingBalance: rows.reduce((sum, row) => sum + row.balance, 0),
-      income: rows.reduce((sum, row) => sum + row.income, 0),
-      expensesPaid: rows.reduce((sum, row) => sum + row.expensesPaid, 0),
-      expensesUnpaid: rows.reduce((sum, row) => sum + row.expensesUnpaid, 0),
-      unpaidEvents: rows.reduce((sum, row) => sum + row.unpaidEvents, 0),
-      clubsWithUnpaidExpenses: rows.filter(row => row.unpaidEvents > 0).length
-    },
+    totals,
     divisions,
     clubs: rows.map(row => ({ ...row, solvent: row.unpaidEvents === 0 })),
     ledger,
