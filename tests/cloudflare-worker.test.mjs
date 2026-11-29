@@ -364,3 +364,31 @@ test("economic sync route refuses client-submitted ledger operations until trust
   assert.equal(response.status, 405);
   assert.equal((await response.json()).error, "ECONOMIC_SYNC_NOT_AVAILABLE");
 });
+
+
+test("CAPITAL ONEIR bank routes require a session and reject cross-origin transfers",async()=>{
+  const wrongMethod=await worker.fetch(request("/api/bank/transfer",{method:"GET"}),{});
+  assert.equal(wrongMethod.status,200); // GET is deliberately the read-only bank summary route.
+  const missingDb=await worker.fetch(request("/api/bank/me"),{});
+  assert.equal(missingDb.status,503);
+  assert.equal((await missingDb.json()).error,"D1_BINDING_MISSING");
+
+  const db={prepare(){return {bind(){return this;},first:async()=>null,all:async()=>({results:[]})};},batch:async()=>[]};
+  const anonymous=await worker.fetch(request("/api/bank/me"),{P27_DB:db});
+  assert.equal(anonymous.status,401);
+  assert.equal((await anonymous.json()).error,"SESSION_EXPIRED");
+
+  const crossOrigin=await worker.fetch(request("/api/bank/transfer",{
+    method:"POST",headers:{origin:"https://attacker.example","content-type":"application/json"},
+    body:JSON.stringify({action:"deposit",amount:999999999,requestId:"forged-bank-request"})
+  }),{P27_DB:db});
+  assert.equal(crossOrigin.status,403);
+  assert.equal((await crossOrigin.json()).error,"ORIGIN_NOT_ALLOWED");
+
+  const anonymousWrite=await worker.fetch(request("/api/bank/transfer",{
+    method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({action:"deposit",amount:100,requestId:"anonymous-bank-01"})
+  }),{P27_DB:db});
+  assert.equal(anonymousWrite.status,401);
+  assert.equal((await anonymousWrite.json()).error,"SESSION_EXPIRED");
+});
