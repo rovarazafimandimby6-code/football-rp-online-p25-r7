@@ -257,6 +257,26 @@ test("D1 settlement pays player bonuses and salaries atomically with balanced im
   } finally {db.close();}
 });
 
+test("D1 salary checkpoint failure rolls back club debit, player credit and all ledgers",async()=>{
+  const db=new SqliteD1();
+  try {
+    db.db.prepare("INSERT INTO p27_player_progression (account_id,level,experience,coins,training_points,attributes_json,revision,updated_at) VALUES (?,1,0,250,0,'{}',1,?)").run(ownerB,"2026-11-27T00:00:00.000Z");
+    const repo=new D1ClubRepository(db,{now});
+    await repo.importClub({clubId:"club-alpha",ownerAccountId:ownerA,openingBalance:5000});
+    db.db.exec("CREATE TRIGGER fail_player_wage_checkpoint BEFORE INSERT ON p27_club_player_wage_checkpoints BEGIN SELECT RAISE(ABORT,'CHECKPOINT_WRITE_FAILED'); END");
+    await assert.rejects(()=>repo.payPlayerFromClub("club-alpha",ownerA,{
+      paymentId:"salary-rollback-01",recipientAccountId:ownerB,amount:1000,
+      category:"salary",description:"Salaire",createdAt:now()
+    }),/CHECKPOINT_WRITE_FAILED/);
+    assert.equal((await repo.getClub("club-alpha")).balance,5000);
+    assert.equal(db.db.prepare("SELECT coins FROM p27_player_progression WHERE account_id=?").get(ownerB).coins,250);
+    assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM p27_club_finance_entries").get().n,0);
+    assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM p27_economic_operations").get().n,0);
+    assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM p27_economic_entries").get().n,0);
+    assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM p27_club_player_wage_checkpoints").get().n,0);
+  } finally {db.close();}
+});
+
 test("D1 player settlement rejects non-owners, overdrafts and missing player identities",async()=>{
   const db=new SqliteD1();
   try {
