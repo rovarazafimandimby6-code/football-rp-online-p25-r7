@@ -61,6 +61,7 @@ test('P27 mercato-finances : deux transferts successifs du même joueur sont com
   const transferStore=new JsonTransferStore(transfersDirectory,{now:()=>now});
   const [clubA,clubB,clubC]=DEFAULT_CLUBS;
   assert.equal(transferStore.signContract('sequence-account',{clubId:clubA.id,salary:2000,durationDays:365}).ok,true);
+  const initialTransferBudgets=new Map(DEFAULT_CLUBS.map(club=>[club.id,transferStore.state.clubs.find(item=>item.id===club.id).budget]));
   const firstOffer=transferStore.requestOffer('sequence-account',{toClubId:clubB.id});
   assert.equal(firstOffer.ok,true);
   assert.equal(transferStore.acceptOffer('sequence-account',firstOffer.offer.id).ok,true);
@@ -71,7 +72,6 @@ test('P27 mercato-finances : deux transferts successifs du même joueur sont com
   assert.equal(transferStore.acceptOffer('sequence-account',secondOffer.offer.id).ok,true);
   const transferEvents=transferStore.state.events.filter(event=>event.type==='transfer');
   assert.equal(transferEvents.length,2);
-  const initialTransferBudgets=new Map(DEFAULT_CLUBS.map(club=>[club.id,transferStore.state.clubs.find(item=>item.id===club.id).budget]));
   const finance=new JsonClubFinanceService(financeDirectory,{clubs:DEFAULT_CLUBS,transferStore,now:()=>now});
   const initialBalances=new Map(DEFAULT_CLUBS.map(club=>[club.id,finance.store.balance(club.id)]));
   const firstSettlement=finance.syncRecordedTransferFees();
