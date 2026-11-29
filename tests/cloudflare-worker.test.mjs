@@ -142,6 +142,32 @@ test("Cloudflare API rejects unconfigured browser origins", async () => {
   assert.equal((await response.json()).error, "ORIGIN_NOT_ALLOWED");
 });
 
+test("match reward settlement is server-to-server only and requires the HMAC secret", async () => {
+  const body = JSON.stringify({
+    accountId: "123e4567-e89b-42d3-a456-426614174000",
+    playerId: "FRP-000001",
+    match: { matchId: "match-000001", result: "win", minutesPlayedMs: 180000, rating: 7 },
+  });
+  const missingSecret = await worker.fetch(request("/internal/matches/reward", {
+    method: "POST", headers: { "content-type": "application/json" }, body,
+  }), {});
+  assert.equal(missingSecret.status, 503);
+  assert.equal((await missingSecret.json()).error, "MATCH_INGEST_NOT_CONFIGURED");
+
+  const invalidSignature = await worker.fetch(request("/internal/matches/reward", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-p27-signature": "t=1795950000,v1=" + "0".repeat(64) },
+    body,
+  }), { P27_MATCH_INGEST_SECRET: "s".repeat(64) });
+  assert.equal(invalidSignature.status, 401);
+  assert.equal((await invalidSignature.json()).error, "MATCH_INGEST_UNAUTHORIZED");
+
+  const wrongMethod = await worker.fetch(request("/internal/matches/reward"), {
+    P27_MATCH_INGEST_SECRET: "s".repeat(64),
+  });
+  assert.equal(wrongMethod.status, 405);
+});
+
 test("match room gateway never trusts client-supplied account or career identity", async () => {
   const forwarded = [];
   const stub = {
