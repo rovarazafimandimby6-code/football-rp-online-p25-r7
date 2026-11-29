@@ -24,7 +24,7 @@ export class LocalMatchReplay {
     this.groupingWindowMs = groupingWindowMs;
     this.frames = [];
     this.active = null;
-    this.pending = null;
+    this.pending = [];
   }
 
   capture(game, at) {
@@ -37,19 +37,22 @@ export class LocalMatchReplay {
   noteOpportunity(type, shotKey, at) {
     if (this.active || typeof type !== 'string' || !type || !Number.isFinite(at)) return false;
     const key = String(shotKey || `unattributed:${Math.floor(at)}`);
-    if (this.pending?.shotKey === key) {
-      this.pending.events.push({ type, at });
-      this.pending.lastEventAt = at;
+    let group = this.pending.find(candidate => candidate.shotKey === key);
+    if (group) {
+      group.events.push({ type, at });
+      group.lastEventAt = at;
     } else {
-      this.pending = { shotKey: key, startedAt: at, lastEventAt: at, events: [{ type, at }] };
+      this.pending.push({ shotKey: key, startedAt: at, lastEventAt: at, events: [{ type, at }] });
+      this.pending.sort((a, b) => a.startedAt - b.startedAt);
     }
     return true;
   }
 
   takePending(now) {
-    if (!this.pending || !Number.isFinite(now) || now - this.pending.lastEventAt < this.groupingWindowMs) return null;
-    const pending = this.pending;
-    this.pending = null;
+    if (!Array.isArray(this.pending) || !this.pending.length || !Number.isFinite(now)) return null;
+    const readyIndex = this.pending.findIndex(group => now - group.lastEventAt >= this.groupingWindowMs);
+    if (readyIndex < 0) return null;
+    const [pending] = this.pending.splice(readyIndex, 1);
     const types = pending.events.map(event => event.type);
     return {
       type: types.includes('exceptional-save') ? 'exceptional-save' :
@@ -60,7 +63,7 @@ export class LocalMatchReplay {
 
   begin(game, type, durationMs, now, events = []) {
     if (this.active || !Number.isFinite(now) || !Number.isFinite(durationMs) || durationMs <= 0) return false;
-    this.pending = null;
+    this.pending = [];
     this.capture(game, now);
     const startAt = now - durationMs;
     const frames = this.frames.filter(frame => frame.at >= startAt);
@@ -123,7 +126,7 @@ export class LocalMatchReplay {
   finish() {
     const completed = this.active;
     this.active = null;
-    this.pending = null;
+    this.pending = [];
     this.frames = [];
     return completed;
   }
