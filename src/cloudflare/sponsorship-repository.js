@@ -256,7 +256,9 @@ export class D1SponsorshipRepository {
     if(typeof contractId!=="string"||!ID_RE.test(contractId)||!isTimestamp(now))
       return {ok:false,reason:"invalid-sponsor-contract-close"};
     const contract=await this.db.prepare("SELECT * FROM p27_sponsor_contracts WHERE contract_id=?").bind(contractId).first();
-    if(!contract||contract.status!=="active") return {ok:false,reason:"sponsor-contract-not-active"};
+    if(!contract) return {ok:false,reason:"sponsor-contract-not-found"};
+    if(contract.status==="completed") return {ok:true,duplicate:true,status:"completed"};
+    if(contract.status!=="active") return {ok:false,reason:"sponsor-contract-not-active"};
     if(now<Number(contract.ends_at)) return {ok:false,reason:"sponsor-contract-not-ended"};
     const unpaid=await this.db.prepare("SELECT COUNT(*) AS count FROM p27_sponsor_installments WHERE contract_id=? AND status<>'paid'").bind(contractId).first();
     const pending=await this.db.prepare("SELECT COUNT(*) AS count FROM p27_sponsor_bonus_claims WHERE contract_id=? AND status<>'paid'").bind(contractId).first();
