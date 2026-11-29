@@ -229,7 +229,7 @@ export class D1ClubRepository {
     validateClubId(clubId);
     validateAccountId(actorAccountId);
     validateAccountId(recipientAccountId);
-    if (typeof paymentId !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(paymentId) ||
+    if (typeof paymentId !== "string" || !/^[a-zA-Z0-9_-]{1,68}$/.test(paymentId) ||
         !Number.isSafeInteger(amount) || amount <= 0 || amount > 1_000_000_000 ||
         !["player-bonus", "salary"].includes(category) ||
         typeof description !== "string" || description.length > 120 ||
@@ -237,6 +237,10 @@ export class D1ClubRepository {
       return { ok:false, reason:"invalid-payment" };
     }
     const at = new Date(createdAt).toISOString();
+    const ownership = await this.db.prepare(
+      "SELECT 1 AS owned FROM p27_clubs WHERE club_id=? AND owner_account_id=?"
+    ).bind(clubId,actorAccountId).first();
+    if (!ownership) return { ok:false, reason:"club-not-found" };
     const operationId = "pay-" + await sha256Hex(`${clubId}:${paymentId}`);
     const payloadHash = await sha256Hex(JSON.stringify({
       clubId, actorAccountId, recipientAccountId, paymentId, amount, category, description, createdAt
