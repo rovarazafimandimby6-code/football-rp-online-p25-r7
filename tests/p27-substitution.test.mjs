@@ -18,8 +18,14 @@ test('P27 remplacement : protège le footballeur personnel contrôlé', () => {
   assert.equal(validateSubstitution({ phase: 'paused', outgoing: active, incoming, activePlayer: active }).code, 'controlled-player-protected');
 });
 
-test('P27 remplacement : refuse les postes incompatibles', () => {
-  assert.equal(validateSubstitution({ phase: 'paused', outgoing, incoming: { ...incoming, role: 'DEF' }, activePlayer: active }).code, 'role-mismatch');
+test('P27 remplacement : autorise une rotation vers un autre poste', () => {
+  assert.equal(validateSubstitution({ phase: 'paused', outgoing, incoming: { ...incoming, role: 'DEF' }, activePlayer: active }).ok, true);
+});
+
+test('P27 remplacement : bloque le retour avant dix minutes de temps de match', () => {
+  const returning = { ...incoming, lastSubstitutedOutAt: 900 };
+  assert.equal(validateSubstitution({ phase: 'paused', outgoing, incoming: returning, activePlayer: active, elapsedMatchSeconds: 1499 }).code, 'return-cooldown');
+  assert.equal(validateSubstitution({ phase: 'paused', outgoing, incoming: returning, activePlayer: active, elapsedMatchSeconds: 1500 }).ok, true);
 });
 
 test('P27 remplacement : autorise les rotations successives sans plafond artificiel', () => {
