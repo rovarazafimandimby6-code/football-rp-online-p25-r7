@@ -73,3 +73,27 @@ test('P27 local replay : une nouvelle frappe ne supprime pas le groupe précéde
   assert.deepEqual(second.events.map(event => event.type), ['one-on-one-miss']);
   assert.equal(replay.takePending(3_000), null);
 });
+
+test('P27 local replay : preserves queued opportunities across begin and finish', () => {
+  const replay = new LocalMatchReplay({ groupingWindowMs: 900 });
+  const { game } = fixture();
+  replay.noteOpportunity('woodwork', 'shot-1', 1_000);
+  replay.noteOpportunity('one-on-one-miss', 'shot-2', 1_100);
+  const first = replay.takePending(2_000);
+  assert.equal(first.events[0].type, 'woodwork');
+  assert.equal(replay.pending.length, 1);
+  assert.equal(replay.begin(game, first.type, 3_500, 2_000, first.events), true);
+  assert.equal(replay.pending.length, 1);
+  replay.render(game, 5_500);
+  replay.finish();
+  assert.equal(replay.pending.length, 1);
+  assert.equal(replay.takePending(5_600).events[0].type, 'one-on-one-miss');
+});
+
+test('P27 local replay : a goal clears pending chance replays', () => {
+  const replay = new LocalMatchReplay();
+  replay.noteOpportunity('woodwork', 'shot-1', 1_000);
+  const { game } = fixture();
+  assert.equal(replay.begin(game, 'goal', 4_000, 1_100), true);
+  assert.equal(replay.pending.length, 0);
+});
