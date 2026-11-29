@@ -22,6 +22,9 @@ test('P27 remplacements : le menu pause expose les paires compatibles et conserv
   assert.match(ui, /onSubstitute/);
   assert.match(game, /validateSubstitution/);
   assert.match(game, /activePlayer: this\.activePlayer/);
+  assert.match(game, /this\.substitutionLimit = null/);
+  assert.match(game, /\['paused', 'halftime'\]\.includes\(this\.match\.phase\)/);
+  assert.match(ui, /rotations illimitées/);
 });
 
 test('P27 présentation : la feuille de match rend les objets squad et non des variables obsolètes', () => {
