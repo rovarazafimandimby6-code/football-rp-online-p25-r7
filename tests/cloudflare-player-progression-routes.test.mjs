@@ -10,8 +10,17 @@ const accountRow = {
 };
 
 class ProgressionRouteD1 {
-  constructor() { this.progression = null; }
-  async batch(statements) { return Promise.all(statements.map(statement => statement.run())); }
+  constructor() { this.progression = null; this.economicOperations = []; this.economicEntries = []; }
+  async batch(statements) {
+    const first = await statements[0].run();
+    if (first.meta.changes === 1 && statements.length === 3) {
+      const [operation_id, account_id, owner_id, payload_hash, created_at] = statements[1].values;
+      this.economicOperations.push({ operation_id, account_id, owner_id, payload_hash, created_at });
+      const [entry_operation_id, entry_owner_id, amount, entry_created_at] = statements[2].values;
+      this.economicEntries.push({ operation_id: entry_operation_id, owner_id: entry_owner_id, direction: "debit", category: "other", amount, currency: "coins", created_at: entry_created_at });
+    }
+    return statements.map(() => ({ meta: { changes: first.meta.changes } }));
+  }
   prepare(sql) {
     const db = this;
     return {
@@ -19,6 +28,7 @@ class ProgressionRouteD1 {
       bind(...values) { this.values = values; return this; },
       async first() {
         if (sql.includes("FROM p27_account_sessions s JOIN p27_accounts a")) return accountRow;
+        if (sql.startsWith("SELECT player_id")) return { player_id: accountRow.player_id };
         if (sql.startsWith("SELECT level, experience, coins, training_points")) return db.progression ? { ...db.progression } : null;
         throw new Error("UNEXPECTED_D1_FIRST_QUERY: " + sql);
       },
@@ -86,6 +96,10 @@ test("progression route allows authenticated practice and returns the new revisi
   assert.equal(result.progression.coins, 170);
   assert.equal(result.progression.experience, 25);
   assert.equal(result.revision, 2);
+  assert.equal(db.economicOperations.length, 1);
+  assert.equal(db.economicEntries.length, 1);
+  assert.equal(db.economicEntries[0].direction, "debit");
+  assert.equal(db.economicEntries[0].amount, 80);
 });
 
 test("progression route rejects cross-origin mutations", async () => {
