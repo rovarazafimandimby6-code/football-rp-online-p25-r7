@@ -46,4 +46,4 @@ Aucune fusion, aucun déploiement distant et aucune génération d'APK ne sont i
 - Les annonces de transition sont disponibles en français et anglais.
 - Les tirs transmettent la distance au but et le statut cadré calculé avec le même seuil que les statistiques.
 - Les annonces de grosse occasion sont limitées aux tirs cadrés à courte distance ; elles ne sont pas déclenchées pour un tir simplement puissant ou non cadré.
-- Tests ajoutés pour les annonces de contre-attaque et de frappe cadrée de près. Validation CI de cette série en cours.
+- Tests ajoutés pour les annonces de contre-attaque, de frappe cadrée de près et les arrêts contextuels. La validation CI précédente de la série contre-attaque/occasion est réussie ; cette nouvelle série doit encore passer sa propre CI.
