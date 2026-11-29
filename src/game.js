@@ -126,10 +126,11 @@ export class Game {
           this.match.phaseTimer = Math.max(0, (state.halftimeRemainingMs || 0) / 1000);
           if (state.kickoffPending && state.kickoffRemainingMs > 0) {
             this.onlineKickoffShown = true;
-            this.ui?.setStatus?.(`COUP D’ENVOI · ${Math.ceil(state.kickoffRemainingMs / 1000)}`);
+            const kickoffLabel = state.period === 3 ? 'PROLONGATION 1 · ' : state.period === 4 ? 'PROLONGATION 2 · ' : '';
+            this.ui?.setStatus?.(`${kickoffLabel}COUP D’ENVOI · ${Math.ceil(state.kickoffRemainingMs / 1000)}`);
           } else if (this.onlineKickoffShown) {
             this.onlineKickoffShown = false;
-            this.ui?.setStatus?.('BON MATCH');
+            this.ui?.setStatus?.(state.period === 3 ? 'PROLONGATION 1' : state.period === 4 ? 'PROLONGATION 2' : 'BON MATCH');
           }
           const controlled = this.players.find(player => player.isControlled);
           if (controlled) this.activePlayer = controlled;
