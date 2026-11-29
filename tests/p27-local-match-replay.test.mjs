@@ -48,6 +48,39 @@ test('P27 local replay : interpole les joueurs et le ballon pendant une lecture 
   assert.equal(replay.active, null);
 });
 
+test('P27 local replay : gère les entrées et sorties de joueurs entre deux images', () => {
+  const replay = new LocalMatchReplay();
+  const { game } = fixture();
+  const makePlayer = (id, onPitch, x) => ({
+    id, isOnPitch: onPitch, facing: 0,
+    pos: { x, y: 0, z: 0 },
+    vel: { set(vx, vy, vz) { this.x = vx; this.y = vy; this.z = vz; } },
+    visual: { root: { visible: true } },
+  });
+  const entrant = makePlayer('entrant', false, 5);
+  const outgoing = makePlayer('outgoing', true, 10);
+  game.players.push(entrant, outgoing);
+  replay.capture(game, 0);
+
+  entrant.isOnPitch = true;
+  entrant.pos.x = 7;
+  outgoing.isOnPitch = false;
+  replay.capture(game, 100);
+
+  assert.equal(replay.begin(game, 'important-chance', 100, 100), true);
+  replay.render(game, 125);
+  assert.equal(entrant.visual.root.visible, false, 'le remplaçant reste caché avant son entrée');
+  assert.equal(outgoing.visual.root.visible, true, 'le sortant reste visible avant sa sortie');
+
+  replay.render(game, 175);
+  assert.equal(entrant.visual.root.visible, true, 'le remplaçant apparaît après la transition');
+  assert.equal(outgoing.visual.root.visible, false, 'le sortant disparaît après la transition');
+  replay.render(game, 200);
+  replay.finish();
+  assert.equal(entrant.visual.root.visible, true, 'la visibilité initiale est restaurée après le replay');
+  assert.equal(outgoing.visual.root.visible, true, 'la visibilité initiale est restaurée après le replay');
+});
+
 test('P27 local replay : restaure le propriétaire du ballon après la lecture', () => {
   const replay = new LocalMatchReplay();
   const { game, player, ball } = fixture();
