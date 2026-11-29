@@ -19,9 +19,11 @@ function readFrame(game, at) {
 }
 
 export class LocalMatchReplay {
-  constructor({ maxFrames = 300, groupingWindowMs = 900 } = {}) {
+  constructor({ maxFrames = 300, groupingWindowMs = 900, maxPendingGroups = 12, maxEventsPerGroup = 16 } = {}) {
     this.maxFrames = maxFrames;
     this.groupingWindowMs = groupingWindowMs;
+    this.maxPendingGroups = Math.max(1, Math.floor(maxPendingGroups));
+    this.maxEventsPerGroup = Math.max(1, Math.floor(maxEventsPerGroup));
     this.frames = [];
     this.active = null;
     this.pending = [];
@@ -39,20 +41,21 @@ export class LocalMatchReplay {
     const key = String(shotKey || `unattributed:${Math.floor(at)}`);
     let group = this.pending.find(candidate => candidate.shotKey === key);
     if (group) {
-      group.events.push({ type, at });
+      if (group.events.length < this.maxEventsPerGroup) group.events.push({ type, at });
       group.lastEventAt = at;
     } else {
       this.pending.push({ shotKey: key, startedAt: at, lastEventAt: at, events: [{ type, at }] });
       this.pending.sort((a, b) => a.startedAt - b.startedAt);
+      if (this.pending.length > this.maxPendingGroups) this.pending.splice(0, this.pending.length - this.maxPendingGroups);
     }
     return true;
   }
 
   takePending(now) {
-    if (!Array.isArray(this.pending) || !this.pending.length || !Number.isFinite(now)) return null;
-    const readyIndex = this.pending.findIndex(group => now - group.lastEventAt >= this.groupingWindowMs);
-    if (readyIndex < 0) return null;
-    const [pending] = this.pending.splice(readyIndex, 1);
+    if (this.active || !Array.isArray(this.pending) || !this.pending.length || !Number.isFinite(now)) return null;
+    // Preserve chronological order: a later shot must not replay ahead of an earlier unresolved shot.
+    if (now - this.pending[0].lastEventAt < this.groupingWindowMs) return null;
+    const [pending] = this.pending.splice(0, 1);
     const types = pending.events.map(event => event.type);
     return {
       type: types.includes('exceptional-save') ? 'exceptional-save' :
