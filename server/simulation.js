@@ -197,7 +197,7 @@ export function stepRoomSimulation(room, dt) {
         }
         if (opposingShot && nearest.role === 'GK') {
           nearest.stats ||= {}; nearest.stats.saves = (nearest.stats.saves || 0) + 1;
-          room.events.push({ type: 'save', team: nearest.team, playerId: nearest.id, shooterId: ball.lastShotPlayerId || null, at: room.elapsedMs });
+          room.events.push({ type: 'save', team: nearest.team, playerId: nearest.id, shooterId: ball.lastShotPlayerId || null, shotSpeed: Math.hypot(ball.vx, ball.vz), exceptional: Math.hypot(ball.vx, ball.vz) >= 9.5, at: room.elapsedMs });
           ball.lastShotPlayerId = null; ball.lastShotTeam = null; ball.lastShotAt = null;
         }
         ball.ownerId = nearest.id;
