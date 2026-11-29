@@ -168,6 +168,10 @@ export class D1PlayerProgressionRepository {
     }
     await this.ensure(accountId);
     const cost = points * (mode === "practice" ? 80 : 40);
+    const identity = await this.db.prepare(
+      "SELECT player_id FROM p27_player_identities WHERE account_id = ?"
+    ).bind(accountId).first();
+    if (!identity?.player_id) throw new Error("PLAYER_IDENTITY_NOT_FOUND");
     for (let attempt = 0; attempt < 4; attempt++) {
       const current = await this.get(accountId);
       const p = current.progression;
@@ -181,10 +185,26 @@ export class D1PlayerProgressionRepository {
       if (mode === "training") next.trainingPoints -= points;
       else addExperience(next, points * 25);
       const updatedAt = new Date(this.now()).toISOString();
-      const result = await this.db.prepare(
-        "UPDATE p27_player_progression SET level = ?, experience = ?, coins = ?, training_points = ?, attributes_json = ?, revision = revision + 1, updated_at = ? WHERE account_id = ? AND revision = ?"
-      ).bind(next.level, next.experience, next.coins, next.trainingPoints, JSON.stringify(next.attributes), updatedAt, accountId, current.revision).run();
-      if (Number(result?.meta?.changes) === 1) {
+      const operationId = `spend-${identity.player_id}-${current.revision + 1}`;
+      const payloadHash = await sha256Hex(JSON.stringify({
+        accountId, playerId: identity.player_id, revision: current.revision + 1,
+        attribute, points, mode, cost, direction: "debit", category: "other"
+      }));
+      const results = await this.db.batch([
+        this.db.prepare(
+          "UPDATE p27_player_progression SET level = ?, experience = ?, coins = ?, training_points = ?, attributes_json = ?, revision = revision + 1, updated_at = ? WHERE account_id = ? AND revision = ?"
+        ).bind(next.level, next.experience, next.coins, next.trainingPoints, JSON.stringify(next.attributes), updatedAt, accountId, current.revision),
+        this.db.prepare(
+          "INSERT INTO p27_economic_operations (operation_id,account_id,owner_type,owner_id,operation_type,payload_hash,created_at) " +
+          "SELECT ?,?,'player',?,'progression-spend',?,? WHERE changes() = 1"
+        ).bind(operationId, accountId, identity.player_id, payloadHash, updatedAt),
+        this.db.prepare(
+          "INSERT INTO p27_economic_entries (operation_id,entry_index,owner_type,owner_id,direction,category,amount,currency,created_at) " +
+          "SELECT ?,0,'player',?,'debit','other',?,'coins',? WHERE EXISTS " +
+          "(SELECT 1 FROM p27_economic_operations WHERE operation_id = ?)"
+        ).bind(operationId, identity.player_id, cost, updatedAt, operationId),
+      ]);
+      if (Number(results?.[0]?.meta?.changes) === 1) {
         return { ok: true, attribute, value: next.attributes[attribute], spentCoins: cost, progression: next, revision: current.revision + 1 };
       }
     }

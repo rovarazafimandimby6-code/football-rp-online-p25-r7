@@ -40,15 +40,20 @@ class ProgressionD1 {
   }
   async batch(statements) {
     const first = await statements[0].run();
-    if (first.meta.changes === 1) {
+    if (first.meta.changes === 1 && statements.length === 4) {
       const [account_id, match_id, experience_awarded, coins_awarded, applied_at] = statements[1].values;
       this.events.set(account_id + ":" + match_id, { account_id, match_id, experience_awarded, coins_awarded, applied_at });
       const [operation_id, operationAccountId, owner_id, payload_hash, created_at] = statements[2].values;
       this.economicOperations.set(operation_id, { operation_id, account_id: operationAccountId, owner_type: "player", owner_id, operation_type: "match-reward", payload_hash, created_at });
       const [entryOperationId, entryOwnerId, amount, entryCreatedAt] = statements[3].values;
       this.economicEntries.push({ operation_id: entryOperationId, entry_index: 0, owner_type: "player", owner_id: entryOwnerId, direction: "credit", category: "match-reward", amount, currency: "coins", created_at: entryCreatedAt });
+    } else if (first.meta.changes === 1 && statements.length === 3) {
+      const [operation_id, operationAccountId, owner_id, payload_hash, created_at] = statements[1].values;
+      this.economicOperations.set(operation_id, { operation_id, account_id: operationAccountId, owner_type: "player", owner_id, operation_type: "progression-spend", payload_hash, created_at });
+      const [entryOperationId, entryOwnerId, amount, entryCreatedAt] = statements[2].values;
+      this.economicEntries.push({ operation_id: entryOperationId, entry_index: 0, owner_type: "player", owner_id: entryOwnerId, direction: "debit", category: "other", amount, currency: "coins", created_at: entryCreatedAt });
     }
-    return [first, { meta: { changes: first.meta.changes } }, { meta: { changes: first.meta.changes } }, { meta: { changes: first.meta.changes } }];
+    return statements.map(() => ({ meta: { changes: first.meta.changes } }));
   }
 }
 
@@ -86,6 +91,22 @@ test("D1 progression training checks points, coins, and attribute cap", async ()
   assert.equal(result.ok, false);
   assert.equal(result.reason, "INSUFFICIENT_RESOURCES");
   await assert.rejects(repository.spend(accountId, "unknown", 1), /INVALID_ATTRIBUTE/);
+});
+
+test("D1 progression records practice spending as an atomic economic debit", async () => {
+  const db = new ProgressionD1();
+  const repository = new D1PlayerProgressionRepository(db, { now: fixedNow });
+  const result = await repository.spend(accountId, "pace", 2, "practice");
+  assert.equal(result.ok, true);
+  assert.equal(result.spentCoins, 160);
+  assert.equal(result.progression.coins, 90);
+  assert.equal(db.economicOperations.size, 1);
+  assert.equal(db.economicEntries.length, 1);
+  assert.deepEqual(db.economicEntries[0], {
+    operation_id: "spend-FRP-000001-2", entry_index: 0, owner_type: "player",
+    owner_id: "FRP-000001", direction: "debit", category: "other",
+    amount: 160, currency: "coins", created_at: "2026-11-25T12:00:00.000Z"
+  });
 });
 
 test("D1 progression rejects malformed account IDs and invalid match rewards", async () => {
