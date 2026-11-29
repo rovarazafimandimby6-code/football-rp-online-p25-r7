@@ -307,3 +307,10 @@ La route serveur-à-serveur `POST /internal/sponsors/lifecycle` utilise le secre
 Les trois versements fixes sont toujours 30/40/30. Le montant fixe minimal est maintenant de 10 pièces afin que chaque échéance soit strictement positive après arrondi. Les tests vérifient le partage 3/4/3 au minimum et les refus de signature HMAC absente ou incorrecte.
 
 **Ce qui reste avant activation réelle :** le producteur de saison doit encore émettre les événements d'échéance et le producteur de résultats doit fournir les preuves de bonus. La route est une frontière sécurisée, pas un cron autonome. Les secrets ne sont pas configurés, le Worker n'est pas déployé et les migrations ne sont pas appliquées en production.
+
+
+### Paie humaine — checkpoint D1 rapproché
+
+Les paiements `salary` effectués par `D1ClubRepository.payPlayerFromClub()` écrivent maintenant le checkpoint `p27_club_player_wage_checkpoints` de la migration 0012 dans le même batch atomique que le débit de trésorerie, l'écriture de journal, le crédit du portefeuille joueur et les deux lignes du registre économique. Un identifiant de paiement salarial déjà enregistré dans les checkpoints est refusé avant mutation ; un rejeu identique est reconnu par le reçu économique existant. Les primes joueur ne sont pas classées comme salaires et n'occupent pas ce checkpoint.
+
+Le test D1 vérifie la ligne checkpoint exacte (identifiant, club, montant, date, état publié) et confirme qu'une prime ne crée pas de checkpoint salarial. Le fixture SQLite applique maintenant explicitement la migration 0012. Cela relie le paiement salarial à la piste d'audit existante, mais ne remplace pas encore le producteur périodique de paie : les événements salariaux doivent toujours être émis par le service de saison/contrats autorisé.
