@@ -497,10 +497,11 @@ export class RoomManager {
       if (room.phase === 'halftime') {
         room.lastTickAt = now;
         if (room.halftimeUntil !== null && (now >= room.halftimeUntil || (room.halftimeReady?.blue === true && room.halftimeReady?.red === true))) {
-          const pauseStartedAt = room.halftimeUntil - room.halftimeDurationMs;
-          const pauseMs = Math.max(0, Math.min(room.halftimeDurationMs, now - pauseStartedAt));
-          room.startedAt += pauseMs;
-          room.elapsedMs = room.durationMinutes * 30_000 + periodAllowance(room, 'first-half');
+          const halfMs = room.durationMinutes * 30_000;
+          // Rebase the authoritative clock at 45:00: first-half added time is
+          // closed and must not carry into the independent second-half clock.
+          room.startedAt = now - halfMs;
+          room.elapsedMs = halfMs;
           room.period = 2;
           room.phase = 'playing';
           room.halftimeUntil = null;
@@ -558,7 +559,7 @@ export class RoomManager {
       const maxMs = room.durationMinutes * 60_000;
       const halfMs = maxMs / 2;
       const firstHalfEndMs = halfMs + periodAllowance(room, 'first-half');
-      const fullTimeEndMs = maxMs + periodAllowance(room, 'first-half') + periodAllowance(room, 'second-half');
+      const fullTimeEndMs = maxMs + periodAllowance(room, 'second-half');
       const periodEndMs = room.period === 1 ? firstHalfEndMs : fullTimeEndMs;
       if (room.elapsedMs < periodEndMs) room.periodEndPendingSince = null;
       const endReached = room.elapsedMs >= periodEndMs;
@@ -589,8 +590,8 @@ export class RoomManager {
         resetRoomBall(room);
         // Catch up safely if the server tick was delayed beyond the whole break.
         if (now >= room.startedAt + periodEndMs + room.halftimeDurationMs) {
-          room.startedAt += room.halftimeDurationMs;
-          room.elapsedMs = Math.max(firstHalfEndMs, now - room.startedAt);
+          room.startedAt = now - halfMs;
+          room.elapsedMs = halfMs;
           room.period = 2;
           room.phase = 'playing';
           room.halftimeUntil = null;
