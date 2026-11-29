@@ -421,7 +421,8 @@ export class RoomManager {
       if (room.phase === 'halftime') {
         room.lastTickAt = now;
         if (room.halftimeUntil !== null && (now >= room.halftimeUntil || (room.halftimeReady?.blue === true && room.halftimeReady?.red === true))) {
-          const pauseMs = room.halftimeDurationMs;
+          const pauseStartedAt = room.halftimeUntil - room.halftimeDurationMs;
+          const pauseMs = Math.max(0, Math.min(room.halftimeDurationMs, now - pauseStartedAt));
           room.startedAt += pauseMs;
           room.elapsedMs = room.durationMinutes * 30_000;
           room.period = 2;
@@ -609,10 +610,7 @@ export class RoomManager {
       room.sequence++;
       this.persistRoom(room);
     }
-    if (room.halftimeReady.blue && room.halftimeReady.red) {
-      room.halftimeUntil = this.now();
-      this.tick(0);
-    }
+    if (room.halftimeReady.blue && room.halftimeReady.red) this.tick(0);
     return { ready: true, resumed: room.phase === 'playing', state: this.publicState(room) };
   }
 
