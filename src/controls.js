@@ -19,6 +19,7 @@ export class ControlsManager {
     this.callPressAt = 0;
     this.role = null;
     this.benchMode = false;
+    this.replayMode = false;
     this.actionLabels = { shoot: document.querySelector('#shoot small'), pass: document.querySelector('#pass small'), defend: document.querySelector('#defend small') };
     this.bindJoystick();
     this.bindButtons();
@@ -31,13 +32,33 @@ export class ControlsManager {
     this.benchMode = next;
     const root = document.getElementById('controls');
     if (root) {
-      root.hidden = next;
+      root.hidden = next || this.replayMode;
       root.setAttribute('aria-hidden', String(next));
     }
     if (next) {
       this.keys.clear(); this.sprintHeld = false; this.passPressAt = 0;
       this.pendingPass = null; this.pendingPress = false; this.pendingShoot = null;
       this.pendingLob = false; this.pendingCallForPass = false;
+      this.joy.active = false; this.joy.pointerId = null; this.joy.x = 0; this.joy.z = 0;
+      this.stickBase?.classList.remove('on');
+      if (this.stickKnob) this.stickKnob.style.transform = 'translate(0px, 0px)';
+      document.querySelectorAll('.control.active').forEach(el => el.classList.remove('active'));
+    }
+  }
+
+  setReplayMode(active) {
+    const next = active === true;
+    if (next === this.replayMode) return;
+    this.replayMode = next;
+    const root = document.getElementById('controls');
+    if (root) {
+      root.hidden = next || this.benchMode;
+      root.setAttribute('aria-hidden', String(next || this.benchMode));
+    }
+    if (next) {
+      this.keys.clear(); this.sprintHeld = false; this.passPressAt = 0;
+      this.pendingPass = null; this.pendingPress = false; this.pendingShoot = null;
+      this.pendingLob = false; this.pendingCallForPass = false; this.callPressAt = 0;
       this.joy.active = false; this.joy.pointerId = null; this.joy.x = 0; this.joy.z = 0;
       this.stickBase?.classList.remove('on');
       if (this.stickKnob) this.stickKnob.style.transform = 'translate(0px, 0px)';
