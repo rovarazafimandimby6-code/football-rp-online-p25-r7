@@ -49,8 +49,9 @@ Le temps additionnel d'une période ne prolonge jamais le temps réglementaire d
 ## Statut d'implémentation
 
 - **Replay de but — première fondation serveur ajoutée :** tampon de positions/ballon sur les derniers ticks, création d'une séquence partagée de quatre secondes, état `playing`/`completed` exposé dans l'état public, commandes de jeu gelées pendant la séquence et durée de replay comptabilisée dans l'interruption de la période.
+- **Lecture 3D en ligne — première intégration client ajoutée :** interpolation des positions et du ballon à partir des images serveur, progression recalée sur le temps restant fourni par le serveur, commandes tactiles masquées et neutralisées pendant la lecture, puis réactivées à la fin. Les deux clients suivent donc le même point temporel serveur, sous réserve du délai réseau.
 - **Parade exceptionnelle — détection initiale ajoutée :** la simulation qualifie une parade sur un tir rapide (vitesse de balle d'au moins 9,5 unités/s) et déclenche un replay partagé de 3,5 secondes. Ce seuil est un premier critère technique à équilibrer avec les tests de gameplay.
-- **Limite actuelle :** la lecture visuelle effective de ces images par le client mobile n'est pas encore intégrée. Le replay n'est donc pas encore une fonctionnalité jouable de bout en bout.
+- **Limite actuelle :** la lecture 3D est désormais reliée au client en ligne. La validation en conditions réelles sur deux téléphones Android, la qualité des angles/cadrages de caméra et les performances restent à vérifier ; le mode local n'a pas encore de moteur de replay dédié.
 - **Occasions franches :** détection des parades exceptionnelles, poteaux/barres, face-à-face manqués et tirs repoussés sur la ligne encore à développer. Les événements d'une même action devront être regroupés avant déclenchement.
 - **Temps additionnel :** la fondation de conversion et la compensation de la célébration/replay de but sont en cours d'intégration et doivent encore être validées par exécution des tests et par simulation multijoueur.
 - **Prolongations :** règles documentées, moteur et transition de périodes non implémentés.
