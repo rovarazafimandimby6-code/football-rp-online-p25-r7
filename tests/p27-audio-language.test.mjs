@@ -336,3 +336,14 @@ test('gameplay event sounds are not duplicated by legacy direct tones', () => {
     "this.emitAudioEvent('post'); this.playTone(520, 0.14)"
   ]) assert.ok(!game.includes(legacyTone), `duplicate legacy sound remains: ${legacyTone}`);
 });
+
+
+test('P27 commentator announces halftime and fulltime in French and English', () => {
+  const manager = new P27AudioManager({ commentaryLanguage: 'fr' });
+  const director = new P27CommentaryDirector(manager, { speech: null, utteranceFactory: null });
+  assert.match(director.buildLine('halftime', {}, 'fr'), /mi-temps/i);
+  assert.match(director.buildLine('fulltime', {}, 'fr'), /terminé|final/i);
+  assert.match(director.buildLine('halftime', {}, 'en'), /half-time/i);
+  assert.match(director.buildLine('fulltime', {}, 'en'), /final whistle/i);
+  director.stop();
+});
