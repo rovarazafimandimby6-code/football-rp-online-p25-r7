@@ -1095,6 +1095,8 @@ test('P27 replay : un poteau déclenche un replay différé après la fenêtre d
   const created = manager.create();
   manager.join(created.id);
   const room = manager.rooms.get(created.id);
+  room.kickoffPending = false;
+  room.ball.ownerId = null;
   const shooter = [...room.players.values()].find(player => !player.isBot);
   room.ball.x = 27.6; room.ball.y = 0.36; room.ball.z = 3.1;
   room.ball.vx = 10; room.ball.vy = 0; room.ball.vz = 0;
@@ -1124,6 +1126,8 @@ test('P27 replay : un but dans la fenêtre de regroupement reste prioritaire sur
   const created = manager.create();
   manager.join(created.id);
   const room = manager.rooms.get(created.id);
+  room.kickoffPending = false;
+  room.ball.ownerId = null;
   const shooter = [...room.players.values()].find(player => !player.isBot);
   room.ball.x = 27.6; room.ball.y = 0.36; room.ball.z = 3.1;
   room.ball.vx = 10; room.ball.vy = 0; room.ball.vz = 0;
