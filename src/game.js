@@ -234,17 +234,17 @@ export class Game {
       buildupPasses: this.commentaryBuildUp.passes,
       counterAttack: Boolean(this.commentaryTransition
         && this.commentaryTransition.team === detail.team
-        && virtualSeconds - this.commentaryTransition.startedAt <= 12
-        && virtualSeconds >= this.commentaryTransition.startedAt),
+        && this.match.elapsedMatchTime - this.commentaryTransition.startedAt <= 12
+        && this.match.elapsedMatchTime >= this.commentaryTransition.startedAt),
       counterAttackSeconds: this.commentaryTransition
-        ? Math.max(0, virtualSeconds - this.commentaryTransition.startedAt) : null,
+        ? Math.max(0, this.match.elapsedMatchTime - this.commentaryTransition.startedAt) : null,
       ...detail
     };
     try { this.onAudioEvent?.(eventKey, context); } catch (_) {}
     if (detail.team && this.commentaryTransition && detail.team !== this.commentaryTransition.team) this.commentaryTransition = null;
     if (['shot', 'goal', 'foul', 'kickoff'].includes(eventKey)) {
       this.commentaryBuildUp = { team: null, passes: 0 };
-      if (eventKey !== 'shot') this.commentaryTransition = null;
+      this.commentaryTransition = null;
     }
   }
 
@@ -704,7 +704,7 @@ export class Game {
       if (opponentCarrier) {
         this.commentaryTransition = {
           team: player.team,
-          startedAt: toVirtualMatchSeconds(this.match.elapsedMatchTime, this.match.halfDuration)
+          startedAt: this.match.elapsedMatchTime
         };
       }
       this.ball.vel.set(player.vel.x * 0.22, 0, player.vel.z * 0.22);
