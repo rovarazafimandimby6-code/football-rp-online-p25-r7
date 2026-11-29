@@ -117,7 +117,7 @@ test('P27 : les quatre minutes de jeu se terminent exactement au plafond, hors p
 test('P27 occasions : un tir sur un montant rebondit et émet un événement de poteau', () => {
   const ctx = startedRoom();
   const room = ctx.manager.rooms.get(ctx.room.id);
-  room.ball.x = 27.5; room.ball.y = 0.36; room.ball.z = 3.1;
+  room.ball.x = 27.6; room.ball.y = 0.36; room.ball.z = 3.1;
   room.ball.vx = 10; room.ball.vy = 0; room.ball.vz = 0;
   room.ball.lastShotPlayerId = ctx.players[0].playerId;
   room.ball.lastShotTeam = 'blue';
@@ -133,7 +133,7 @@ test('P27 occasions : un tir sur un montant rebondit et émet un événement de 
 test('P27 occasions : un tir sous la barre transversale rebondit sans être compté comme but', () => {
   const ctx = startedRoom();
   const room = ctx.manager.rooms.get(ctx.room.id);
-  room.ball.x = 27.5; room.ball.y = 2.1; room.ball.z = 0;
+  room.ball.x = 27.6; room.ball.y = 2.1; room.ball.z = 0;
   room.ball.vx = 10; room.ball.vy = 0; room.ball.vz = 0;
   room.ball.lastShotPlayerId = ctx.players[0].playerId;
   room.ball.lastShotTeam = 'blue';
