@@ -410,12 +410,13 @@ test('P25 R10 : un bot sous pression cherche un partenaire disponible vers l’a
   internal.attackDirection = { blue: -1, red: 1 };
   const carrier = [...internal.players.values()].find(p => p.isBot && p.team === 'red' && p.role !== 'GK');
   const mate = [...internal.players.values()].find(p => p.isBot && p.team === 'red' && p.id !== carrier.id && p.role !== 'GK');
-  const opponent = [...internal.players.values()].find(p => p.team === 'blue' && p.id !== carrier.id);
+  const opponent = [...internal.players.values()].find(p => p.team === 'blue' && !p.isBot);
   assert.ok(carrier && mate && opponent);
   carrier.role = 'MID'; carrier.isOnPitch = true; carrier.connected = true; carrier.aiControlled = false; carrier.lastActionAt = 0;
   mate.role = 'FWD'; mate.isOnPitch = true;
   carrier.x = 0; carrier.z = 0;
   mate.x = 8; mate.z = 0;
+  for (const rival of internal.players.values()) if (rival.team === 'blue' && rival.isBot) { rival.x = -10; rival.z = 8 + rival.slot; }
   opponent.x = -1.2; opponent.z = 0; opponent.connected = true;
   internal.ball.ownerId = carrier.id;
   internal.ball.x = carrier.x; internal.ball.z = carrier.z;
