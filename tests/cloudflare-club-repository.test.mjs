@@ -108,3 +108,44 @@ test("D1 club repository validates identifiers, amounts and paging",async()=>{
     await assert.rejects(()=>repo.listFinanceEntries("club-alpha",{limit:501}),/INVALID_PAGINATION/);
   } finally {db.close();}
 });
+
+
+test("owner-scoped finance writes and reads reject a non-owner without changing the treasury",async()=>{
+  const db=new SqliteD1();
+  try {
+    const repo=new D1ClubRepository(db,{now});
+    await repo.importClub({clubId:"club-alpha",ownerAccountId:ownerA,openingBalance:1000});
+    const unauthorized=await repo.postFinanceEntryForOwner("club-alpha",ownerB,{
+      id:"unauthorized-expense",category:"shop-purchase",amount:100,direction:"expense",
+      description:"Must not post",createdAt:now()
+    });
+    assert.deepEqual(unauthorized,{ok:false,reason:"club-not-found"});
+    assert.deepEqual(await repo.listFinanceEntriesForOwner("club-alpha",ownerB),[]);
+    assert.equal((await repo.getClub("club-alpha")).balance,1000);
+    const authorized=await repo.postFinanceEntryForOwner("club-alpha",ownerA,{
+      id:"authorized-expense",category:"shop-purchase",amount:100,direction:"expense",
+      description:"Authorized",createdAt:now()
+    });
+    assert.equal(authorized.ok,true);
+    assert.equal(authorized.balance,900);
+    assert.equal((await repo.listFinanceEntriesForOwner("club-alpha",ownerA)).length,1);
+  } finally {db.close();}
+});
+
+test("owner-scoped finance entry replay is idempotent and conflicting reuse is rejected",async()=>{
+  const db=new SqliteD1();
+  try {
+    const repo=new D1ClubRepository(db,{now});
+    await repo.importClub({clubId:"club-alpha",ownerAccountId:ownerA,openingBalance:1000});
+    const entry={id:"owner-entry-1",category:"shop-purchase",amount:100,direction:"expense",description:"Cosmetic",createdAt:now()};
+    assert.equal((await repo.postFinanceEntryForOwner("club-alpha",ownerA,entry)).balance,900);
+    const replay=await repo.postFinanceEntryForOwner("club-alpha",ownerA,entry);
+    assert.equal(replay.ok,true);
+    assert.equal(replay.duplicate,true);
+    const conflict=await repo.postFinanceEntryForOwner("club-alpha",ownerA,{...entry,amount:200});
+    assert.equal(conflict.ok,false);
+    assert.equal(conflict.reason,"entry-id-conflict");
+    assert.equal((await repo.getClub("club-alpha")).balance,900);
+    assert.equal((await repo.listFinanceEntriesForOwner("club-alpha",ownerA)).length,1);
+  } finally {db.close();}
+});
