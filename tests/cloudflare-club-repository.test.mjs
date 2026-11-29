@@ -149,3 +149,28 @@ test("owner-scoped finance entry replay is idempotent and conflicting reuse is r
     assert.equal((await repo.listFinanceEntriesForOwner("club-alpha",ownerA)).length,1);
   } finally {db.close();}
 });
+
+
+test("ownership transfer immediately revokes former owner's treasury write access",async()=>{
+  const db=new SqliteD1();
+  try {
+    const repo=new D1ClubRepository(db,{now});
+    await repo.importClub({clubId:"club-alpha",ownerAccountId:ownerA,openingBalance:500});
+    const moved=await repo.transferOwnership("club-alpha",{
+      previousOwnerAccountId:ownerA,newOwnerAccountId:ownerB,expectedRevision:0,eventId:"owner-transfer-2"
+    });
+    assert.equal(moved.ok,true);
+    const formerOwner=await repo.postFinanceEntryForOwner("club-alpha",ownerA,{
+      id:"former-owner-entry",category:"shop-purchase",amount:100,direction:"expense",
+      description:"Must be denied",createdAt:now()
+    });
+    assert.deepEqual(formerOwner,{ok:false,reason:"club-not-found"});
+    assert.deepEqual(await repo.listFinanceEntriesForOwner("club-alpha",ownerA),[]);
+    const newOwner=await repo.postFinanceEntryForOwner("club-alpha",ownerB,{
+      id:"new-owner-entry",category:"shop-purchase",amount:100,direction:"expense",
+      description:"Authorized after transfer",createdAt:now()
+    });
+    assert.equal(newOwner.ok,true);
+    assert.equal(newOwner.balance,400);
+  } finally {db.close();}
+});
