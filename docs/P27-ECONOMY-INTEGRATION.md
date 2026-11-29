@@ -212,3 +212,10 @@ Le futur endpoint devra, dans une transaction atomique :
 7. conserver un reçu d'idempotence durable même si la réponse réseau au client est perdue.
 
 Il faudra ensuite raccorder chaque producteur d'événement économique à la file, migrer l'épargne locale vers le registre bancaire serveur avec les mêmes garanties, puis tester deux appareils hors ligne, les changements de compte, les reprises après redémarrage, les doubles envois et les réponses perdues. Tant que ces étapes ne sont pas terminées, les soldes locaux et distants ne doivent pas être fusionnés automatiquement.
+
+
+## Intégrité des reçus économiques — migration 0015
+
+La migration `0015_economic_receipt_integrity.sql` durcit le schéma de reçus : les opérations enregistrées ne peuvent plus être modifiées ni supprimées. Lorsqu'une opération comporte deux écritures, la base exige une première écriture d'index 0, puis impose à la seconde le même montant, le sens opposé (débit/crédit) et un propriétaire distinct. Les opérations à une seule écriture restent possibles pour les émissions ou destructions explicitement autorisées par le futur règlement serveur.
+
+Cette protection garantit l'intégrité structurelle des paires, pas l'application des soldes. Le Worker ne possède toujours pas de route de synchronisation économique, de dépôt D1 économique ni de transaction atomique qui mette à jour les soldes joueurs/clubs. Les reçus ne doivent donc pas être considérés comme des paiements réglés. La migration 0015 est uniquement validée dans le CI local et n'a pas été appliquée à distance.
