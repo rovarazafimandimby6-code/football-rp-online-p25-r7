@@ -72,7 +72,7 @@ export function createP27SponsorOfferAdmin({
   if (typeof applicationId !== 'string' || !/^[A-Za-z0-9_-]{1,48}$/.test(applicationId) ||
       !body || typeof body !== 'object' || Array.isArray(body) ||
       !Number.isSafeInteger(now) || now < 0 ||
-      !Number.isSafeInteger(body.fixedAmount) || body.fixedAmount <= 0 ||
+      !Number.isSafeInteger(body.fixedAmount) || body.fixedAmount <= 0 || body.fixedAmount > 1_000_000_000 ||
       (body.bonusBudget !== undefined &&
         (!Number.isSafeInteger(body.bonusBudget) || body.bonusBudget < 0 || body.bonusBudget > 1_000_000_000)) ||
       !Number.isSafeInteger(body.expiresAt) || body.expiresAt <= now ||
