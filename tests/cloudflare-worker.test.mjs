@@ -142,6 +142,26 @@ test("Cloudflare API rejects unconfigured browser origins", async () => {
   assert.equal((await response.json()).error, "ORIGIN_NOT_ALLOWED");
 });
 
+test("sponsor pool funding requires the separate administrator token", async () => {
+  const body = JSON.stringify({
+    allocationId: "sponsor-fund-0001", poolId: "players",
+    sponsorId: "orange", amount: 10000,
+  });
+  const missingToken = await worker.fetch(request("/internal/sponsors/pools/fund", {
+    method: "POST", headers: { "content-type": "application/json" }, body,
+  }), {});
+  assert.equal(missingToken.status, 503);
+  assert.equal((await missingToken.json()).error, "ADMIN_FUNDING_NOT_CONFIGURED");
+
+  const invalidToken = await worker.fetch(request("/internal/sponsors/pools/fund", {
+    method: "POST", headers: {
+      "content-type": "application/json", authorization: "Bearer " + "x".repeat(64),
+    }, body,
+  }), { P27_ADMIN_TOKEN: "a".repeat(64) });
+  assert.equal(invalidToken.status, 401);
+  assert.equal((await invalidToken.json()).error, "ADMIN_UNAUTHORIZED");
+});
+
 test("payroll and player bonus settlement requires a separate trusted HMAC authority", async () => {
   const body = JSON.stringify({
     clubId: "club-alpha", recipientPlayerId: "FRP-000002",
