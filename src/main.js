@@ -1,4 +1,6 @@
 import { ClubManager } from './club-manager.js';
+import { P27AudioManager } from './p27-audio.js';
+import { normalizeGameLanguage, normalizeCommentaryLanguage, p27Text } from './p27-language.js';
 import { P27LocalEconomy } from './p27-local-economy.js';
 import { P27LocalBank } from './p27-local-bank.js';
 import { PlayerProfileStore } from './player-profile.js';
@@ -144,6 +146,12 @@ const careerWalletMigration = career.migrateLegacyWallet();
 if (!careerRewardRecovery.ok) console.warn('[Football RP Online] Récompenses en attente de récupération :', careerRewardRecovery.reason);
 syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
 let game = null;
+const p27Audio = new P27AudioManager(preferences.audio);
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', event => {
+    if (event.target?.closest?.('button,[role="button"]')) p27Audio.playUiClick();
+  }, true);
+}
 let pendingOnlineMatch = null;
 const accountClient = new OnlineAccountClient({ baseUrl: P27_API_BASE_URL });
 const onlineBankClient = new OnlineBankClient({ baseUrl: P27_API_BASE_URL, accountClient });
@@ -339,7 +347,7 @@ let playerLibraryProfiles = [];
 let selectedPlayerProfile = null;
 let playerCareerRequestSequence = 0;
 let playerProfileReturnPage = 'players';
-let preferences = { duration: 5, quality: 'auto', cameraMode: 'player', cameraZoom: 55, nameDisplay: 'standard' };
+let preferences = { duration: 5, quality: 'auto', cameraMode: 'player', cameraZoom: 55, nameDisplay: 'standard', language: 'fr', audio: { enabled:true, effects:0.72, ambience:0.48, commentary:0.82, commentaryLanguage:'fr' } };
 try {
   const saved = JSON.parse(localStorage.getItem('fpro-menu-preferences') || '{}');
   preferences.duration = saved.duration === 3 ? 3 : 5;
@@ -1057,13 +1065,22 @@ ${renderGoogleProtectionCard({ compact: true })}
     subtitle.textContent = 'Historique officiel des rencontres terminées sur le serveur.';
     renderResultsPage(0);
   } else if (page === 'settings') {
-    title.textContent = 'PARAMÈTRES';
-    subtitle.textContent = 'CONFIGURATION DU JEU';
-    content.innerHTML = `<section class="competition-panel settings-card">
-      <span class="eyebrow">PARAMÈTRES DU JEU</span>
-      <h2>Configuration</h2>
-      <p class="notice">Les options détaillées seront ajoutées après la finalisation des écrans principaux. Les réglages actuels du prototype restent inchangés.</p>
-      <button class="secondary-cta" data-page="home">RETOUR À L’ACCUEIL</button>
+    const lang = normalizeGameLanguage(preferences.language);
+    const audio = p27Audio.configure(preferences.audio);
+    title.textContent = p27Text('settings', lang).toUpperCase();
+    subtitle.textContent = p27Text('settingsSubtitle', lang).toUpperCase();
+    content.innerHTML = `<section class="competition-panel settings-card p27-audio-language-settings">
+      <span class="eyebrow">${p27Text('settings', lang).toUpperCase()}</span>
+      <h2>${p27Text('settingsSubtitle', lang)}</h2>
+      <label class="p27-setting-row"><span>${p27Text('gameLanguage', lang)}</span><select id="pref-language"><option value="mg" ${lang==='mg'?'selected':''}>🇲🇬 Malagasy</option><option value="fr" ${lang==='fr'?'selected':''}>🇫🇷 Français</option><option value="en" ${lang==='en'?'selected':''}>🇬🇧 English</option></select></label>
+      <label class="p27-setting-row"><span>${p27Text('commentaryLanguage', lang)}</span><select id="pref-commentary-language"><option value="fr" ${audio.commentaryLanguage==='fr'?'selected':''}>🇫🇷 Français</option><option value="en" ${audio.commentaryLanguage==='en'?'selected':''}>🇬🇧 English</option><option value="off" ${audio.commentaryLanguage==='off'?'selected':''}>${p27Text('commentaryOff',lang)}</option></select></label>
+      <p class="notice">${p27Text('audioHint', lang)}</p>
+      <label class="p27-setting-row"><span>${p27Text('masterAudio',lang)}</span><input id="pref-audio-enabled" type="checkbox" ${audio.enabled?'checked':''}></label>
+      <label class="p27-setting-row"><span>${p27Text('audioEffects',lang)} · ${Math.round(audio.effects*100)}%</span><input id="pref-audio-effects" type="range" min="0" max="100" value="${Math.round(audio.effects*100)}"></label>
+      <label class="p27-setting-row"><span>${p27Text('stadiumAmbience',lang)} · ${Math.round(audio.ambience*100)}%</span><input id="pref-audio-ambience" type="range" min="0" max="100" value="${Math.round(audio.ambience*100)}"></label>
+      <label class="p27-setting-row"><span>${p27Text('commentatorVolume',lang)} · ${Math.round(audio.commentary*100)}%</span><input id="pref-audio-commentary" type="range" min="0" max="100" value="${Math.round(audio.commentary*100)}"></label>
+      <button class="secondary-cta" data-action="save-settings">${p27Text('save',lang).toUpperCase()}</button>
+      <button class="secondary-cta" data-page="home">${p27Text('back',lang).toUpperCase()}</button>
     </section>`;
   } else if (page === 'account') {
     title.textContent = 'Profil et synchronisation';
@@ -2078,14 +2095,18 @@ menu.addEventListener('click', async event => {
     career.rejectOffer(event.target.closest('[data-offer]')?.dataset.offer);
     renderPage('mercato');
   } else if (action === 'save-settings') {
-    preferences.duration = Number(document.getElementById('pref-duration').value) === 3 ? 3 : 5;
-    preferences.quality = document.getElementById('pref-quality').value;
-    preferences.cameraMode = document.getElementById('pref-camera')?.value || 'broadcast';
-    preferences.cameraZoom = Number(document.getElementById('pref-zoom')?.value ?? 55);
-    preferences.nameDisplay = 'standard';
+    preferences.language = normalizeGameLanguage(document.getElementById('pref-language')?.value || preferences.language);
+    preferences.audio = p27Audio.configure({
+      enabled: document.getElementById('pref-audio-enabled')?.checked !== false,
+      effects: Number(document.getElementById('pref-audio-effects')?.value ?? 72) / 100,
+      ambience: Number(document.getElementById('pref-audio-ambience')?.value ?? 48) / 100,
+      commentary: Number(document.getElementById('pref-audio-commentary')?.value ?? 82) / 100,
+      commentaryLanguage: normalizeCommentaryLanguage(document.getElementById('pref-commentary-language')?.value)
+    });
     try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {}
+    document.documentElement.lang = preferences.language;
     renderPage('settings');
-    document.getElementById('menu-page-subtitle').textContent = 'Préférences enregistrées pour votre prochain match.';
+    document.getElementById('menu-page-subtitle').textContent = p27Text('settingsSubtitle', preferences.language);
   }
 });
 
