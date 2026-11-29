@@ -350,7 +350,8 @@ export class JsonClubFinanceService {
         continue;
       }
       posted += result.posted || 0;
-      transfers.push({ eventId: event.id, ok: true, payerClubId: event.toClubId,
+      transfers.push({ eventId: event.id, ok: true, fromClubId: event.fromClubId,
+        toClubId: event.toClubId, payerClubId: event.toClubId,
         recipientClubId: event.fromClubId, fee, journalStatus: result.record.status });
     }
     return { ok: unpaid === 0, posted, unpaid, transfers };
