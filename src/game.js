@@ -661,7 +661,6 @@ export class Game {
       this.ui.setStatus('ARRÊT DU GARDIEN');
       const defendedGoalX = (this.ai.attackDirection[player.team] || (player.team === 'blue' ? 1 : -1)) > 0 ? -PITCH.HALF_L : PITCH.HALF_L;
       this.emitAudioEvent('save', { team: player.team, playerName: player.name, distanceToGoal: Math.abs(defendedGoalX - this.ball.pos.x) });
-      this.playTone(420, 0.09);
     }
     return true;
   }
