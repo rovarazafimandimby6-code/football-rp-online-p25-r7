@@ -146,3 +146,20 @@ test('P27 occasions : un tir sous la barre transversale rebondit sans être comp
   assert.ok(event);
   assert.equal(event.shooterId, ctx.players[0].playerId);
 });
+
+
+test('P27 occasions : le face-à-face manqué est reconnu dans le sens d’attaque opposé', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const shooter = [...room.players.values()].find(player => player.team === 'red');
+  shooter.x = -20; shooter.z = 0;
+  room.ball = {
+    x: -28.8, y: 0.36, z: 5, vx: -10, vy: 0, vz: 0,
+    ownerId: null, lastTouchPlayerId: shooter.id, lastTouchTeam: 'red',
+    lastShotPlayerId: shooter.id, lastShotTeam: 'red', lastShotAt: room.elapsedMs,
+  };
+  stepRoomSimulation(room, 0.05);
+  const event = room.events.find(item => item.type === 'one-on-one-miss');
+  assert.ok(event);
+  assert.equal(event.shooterId, shooter.id);
+});
