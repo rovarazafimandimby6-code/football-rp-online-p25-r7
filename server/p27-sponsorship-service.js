@@ -577,12 +577,78 @@ export class P27SponsorshipService {
       if (!milestones.ok || milestones.payments.reduce((sum, item) => sum + item.amount, 0) !== contract.fixedAmount)
         issues.push({ type: 'sponsor-contract-payment-total-invalid', contractId: contract.id });
       for (const payment of contract.payments) {
-        if (payment.status === 'paid') {
-          const expected = `sp-${contract.id}-${payment.milestone}`;
-          if (paidEvents.has(expected)) issues.push({ type: 'sponsor-payment-duplicate', paymentId: expected });
-          paidEvents.add(expected);
+        if (payment.status !== 'paid') continue;
+        const expected = `sp-${contract.id}-${payment.milestone}`;
+        if (paidEvents.has(expected)) issues.push({ type: 'sponsor-payment-duplicate', paymentId: expected });
+        paidEvents.add(expected);
+        if (contract.contractType.startsWith('club-')) {
+          const account = this.clubFinanceService.store.getAccount(contract.recipientId);
+          const entry = account?.entries.find(item => item.id === expected);
+          if (!entry) issues.push({ type:'sponsor-recipient-payment-missing', paymentId:expected });
+          else if (entry.direction !== 'income' || entry.category !== 'sponsorship' ||
+              entry.amount !== payment.amount || entry.referenceId !== contract.id ||
+              entry.createdAt !== payment.dueAt ||
+              entry.description !== `Sponsoring ${contract.sponsorName} · ${payment.milestone}`)
+            issues.push({ type:'sponsor-recipient-payment-conflict', paymentId:expected });
+        } else if (contract.contractType === 'player-personal') {
+          const progression = this.progressionStore.get(contract.recipientId);
+          const entry = progression.coinTransactions.find(item => item.id === expected);
+          if (!entry) issues.push({ type:'sponsor-recipient-payment-missing', paymentId:expected });
+          else if (entry.direction !== 'credit' || entry.amount !== payment.amount)
+            issues.push({ type:'sponsor-recipient-payment-conflict', paymentId:expected });
+        } else {
+          const eventPayment = this.state.eventPayments.find(item => item.id === expected);
+          if (!eventPayment) issues.push({ type:'sponsor-event-payment-missing', paymentId:expected });
+          else if (eventPayment.contractId !== contract.id || eventPayment.eventId !== contract.recipientId ||
+              eventPayment.amount !== payment.amount)
+            issues.push({ type:'sponsor-event-payment-conflict', paymentId:expected });
         }
       }
+      for (const bonus of contract.bonuses || []) {
+        if (bonus.status !== 'paid') continue;
+        const expected = `sb-${contract.id}-${bonus.id}`;
+        if (paidEvents.has(expected)) issues.push({ type:'sponsor-payment-duplicate', paymentId:expected });
+        paidEvents.add(expected);
+        if (contract.contractType.startsWith('club-')) {
+          const entry = this.clubFinanceService.store.getAccount(contract.recipientId)?.entries.find(item => item.id === expected);
+          if (!entry) issues.push({ type:'sponsor-recipient-payment-missing', paymentId:expected });
+          else if (entry.direction !== 'income' || entry.category !== 'sponsorship' ||
+              entry.amount !== bonus.amount || entry.referenceId !== contract.id || entry.createdAt !== bonus.paidAt)
+            issues.push({ type:'sponsor-recipient-payment-conflict', paymentId:expected });
+        } else if (contract.contractType === 'player-personal') {
+          const entry = this.progressionStore.get(contract.recipientId).coinTransactions.find(item => item.id === expected);
+          if (!entry) issues.push({ type:'sponsor-recipient-payment-missing', paymentId:expected });
+          else if (entry.direction !== 'credit' || entry.amount !== bonus.amount)
+            issues.push({ type:'sponsor-recipient-payment-conflict', paymentId:expected });
+        } else {
+          const eventPayment = this.state.eventPayments.find(item => item.id === expected);
+          if (!eventPayment) issues.push({ type:'sponsor-event-payment-missing', paymentId:expected });
+          else if (eventPayment.contractId !== contract.id || eventPayment.eventId !== contract.recipientId ||
+              eventPayment.amount !== bonus.amount)
+            issues.push({ type:'sponsor-event-payment-conflict', paymentId:expected });
+        }
+      }
+    }
+    // Find sponsor-origin entries that have no paid contract/bonus checkpoint.
+    for (const [clubId, account] of this.clubFinanceService.store.accounts) {
+      for (const entry of account.entries || []) {
+        if (!entry.id.startsWith('sp-') && !entry.id.startsWith('sb-')) continue;
+        if (!paidEvents.has(entry.id))
+          issues.push({ type:'sponsor-ledger-entry-without-paid-checkpoint', clubId, entryId:entry.id });
+      }
+    }
+    for (const player of this.progressionStore.state?.players || []) {
+      for (const entry of player.progression?.coinTransactions || []) {
+        if (!entry.id.startsWith('sp-') && !entry.id.startsWith('sb-')) continue;
+        if (!paidEvents.has(entry.id))
+          issues.push({ type:'sponsor-player-entry-without-paid-checkpoint', accountId:player.accountId, entryId:entry.id });
+      }
+    }
+    const eventPaymentIds = new Set();
+    for (const eventPayment of this.state.eventPayments) {
+      if (eventPaymentIds.has(eventPayment.id)) issues.push({ type:'sponsor-event-payment-duplicate', paymentId:eventPayment.id });
+      eventPaymentIds.add(eventPayment.id);
+      if (!paidEvents.has(eventPayment.id)) issues.push({ type:'sponsor-event-payment-without-checkpoint', paymentId:eventPayment.id });
     }
     const allocation = splitP27SponsorBudget(this.state.totalBudget);
     const reserved = { clubs: 0, players: 0, competitionsAndEvents: 0 };
