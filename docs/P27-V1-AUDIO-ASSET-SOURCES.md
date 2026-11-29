@@ -8,7 +8,7 @@ Les pages ci-dessous annoncent explicitement une licence CC0 1.0 et l'usage comm
 | Tir puissant | Hard Kick Soccer Ball Kick 05 | MP3 / 0,3 s | https://sfxmint.com/dl/soccer-ball-kick-05.mp3 | https://sfxmint.com/sounds/soccer-ball-kick-05 |
 | Filet | Goal Net Soccer Ball Kick 09 | MP3 / 1,4 s | https://sfxmint.com/dl/soccer-ball-kick-09.mp3 | https://sfxmint.com/sounds/soccer-ball-kick-09 |
 | Poteau / barre | Goal Post Soccer Ball Kick 10 | MP3 / 1,6 s | https://sfxmint.com/dl/soccer-ball-kick-10.mp3 | https://sfxmint.com/sounds/soccer-ball-kick-10 |
-| Ambiance de fond | Murmuring Stadium Crowd 03 | WAV / 18,9 s, boucle préparée | https://sfxmint.com/dl/stadium-crowd-03.mp3 | https://sfxmint.com/sounds/stadium-crowd-03 |
+| Ambiance de fond | Murmuring Stadium Crowd 03 | MP3 / 18,9 s annoncées (bouclage à vérifier) | https://sfxmint.com/dl/stadium-crowd-03.mp3 | https://sfxmint.com/sounds/stadium-crowd-03 |
 | Réaction après but | Goal Cheering Stadium Crowd 02 | MP3 / 5,7 s | https://sfxmint.com/dl/stadium-crowd-02.mp3 | https://sfxmint.com/sounds/stadium-crowd-02 |
 | Sifflet arbitre | Referee Whistle Blow (variantes) | MP3/WAV / env. 1–2 s | https://sfxmint.com/sounds/instrument-whistle | https://sfxmint.com/sounds/instrument-whistle |
 
@@ -23,9 +23,9 @@ Les pages ci-dessous annoncent explicitement une licence CC0 1.0 et l'usage comm
 
 ## État
 
-- Effets procéduraux : intégrés et testés.
+- Effets procéduraux : intégrés et couverts par tests automatisés ; routage vers le volume maître ajouté.
 - Événements gameplay : raccordés et testés.
 - Ressources audio CC0 listées : oui.
 - Fichiers audio binaires intégrés : non.
 - Commentaire vocal FR/EN : non intégré.
-- Ambiance réelle en jeu : non intégrée.
+- Gestion de lecture/bouclage d'ambiance : présente dans le gestionnaire ; piste réelle absente et non démarrée en match.
