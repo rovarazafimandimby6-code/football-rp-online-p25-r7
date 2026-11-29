@@ -360,6 +360,7 @@ export class UIManager {
 
   showOverlay(title, text, actionLabel) {
     this.pauseMenuOpen = false;
+    this.overlay.classList.remove('pause-active');
     this.pauseActionsEl.innerHTML = '';
     this.overlayTitle.textContent = title;
     this.overlayText.textContent = text;
@@ -379,6 +380,7 @@ export class UIManager {
     this.overlayAction.style.display = 'none';
     this.overlayStats.style.display = 'none';
     this.renderPauseActions('home');
+    this.overlay.classList.add('pause-active');
     this.overlay.classList.remove('hidden');
   }
 
@@ -409,7 +411,7 @@ export class UIManager {
       const score = this.pauseMatch ? `${this.pauseMatch.blueScore} – ${this.pauseMatch.redScore}` : '0 – 0';
       const homeName = document.getElementById('blue-name')?.textContent || 'Antananarivo FC';
       const awayName = document.getElementById('red-name')?.textContent || 'Toamasina United';
-      this.pauseActionsEl.innerHTML = `<div class="pause-score"><div>${renderClubCrest({id:'antananarivo-fc',name:homeName,size:44,compact:true})}<b>${homeName}</b></div><strong>${score}</strong><div>${renderClubCrest({id:'toamasina-united',name:awayName,size:44,compact:true})}<b>${awayName}</b></div></div><div class="pause-menu-grid">${button('substitutions','⚽  GESTION DE L’ÉQUIPE')}${button('stats','▥  STATISTIQUES DU MATCH')}${button('player','◉  MON JOUEUR')}${button('events','☷  ÉVÉNEMENTS DU MATCH')}${button('settings','⚙  PARAMÈTRES DU MATCH')}${button('quit','↩  QUITTER LE MATCH','danger')}${this.pauseMatch?.phase === 'halftime' ? button('halftime-continue',this.halftimeReady ? 'ATTENTE DE L’AUTRE ÉQUIPE…' : '▶  REPRENDRE','primary') : button('resume','▶  REPRENDRE','primary')}</div>`;
+      this.pauseActionsEl.innerHTML = `<div class="pause-score"><div>${renderClubCrest({id:'antananarivo-fc',name:homeName,size:44,compact:true})}<b>${homeName}</b></div><strong>${score}</strong><div>${renderClubCrest({id:'toamasina-united',name:awayName,size:44,compact:true})}<b>${awayName}</b></div></div><div class="pause-menu-grid">${button('substitutions','⚽  GESTION DE L’ÉQUIPE')}${button('stats','▥  STATISTIQUES DU MATCH')}${button('settings','⚙  PARAMÈTRES DU MATCH')}${button('quit','↩  QUITTER LE MATCH','danger')}${this.pauseMatch?.phase === 'halftime' ? button('halftime-continue',this.halftimeReady ? 'ATTENTE DE L’AUTRE ÉQUIPE…' : '▶  REPRENDRE','primary') : button('resume','▶  REPRENDRE','primary')}</div>`;
       this.overlayText.textContent = this.pauseMatch?.phase === 'halftime' ? `00:${String(Math.ceil(this.pauseMatch.phaseTimer || 15)).padStart(2, '0')}${this.halftimeReady ? ' · Attente de l’autre équipe…' : ''}` : 'Score, performances et réglages de la rencontre.';
       return;
     }
@@ -498,6 +500,7 @@ Cette fiche décrit uniquement le footballeur contrôlé par vous.`;
 
   hideOverlay() {
     this.pauseMenuOpen = false;
+    this.overlay.classList.remove('pause-active');
     this.pauseActionsEl.innerHTML = '';
     this.overlayAction.style.display = 'inline-flex';
     this.overlayStats.style.display = 'none';
