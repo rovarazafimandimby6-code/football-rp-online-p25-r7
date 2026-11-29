@@ -129,8 +129,9 @@ export class D1ClubRepository {
     }
   }
 
-  async postFinanceEntry(clubId, entry = {}) {
+  async postFinanceEntry(clubId, entry = {}, { actorAccountId = null } = {}) {
     validateClubId(clubId);
+    if (actorAccountId !== null) validateAccountId(actorAccountId);
     const { id, category, amount, direction, description, referenceId = null, createdAt = this.now() } = entry;
     const allowed = new Set(["sponsorship","ticketing","matchday","merchandise","transfer-income","transfer-expense","wages","staff","stadium-maintenance","medical","training","travel","competition-prize","loan","other","shop-purchase","shop-resale"]);
     if (typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id) || !allowed.has(category) ||
@@ -144,8 +145,9 @@ export class D1ClubRepository {
       this.db.prepare(
         "UPDATE p27_club_finance_accounts SET balance=balance+?, revision=revision+1, updated_at=? " +
         "WHERE club_id=? AND balance+? BETWEEN 0 AND ? " +
-        "AND NOT EXISTS (SELECT 1 FROM p27_club_finance_entries WHERE club_id=? AND entry_id=?)"
-      ).bind(delta,at,clubId,delta,MAX_MONEY,clubId,id),
+        "AND NOT EXISTS (SELECT 1 FROM p27_club_finance_entries WHERE club_id=? AND entry_id=?) " +
+        "AND (? IS NULL OR EXISTS (SELECT 1 FROM p27_clubs WHERE club_id=? AND owner_account_id=?))"
+      ).bind(delta,at,clubId,delta,MAX_MONEY,clubId,id,actorAccountId,clubId,actorAccountId),
       this.db.prepare(
         "INSERT INTO p27_club_finance_entries " +
         "(club_id,entry_id,category,amount,direction,description,reference_id,balance_after,created_at) " +
@@ -154,6 +156,12 @@ export class D1ClubRepository {
     ];
     const result = await this.db.batch(statements);
     if (Number(result?.[0]?.meta?.changes) !== 1) {
+      if (actorAccountId !== null) {
+        const ownership = await this.db.prepare(
+          "SELECT 1 AS owned FROM p27_clubs WHERE club_id=? AND owner_account_id=?"
+        ).bind(clubId,actorAccountId).first();
+        if (!ownership) return { ok:false, reason:"club-not-found" };
+      }
       const existing = await this.db.prepare(
         "SELECT category,amount,direction,description,reference_id AS referenceId FROM p27_club_finance_entries WHERE club_id=? AND entry_id=?"
       ).bind(clubId,id).first();
@@ -169,6 +177,29 @@ export class D1ClubRepository {
     }
     const current = await this.getClub(clubId);
     return { ok:true, duplicate:false, balance:current.balance, revision:current.financeRevision };
+  }
+
+  async postFinanceEntryForOwner(clubId, actorAccountId, entry = {}) {
+    validateAccountId(actorAccountId);
+    return this.postFinanceEntry(clubId, entry, { actorAccountId });
+  }
+
+  async listFinanceEntriesForOwner(clubId, actorAccountId, { limit = 100, before = null } = {}) {
+    validateClubId(clubId);
+    validateAccountId(actorAccountId);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500 ||
+        (before !== null && (!Number.isSafeInteger(before) || before < 0))) throw new Error("INVALID_PAGINATION");
+    const query = before === null
+      ? "SELECT e.entry_id AS id,e.category,e.amount,e.direction,e.description,e.reference_id AS referenceId,e.balance_after AS balanceAfter,e.created_at AS createdAt " +
+        "FROM p27_club_finance_entries e JOIN p27_clubs c ON c.club_id=e.club_id " +
+        "WHERE e.club_id=? AND c.owner_account_id=? ORDER BY e.created_at DESC,e.entry_id DESC LIMIT ?"
+      : "SELECT e.entry_id AS id,e.category,e.amount,e.direction,e.description,e.reference_id AS referenceId,e.balance_after AS balanceAfter,e.created_at AS createdAt " +
+        "FROM p27_club_finance_entries e JOIN p27_clubs c ON c.club_id=e.club_id " +
+        "WHERE e.club_id=? AND c.owner_account_id=? AND e.created_at<? ORDER BY e.created_at DESC,e.entry_id DESC LIMIT ?";
+    const rows = before === null
+      ? await this.db.prepare(query).bind(clubId,actorAccountId,limit).all()
+      : await this.db.prepare(query).bind(clubId,actorAccountId,before,limit).all();
+    return rows?.results || [];
   }
 
   async listFinanceEntries(clubId, { limit = 100, before = null } = {}) {
