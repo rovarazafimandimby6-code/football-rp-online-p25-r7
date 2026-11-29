@@ -117,3 +117,33 @@ test('P27 banque : un redémarrage conserve tout l’historique nécessaire au r
   assert.equal(restarted.audit().operations,count);
  }finally{f.cleanup();}
 });
+
+
+test('P27 banque : refuse au redémarrage un historique qui ne correspond pas au journal',()=>{
+ const f=setup();try{
+  const operation={id:'persisted-deposit',ownerType:'player',ownerId:'player-1',action:'deposit',amount:10,status:'completed',createdAt:1700000000000};
+  const writeState=overrides=>writeFileSync(path.join(f.directory,'p27-bank.json'),JSON.stringify({
+   version:1,accounts:[{ownerType:'player',ownerId:'player-1',savings:10,interestPaid:0}],
+   operations:[operation],history:[{id:operation.id,ownerType:'player',ownerId:'player-1',action:'deposit',amount:10,createdAt:operation.createdAt}],
+   ...overrides
+  }));
+  writeState({history:[{id:operation.id,ownerType:'player',ownerId:'player-1',action:'deposit',amount:9,createdAt:operation.createdAt}]});
+  assert.throws(()=>new P27BankService(f.directory,{progressionStore:f.progressionStore,clubFinanceService:{store:f.store}}),/BANK_STORE_CORRUPT/);
+  writeState({history:[]});
+  assert.throws(()=>new P27BankService(f.directory,{progressionStore:f.progressionStore,clubFinanceService:{store:f.store}}),/BANK_STORE_CORRUPT/);
+ }finally{f.cleanup();}
+});
+
+test('P27 banque : refuse les soldes d’intérêts et dates de transaction persistés invalides',()=>{
+ const f=setup();try{
+  const operation={id:'persisted-deposit',ownerType:'player',ownerId:'player-1',action:'deposit',amount:10,status:'completed',createdAt:1700000000000};
+  const history=[{id:operation.id,ownerType:'player',ownerId:'player-1',action:'deposit',amount:10,createdAt:operation.createdAt}];
+  const writeState=(account,op=operation)=>writeFileSync(path.join(f.directory,'p27-bank.json'),JSON.stringify({
+   version:1,accounts:[account],operations:[op],history
+  }));
+  writeState({ownerType:'player',ownerId:'player-1',savings:10,interestPaid:-1});
+  assert.throws(()=>new P27BankService(f.directory,{progressionStore:f.progressionStore,clubFinanceService:{store:f.store}}),/BANK_STORE_CORRUPT/);
+  writeState({ownerType:'player',ownerId:'player-1',savings:10,interestPaid:0},{...operation,createdAt:-1});
+  assert.throws(()=>new P27BankService(f.directory,{progressionStore:f.progressionStore,clubFinanceService:{store:f.store}}),/BANK_STORE_CORRUPT/);
+ }finally{f.cleanup();}
+});
