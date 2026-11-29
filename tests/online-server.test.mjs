@@ -943,3 +943,24 @@ test('P27 coup d’envoi : après un but, l’équipe qui encaisse reprend au ce
   manager.tick(0.05);
   assert.equal(internal.ball.ownerId, internal.kickoffPlayerId);
 });
+
+
+test('P27 coup d’envoi : le délai de mise en place est exclu du chronomètre', () => {
+  let now = 120_000;
+  const manager = new RoomManager({ now: () => now, kickoffDelayMs: 1_200 });
+  const room = manager.create();
+  const joined = manager.join(room.id, { displayName: 'Départ différé' });
+  const internal = manager.rooms.get(room.id);
+  const kickerId = internal.kickoffPlayerId;
+  assert.equal(internal.kickoffPending, true);
+  assert.equal(internal.ball.ownerId, null);
+  now += 800;
+  manager.tick(0.05);
+  assert.equal(internal.ball.ownerId, null);
+  assert.equal(internal.elapsedMs, 0);
+  now += 400;
+  manager.tick(0.05);
+  assert.equal(internal.ball.ownerId, kickerId);
+  assert.equal(internal.elapsedMs, 0);
+  assert.ok(internal.events.some(event => event.type === 'kickoff' && event.playerId === kickerId));
+});
