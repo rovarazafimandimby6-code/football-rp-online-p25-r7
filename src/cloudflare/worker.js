@@ -798,6 +798,45 @@ const worker = {
       } catch (error) { return errorResponse(error); }
     }
 
+    // Trusted match authority only: reward inputs are accepted only with the
+    // timestamped HMAC used by the career-result ingestion boundary.
+    if (url.pathname === "/internal/matches/reward") {
+      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
+      if (typeof env.P27_MATCH_INGEST_SECRET !== "string" || env.P27_MATCH_INGEST_SECRET.length < 32)
+        return json(503, { error: "MATCH_INGEST_NOT_CONFIGURED" });
+      let rawBody;
+      try {
+        rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) return json(413, { error: "BODY_TOO_LARGE" });
+      } catch { return json(400, { error: "INVALID_BODY" }); }
+      const validSignature = await verifyCareerIngestSignature(
+        env.P27_MATCH_INGEST_SECRET, rawBody, request.headers.get("x-p27-signature"),
+      );
+      if (!validSignature) return json(401, { error: "MATCH_INGEST_UNAUTHORIZED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error: "D1_BINDING_MISSING" });
+      let body;
+      try {
+        body = JSON.parse(rawBody);
+        if (!body || typeof body !== "object" || Array.isArray(body) ||
+            !body.match || typeof body.match !== "object" || Array.isArray(body.match))
+          throw new Error();
+      } catch { return json(400, { error: "INVALID_JSON" }); }
+      try {
+        const identity = await new D1PlayerIdentityRepository(env.P27_DB).getByAccountId(body.accountId);
+        if (!identity || identity.playerId !== body.playerId) return json(409, { error: "PLAYER_IDENTITY_MISMATCH" });
+        const result = await new D1PlayerProgressionRepository(env.P27_DB).grantMatchReward(body.accountId, {
+          matchId: body.match.matchId,
+          result: body.match.result,
+          minutesPlayedMs: body.match.minutesPlayedMs,
+          rating: body.match.rating,
+        });
+        return json(200, {
+          accepted: true, duplicate: result.duplicate === true,
+          playerId: identity.playerId, reward: result.reward, revision: result.revision,
+        });
+      } catch (error) { return errorResponse(error); }
+    }
+
     // Career history is read-only for clients. Only the trusted match authority
     // may call D1PlayerCareerRepository.recordFinalizedMatch internally.
     if (url.pathname === "/api/career" && request.method !== "GET") {
