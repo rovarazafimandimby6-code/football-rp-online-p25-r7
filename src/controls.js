@@ -115,19 +115,29 @@ export class ControlsManager {
     const bindTap = (id, onTap) => {
       const el = document.getElementById(id);
       el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); el.classList.add('active'); }, this.listenerOptions);
-      const end = (e) => { if (e) e.preventDefault(); el.classList.remove('active'); onTap(); };
+      const end = (e) => {
+        if (e) e.preventDefault();
+        el.classList.remove('active');
+        if (this.replayMode || this.benchMode) return;
+        onTap();
+      };
       el.addEventListener('pointerup', end, this.listenerOptions);
       el.addEventListener('pointercancel', () => el.classList.remove('active'), this.listenerOptions);
     };
     const a = document.getElementById('shoot');
     a.addEventListener('pointerdown', (e) => { e.preventDefault(); a.setPointerCapture?.(e.pointerId); a.classList.add('active'); }, this.listenerOptions);
-    a.addEventListener('pointerup', (e) => { e.preventDefault(); a.classList.remove('active'); this.pendingShoot = { power: 0.9 }; }, this.listenerOptions);
+    a.addEventListener('pointerup', (e) => {
+      e.preventDefault(); a.classList.remove('active');
+      if (this.replayMode || this.benchMode) return;
+      this.pendingShoot = { power: 0.9 };
+    }, this.listenerOptions);
     a.addEventListener('pointercancel', () => a.classList.remove('active'), this.listenerOptions);
 
     const b = document.getElementById('pass');
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add('active'); this.passPressAt = performance.now(); }, this.listenerOptions);
     b.addEventListener('pointerup', (e) => {
       e.preventDefault(); b.classList.remove('active');
+      if (this.replayMode || this.benchMode) { this.passPressAt = 0; return; }
       const heldFor = this.passPressAt ? performance.now() - this.passPressAt : 0;
       if (heldFor >= 480) this.pendingCallForPass = true;
       else { this.pendingPass = { lofted: false }; this.pendingPress = true; }
@@ -145,7 +155,7 @@ export class ControlsManager {
 
   bindKeyboard() {
     window.addEventListener('keydown', (e) => {
-      if (this.replayMode || e.repeat) return;
+      if (this.replayMode || this.benchMode || e.repeat) return;
       this.keys.add(e.code);
       if (e.code === 'KeyE') { this.pendingPass = { lofted: false }; this.pendingPress = true; }
       if (e.code === 'Space') { e.preventDefault(); this.pendingShoot = { power: 0.92 }; }
@@ -163,7 +173,7 @@ export class ControlsManager {
   }
 
   getMoveVector() {
-    if (this.benchMode) return { x: 0, z: 0 };
+    if (this.benchMode || this.replayMode) return { x: 0, z: 0 };
     let x = this.joy.x, z = this.joy.z;
     if (this.keys.has('ArrowLeft') || this.keys.has('KeyA')) x -= 1;
     if (this.keys.has('ArrowRight') || this.keys.has('KeyD')) x += 1;
@@ -173,7 +183,7 @@ export class ControlsManager {
     if (mag > 1) { x /= mag; z /= mag; }
     return shapeJoystickVector(x, z, this.role);
   }
-  isSprinting() { return this.sprintHeld || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'); }
+  isSprinting() { return !this.replayMode && !this.benchMode && (this.sprintHeld || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')); }
   consumePass() { const v = this.pendingPass; this.pendingPass = null; return v; }
   consumePress() { const v = this.pendingPress; this.pendingPress = false; return v; }
   consumeShoot() { const v = this.pendingShoot; this.pendingShoot = null; return v; }
