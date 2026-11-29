@@ -1,10 +1,10 @@
 const fail = (code, message) => ({ ok: false, code, message });
 
 /** Valide un remplacement sans modifier l'effectif ni l'état du match. */
-export function validateSubstitution({ phase, online = false, outgoing, incoming, activePlayer, used = 0, limit = 3 }) {
-  if (phase !== 'paused') return fail('match-not-paused', 'Mettez le match en pause pour effectuer un remplacement.');
+export function validateSubstitution({ phase, online = false, outgoing, incoming, activePlayer, used = 0, limit = null }) {
+  if (!['paused', 'halftime'].includes(phase)) return fail('match-not-paused', 'Un remplacement est possible uniquement pendant un arrêt de jeu ou la mi-temps.');
   if (online) return fail('online-not-supported', 'Les remplacements en ligne ne sont pas encore disponibles.');
-  if (!Number.isFinite(used) || !Number.isFinite(limit) || used >= limit) return fail('substitution-limit', 'Limite de remplacements atteinte.');
+  if (!Number.isFinite(used) || used < 0 || (Number.isFinite(limit) && used >= limit)) return fail('substitution-limit', 'Limite de remplacements atteinte.');
   if (!outgoing || outgoing.team !== 'blue') return fail('invalid-outgoing', 'Joueur sortant invalide.');
   if (outgoing === activePlayer || outgoing.isControlled || outgoing.id === activePlayer?.id) {
     return fail('controlled-player-protected', 'Votre footballeur personnel ne peut pas être remplacé.');
