@@ -68,3 +68,41 @@ test('P27 V1 settings expose independent game and commentary languages plus audi
   assert.match(main, /commentaryLanguage: normalizeCommentaryLanguage/);
   assert.match(main, /fpro-menu-preferences/);
 });
+
+test('P27 match effects synthesize event-specific sounds and enforce cooldowns', () => {
+  const started = [];
+  const makeParam = () => ({ setValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const context = {
+    currentTime: 1,
+    state: 'running',
+    destination: {},
+    resume() {},
+    createOscillator() {
+      return {
+        type: 'sine',
+        frequency: makeParam(),
+        connect() {},
+        start(at) { started.push(at); },
+        stop() {}
+      };
+    },
+    createGain() {
+      return { gain: makeParam(), connect() {} };
+    }
+  };
+  const manager = new P27AudioManager({}, { contextFactory: () => context });
+  assert.equal(manager.playMatchEffect('pass', 1000), true);
+  assert.equal(manager.playMatchEffect('pass', 1020), false);
+  assert.equal(manager.playMatchEffect('goal', 1200), true);
+  assert.equal(manager.playMatchEffect('unknown-event', 1500), false);
+  assert.equal(started.length, 3);
+  manager.configure({ effects: 0 });
+  assert.equal(manager.playMatchEffect('shot', 1800), false);
+});
+
+test('P27 game forwards only confirmed gameplay events to the audio manager', () => {
+  const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+  for (const event of ['pass', 'shot', 'goal', 'save', 'foul', 'tackle', 'bounce', 'post', 'kickoff']) {
+    assert.match(game, new RegExp(`emitAudioEvent\\('${event}'`));
+  }
+});
