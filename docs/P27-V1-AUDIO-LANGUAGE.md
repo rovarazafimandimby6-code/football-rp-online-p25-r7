@@ -2,7 +2,7 @@
 
 ## Périmètre V1 validé
 
-- Langue de l'interface : malagasy et français ; anglais proposé comme option d'extension.
+- Langue de l'interface : malagasy et français ; anglais activable si les traductions de l'écran sont disponibles.
 - Langue du commentateur : français, anglais ou désactivé. Le commentaire vocal malagasy est hors périmètre V1.
 - Les deux choix sont indépendants et persistés localement dans `fpro-menu-preferences`.
 - Réglages séparés : volume des effets, ambiance et commentateur, plus coupure générale.
@@ -25,7 +25,7 @@
 - Les tirs transmettent leur distance au but et leur statut cadré selon le même seuil que les statistiques du match. Le commentateur peut donc qualifier une frappe cadrée de près de grosse occasion, sans prétendre qu'un tir non cadré l'est.
 - Les buts peuvent nommer le buteur et distinguer la seconde période ; une voix système installée correspondant à la langue choisie est privilégiée lorsqu'elle est exposée par le navigateur.
 - Le commentaire vocal utilise provisoirement la synthèse vocale native Android/navigateur ; le rendu, les voix installées et la prononciation dépendent de l'appareil. Ce n'est pas encore une voix de commentateur enregistrée en studio.
-- La disponibilité d'une voix française ou anglaise doit être vérifiée avant de l'afficher comme opérationnelle.
+- La voix système est choisie parmi celles exposées par Android/navigateur ; si aucune voix de la langue demandée n'est installée, la qualité ou la disponibilité du commentaire n'est pas garantie.
 - Les essais sur appareil Android restent à faire.
 
 ## Ordre de réalisation restant
@@ -46,7 +46,7 @@ Aucune fusion, aucun déploiement distant et aucune génération d'APK ne sont i
 - Les annonces de transition sont disponibles en français et anglais.
 - Les tirs transmettent la distance au but et le statut cadré calculé avec le même seuil que les statistiques.
 - Les annonces de grosse occasion sont limitées aux tirs cadrés à courte distance ; elles ne sont pas déclenchées pour un tir simplement puissant ou non cadré.
-- Tests ajoutés pour les annonces de contre-attaque, de frappe cadrée de près et les arrêts contextuels. La validation CI précédente de la série contre-attaque/occasion est réussie ; cette nouvelle série doit encore passer sa propre CI.
+- Tests ajoutés pour les annonces de contre-attaque, de frappe cadrée de près et les arrêts contextuels. La CI complète du head `d60b6b9fa1054feae569190b224e1f66c8be834c` est réussie (push et pull request).
 
 
 ### Fiabilité des réglages audio
