@@ -147,7 +147,7 @@ test('P27 contextual commentator speaks in the selected language and includes ma
   assert.equal(spoken[1].lang, 'fr-FR');
 });
 
-test('P27 commentator respects English selection, mute and event cooldowns', async () => {
+test('P27 commentator respects English selection, mute and event cooldowns', () => {
   const { P27CommentaryDirector } = await import('../src/p27-audio.js');
   const spoken = [];
   const speech = { speak: utterance => spoken.push(utterance), cancel() {} };
