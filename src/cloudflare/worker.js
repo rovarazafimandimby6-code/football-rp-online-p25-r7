@@ -15,6 +15,7 @@ import { verifyCareerIngestSignature } from "./career-ingest-auth.js";
 import { D1MatchRoomRepository } from "./match-room-repository.js";
 import { D1ClubRepository } from "./club-repository.js";
 import { D1BankRepository } from "./bank-repository.js";
+import { D1SponsorshipRepository } from "./sponsorship-repository.js";
 export { P27MatchRoomDurableObject } from "./match-room-object.js";
 
 const MAX_BODY_BYTES = 8 * 1024;
@@ -82,6 +83,19 @@ function sessionTokenFromRequest(request) {
   const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
   if (bearer) return bearer;
   return cookieValue(request, ACCOUNT_SESSION_COOKIE);
+}
+
+async function constantTimeTokenMatch(supplied, expected) {
+  if (typeof supplied !== "string" || typeof expected !== "string" || !supplied || !expected) return false;
+  const encoder = new TextEncoder();
+  const [left,right] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(supplied)),
+    crypto.subtle.digest("SHA-256", encoder.encode(expected)),
+  ]);
+  const a = new Uint8Array(left), b = new Uint8Array(right);
+  let difference = 0;
+  for (let index = 0; index < a.length; index++) difference |= a[index] ^ b[index];
+  return difference === 0;
 }
 
 function accountSessionCookie(token) {
@@ -795,6 +809,30 @@ const worker = {
       try {
         const result = await new D1PlayerCareerRepository(env.P27_DB).recordFinalizedMatch(body.accountId, body.playerId, body.match);
         return json(200, { accepted: true, duplicate: result.duplicate === true, revision: result.career?.totals?.revision ?? null });
+      } catch (error) { return errorResponse(error); }
+    }
+
+    // Administrative sponsor-pool funding. No pool budget can be created
+    // without the separately configured server-side administrator token.
+    if (url.pathname === "/internal/sponsors/pools/fund") {
+      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
+      if (typeof env.P27_ADMIN_TOKEN !== "string" || env.P27_ADMIN_TOKEN.length < 32)
+        return json(503, { error: "ADMIN_FUNDING_NOT_CONFIGURED" });
+      const suppliedToken = (request.headers.get("authorization") || "").match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+      if (!await constantTimeTokenMatch(suppliedToken, env.P27_ADMIN_TOKEN))
+        return json(401, { error: "ADMIN_UNAUTHORIZED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error: "D1_BINDING_MISSING" });
+      try {
+        const body = await readJson(request);
+        const result = await new D1SponsorshipRepository(env.P27_DB).fundPool({
+          allocationId: body.allocationId,
+          poolId: body.poolId,
+          sponsorId: body.sponsorId,
+          amount: body.amount,
+          fundedAt: body.fundedAt,
+          fundedBy: "platform-admin",
+        });
+        return json(result.ok ? 200 : 409, result);
       } catch (error) { return errorResponse(error); }
     }
 
