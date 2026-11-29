@@ -128,7 +128,7 @@ export class LocalMatchReplay {
     const completed = this.active;
     this.active = null;
     // Keep queued groups so the next replay can play after this one.
-    this.frames = [];
+    if (this.pending.length === 0) this.frames = [];
     return completed;
   }
 }
