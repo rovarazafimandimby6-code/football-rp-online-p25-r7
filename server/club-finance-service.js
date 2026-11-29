@@ -402,10 +402,26 @@ export class JsonClubFinanceService {
           if (fee === null || fee === 0 || !this.clubs.has(event.fromClubId) ||
               !this.clubs.has(event.toClubId) || event.fromClubId === event.toClubId) {
             issues.push({ type: 'source-transfer-event-invalid', eventId: eventId || null });
+          } else {
+            const journal = (this.transferJournal.transfers || []).find(item => item.id === eventId);
+            if (!journal) {
+              issues.push({ type: 'source-transfer-journal-missing', eventId });
+            } else if (journal.fromClubId !== event.fromClubId || journal.toClubId !== event.toClubId ||
+                journal.fee !== fee || (Number.isSafeInteger(event.at) && journal.createdAt !== event.at)) {
+              issues.push({ type: 'source-transfer-journal-conflict', eventId });
+            }
           }
         } else if (!this.clubs.has(event.clubId) || safeAmount(event.amount) === null ||
             event.amount === 0) {
           issues.push({ type: 'source-player-wage-event-invalid', eventId: eventId || null });
+        } else {
+          const journal = (this.transferJournal.playerWages || []).find(item => item.id === eventId);
+          if (!journal) {
+            issues.push({ type: 'source-player-wage-journal-missing', eventId });
+          } else if (journal.clubId !== event.clubId || journal.amount !== event.amount ||
+              (Number.isSafeInteger(event.at) && journal.createdAt !== event.at)) {
+            issues.push({ type: 'source-player-wage-journal-conflict', eventId });
+          }
         }
       }
     }
