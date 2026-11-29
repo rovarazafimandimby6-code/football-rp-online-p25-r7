@@ -190,7 +190,7 @@ export function stepRoomSimulation(room, dt) {
       room.nextKickoffTeam = scorer === 'blue' ? 'red' : 'blue';
       resetBall(room);
       room.goalPauseMs = 1800;
-    } else if (Math.abs(ball.x) > FIELD.halfLength + 1 || Math.abs(ball.z) > FIELD.halfWidth + 1) {
+    } else if (!postContact && !crossbarContact && (Math.abs(ball.x) > FIELD.halfLength + 1 || Math.abs(ball.z) > FIELD.halfWidth + 1)) {
       const shooter = room.players.get(ball.lastShotPlayerId);
       const shotAge = room.elapsedMs - (Number.isFinite(ball.lastShotAt) ? ball.lastShotAt : -Infinity);
       const attackDirection = room.attackDirection?.[ball.lastShotTeam] || (ball.lastShotTeam === 'red' ? -1 : 1);
@@ -203,7 +203,7 @@ export function stepRoomSimulation(room, dt) {
         shotAt: ball.lastShotAt, x: ball.x, y: ball.y, z: ball.z, at: room.elapsedMs,
       });
       resetBall(room);
-    } else if (ball.y < 1.5) {
+    } else if (!postContact && !crossbarContact && ball.y < 1.5) {
       let nearest = null, nearestDistance = Infinity;
       for (const p of players) {
         const d = Math.hypot(ball.x - p.x, ball.z - p.z);
