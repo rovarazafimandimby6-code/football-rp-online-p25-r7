@@ -97,6 +97,36 @@ test('P27 banque : retrait interrompu reprend sans perdre ni dupliquer les pièc
   }finally{f.cleanup();}
 });
 
+
+test('P27 banque : reprend un dépôt interrompu après débit source sans débiter deux fois',()=>{
+  const f=setup();try{
+    const persist=f.service.persist.bind(f.service);
+    let calls=0;
+    f.service.persist=next=>{
+      calls++;
+      if(calls===2)return false;
+      return persist(next);
+    };
+    const first=f.service.transfer({ownerType:'player',ownerId:'player-deposit-retry',action:'deposit',amount:125,operationId:'deposit-after-source-post'});
+    assert.equal(first.ok,false);
+    assert.equal(first.pending,true);
+    assert.equal(f.progressionStore.coins,375);
+    assert.equal(f.service.summary('player','player-deposit-retry').savingsBalance,0);
+    f.service.persist=persist;
+    const retry=f.service.retryPending();
+    assert.equal(retry.ok,true);
+    assert.equal(f.progressionStore.coins,375);
+    assert.equal(f.service.summary('player','player-deposit-retry').savingsBalance,125);
+    assert.equal(f.service.audit().ok,true,JSON.stringify(f.service.audit().issues));
+    const restarted=new P27BankService(f.directory,{
+      progressionStore:f.progressionStore,clubFinanceService:{store:f.store},now:()=>1700000000000
+    });
+    assert.equal(restarted.audit().ok,true,JSON.stringify(restarted.audit().issues));
+    assert.equal(restarted.transfer({ownerType:'player',ownerId:'player-deposit-retry',action:'deposit',amount:125,operationId:'deposit-after-source-post'}).duplicate,true);
+    assert.equal(f.progressionStore.coins,375);
+  }finally{f.cleanup();}
+});
+
 test('P27 banque : refuse les identifiants réutilisés avec un montant différent et les retraits sans solde',()=>{
   const f=setup();try{
     f.service.transfer({ownerType:'player',ownerId:'player-1',action:'deposit',amount:100,operationId:'fixed-operation'});
