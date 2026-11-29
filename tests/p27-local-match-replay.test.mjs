@@ -48,6 +48,23 @@ test('P27 local replay : interpole les joueurs et le ballon pendant une lecture 
   assert.equal(replay.active, null);
 });
 
+test('P27 local replay : restaure le propriétaire du ballon après la lecture', () => {
+  const replay = new LocalMatchReplay();
+  const { game, player, ball } = fixture();
+  ball.owner = player;
+  replay.capture(game, 0);
+  player.pos.x = 2;
+  ball.pos.x = 3;
+  replay.capture(game, 100);
+
+  assert.equal(replay.begin(game, 'important-chance', 100, 100), true);
+  assert.equal(replay.render(game, 150), false);
+  assert.equal(ball.owner, null, 'le ballon est libre pendant la restitution');
+  assert.equal(replay.render(game, 200), true);
+  replay.finish();
+  assert.equal(ball.owner, player, 'la possession initiale est restaurée à la reprise');
+});
+
 test('P27 local replay : regroupe les événements du même tir et laisse le temps au but de rebond', () => {
   const replay = new LocalMatchReplay({ groupingWindowMs: 900 });
   assert.equal(replay.noteOpportunity('woodwork', 'p1:1200', 1_000), true);
