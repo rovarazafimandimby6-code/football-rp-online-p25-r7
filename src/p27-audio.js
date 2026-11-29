@@ -114,8 +114,11 @@ export class P27AudioManager {
       audio.volume = volume;
       audio.loop = loop;
       const result = audio.play();
-      if (result?.catch) result.catch(() => {});
       if (channel === 'ambience') this.ambienceAudio = audio;
+      if (result?.catch) result.catch(() => {
+        // A rejected mobile playback must not leave a dead ambience handle behind.
+        if (channel === 'ambience' && this.ambienceAudio === audio) this.ambienceAudio = null;
+      });
       return true;
     } catch (_) {
       return false;
