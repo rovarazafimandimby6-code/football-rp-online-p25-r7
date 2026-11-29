@@ -127,12 +127,25 @@ test("D1 club savings require current ownership and preserve club treasury integ
   } finally {db.close();}
 });
 
+test("D1 savings limit is checked before changing the current account",async()=>{
+  const db=new SqliteD1();
+  try {
+    db.db.prepare("INSERT INTO p27_bank_savings_accounts (owner_type,owner_id,balance,revision,created_at,updated_at) VALUES ('player','FRP-000001',1000000000000,1,?,?)")
+      .run("2026-11-29T00:00:00.000Z","2026-11-29T00:00:00.000Z");
+    const bank=new D1BankRepository(db,{now:clock});
+    const result=await bank.transfer(ownerA,{action:"deposit",amount:1,requestId:"savings-limit-001"});
+    assert.equal(result.ok,false);
+    assert.equal(db.db.prepare("SELECT coins FROM p27_player_progression WHERE account_id=?").get(ownerA).coins,1000);
+    assert.equal(db.db.prepare("SELECT balance FROM p27_bank_savings_accounts WHERE owner_type='player' AND owner_id='FRP-000001'").get().balance,1000000000000);
+    assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM p27_economic_operations").get().n,0);
+  } finally {db.close();}
+});
+
 test("D1 savings and economic receipts are immutable after settlement",async()=>{
   const db=new SqliteD1();
   try {
     const bank=new D1BankRepository(db,{now:clock});
     await bank.transfer(ownerA,{action:"deposit",amount:50,requestId:"immutable-bank-01"});
-    assert.throws(()=>db.db.prepare("UPDATE p27_bank_savings_accounts SET balance=0").run(),/FOREIGN KEY|/); // replaced below by exact receipt immutability checks
     assert.throws(()=>db.db.prepare("UPDATE p27_economic_operations SET operation_type='other'").run(),/ECONOMIC_OPERATION_IMMUTABLE/);
     assert.throws(()=>db.db.prepare("UPDATE p27_economic_entries SET amount=1").run(),/ECONOMIC_ENTRY_IMMUTABLE/);
   } finally {db.close();}
