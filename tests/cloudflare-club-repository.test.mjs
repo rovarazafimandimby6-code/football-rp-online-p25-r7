@@ -224,6 +224,21 @@ test("D1 settlement pays player bonuses and salaries atomically with balanced im
       event_id:"weekly-salary-01",club_id:"club-alpha",amount:1000,created_at:now(),posted:1
     });
     assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM p27_club_player_wage_checkpoints").get().n,1);
+    const salaryReplay=await repo.payPlayerFromClub("club-alpha",ownerA,{
+      paymentId:"weekly-salary-01",recipientAccountId:ownerB,amount:1000,category:"salary",
+      description:"Salaire hebdomadaire",createdAt:now()
+    });
+    assert.equal(salaryReplay.ok,true);
+    assert.equal(salaryReplay.duplicate,true);
+    assert.equal(salaryReplay.clubBalance,3650);
+    assert.equal(salaryReplay.playerBalance,1600);
+    assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM p27_club_player_wage_checkpoints").get().n,1);
+    const salaryConflict=await repo.payPlayerFromClub("club-alpha",ownerA,{
+      paymentId:"weekly-salary-01",recipientAccountId:ownerB,amount:1001,category:"salary",
+      description:"Salaire hebdomadaire",createdAt:now()
+    });
+    assert.equal(salaryConflict.ok,false);
+    assert.equal(salaryConflict.reason,"payment-id-conflict");
     const entries=db.db.prepare("SELECT operation_id,entry_index,owner_type,owner_id,direction,category,amount FROM p27_economic_entries ORDER BY operation_id,entry_index").all();
     assert.equal(entries.length,4);
     const payments = new Map();
