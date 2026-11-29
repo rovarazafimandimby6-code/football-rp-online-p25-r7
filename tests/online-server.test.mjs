@@ -1095,6 +1095,7 @@ test('P27 replay : un poteau déclenche un replay différé après la fenêtre d
   const created = manager.create();
   manager.join(created.id);
   const room = manager.rooms.get(created.id);
+  room.kickoffPending = false; room.kickoffUntil = 0; room.startedAt = now; room.lastTickAt = now;
   room.kickoffPending = false;
   room.ball.ownerId = null;
   const shooter = [...room.players.values()].find(player => !player.isBot);
@@ -1126,6 +1127,7 @@ test('P27 replay : un but dans la fenêtre de regroupement reste prioritaire sur
   const created = manager.create();
   manager.join(created.id);
   const room = manager.rooms.get(created.id);
+  room.kickoffPending = false; room.kickoffUntil = 0; room.startedAt = now; room.lastTickAt = now;
   room.kickoffPending = false;
   room.ball.ownerId = null;
   const shooter = [...room.players.values()].find(player => !player.isBot);
@@ -1154,6 +1156,7 @@ test('P27 replay : un face-à-face manqué devient une occasion importante rejou
   const created = manager.create();
   manager.join(created.id);
   const room = manager.rooms.get(created.id);
+  room.kickoffPending = false; room.kickoffUntil = 0; room.startedAt = now; room.lastTickAt = now;
   room.kickoffPending = false;
   room.ball.ownerId = null;
   const shooter = [...room.players.values()].find(player => !player.isBot);
@@ -1178,6 +1181,7 @@ test('P27 replay : un tir repoussé par un défenseur près de la ligne est regr
   const created = manager.create();
   manager.join(created.id);
   const room = manager.rooms.get(created.id);
+  room.kickoffPending = false; room.kickoffUntil = 0; room.startedAt = now; room.lastTickAt = now;
   room.kickoffPending = false;
   room.ball.ownerId = null;
   const shooter = [...room.players.values()].find(player => !player.isBot);
