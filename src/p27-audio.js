@@ -210,11 +210,19 @@ export class P27CommentaryDirector {
       const red = Number(detail.score?.red || 0);
       const tied = blue === red;
       const margin = Math.abs(blue - red);
+      const scoringScore = detail.team === 'blue' ? blue : detail.team === 'red' ? red : null;
+      const opponentScore = detail.team === 'blue' ? red : detail.team === 'red' ? blue : null;
       const scoreContext = tied
         ? (language === 'fr' ? 'Égalisation !' : 'That is the equaliser!')
-        : margin > 1
-          ? (language === 'fr' ? 'L’écart se creuse !' : 'The lead is extended!')
-          : (language === 'fr' ? 'Cette équipe prend l’avantage !' : 'They move in front!');
+        : scoringScore === null
+          ? (margin > 1
+            ? (language === 'fr' ? 'L’écart est désormais de plusieurs buts !' : 'There is now a multi-goal gap!')
+            : (language === 'fr' ? 'Le score évolue !' : 'The score changes!'))
+          : scoringScore > opponentScore
+            ? (scoringScore - 1 <= opponentScore
+              ? (language === 'fr' ? 'Cette équipe prend l’avantage !' : 'They move in front!')
+              : (language === 'fr' ? 'L’équipe creuse son avance !' : 'The team extends its lead!'))
+            : (language === 'fr' ? 'Cette équipe réduit son retard !' : 'They pull one back!');
       const minute = Number.isFinite(detail.minute) && detail.minute > 0 ? Math.floor(detail.minute) : 0;
       const ordinal = minute % 100 >= 11 && minute % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[minute % 10] || 'th');
       const timePrefix = minute ? (language === 'fr' ? `À la ${minute}e minute, ` : `In the ${minute}${ordinal} minute, `) : '';
