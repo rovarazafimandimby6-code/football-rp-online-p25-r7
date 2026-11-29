@@ -118,3 +118,26 @@ test('P27 cashflow : refuse les prêts non validés et les comptes club manquant
   const emptyStore = new ClubFinanceStore(null, 'finance-empty');
   assert.equal(simulateP27ClubFinanceLedger({ clubs: [club], financeStore: emptyStore }).reason, 'finance-account-not-found');
 });
+
+
+test('P27 cashflow : refuse les agrégats qui dépassent la précision entière sûre',()=>{
+  const report=simulateP27SeasonCashflow({
+    clubs:[
+      {id:'club-overflow-a',division:'D1',budget:Number.MAX_SAFE_INTEGER},
+      {id:'club-overflow-b',division:'D1',budget:1}
+    ]
+  });
+  assert.deepEqual(report,{ok:false,reason:'cashflow-overflow'});
+});
+
+test('P27 cashflow : refuse le cumul de dépenses impayées non représentable exactement',()=>{
+  const club={id:'club-unpaid-overflow',division:'D1',budget:0};
+  const report=simulateP27SeasonCashflow({
+    clubs:[club],
+    events:[
+      {id:'unpaid-a',clubId:club.id,category:'salary',direction:'expense',amount:Number.MAX_SAFE_INTEGER,createdAt:1},
+      {id:'unpaid-b',clubId:club.id,category:'salary',direction:'expense',amount:1,createdAt:2}
+    ]
+  });
+  assert.deepEqual(report,{ok:false,reason:'cashflow-overflow',eventId:'unpaid-b'});
+});
