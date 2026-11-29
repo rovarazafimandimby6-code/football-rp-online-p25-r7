@@ -818,8 +818,8 @@ const worker = {
       try {
         body = JSON.parse(rawBody);
         if (!body || typeof body !== "object" || Array.isArray(body) ||
-            typeof body.clubId !== "string" || typeof body.recipientPlayerId !== "string" ||
-            !/^FRP-[0-9]{6}$/.test(body.recipientPlayerId) ||
+            typeof body.clubId !== "string" || !/^[a-z0-9][a-z0-9-]{0,47}$/i.test(body.clubId) ||
+            typeof body.recipientPlayerId !== "string" || !/^FRP-[0-9]{6}$/.test(body.recipientPlayerId) ||
             !["salary", "player-bonus"].includes(body.category))
           throw new Error();
       } catch { return json(400, { error: "INVALID_PAYROLL_EVENT" }); }
