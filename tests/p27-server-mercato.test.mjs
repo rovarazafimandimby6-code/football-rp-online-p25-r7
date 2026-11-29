@@ -45,6 +45,13 @@ test('P27 server mercato: refuse les instantanés incomplets ou les contrats mal
   assert.deepEqual(buildP27ServerMercatoView(source), { ok: false, reason: 'invalid-server-contract' });
 });
 
+test('P27 server mercato: expose la relation de prêt sans perdre le contrat parent', () => {
+  const source = payload();
+  source.career.contract.loan = { status: 'active', parentClubId: 'club-a', expiresAt: '2026-02-01T00:00:00.000Z' };
+  const view = buildP27ServerMercatoView(source);
+  assert.deepEqual(view.contract.loan, { status: 'active', parentClubId: 'club-a', expiresAt: '2026-02-01T00:00:00.000Z' });
+});
+
 test('P27 server mercato: ignore les entrées d’offre invalides et borne l’historique affiché', () => {
   const source = payload();
   source.career.offers.push(null, { id: 'broken' });
