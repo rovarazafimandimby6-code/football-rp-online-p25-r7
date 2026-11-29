@@ -158,6 +158,12 @@ test("D1 sponsor bonus requires trusted evidence, pays once and preserves reserv
     assert.equal(fixture.db.prepare("SELECT coins FROM p27_player_progression WHERE account_id=?").get(account).coins,250);
     const pool=fixture.db.prepare("SELECT available,reserved,spent FROM p27_sponsor_program_pools WHERE pool_id='players'").get();
     assert.deepEqual({...pool},{available:8800,reserved:1050,spent:150});
+    for(const milestone of ["mid-season","end-season"])
+      assert.equal((await repo.settleInstallment("sponsor-contract-01",milestone,{now:at+3000})).ok,true);
+    assert.equal((await repo.closeContract("sponsor-contract-01",{now:at+3000})).ok,true);
+    const replayAfterClose=await repo.settleBonus("sponsor-contract-01","clean-sheet-01",{now:at+3001});
+    assert.equal(replayAfterClose.ok,true);
+    assert.equal(replayAfterClose.duplicate,true);
   }finally{fixture.close();}
 });
 
@@ -201,5 +207,8 @@ test("D1 sponsor close releases unused bonus reserve after all fixed checkpoints
     assert.deepEqual(closed,{ok:true,released:200,status:"completed"});
     assert.equal(fixture.db.prepare("SELECT reserved FROM p27_sponsor_program_pools WHERE pool_id='players'").get().reserved,0);
     assert.equal(fixture.db.prepare("SELECT status FROM p27_sponsor_contracts WHERE contract_id=?").get("sponsor-contract-01").status,"completed");
+    const replay=await repo.settleInstallment("sponsor-contract-01","activation",{now:at+3000});
+    assert.equal(replay.ok,true);
+    assert.equal(replay.duplicate,true);
   }finally{fixture.close();}
 });
