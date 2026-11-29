@@ -237,21 +237,32 @@ test('P27 sponsoring : le règlement économique expire automatiquement les invi
   } finally { f.cleanup(); }
 });
 
-test('P27 sponsoring : audit rapproche les échéances payées avec le compte du bénéficiaire',()=>{
- const f=setup();try{
-  const start=Date.UTC(2027,0,1),clubId=DEFAULT_CLUBS[0].id;
-  const signed=f.service.signContract({
-   id:'audit-recipient-sponsor',sponsorId:'orange',division:'D5',
-   contractType:'club-main',recipientId:clubId,fixedAmount:10000,
-   bonusBudget:1000,signedAt:start,midSeasonAt:start+7*86400000,endsAt:start+14*86400000
-  });
-  assert.equal(signed.ok,true);
-  assert.equal(f.service.settleDue(start).paid,1);
-  assert.equal(f.service.audit().ok,true);
-  const account=f.clubFinanceService.store.accounts.get(clubId);
-  account.entries=account.entries.filter(entry=>entry.id!=='sp-audit-recipient-sponsor-activation');
-  const audit=f.service.audit();
-  assert.equal(audit.ok,false);
-  assert.ok(audit.issues.some(issue=>issue.type==='sponsor-recipient-payment-missing'));
- }finally{f.cleanup();}
+test('P27 sponsoring : audit rapproche les échéances payées avec le compte du bénéficiaire', () => {
+  const f = setup();
+  try {
+    const start = Date.UTC(2027, 0, 1);
+    const clubId = DEFAULT_CLUBS[0].id;
+    const signed = f.service.signContract({
+      id: 'audit-recipient-sponsor',
+      sponsorId: 'orange',
+      division: 'D5',
+      contractType: 'club-main',
+      recipientId: clubId,
+      fixedAmount: 10000,
+      bonusBudget: 1000,
+      signedAt: start,
+      midSeasonAt: start + 7 * 86400000,
+      endsAt: start + 14 * 86400000
+    });
+    assert.equal(signed.ok, true);
+    assert.equal(f.service.settleDue(start).paid, 1);
+    assert.equal(f.service.audit().ok, true);
+    const account = f.clubFinanceService.store.accounts.get(clubId);
+    account.entries = account.entries.filter(entry => entry.id !== 'sp-audit-recipient-sponsor-activation');
+    const audit = f.service.audit();
+    assert.equal(audit.ok, false);
+    assert.ok(audit.issues.some(issue => issue.type === 'sponsor-recipient-payment-missing'));
+  } finally {
+    f.cleanup();
+  }
 });
