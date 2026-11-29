@@ -281,3 +281,15 @@ test('P27 commentary can cancel queued speech without disposing the director', (
   assert.equal(cancelled, 3); // explicit cancel + high-priority goal + final stop
   assert.equal(director.commentate('goal', { score: { blue: 2, red: 0 } }), false);
 });
+
+
+test('P27 commentator does not use a known mismatched installed voice', () => {
+  const spoken = [];
+  const speech = { getVoices: () => [{ name: 'English voice', lang: 'en-GB' }], speak: utterance => spoken.push(utterance), cancel() {} };
+  const director = new P27CommentaryDirector(
+    { settings: { enabled: true, commentary: 0.8, commentaryLanguage: 'fr' } },
+    { speech, utteranceFactory: text => ({ text }), now: () => 170000 }
+  );
+  assert.equal(director.commentate('goal', { score: { blue: 1, red: 0 } }), false);
+  assert.equal(spoken.length, 0);
+});
