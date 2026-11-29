@@ -125,6 +125,8 @@ La première interface locale CAPITAL ONEIR est maintenant accessible depuis le 
 
 Le parcours hors ligne utilise également `src/p27-local-bank.js` : le portefeuille local et la trésorerie locale des clubs sont les comptes courants de référence, tandis que l'épargne est conservée séparément. Le raccourci du solde de pièces ouvre l'écran CAPITAL ONEIR ; un accès complémentaire est présent dans le résumé de carrière. Les dépôts et retraits locaux sont journalisés et protégés contre les doubles opérations.
 
+Le chargement du registre local vérifie désormais l'intégrité croisée des comptes, opérations et mouvements d'historique : chaque opération terminée doit posséder exactement son mouvement correspondant, chaque opération en attente doit rester sans mouvement final, les identifiants doivent être uniques et chaque opération doit référencer un compte existant. L'historique n'est plus tronqué indépendamment du journal des opérations, ce qui évite de rendre incohérents les anciens comptes après un grand nombre de mouvements. Des tests couvrent les historiques absents, falsifiés, les dates invalides et les comptes manquants. Cette validation porte sur le stockage local ; elle ne remplace pas encore le rapprochement avec le registre serveur.
+
 
 **Limite de synchronisation à traiter avant une sortie en ligne :** le registre local d'épargne et le registre serveur sont deux stockages distincts. Les opérations hors ligne sont conservées sur l'appareil ; elles ne sont pas encore réconciliées avec le compte bancaire serveur lors de la synchronisation Google. Ne pas présenter l'épargne locale comme synchronisée entre appareils avant cette étape.
 
