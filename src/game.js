@@ -43,6 +43,7 @@ export class Game {
     this.onAudioEvent = typeof callbacks.onAudioEvent === 'function' ? callbacks.onAudioEvent : null;
     this.commentaryTeamNames = { blue: String(callbacks.homeClubName || 'Équipe domicile'), red: String(callbacks.awayClubName || 'Équipe extérieure') };
     this.commentaryBuildUp = { team: null, passes: 0 };
+    this.commentaryTransition = null;
     this.onExitMatch = callbacks.onExitMatch || null;
 
     const rosterConfigs = [
@@ -231,10 +232,20 @@ export class Game {
       teamName: this.commentaryTeamNames[detail.team] || '',
       passStreak: this.commentaryBuildUp.passes,
       buildupPasses: this.commentaryBuildUp.passes,
+      counterAttack: Boolean(this.commentaryTransition
+        && this.commentaryTransition.team === detail.team
+        && virtualSeconds - this.commentaryTransition.startedAt <= 12
+        && virtualSeconds >= this.commentaryTransition.startedAt),
+      counterAttackSeconds: this.commentaryTransition
+        ? Math.max(0, virtualSeconds - this.commentaryTransition.startedAt) : null,
       ...detail
     };
     try { this.onAudioEvent?.(eventKey, context); } catch (_) {}
-    if (['shot', 'goal', 'foul', 'kickoff'].includes(eventKey)) this.commentaryBuildUp = { team: null, passes: 0 };
+    if (detail.team && this.commentaryTransition && detail.team !== this.commentaryTransition.team) this.commentaryTransition = null;
+    if (['shot', 'goal', 'foul', 'kickoff'].includes(eventKey)) {
+      this.commentaryBuildUp = { team: null, passes: 0 };
+      if (eventKey !== 'shot') this.commentaryTransition = null;
+    }
   }
 
   playTone(freq, duration = 0.08, gainVal = 0.05) {
@@ -583,8 +594,13 @@ export class Game {
     this.match.stats[shooter.team].shots++;
     if (shooter.isControlled) this.playerMatchStats.shots++;
     this.match.recordEvent('shot', shooter.team, shooter.name);
-    this.emitAudioEvent('shot', { team: shooter.team, playerName: shooter.name, power });
-    if (Math.abs(aimZ) <= PITCH.GOAL_W * 0.48) {
+    const shotOnTarget = Math.abs(aimZ) <= PITCH.GOAL_W * 0.48;
+    this.emitAudioEvent('shot', {
+      team: shooter.team, playerName: shooter.name, power,
+      onTarget: shotOnTarget,
+      distanceToGoal: Math.abs(targetX - shooter.pos.x)
+    });
+    if (shotOnTarget) {
       this.match.stats[shooter.team].onTarget++;
     }
     this.playTone(170, 0.11, 0.08);
@@ -685,6 +701,12 @@ export class Game {
       this.ball.owner = player;
       this.ball.lastTouchTeam = player.team;
       this.ball.lastTouchPlayer = player;
+      if (opponentCarrier) {
+        this.commentaryTransition = {
+          team: player.team,
+          startedAt: toVirtualMatchSeconds(this.match.elapsedMatchTime, this.match.halfDuration)
+        };
+      }
       this.ball.vel.set(player.vel.x * 0.22, 0, player.vel.z * 0.22);
       this.match.stats[player.team].tackles++;
       if (player.isControlled) this.playerMatchStats.tackles++;
