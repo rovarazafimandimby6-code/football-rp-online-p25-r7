@@ -449,6 +449,31 @@ test('P27 réconciliation : signale les événements financiers source ignorés 
 });
 
 
+
+test('P27 réconciliation : détecte les journaux sans événement source et les écritures sans journal',()=>{
+ const clubA=DEFAULT_CLUBS[0],clubB=DEFAULT_CLUBS[1];
+ const events=[
+  {id:'orphan-source-transfer',type:'transfer',fromClubId:clubA.id,toClubId:clubB.id,fee:700,at:Date.UTC(2027,0,10)},
+  {id:'orphan-source-wage',type:'salary-payment',clubId:clubA.id,amount:350,at:Date.UTC(2027,0,11)}
+ ];
+ const f=setup({events});
+ try {
+  assert.equal(f.service.syncRecordedTransferFees().ok,true);
+  assert.equal(f.service.syncRecordedPlayerWages().ok,true);
+  events.splice(0,2);
+  f.service.store.post(clubA.id,{id:'transfer-fee-in-ledger-orphan',category:'transfer-income',amount:25,direction:'income'});
+  f.service.store.post(clubA.id,{id:'player-wage-ledger-orphan',category:'wages',amount:25,direction:'expense'});
+  const audit=f.service.auditReconciliation();
+  const types=audit.issues.map(issue=>issue.type);
+  assert.equal(audit.ok,false);
+  assert.ok(types.includes('transfer-journal-source-event-missing'));
+  assert.ok(types.includes('player-wage-journal-source-event-missing'));
+  assert.ok(types.includes('transfer-ledger-entry-without-journal'));
+  assert.ok(types.includes('player-wage-ledger-entry-without-journal'));
+ } finally {f.cleanup();}
+});
+
+
 test('P27 finance : refuse un checkpoint de paie invalide pour un club existant',()=>{
  const f=setup();
  try {
