@@ -72,8 +72,8 @@ test("D1 progression applies a match reward once and records its idempotency key
   assert.equal(reward.reward.coins, 42);
   assert.equal(reward.revision, 2);
   assert.equal(db.economicOperations.size, 1);
-  assert.equal(db.economicOperations.get("match-match-001").payload_hash.length, 64);
-  assert.deepEqual(db.economicEntries[0], { operation_id: "match-match-001", entry_index: 0, owner_type: "player", owner_id: "FRP-000001", direction: "credit", category: "match-reward", amount: 42, currency: "coins", created_at: "2026-11-25T12:00:00.000Z" });
+  assert.equal(db.economicOperations.get("match-FRP-000001-match-001").payload_hash.length, 64);
+  assert.deepEqual(db.economicEntries[0], { operation_id: "match-FRP-000001-match-001", entry_index: 0, owner_type: "player", owner_id: "FRP-000001", direction: "credit", category: "match-reward", amount: 42, currency: "coins", created_at: "2026-11-25T12:00:00.000Z" });
   const duplicate = await repository.grantMatchReward(accountId, { matchId: "match-001", result: "win", minutesPlayedMs: 60000, rating: 8 });
   assert.equal(duplicate.duplicate, true);
   assert.equal(duplicate.reward.experience, 0);
