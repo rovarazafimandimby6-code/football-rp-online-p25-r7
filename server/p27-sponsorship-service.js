@@ -443,7 +443,7 @@ export class P27SponsorshipService {
     if (contract.contractType === 'competition-event') {
       next.eventPayments.push({
         id: `sb-${id}-${bonus}`, contractId: id,
-        eventId: contract.recipientId, sponsorId: contract.sponsorId, amount: value, paidAt: validatedAt
+        eventId: contract.recipientId, sponsorId: contract.sponsorId, amount: value, paidAt: paymentAt
       });
     }
     if (!this.persist(next)) return { ok: false, reason: 'sponsor-persistence-failed', stage: 'completion', pending: true };
@@ -627,7 +627,7 @@ export class P27SponsorshipService {
           const eventPayment = this.state.eventPayments.find(item => item.id === expected);
           if (!eventPayment) issues.push({ type:'sponsor-event-payment-missing', paymentId:expected });
           else if (eventPayment.contractId !== contract.id || eventPayment.eventId !== contract.recipientId ||
-              eventPayment.amount !== bonus.amount)
+              eventPayment.amount !== bonus.amount || eventPayment.paidAt !== bonus.paidAt)
             issues.push({ type:'sponsor-event-payment-conflict', paymentId:expected });
         }
       }
