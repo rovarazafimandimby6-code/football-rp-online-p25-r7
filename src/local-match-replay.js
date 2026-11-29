@@ -80,6 +80,9 @@ export class LocalMatchReplay {
     const frames = this.frames.filter(frame => frame.at >= startAt && frame.at <= now);
     this.active = {
       type, durationMs, startedAt: now, ball: game.ball, originalBallOwner: game.ball.owner ?? null,
+      originalVisibility: new Map(game.players
+        .filter(player => player.visual?.root)
+        .map(player => [player, player.visual.root.visible])),
       frames: frames.length ? frames.map(frame => ({
         ...frame, ball: { ...frame.ball }, players: frame.players.map(player => ({ ...player })),
       })) : [readFrame(game, now)],
@@ -102,24 +105,32 @@ export class LocalMatchReplay {
     const left = frames[leftIndex] || frames[0];
     const right = frames[rightIndex] || left;
     const blend = right.at > left.at ? clamp((targetAt - left.at) / (right.at - left.at), 0, 1) : 0;
+    const leftPlayers = new Map(left.players.map(player => [player.id, player]));
     const rightPlayers = new Map(right.players.map(player => [player.id, player]));
 
-    for (const playerFrame of left.players) {
-      const player = game.players.find(candidate => String(candidate.id) === playerFrame.id);
-      if (!player) continue;
-      const next = rightPlayers.get(playerFrame.id) || playerFrame;
-      player.pos.x = playerFrame.x + (next.x - playerFrame.x) * blend;
-      player.pos.y = playerFrame.y + (next.y - playerFrame.y) * blend;
-      player.pos.z = playerFrame.z + (next.z - playerFrame.z) * blend;
-      const facingDelta = Math.atan2(Math.sin(next.facing - playerFrame.facing), Math.cos(next.facing - playerFrame.facing));
-      player.facing = playerFrame.facing + facingDelta * blend;
+    // Substitutions may change the active roster between captured frames. Render the
+    // union of both snapshots and switch visibility at the midpoint of each transition.
+    for (const player of game.players) {
+      const id = String(player.id);
+      const previous = leftPlayers.get(id);
+      const next = rightPlayers.get(id);
+      const root = player.visual?.root;
+      if (root) root.visible = Boolean(blend < 0.5 ? previous : next);
+      if (!previous && !next) continue;
+      const from = previous || next;
+      const to = next || previous;
+      player.pos.x = from.x + (to.x - from.x) * blend;
+      player.pos.y = from.y + (to.y - from.y) * blend;
+      player.pos.z = from.z + (to.z - from.z) * blend;
+      const facingDelta = Math.atan2(Math.sin(to.facing - from.facing), Math.cos(to.facing - from.facing));
+      player.facing = from.facing + facingDelta * blend;
       player.vel?.set?.(
-        playerFrame.vx + (next.vx - playerFrame.vx) * blend, 0,
-        playerFrame.vz + (next.vz - playerFrame.vz) * blend
+        from.vx + (to.vx - from.vx) * blend, 0,
+        from.vz + (to.vz - from.vz) * blend
       );
-      player.animState = blend < 0.5 ? playerFrame.animState : next.animState;
-      player.animTimer = playerFrame.animTimer + (next.animTimer - playerFrame.animTimer) * blend;
-      player.stridePhase = playerFrame.stridePhase + (next.stridePhase - playerFrame.stridePhase) * blend;
+      player.animState = blend < 0.5 ? from.animState : to.animState;
+      player.animTimer = from.animTimer + (to.animTimer - from.animTimer) * blend;
+      player.stridePhase = from.stridePhase + (to.stridePhase - from.stridePhase) * blend;
     }
 
     for (const key of ['x', 'y', 'z']) {
@@ -138,6 +149,11 @@ export class LocalMatchReplay {
   finish() {
     const completed = this.active;
     if (completed?.ball) completed.ball.owner = completed.originalBallOwner;
+    if (completed?.originalVisibility) {
+      for (const [player, visible] of completed.originalVisibility) {
+        if (player?.visual?.root) player.visual.root.visible = visible;
+      }
+    }
     this.active = null;
     // Keep queued groups so the next replay can play after this one.
     if (this.pending.length === 0) this.frames = [];
