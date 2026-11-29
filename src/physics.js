@@ -183,19 +183,28 @@ export class PhysicsEngine {
       const defendingTeam = Object.keys(dirs).find((team) => dirs[team] === -endSide) || (endSide < 0 ? 'blue' : 'red');
       const attackingTeam = defendingTeam === 'blue' ? 'red' : 'blue';
       ball.syncVisual(dt);
+      const shooter = ball.lastShotPlayer;
+      const shotAge = Number(callbacks.matchTime) - Number(ball.lastShotAt);
+      const shotDirection = shooter ? (dirs[shooter.team] || (shooter.team === 'blue' ? 1 : -1)) : 0;
+      const distanceToGoal = shooter ? shotDirection * (PITCH.HALF_L - shooter.pos.x) : Infinity;
+      const shotMissed = Boolean(shooter && Number.isFinite(ball.lastShotAt) &&
+        shotAge >= 0 && shotAge <= 8 && distanceToGoal >= 0 &&
+        distanceToGoal <= 12 && Math.abs(shooter.pos.z) <= 8);
       if (ball.lastTouchTeam === defendingTeam) {
         return {
           type: 'corner',
           team: attackingTeam,
           x: endSide * (PITCH.HALF_L - 1.0),
-          z: (ball.pos.z >= 0 ? 1 : -1) * (PITCH.HALF_W - 1.0)
+          z: (ball.pos.z >= 0 ? 1 : -1) * (PITCH.HALF_W - 1.0),
+          shotMissed,
         };
       }
       return {
         type: 'goalkick',
         team: defendingTeam,
         x: endSide * (PITCH.HALF_L - 4.2),
-        z: 0
+        z: 0,
+        shotMissed,
       };
     }
 
