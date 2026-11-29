@@ -913,7 +913,7 @@ export class Game {
         } else if (this.match.phase === 'goal' && this.match.phaseTimer <= 0) {
           this.match.phase = 'playing';
           this.resetPositions();
-          this.ui.setStatus('REPRISE DU JEU');
+          this.ui.setStatus('COUP D’ENVOI');
         }
       } else if (this.match.phase === 'playing' && this.localKickoffTimer > 0) {
         this.localKickoffTimer = Math.max(0, this.localKickoffTimer - dt);
