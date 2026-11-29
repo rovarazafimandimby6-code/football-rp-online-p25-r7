@@ -164,3 +164,43 @@ test("P27 banc : transmet une demande d'entrée uniquement depuis le banc", asyn
   assert.equal(await bridge.requestEntry(), true);
   assert.equal(requests, 1);
 });
+
+
+test('P27 replay mobile : la scène rejoue les positions serveur et bloque les commandes jusqu’à la fin', async () => {
+  const f = fixture();
+  const replayModes = [];
+  f.controls.setReplayMode = active => replayModes.push(active);
+  const bridge = new OnlineMatchBridge({ ...f, now: () => 1000 });
+  bridge.bindJoin({ playerId: 'human-1' });
+  const startedAt = Date.now() - 1_000;
+  bridge.applyState({
+    sequence: 1, phase: 'playing',
+    players: [
+      { id: 'human-1', team: 'blue', slot: 0, x: 1, z: 1, vx: 0, vz: 0, facing: 0, isOnPitch: true },
+      { id: 'bot-1', team: 'red', slot: 0, x: -1, z: -1, vx: 0, vz: 0, facing: 0, isOnPitch: true }
+    ],
+    ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0 },
+    replay: {
+      id: 'goal-test', type: 'goal', status: 'playing', durationMs: 1_000, startedAt,
+      frames: [
+        { at: 0, ball: { x: 0, y: 0.36, z: 0 }, players: [
+          { id: 'human-1', x: 0, z: 0, facing: 0 }, { id: 'bot-1', x: -2, z: -2, facing: 0 }
+        ] },
+        { at: 50, ball: { x: 4, y: 0.36, z: 3 }, players: [
+          { id: 'human-1', x: 4, z: 2, facing: 1 }, { id: 'bot-1', x: -4, z: -3, facing: 1 }
+        ] }
+      ]
+    }
+  });
+  assert.deepEqual(replayModes, [true]);
+  assert.equal(await bridge.sendControls(1000), false);
+  assert.equal(f.sent.length, 0);
+  bridge.renderRemotePlayers(1);
+  assert.equal(f.players.find(player => player.team === 'blue' && player.slotIndex === 0).pos.x, 4);
+  assert.equal(f.players.find(player => player.team === 'red' && player.slotIndex === 0).pos.z, -3);
+  assert.equal(f.ball.pos.x, 4);
+  bridge.applyState({ sequence: 2, phase: 'playing', players: [], ball: null, replay: { id: 'goal-test', status: 'completed', frames: [] } });
+  assert.deepEqual(replayModes, [true, false]);
+  assert.equal(await bridge.sendControls(1100), true);
+  assert.equal(f.sent.length, 1);
+});
