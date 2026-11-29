@@ -39,7 +39,8 @@ export function prepareRoomKickoff(room, team) {
   room.kickoffPlayerId = kicker.id;
   room.kickoffPending = true;
   const delayMs = clamp(Number(room.kickoffDelayMs) || 0, 0, 3_000);
-  room.kickoffUntil = (Number(room.lastTickAt) || Date.now()) + delayMs;
+  const kickoffStartedAt = Number.isFinite(room.lastTickAt) ? room.lastTickAt : Date.now();
+  room.kickoffUntil = kickoffStartedAt + delayMs;
   room.kickoffDeadline = room.kickoffUntil;
   if (Number.isFinite(room.startedAt)) room.startedAt += delayMs;
   room.nextKickoffTeam = null;
