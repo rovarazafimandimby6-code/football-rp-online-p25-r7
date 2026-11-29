@@ -1313,3 +1313,22 @@ test('P27 prolongations : un match nul activé joue deux périodes de 40 seconde
   assert.equal(room.elapsedMs, maxMs + 80_000);
   assert.equal(room.result.outcome, 'draw');
 });
+
+
+test('P27 replay réseau : les images ne sont renvoyées qu'au premier poll de chaque client', () => {
+  const manager = new RoomManager();
+  const created = manager.create();
+  const room = manager.rooms.get(created.id);
+  room.replay = {
+    id: 'replay-payload-test', type: 'goal', status: 'playing', durationMs: 4_000,
+    startedAt: 100, endsAt: 4_100,
+    frames: [{ at: 0, ball: { x: 1, y: 0.36, z: 0 }, players: [{ id: 'p1', x: 0, z: 0, y: 0, facing: 0 }] }],
+  };
+  const first = manager.getDelta(created.id, { afterSequence: -1, afterEventId: 0 });
+  assert.equal(first.state.replay.frames.length, 1);
+  const next = manager.getDelta(created.id, {
+    afterSequence: -1, afterEventId: 0, afterReplayId: 'replay-payload-test',
+  });
+  assert.equal(next.state.replay.status, 'playing');
+  assert.deepEqual(next.state.replay.frames, []);
+});
