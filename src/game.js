@@ -110,6 +110,7 @@ export class Game {
           const controlled = this.players.find(player => player.isControlled);
           if (controlled) this.activePlayer = controlled;
           this.ui?.setBenchStatus?.(state.players || [], callbacks.onlineJoinResult.playerId, state.phase, state.rotationRequests || [], state.rotationAvailable === true);
+          if (state.phase === 'halftime') this.ui?.setHalftimeReadiness?.(state.halftimeReady?.[callbacks.onlineJoinResult.team] === true);
           if (state.phase === 'fulltime') {
             this.match.phase = 'fulltime';
             if (state.result && !this.onlineMatchReportShown) {
@@ -147,6 +148,17 @@ export class Game {
           return rotated;
         } catch (error) {
           this.ui?.setStatus?.(`REMPLACEMENT : ${String(error?.message || 'refusé').slice(0, 42)}`);
+          throw error;
+        }
+      },
+      onContinueHalftime: async () => {
+        try {
+          const result = await this.onlineBridge?.continueFromHalftime();
+          if (result) this.ui?.setStatus?.('REPRISE DEMANDÉE');
+          return result;
+        } catch (error) {
+          this.ui?.setHalftimeReadiness?.(false);
+          this.ui?.setStatus?.(`REPRISE : ${String(error?.message || 'impossible').slice(0, 42)}`);
           throw error;
         }
       },
