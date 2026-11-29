@@ -132,9 +132,20 @@ export class LocalMatchReplay {
     return true;
   }
 
+  playbackDelta(realDt) {
+    if (!this.active || !Number.isFinite(realDt) || realDt <= 0) return 0;
+    const frames = this.active.frames || [];
+    if (frames.length < 2) return 0;
+    const firstAt = frames[0]?.at;
+    const lastAt = frames[frames.length - 1]?.at;
+    if (!Number.isFinite(firstAt) || !Number.isFinite(lastAt) || lastAt <= firstAt) return 0;
+    return realDt * (lastAt - firstAt) / this.active.durationMs;
+  }
+
   render(game, now, frameDt = 1 / 30) {
     if (!this.active || !Number.isFinite(now)) return false;
     const replay = this.active;
+    const playbackDt = this.playbackDelta(frameDt);
     const elapsed = clamp(now - replay.startedAt, 0, replay.durationMs);
     const frames = replay.frames;
     const firstAt = frames[0]?.at ?? now;
@@ -183,7 +194,7 @@ export class LocalMatchReplay {
       left.ball.vz + (right.ball.vz - left.ball.vz) * blend
     );
     game.ball.owner = null;
-    game.ball.syncVisual?.(frameDt);
+    game.ball.syncVisual?.(playbackDt);
     return elapsed >= replay.durationMs;
   }
 
