@@ -216,3 +216,22 @@ test('P27 commentator selects an installed voice matching the chosen language', 
   assert.equal(director.commentate('goal', { score: { blue: 1, red: 0 } }), true);
   assert.equal(spoken[0].voice, frenchVoice);
 });
+
+
+test('P27 commentator recognizes a counter-attack and a close-range shot on target', () => {
+  const director = new P27CommentaryDirector(
+    { settings: { enabled: true, commentary: 1, commentaryLanguage: 'fr' } },
+    { speech: { speak() {}, cancel() {} }, utteranceFactory: text => ({ text }), now: () => 130000 }
+  );
+  assert.match(director.buildLine('pass', { teamName: 'FC Horizon', counterAttack: true, counterAttackSeconds: 4 }, 'fr'), /part en contre/);
+  assert.match(director.buildLine('shot', { playerName: 'Rova', counterAttack: true }, 'fr'), /transition rapide/);
+  assert.match(director.buildLine('shot', { playerName: 'Rova', distanceToGoal: 10, onTarget: true }, 'fr'), /Grosse occasion/);
+});
+
+test('P27 game only marks counter-attacks after a successful recovery from an opponent carrier', () => {
+  const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+  assert.match(game, /if \(opponentCarrier\) \{\s*this\.commentaryTransition = \{/);
+  assert.match(game, /counterAttack: Boolean\(this\.commentaryTransition/);
+  assert.match(game, /onTarget: shotOnTarget/);
+  assert.match(game, /distanceToGoal: Math\.abs\(targetX - shooter\.pos\.x\)/);
+});
