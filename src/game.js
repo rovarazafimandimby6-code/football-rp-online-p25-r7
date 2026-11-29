@@ -37,6 +37,7 @@ export class Game {
     this.matchResultReported = false;
     this.onlineHalftimeShown = false;
     this.onlineKickoffShown = false;
+    this.onlineReplayId = null;
     this.playerMatchStats = this.createPlayerMatchStats();
     this.pendingControlledPass = null;
     this.callForPassCooldown = 0;
@@ -105,6 +106,15 @@ export class Game {
         },
         onError: (error) => this.ui?.setStatus?.(`RÉSEAU : ${String(error?.message || 'connexion interrompue').slice(0, 48)}`),
         onState: (state) => {
+          const replay = state.replay;
+          if (replay?.status === 'playing' && replay.id !== this.onlineReplayId) {
+            this.onlineReplayId = replay.id;
+            const replayLabel = replay.type === 'goal' ? 'BUT' : replay.type === 'exceptional-save' ? 'PARADE EXCEPTIONNELLE' : 'ACTION IMPORTANTE';
+            this.ui?.setStatus?.(`REPLAY · ${replayLabel}`);
+          } else if (replay?.status === 'completed' && replay.id === this.onlineReplayId) {
+            this.ui?.setStatus?.('FIN DU REPLAY · REPRISE DU MATCH');
+            this.onlineReplayId = null;
+          }
           this.match.blueScore = state.score?.blue ?? this.match.blueScore;
           this.match.redScore = state.score?.red ?? this.match.redScore;
           this.match.period = state.period || 1;
