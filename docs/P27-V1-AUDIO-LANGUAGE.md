@@ -11,7 +11,8 @@
 ## Implémentation commencée
 
 - `src/p27-language.js` : normalisation des langues, dictionnaire de base et application des libellés marqués.
-- `src/p27-audio.js` : gestionnaire audio léger, volumes centralisés, effets procéduraux et directeur de commentaire contextuel FR/EN utilisant la synthèse vocale native du navigateur lorsqu'une voix système est disponible.\n- Les sons de gameplay passent par ce gestionnaire : le volume des effets et la coupure générale s'appliquent aussi aux tonalités historiques du moteur.
+- `src/p27-audio.js` : gestionnaire audio léger, volumes centralisés, effets procéduraux et directeur de commentaire contextuel FR/EN utilisant la synthèse vocale native du navigateur lorsqu'une voix système est disponible.
+- Les effets des événements de match sont centralisés dans ce gestionnaire : volume des effets et coupure générale s'appliquent sans doublons aux passes, tirs, buts, fautes, tacles, rebonds et poteaux.
 - `src/main.js` : écran Paramètres connecté aux préférences persistantes ; retour au menu sans réinitialiser la carrière.
 - `p27-game-ui.css` : présentation compacte adaptée au hub mobile.
 - `tests/p27-audio-language.test.mjs` : tests unitaires et intégration des réglages.
@@ -19,13 +20,14 @@
 ## Limites explicites — non validé comme terminé
 
 - Le dictionnaire actuel couvre les libellés des paramètres, pas encore l'ensemble des écrans du jeu.
-- Aucun fichier audio réaliste de ballon, filet, public, ambiance de stade ou de voix de commentateur n'a encore été ajouté au dépôt. Les effets actuels sont des signaux synthétisés légers, pas des enregistrements réalistes.\n- Le gestionnaire possède les fonctions de lecture/bouclage/arrêt d'une piste d'ambiance, mais aucune ressource d'ambiance n'est encore fournie ni démarrée en match : le curseur d'ambiance ne produit donc pas encore de son réel.
+- Aucun fichier audio binaire de ballon, filet, public, ambiance de stade ou de voix de commentateur n'a encore été ajouté au dépôt. Les effets de match restent synthétisés ; ils ne sont pas des enregistrements réalistes.
+- Le gestionnaire possède les fonctions de lecture/bouclage/arrêt d'une piste d'ambiance, mais aucune ressource locale d'ambiance n'est encore fournie ni démarrée en match : le curseur d'ambiance ne produit donc pas encore de son réel.
 - Les événements réels du moteur transmettent minute virtuelle, score, période, nom du club, équipe et joueur lorsque ces informations sont disponibles. Le directeur priorise les buts, arrêts et poteaux, limite les interventions et alterne les formulations.
 - Les séquences de trois passes ou plus sont reconnues comme construction collective. Une récupération réussie sur un porteur adverse ouvre une fenêtre de 12 secondes réelles pour identifier une contre-attaque ; elle est refermée après le tir, une faute, un but, un coup d'envoi ou un changement d'équipe.
 - Les tirs transmettent leur distance au but et leur statut cadré selon le même seuil que les statistiques du match. Le commentateur peut donc qualifier une frappe cadrée de près de grosse occasion, sans prétendre qu'un tir non cadré l'est.
 - Les buts peuvent nommer le buteur et distinguer la seconde période ; une voix système installée correspondant à la langue choisie est privilégiée lorsqu'elle est exposée par le navigateur.
 - Le commentaire vocal utilise provisoirement la synthèse vocale native Android/navigateur ; le rendu, les voix installées et la prononciation dépendent de l'appareil. Ce n'est pas encore une voix de commentateur enregistrée en studio.
-- La voix système est choisie parmi celles exposées par Android/navigateur ; si la liste des voix est disponible mais qu'aucune ne correspond à la langue sélectionnée, le commentaire est bloqué plutôt que prononcé avec une voix connue comme incorrecte. Si le navigateur ne fournit aucune liste, la sélection de langue reste une indication système..
+- La voix système est choisie parmi celles exposées par Android/navigateur ; si la liste des voix est disponible mais qu'aucune ne correspond à la langue sélectionnée, le commentaire est bloqué plutôt que prononcé avec une voix connue comme incorrecte. Si le navigateur ne fournit aucune liste, la sélection de langue reste une indication système.
 - Les essais sur appareil Android restent à faire.
 
 ## Ordre de réalisation restant
