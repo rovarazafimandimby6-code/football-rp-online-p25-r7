@@ -71,7 +71,7 @@ test("economic receipt rejects unequal amounts, same directions and same owners"
   ]) {
     const db = database();
     try {
-      const id = "economic-operation-invalid-" + Math.random().toString(36).slice(2, 10);
+      const id = "economic-operation-invalid-0001";
       operation(db, id);
       entry(db, id, 0);
       assert.throws(() => entry(db, id, 1, invalid), /ECONOMIC_ENTRY_PAIR_UNBALANCED/);
