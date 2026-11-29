@@ -155,7 +155,7 @@ test("payroll and player bonus settlement requires a separate trusted HMAC autho
 
   const invalidSignature = await worker.fetch(request("/internal/payroll/settlement", {
     method: "POST",
-    headers: { "content-type": "application/json", "x-p27-signature": "t=1795950000,v1=" + "0".repeat(64) },
+    headers: { "content-type": "application/json", "x-p27-signature": `t=${Math.floor(Date.now() / 1000)},v1=` + "0".repeat(64) },
     body,
   }), { P27_PAYROLL_INGEST_SECRET: "p".repeat(64) });
   assert.equal(invalidSignature.status, 401);
@@ -176,7 +176,7 @@ test("match reward settlement is server-to-server only and requires the HMAC sec
 
   const invalidSignature = await worker.fetch(request("/internal/matches/reward", {
     method: "POST",
-    headers: { "content-type": "application/json", "x-p27-signature": "t=1795950000,v1=" + "0".repeat(64) },
+    headers: { "content-type": "application/json", "x-p27-signature": `t=${Math.floor(Date.now() / 1000)},v1=` + "0".repeat(64) },
     body,
   }), { P27_MATCH_INGEST_SECRET: "s".repeat(64) });
   assert.equal(invalidSignature.status, 401);
