@@ -412,6 +412,46 @@ async function loadServerCompetitionOverview() {
   }
 }
 
+async function loadServerMercato(statusMessage = '') {
+  const requestId = ++serverMercatoRequestSequence;
+  const host = document.getElementById('menu-content');
+  if (!host || activeMenuPage !== 'mercato' || !accountClient.hasSession) return;
+  host.innerHTML = '<section class="competition-panel"><p class="notice">Chargement de votre carrière serveur…</p></section>';
+  try {
+    const payload = await accountClient.getContract();
+    const view = buildP27ServerMercatoView(payload, clubs.listClubs());
+    if (!view.ok) throw new Error(view.reason);
+    if (requestId !== serverMercatoRequestSequence || activeMenuPage !== 'mercato') return;
+    const date = value => value ? new Date(value).toLocaleDateString('fr-FR') : '—';
+    const money = value => Number(value || 0).toLocaleString('fr-FR');
+    const otherClubs = clubs.listClubs().filter(club => club.id !== view.clubId);
+    const options = otherClubs.map(club => '<option value="' + escapeHTML(club.id) + '">' + escapeHTML(club.name) + '</option>').join('');
+    const active = Boolean(view.contract && view.contract.status === 'active' && Date.parse(view.contract.expiresAt) > Date.now());
+    const offers = view.pendingOffers.map(item => '<article class="offer-card"><div class="offer-heading"><b>' + escapeHTML(item.clubName) + '</b><span>OFFRE SERVEUR</span></div><div class="offer-terms"><span>Salaire : ' + money(item.salary) + ' crédits / semaine</span><span>Indemnité : ' + money(item.fee) + ' crédits</span></div><div class="offer-actions"><button class="small-action accept-action" data-action="server-accept-transfer" data-offer="' + escapeHTML(item.id) + '" ' + (view.transferWindowOpen ? '' : 'disabled') + '>ACCEPTER</button><button class="text-cta" data-action="server-reject-transfer" data-offer="' + escapeHTML(item.id) + '">REFUSER</button></div><small>Expire le ' + date(item.expiresAt) + '</small></article>').join('');
+    const loans = view.pendingLoanOffers.map(item => '<article class="offer-card"><div class="offer-heading"><b>' + escapeHTML(item.clubName) + '</b><span>PROPOSITION DE PRÊT</span></div><p>Durée : ' + item.durationDays + ' jours</p><div class="offer-actions"><button class="small-action accept-action" data-action="server-accept-loan" data-offer="' + escapeHTML(item.id) + '" ' + (view.transferWindowOpen ? '' : 'disabled') + '>ACCEPTER LE PRÊT</button><button class="text-cta" data-action="server-reject-loan" data-offer="' + escapeHTML(item.id) + '">REFUSER</button></div></article>').join('');
+    const history = view.history.map(item => {
+      const label = item.type === 'signing' ? 'Signature' : item.type === 'transfer' ? 'Transfert' : item.type === 'renewal' ? 'Renouvellement' : item.type === 'contract-termination' ? 'Résiliation' : item.type === 'contract-expired' ? 'Fin de contrat' : item.type === 'salary' ? 'Salaire' : item.type;
+      const detail = item.type === 'transfer' ? (clubs.getClub(item.fromClubId)?.name || item.fromClubId || 'Sans club') + ' → ' + (clubs.getClub(item.toClubId)?.name || item.toClubId) : item.clubId ? (clubs.getClub(item.clubId)?.name || item.clubId) : item.amount ? '+' + money(item.amount) + ' crédits' : '';
+      return '<div><b>' + escapeHTML(label) + '</b><span>' + escapeHTML(detail) + '</span><small>' + date(item.at) + '</small></div>';
+    }).join('');
+    const contract = active
+      ? '<div class="contract-details"><b>' + escapeHTML(view.clubName) + '</b><span>Salaire : ' + money(view.contract.salary) + ' crédits / semaine</span><span>Signé le ' + date(view.contract.signedAt) + ' · Expire le ' + date(view.contract.expiresAt) + '</span>' + (view.contract.loan?.status === 'active' ? '<small>Prêt actif · club parent : ' + escapeHTML(clubs.getClub(view.contract.loan.parentClubId)?.name || view.contract.loan.parentClubId) + '</small>' : '') + '<div class="contract-actions"><label>Nouveau salaire / semaine<input id="server-renew-salary" type="number" min="0" max="100000" value="' + view.contract.salary + '"></label><button class="small-action" data-action="server-renew-contract">RENOUVELER · 180 JOURS</button><button class="text-cta" data-action="server-terminate-contract">RÉSILIER LE CONTRAT</button></div></div>'
+      : '<p class="notice">Aucun contrat serveur actif. Choisissez un club pour signer votre premier contrat.</p><div class="sign-contract-row"><label>Club<select id="server-contract-club">' + clubs.listClubs().map(club => '<option value="' + escapeHTML(club.id) + '">' + escapeHTML(club.name) + '</option>').join('') + '</select></label><label>Salaire / semaine<input id="server-contract-salary" type="number" min="0" max="100000" value="120"></label><button class="primary-cta" data-action="server-sign-contract">SIGNER MON CONTRAT</button></div>';
+    host.innerHTML = '<div class="career-summary"><div><span class="eyebrow">BUDGET DE TRANSFERT SERVEUR</span><strong>' + money(view.wallet) + ' crédits</strong><small>Solde confirmé par votre compte.</small></div><div><span class="eyebrow">FENÊTRE OFFICIELLE</span><strong class="' + (view.transferWindowOpen ? 'window-open' : 'window-closed') + '">' + (view.transferWindowOpen ? 'OUVERTE' : 'FERMÉE') + '</strong><small>' + (view.transferWindowOpen ? 'Les transferts et prêts sont autorisés.' : 'Les transferts et prêts sont suspendus.') + '</small></div></div>'
+      + (statusMessage ? '<p class="notice" role="status">' + escapeHTML(statusMessage) + '</p>' : '')
+      + '<section class="competition-panel contract-panel"><div class="panel-heading"><div><span class="eyebrow">SITUATION PROFESSIONNELLE</span><h2>Mon contrat</h2></div><span class="local-tag">SERVEUR SYNCHRONISÉ</span></div>' + contract + '</section>'
+      + '<section class="competition-panel market-panel"><div class="panel-heading"><div><span class="eyebrow">OFFRES DES CLUBS</span><h2>Table des négociations</h2></div></div>'
+      + (active ? '<div class="sign-contract-row"><label>Club à solliciter<select id="server-transfer-club">' + options + '</select></label><button class="small-action" data-action="server-request-transfer" ' + (view.transferWindowOpen && options ? '' : 'disabled') + '>DEMANDER UNE OFFRE</button></div>' : '')
+      + (offers || '<p class="notice">Aucune offre de transfert en attente sur le serveur.</p>') + '</section>'
+      + (active ? '<section class="competition-panel market-panel"><div class="panel-heading"><div><span class="eyebrow">MOBILITÉ TEMPORAIRE</span><h2>Prêt</h2></div></div><div class="sign-contract-row"><label>Club d’accueil<select id="server-loan-club">' + options + '</select></label><label>Durée<input id="server-loan-days" type="number" min="7" max="365" value="30"></label><button class="small-action" data-action="server-request-loan" ' + (view.transferWindowOpen && options ? '' : 'disabled') + '>DEMANDER UN PRÊT</button></div>' + (loans || '<p class="notice">Aucune proposition de prêt en attente.</p>') + '</section>' : '')
+      + '<section class="competition-panel market-history"><div class="panel-heading"><div><span class="eyebrow">JOURNAL DE CARRIÈRE</span><h2>Historique serveur</h2></div></div>' + (history ? '<div class="history-list">' + history + '</div>' : '<p class="notice">Aucun événement enregistré.</p>') + '</section>'
+      + '<p class="notice">Données du compte serveur · Synchronisations d’effectif en attente : ' + view.rosterSyncPending + '.</p>';
+  } catch (error) {
+    if (requestId !== serverMercatoRequestSequence || activeMenuPage !== 'mercato') return;
+    host.innerHTML = '<section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">MARCHÉ SERVEUR</span><h2>Données indisponibles</h2></div></div><p class="notice">Impossible de charger votre carrière : ' + escapeHTML(String(error?.message || error).slice(0, 120)) + '.</p><button class="small-action" data-action="retry-server-mercato">RÉESSAYER</button><button class="text-cta" data-page="account">OUVRIR MON COMPTE</button></section>';
+  }
+}
+
 function renderPage(page = 'home') {
   activeMenuPage = page;
   syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
