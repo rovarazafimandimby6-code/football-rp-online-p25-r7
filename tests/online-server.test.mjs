@@ -1315,7 +1315,7 @@ test('P27 prolongations : un match nul activé joue deux périodes de 40 seconde
 });
 
 
-test('P27 replay réseau : les images ne sont renvoyées qu'au premier poll de chaque client', () => {
+test("P27 replay réseau : les images ne sont renvoyées qu'au premier poll de chaque client", () => {
   const manager = new RoomManager();
   const created = manager.create();
   const room = manager.rooms.get(created.id);
