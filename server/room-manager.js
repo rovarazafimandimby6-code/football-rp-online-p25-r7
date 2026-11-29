@@ -1,5 +1,5 @@
 import { randomBytes, createHash } from 'node:crypto';
-import { applyPlayerAction, stepRoomSimulation, resetRoomBall, prepareRoomKickoff, completeRoomKickoff } from './simulation.js';
+import { applyPlayerAction, stepRoomSimulation, resetRoomBall, prepareRoomKickoff } from './simulation.js';
 import { resolveMatchClub, cloneMatchTeams } from './club-catalog.js';
 import { averageAiShouldAct, averageAiAim, averageAiMovement } from '../src/average-ai.js';
 import { validateRotation } from '../src/rotation-rules.js';
@@ -253,7 +253,6 @@ export class RoomManager {
     }
     const ball = room.ball;
     for (const bot of bots) {
-      if (room.kickoffPending && bot.id !== room.kickoffPlayerId) continue;
       const teammates = playersByTeam[bot.team].filter(p => p.id !== bot.id);
       const opponents = opponentsByTeam[bot.team];
       const owner = ball.ownerId ? room.players.get(ball.ownerId) : null;
@@ -371,9 +370,6 @@ export class RoomManager {
     if (!player.connected) throw new Error('PLAYER_DISCONNECTED');
     if (player.isOnPitch === false) throw new Error('PLAYER_ON_BENCH');
     const inputAt = this.now();
-    if (room.kickoffPending && (player.id !== room.kickoffPlayerId || inputAt < room.kickoffUntil)) {
-      return { accepted: false, reason: 'KICKOFF_WAITING', state: this.publicState(room) };
-    }
     const sequence = payload.sequence;
     if (!Number.isSafeInteger(sequence) || sequence <= player.lastInputSequence) throw new Error('STALE_INPUT');
     const x = payload.x, z = payload.z;
@@ -392,7 +388,6 @@ export class RoomManager {
     const action = ['pass', 'shoot', 'tackle'].includes(payload.action) ? payload.action : null;
     const actionAccepted = action ? applyPlayerAction(room, player, action, this.now()) : false;
     if (actionAccepted) {
-      if (room.kickoffPending && player.id === room.kickoffPlayerId && ['pass', 'shoot'].includes(action)) completeRoomKickoff(room, player, inputAt);
       player.stats ||= { passes: 0, shots: 0, tackles: 0, goals: 0 };
       if (action === 'pass') player.stats.passes++;
       if (action === 'shoot') player.stats.shots++;
@@ -459,24 +454,6 @@ export class RoomManager {
         continue;
       }
       if (room.phase !== 'playing') { room.lastTickAt = now; continue; }
-      if (room.kickoffPending) {
-        room.lastTickAt = now;
-        const kicker = room.players.get(room.kickoffPlayerId);
-        if (!kicker || kicker.isOnPitch === false || (!kicker.connected && !kicker.aiControlled)) {
-          prepareRoomKickoff(room, room.kickoffTeam);
-        } else if (now >= room.kickoffUntil && (kicker.isBot || kicker.aiControlled || now >= room.kickoffDeadline)) {
-          const receiver = [...room.players.values()].filter(p => p.team === kicker.team && p.id !== kicker.id && p.isOnPitch !== false)
-            .sort((a, b) => Math.hypot(a.x - kicker.x, a.z - kicker.z) - Math.hypot(b.x - kicker.x, b.z - kicker.z))[0];
-          if (receiver) kicker.facing = Math.atan2(receiver.x - kicker.x, receiver.z - kicker.z);
-          if (applyPlayerAction(room, kicker, 'pass', now)) completeRoomKickoff(room, kicker, now);
-        }
-        if (room.kickoffPending) {
-          for (const event of room.events) if (!Number.isSafeInteger(event.id)) event.id = room.nextEventId++;
-          room.sequence++;
-          if (now - (this.lastCheckpointAt.get(id) ?? 0) >= 1_000) checkpointRooms.push(room);
-          continue;
-        }
-      }
       const elapsedSinceTick = Math.max(0, Math.min(0.25, (now - room.lastTickAt) / 1000));
       room.lastTickAt = now;
       // Temps de jeu individuel : seules les périodes réellement jouées sont comptées.
