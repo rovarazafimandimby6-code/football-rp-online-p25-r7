@@ -337,7 +337,6 @@ export class Game {
     }
     const outgoing = this.players.filter(player => player.team === 'blue' && !player.isControlled);
     const pairs = outgoing.flatMap(player => this.benchPlayers.blue
-      
       .map(candidate => ({ outgoing: player, incoming: candidate })));
     return { pairs, used: this.substitutionsUsed.blue, limit: this.substitutionLimit };
   }
@@ -375,8 +374,8 @@ export class Game {
       preferredFoot: incoming.preferredFoot || null,
       appearance: incoming.appearance || null
     });
-    replacement.lastSubstitutedOutAt = Number.isFinite(Number(incoming.lastSubstitutedOutAt)) ? Number(incoming.lastSubstitutedOutAt) : null;
-    replacement.lastSubstitutedOutAt = Number.isFinite(Number(incoming.lastSubstitutedOutAt)) ? Number(incoming.lastSubstitutedOutAt) : null;
+    replacement.lastSubstitutedOutAt = incoming.lastSubstitutedOutAt ?? null;
+    replacement.lastSubstitutedOutAt = incoming.lastSubstitutedOutAt ?? null;
     replacement.pos = { ...outgoing.pos };
     replacement.vel = { x: 0, z: 0 };
     replacement.facing = outgoing.facing;
@@ -415,9 +414,9 @@ export class Game {
     const bench = this.benchPlayers[team];
     const incomingIndex = bench.findIndex(player => player.id === incoming.id);
     const playerIndex = this.players.indexOf(outgoing);
-    if (incomingIndex < 0 || playerIndex < 0 || outgoing.isControlled || outgoing.team !== team || incoming.role !== outgoing.role) return false;
+    if (incomingIndex < 0 || playerIndex < 0 || outgoing.isControlled || outgoing.team !== team) return false;
     const replacement = new Player({
-      id: incoming.id, team, number: incoming.number, name: incoming.name, role: outgoing.role,
+      id: incoming.id, team, number: incoming.number, name: incoming.name, role: incoming.role || outgoing.role,
       specialty: incoming.specialty || incoming.archetype || 'balanced', slotIndex: outgoing.slotIndex,
       homePos: { ...outgoing.homePos },
       attributes: incoming.attributes || { pace: incoming.rating ?? 50, shooting: incoming.rating ?? 50, passing: incoming.rating ?? 50, defense: incoming.rating ?? 50, stamina: incoming.rating ?? 50, control: incoming.rating ?? 50 },
