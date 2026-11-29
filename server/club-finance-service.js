@@ -338,7 +338,11 @@ export class JsonClubFinanceService {
       const fee = safeAmount(event.fee);
       if (fee === null || fee === 0 || !this.clubs.has(event.fromClubId) ||
           !this.clubs.has(event.toClubId) || event.fromClubId === event.toClubId) continue;
-      const result = this.journalTransferFee(event);
+      // Transfer-store events describe roster movement (seller -> buyer).
+      // The buyer pays and the seller receives, so accounting direction is reversed.
+      const result = this.journalTransferFee({
+        ...event, fromClubId: event.toClubId, toClubId: event.fromClubId
+      });
       if (!result.ok) {
         unpaid++;
         transfers.push({ eventId: event.id, ok: false, reason: result.reason, stage: result.stage || null,
@@ -346,8 +350,8 @@ export class JsonClubFinanceService {
         continue;
       }
       posted += result.posted || 0;
-      transfers.push({ eventId: event.id, ok: true, fromClubId: event.fromClubId,
-        toClubId: event.toClubId, fee, journalStatus: result.record.status });
+      transfers.push({ eventId: event.id, ok: true, payerClubId: event.toClubId,
+        recipientClubId: event.fromClubId, fee, journalStatus: result.record.status });
     }
     return { ok: unpaid === 0, posted, unpaid, transfers };
   }
@@ -406,7 +410,7 @@ export class JsonClubFinanceService {
             const journal = (this.transferJournal.transfers || []).find(item => item.id === eventId);
             if (!journal) {
               issues.push({ type: 'source-transfer-journal-missing', eventId });
-            } else if (journal.fromClubId !== event.fromClubId || journal.toClubId !== event.toClubId ||
+            } else if (journal.fromClubId !== event.toClubId || journal.toClubId !== event.fromClubId ||
                 journal.fee !== fee || (Number.isSafeInteger(event.at) && journal.createdAt !== event.at)) {
               issues.push({ type: 'source-transfer-journal-conflict', eventId });
             }
