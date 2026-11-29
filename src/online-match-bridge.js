@@ -34,6 +34,8 @@ export class OnlineMatchBridge {
     this.disposed = false;
     this.lastState = null;
     this.activeReplay = null;
+    this.replayFramesId = null;
+    this.replayFrames = null;
   }
 
   bindJoin(joinResult) {
@@ -80,13 +82,26 @@ export class OnlineMatchBridge {
   applyState(state, events = []) {
     if (!state || !Number.isSafeInteger(state.sequence) || state.sequence < this.sequence) return false;
     this.sequence = state.sequence;
-    if (state.replay?.status === 'playing' && Array.isArray(state.replay.frames) && state.replay.frames.length > 0) {
-      const durationMs = Math.max(1, Number(state.replay.durationMs) || 1);
-      const elapsedMs = Number.isFinite(state.replayRemainingMs)
-        ? clamp(durationMs - state.replayRemainingMs, 0, durationMs)
-        : clamp(Date.now() - Number(state.replay.startedAt), 0, durationMs);
-      this.activeReplay = { ...state.replay, clientStartedAt: this.now() - elapsedMs };
-    } else this.activeReplay = null;
+    if (state.replay?.status === 'playing') {
+      if (Array.isArray(state.replay.frames) && state.replay.frames.length > 0) {
+        this.replayFramesId = state.replay.id;
+        this.replayFrames = state.replay.frames;
+      }
+      const frames = this.replayFramesId === state.replay.id ? this.replayFrames : null;
+      if (Array.isArray(frames) && frames.length > 0) {
+        const durationMs = Math.max(1, Number(state.replay.durationMs) || 1);
+        const elapsedMs = Number.isFinite(state.replayRemainingMs)
+          ? clamp(durationMs - state.replayRemainingMs, 0, durationMs)
+          : clamp(Date.now() - Number(state.replay.startedAt), 0, durationMs);
+        this.activeReplay = { ...state.replay, frames, clientStartedAt: this.now() - elapsedMs };
+      } else this.activeReplay = null;
+    } else {
+      this.activeReplay = null;
+      if (!state.replay || state.replay.status === 'completed') {
+        this.replayFramesId = null;
+        this.replayFrames = null;
+      }
+    }
     this.controls?.setReplayMode?.(Boolean(this.activeReplay));
     const time = this.now() / 1000;
     const activeIds = new Set();
@@ -246,7 +261,7 @@ export class OnlineMatchBridge {
     this.lastPollAt = at;
     this.inFlight = true;
     try {
-      const result = await this.client.pollState({ afterSequence: this.sequence, afterEventId: this.eventCursor });
+      const result = await this.client.pollState({ afterSequence: this.sequence, afterEventId: this.eventCursor, afterReplayId: this.replayFramesId });
       if (result?.state) this.applyState(result.state, result.events || []);
       if (Number.isSafeInteger(result?.eventCursor)) this.eventCursor = Math.max(this.eventCursor, result.eventCursor);
       this.pollErrorCount = 0;
@@ -280,6 +295,8 @@ export class OnlineMatchBridge {
     this.disposed = true;
     this.buffer.clear();
     this.remoteIds.clear();
+    this.replayFrames = null;
+    this.replayFramesId = null;
     for (const player of this.players) delete player._onlineVelocity;
   }
 }
