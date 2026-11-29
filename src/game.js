@@ -31,6 +31,9 @@ export class Game {
     this.ai = new TeamAI();
     this.controls = new ControlsManager();
     this.match = new MatchState();
+    this.firstKickoffTeam = Math.random() < 0.5 ? 'blue' : 'red';
+    this.nextKickoffTeam = this.firstKickoffTeam;
+    this.localKickoffTimer = 0;
     this.matchResultReported = false;
     this.onlineHalftimeShown = false;
     this.onlineKickoffShown = false;
@@ -257,6 +260,44 @@ export class Game {
     }
     this.callForPassCooldown = 0;
     this.setControlledPlayer(this.activePlayer || this.players.find((p) => p.team === 'blue' && p.slotIndex === 4));
+    if (!this.onlineBridge) this.prepareLocalKickoff(this.nextKickoffTeam || 'blue');
+  }
+
+  prepareLocalKickoff(team) {
+    if (!['blue', 'red'].includes(team)) return false;
+    const direction = this.ai.attackDirection[team] || (team === 'blue' ? 1 : -1);
+    const candidates = this.players.filter(player => player.team === team).sort((a, b) => {
+      const rank = player => (player.role === 'FWD' ? 0 : player.role === 'MID' ? 1 : player.role === 'DEF' ? 2 : 3) + (player.isControlled ? -0.2 : 0);
+      return rank(a) - rank(b) || a.slotIndex - b.slotIndex;
+    });
+    const kicker = candidates[0];
+    if (!kicker) return false;
+    for (const player of this.players) {
+      const ownKickoff = player.team === team;
+      const lane = (Number.isInteger(player.slotIndex) ? player.slotIndex : 2) - 2;
+      if (player.role === 'GK') { player.pos.x = (ownKickoff ? -direction : direction) * 24; player.pos.z = 0; }
+      else if (ownKickoff && player === kicker) { player.pos.x = -direction * 0.92; player.pos.z = 0; }
+      else if (ownKickoff) {
+        const depth = player.role === 'DEF' ? 13 : 7;
+        player.pos.x = -direction * depth;
+        player.pos.z = lane * (player.role === 'DEF' ? 3.2 : 2.8);
+      } else {
+        const depth = player.role === 'DEF' ? 13 : 10;
+        player.pos.x = direction * depth;
+        player.pos.z = lane * 2.5;
+      }
+      player.vel.x = 0; player.vel.z = 0;
+      player.facing = ownKickoff ? direction * Math.PI / 2 : -direction * Math.PI / 2;
+      player.animState = 'idle';
+    }
+    this.ball.reset(0, 0);
+    this.ball.owner = kicker;
+    this.ball.lastTouchTeam = null;
+    this.ball.lastTouchPlayer = null;
+    this.nextKickoffTeam = null;
+    this.localKickoffTimer = 1.2;
+    this.ui?.setStatus?.('COUP D’ENVOI');
+    return true;
   }
 
   createPlayerMatchStats() { return { goals: 0, assists: 0, shots: 0, passes: 0, completedPasses: 0, tackles: 0, interceptions: 0 }; }
@@ -432,12 +473,15 @@ export class Game {
     } else if (this.match.phase === 'halftime') {
       this.match.startSecondHalf();
       this.swapEnds();
+      this.nextKickoffTeam = this.firstKickoffTeam === 'blue' ? 'red' : 'blue';
       this.resetPositions();
       this.ui.hideOverlay();
       this.ui.setStatus('2E PÉRIODE — COUP D\'ENVOI');
       this.playTone(760, 0.22);
     } else if (this.match.phase === 'fulltime') {
       this.match.reset();
+      this.firstKickoffTeam = Math.random() < 0.5 ? 'blue' : 'red';
+      this.nextKickoffTeam = this.firstKickoffTeam;
       this.playerMatchStats = this.createPlayerMatchStats();
       this.pendingControlledPass = null;
       this.matchResultReported = false;
@@ -745,6 +789,7 @@ export class Game {
     if (!ev) return;
 
     if (ev.type === 'goal') {
+      this.nextKickoffTeam = ev.scoringTeam === 'blue' ? 'red' : 'blue';
       this.field.triggerGoal();
       this.match.recordGoal(ev.scoringTeam);
       if (ev.scoringTeam === 'blue' && this.ball.lastTouchPlayer === this.activePlayer) this.playerMatchStats.goals++;
@@ -837,6 +882,7 @@ export class Game {
         if (this.match.phaseTimer <= 0) {
           this.match.startSecondHalf();
           this.swapEnds();
+          this.nextKickoffTeam = this.firstKickoffTeam === 'blue' ? 'red' : 'blue';
           this.resetPositions();
           this.ui.hideOverlay();
           this.ui.setStatus('2E PÉRIODE — COUP D’ENVOI');
@@ -869,6 +915,13 @@ export class Game {
           this.resetPositions();
           this.ui.setStatus('REPRISE DU JEU');
         }
+      } else if (this.match.phase === 'playing' && this.localKickoffTimer > 0) {
+        this.localKickoffTimer = Math.max(0, this.localKickoffTimer - dt);
+        for (const player of this.players) {
+          player.vel.x = 0; player.vel.z = 0;
+          player.updateVisual(dt);
+        }
+        if (this.localKickoffTimer <= 0) this.ui.setStatus('BON MATCH');
       } else if (this.match.phase === 'playing') {
         this.updateControlledPlayer(dt);
         this.ai.update(this.players, this.ball, dt, {
