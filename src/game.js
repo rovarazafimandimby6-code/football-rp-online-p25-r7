@@ -120,6 +120,7 @@ export class Game {
           this.match.blueScore = state.score?.blue ?? this.match.blueScore;
           this.match.redScore = state.score?.red ?? this.match.redScore;
           this.match.period = state.period || 1;
+          this.match.halftimeKind = state.halftimeKind || null;
           this.match.elapsedMatchTime = Math.max(0, (state.elapsedMs || 0) / 1000);
           this.match.timeLeft = Math.max(0, ((state.durationMs || 240000) - (state.elapsedMs || 0)) / 1000);
           this.match.phaseTimer = Math.max(0, (state.halftimeRemainingMs || 0) / 1000);
