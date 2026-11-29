@@ -40,7 +40,7 @@ export class Game {
     this.pendingControlledPass = null;
     this.callForPassCooldown = 0;
     this.onMatchEnd = callbacks.onMatchEnd || null;
-    this.onAudioEvent = typeof callbacks.onAudioEvent === 'function' ? callbacks.onAudioEvent : null;
+    this.onAudioEvent = typeof callbacks.onAudioEvent === 'function' ? callbacks.onAudioEvent : null;\n    this.commentaryTeamNames = { blue: String(callbacks.homeClubName || 'Équipe domicile'), red: String(callbacks.awayClubName || 'Équipe extérieure') };
     this.onExitMatch = callbacks.onExitMatch || null;
 
     const rosterConfigs = [
