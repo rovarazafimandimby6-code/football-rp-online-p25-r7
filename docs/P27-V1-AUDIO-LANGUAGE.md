@@ -20,7 +20,10 @@
 
 - Le dictionnaire actuel couvre les libellés des paramètres, pas encore l'ensemble des écrans du jeu.
 - Aucun fichier audio réaliste de ballon, filet, public, ambiance de stade ou de voix de commentateur n'a encore été ajouté au dépôt. Les effets actuels sont des signaux synthétisés légers, pas des enregistrements réalistes.
-- Les événements réels du moteur transmettent maintenant minute virtuelle, score, période, nom du club, équipe et joueur lorsque ces informations sont disponibles. Le directeur de commentaire priorise les buts, arrêts et poteaux, limite les interventions, alterne les formulations et respecte la langue choisie. Il détecte aussi les séquences de trois passes ou plus et peut qualifier la frappe qui suit de combinaison collective. Les buts peuvent nommer le buteur et distinguer la seconde période ; une voix système installée correspondant à la langue choisie est privilégiée lorsqu'elle est exposée par le navigateur.
+- Les événements réels du moteur transmettent minute virtuelle, score, période, nom du club, équipe et joueur lorsque ces informations sont disponibles. Le directeur priorise les buts, arrêts et poteaux, limite les interventions et alterne les formulations.
+- Les séquences de trois passes ou plus sont reconnues comme construction collective. Une récupération réussie sur un porteur adverse ouvre une fenêtre de 12 secondes réelles pour identifier une contre-attaque ; elle est refermée après le tir, une faute, un but, un coup d'envoi ou un changement d'équipe.
+- Les tirs transmettent leur distance au but et leur statut cadré selon le même seuil que les statistiques du match. Le commentateur peut donc qualifier une frappe cadrée de près de grosse occasion, sans prétendre qu'un tir non cadré l'est.
+- Les buts peuvent nommer le buteur et distinguer la seconde période ; une voix système installée correspondant à la langue choisie est privilégiée lorsqu'elle est exposée par le navigateur.
 - Le commentaire vocal utilise provisoirement la synthèse vocale native Android/navigateur ; le rendu, les voix installées et la prononciation dépendent de l'appareil. Ce n'est pas encore une voix de commentateur enregistrée en studio.
 - La disponibilité d'une voix française ou anglaise doit être vérifiée avant de l'afficher comme opérationnelle.
 - Les essais sur appareil Android restent à faire.
@@ -29,10 +32,18 @@
 
 1. Étendre le dictionnaire à tous les écrans V1 et vérifier les textes malagasy/français.
 2. Ajouter des ressources courtes sous licence compatible : ballon, tirs, poteaux, filet, sifflet, UI.
-3. Raccorder les événements réels du match au gestionnaire audio, sans déclencher de sons sur des actions non confirmées.
+3. Ajouter et intégrer les ressources audio réelles sous licence compatible, sans remplacer les effets provisoires avant vérification.
 4. Ajouter une boucle d'ambiance de stade légère, activée uniquement pendant un match.
 5. Tester la synthèse vocale sur Android, puis remplacer/compléter par des voix FR/EN enregistrées de qualité si les ressources et licences sont validées.
 6. Vérifier la mise en cache, la reprise après interruption, les volumes et la consommation mémoire sur Android.
 7. Exécuter la suite complète et tester sur téléphone.
 
 Aucune fusion, aucun déploiement distant et aucune génération d'APK ne sont inclus dans ce chantier sans autorisation distincte.
+
+
+### Suite d'amélioration — transitions et occasions
+- Le moteur marque une contre-attaque uniquement après une récupération confirmée sur un porteur adverse ; la fenêtre de détection utilise 12 secondes réelles de match, pas le chronomètre virtuel.
+- Les annonces de transition sont disponibles en français et anglais.
+- Les tirs transmettent la distance au but et le statut cadré calculé avec le même seuil que les statistiques.
+- Les annonces de grosse occasion sont limitées aux tirs cadrés à courte distance ; elles ne sont pas déclenchées pour un tir simplement puissant ou non cadré.
+- Tests ajoutés pour les annonces de contre-attaque et de frappe cadrée de près. Validation CI de cette série en cours.
