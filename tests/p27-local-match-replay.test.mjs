@@ -118,7 +118,10 @@ test('P27 local replay : restaure la rotation visuelle du ballon à la reprise',
   quaternion.y = 0.25;
   replay.finish();
 
-  assert.deepEqual(quaternion, { x: 0, y: 0, z: 0, w: 1 });
+  assert.equal(quaternion.x, 0);
+  assert.equal(quaternion.y, 0);
+  assert.equal(quaternion.z, 0);
+  assert.equal(quaternion.w, 1);
   assert.equal(syncedWith, 0, 'la position et l’ombre du ballon sont resynchronisées sans rotation supplémentaire');
 });
 
