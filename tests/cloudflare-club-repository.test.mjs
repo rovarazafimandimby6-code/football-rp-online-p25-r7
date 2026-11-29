@@ -259,6 +259,9 @@ test("D1 player settlement rejects non-owners, overdrafts and missing player ide
     assert.equal((await repo.payPlayerFromClub("club-alpha",ownerB,{paymentId:"unauth",recipientAccountId:ownerB,amount:10})).reason,"club-not-found");
     assert.equal((await repo.payPlayerFromClub("club-alpha",ownerA,{paymentId:"overdraw",recipientAccountId:ownerB,amount:101})).reason,"insufficient-funds");
     assert.equal((await repo.payPlayerFromClub("club-alpha",ownerA,{paymentId:"missing-player",recipientAccountId:"123e4567-e89b-42d3-a456-426614174099",amount:10})).reason,"player-not-found");
+    assert.equal((await repo.payPlayerFromClub("club-alpha",ownerA,{
+      paymentId:"invalid-time",recipientAccountId:ownerB,amount:10,createdAt:Number.MAX_SAFE_INTEGER
+    })).reason,"invalid-payment");
     assert.equal((await repo.getClub("club-alpha")).balance,100);
   } finally {db.close();}
 });
