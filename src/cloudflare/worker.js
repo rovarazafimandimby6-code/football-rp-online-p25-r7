@@ -13,6 +13,7 @@ import { D1AccountSnapshotRepository } from "./account-snapshot-repository.js";
 import { D1PlayerShopRepository } from "./player-shop-repository.js";
 import { verifyCareerIngestSignature } from "./career-ingest-auth.js";
 import { D1MatchRoomRepository } from "./match-room-repository.js";
+import { D1ClubRepository } from "./club-repository.js";
 export { P27MatchRoomDurableObject } from "./match-room-object.js";
 
 const MAX_BODY_BYTES = 8 * 1024;
@@ -582,6 +583,29 @@ const worker = {
         }
         return response;
       }
+    }
+
+    // Read-only club treasury view: ownership is resolved from the authenticated D1 session.
+    // Money-moving commands remain disabled until trusted business-event producers are connected.
+    if (url.pathname === "/api/clubs/me/finance") {
+      if (request.method !== "GET") return json(405, { error: "METHOD_NOT_ALLOWED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") {
+        return json(503, { error: "D1_BINDING_MISSING" });
+      }
+      const account = await new D1PasswordlessAccountRepository(env.P27_DB)
+        .resolve(sessionTokenFromRequest(request));
+      if (!account) return json(401, { error: "SESSION_EXPIRED" });
+      try {
+        const clubs = new D1ClubRepository(env.P27_DB);
+        const owned = await clubs.listOwnedClubs(account.id);
+        const finance = await Promise.all(owned.map(async club => ({
+          clubId: club.clubId,
+          balance: club.balance,
+          financeRevision: club.financeRevision,
+          recentEntries: await clubs.listFinanceEntriesForOwner(club.clubId, account.id, { limit: 25 }),
+        })));
+        return json(200, { clubs: finance });
+      } catch (error) { return errorResponse(error); }
     }
 
     // Unified player-shop API used by the current in-game shop client.
