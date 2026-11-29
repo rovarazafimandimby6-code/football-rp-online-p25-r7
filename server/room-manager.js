@@ -464,6 +464,7 @@ export class RoomManager {
           if (now - (this.lastCheckpointAt.get(id) ?? 0) >= 1_000) checkpointRooms.push(room);
           continue;
         }
+        room.lastTickAt = Math.max(Number(room.lastTickAt) || 0, Number(room.kickoffUntil) || now);
         if (!room.ball.ownerId) {
           const kicker = room.players.get(room.kickoffPlayerId);
           if (kicker && kicker.isOnPitch !== false) {
