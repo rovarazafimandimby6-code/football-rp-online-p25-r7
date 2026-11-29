@@ -94,3 +94,24 @@ test('P27 economic outbox: rejects invalid currency, amounts, duplicate IDs and 
   assert.throws(()=>outbox.status(),/ECONOMIC_OUTBOX_STATE_CORRUPT/);
   assert.ok(valid.operationId);
 });
+
+test('P27 economic outbox: serializes simultaneous flush calls',async()=>{
+  const {outbox}=setup();
+  outbox.enqueue(salary);
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  let calls=0;
+  const send=async operation=>{
+    calls++;
+    await gate;
+    return {ok:true,operationId:operation.operationId,serverVersion:1};
+  };
+  const first=outbox.flush({accountId:'google-account-1',send});
+  const second=outbox.flush({accountId:'google-account-1',send});
+  release();
+  const [a,b]=await Promise.all([first,second]);
+  assert.equal(calls,1);
+  assert.equal(a.uploaded,1);
+  assert.equal(b.uploaded,1);
+  assert.equal(outbox.status().pending,0);
+});
