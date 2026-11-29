@@ -184,3 +184,60 @@ test("ownership transfer immediately revokes former owner's treasury write acces
     assert.equal(newOwner.balance,400);
   } finally {db.close();}
 });
+
+test("D1 settlement pays player bonuses and salaries atomically with balanced immutable receipts",async()=>{
+  const db=new SqliteD1();
+  try {
+    for (const [id,playerId] of [[ownerA,"FRP-000001"],[ownerB,"FRP-000002"]]) {
+      db.db.prepare("INSERT INTO p27_player_progression (account_id,level,experience,coins,training_points,attributes_json,revision,updated_at) VALUES (?,1,0,250,0,'{}',1,?)").run(id,"2026-11-27T00:00:00.000Z");
+    }
+    const repo=new D1ClubRepository(db,{now});
+    await repo.importClub({clubId:"club-alpha",ownerAccountId:ownerA,openingBalance:5000});
+    const bonus=await repo.payPlayerFromClub("club-alpha",ownerA,{
+      paymentId:"goal-bonus-01",recipientAccountId:ownerB,amount:350,category:"player-bonus",
+      description:"Prime de but",createdAt:now()
+    });
+    assert.equal(bonus.ok,true);
+    assert.equal(bonus.clubBalance,4650);
+    assert.equal(bonus.playerBalance,600);
+    assert.equal(bonus.playerRevision,2);
+    const replay=await repo.payPlayerFromClub("club-alpha",ownerA,{
+      paymentId:"goal-bonus-01",recipientAccountId:ownerB,amount:350,category:"player-bonus",
+      description:"Prime de but",createdAt:now()
+    });
+    assert.equal(replay.duplicate,true);
+    assert.equal((await repo.payPlayerFromClub("club-alpha",ownerA,{
+      paymentId:"goal-bonus-01",recipientAccountId:ownerB,amount:351,category:"player-bonus",
+      description:"Prime de but",createdAt:now()
+    })).reason,"payment-id-conflict");
+    const salary=await repo.payPlayerFromClub("club-alpha",ownerA,{
+      paymentId:"weekly-salary-01",recipientAccountId:ownerB,amount:1000,category:"salary",
+      description:"Salaire hebdomadaire",createdAt:now()
+    });
+    assert.equal(salary.ok,true);
+    assert.equal(salary.clubBalance,3650);
+    assert.equal(salary.playerBalance,1600);
+    const entries=db.db.prepare("SELECT operation_id,entry_index,owner_type,owner_id,direction,category,amount FROM p27_economic_entries ORDER BY operation_id,entry_index").all();
+    assert.equal(entries.length,4);
+    assert.deepEqual(entries.map(row=>({...row})).sort((a,b)=>a.entry_index-b.entry_index),[
+      {operation_id:entries[0].operation_id,entry_index:0,owner_type:"club",owner_id:"club-alpha",direction:"debit",category:"player-bonus",amount:350},
+      {operation_id:entries[0].operation_id,entry_index:1,owner_type:"player",owner_id:"FRP-000002",direction:"credit",category:"player-bonus",amount:350},
+      {operation_id:entries[2].operation_id,entry_index:0,owner_type:"club",owner_id:"club-alpha",direction:"debit",category:"salary",amount:1000},
+      {operation_id:entries[2].operation_id,entry_index:1,owner_type:"player",owner_id:"FRP-000002",direction:"credit",category:"salary",amount:1000}
+    ]);
+    assert.throws(()=>db.db.prepare("UPDATE p27_economic_entries SET amount=1"),/ECONOMIC_ENTRY_IMMUTABLE/);
+  } finally {db.close();}
+});
+
+test("D1 player settlement rejects non-owners, overdrafts and missing player identities",async()=>{
+  const db=new SqliteD1();
+  try {
+    db.db.prepare("INSERT INTO p27_player_progression (account_id,level,experience,coins,training_points,attributes_json,revision,updated_at) VALUES (?,1,0,250,0,'{}',1,?)").run(ownerB,"2026-11-27T00:00:00.000Z");
+    const repo=new D1ClubRepository(db,{now});
+    await repo.importClub({clubId:"club-alpha",ownerAccountId:ownerA,openingBalance:100});
+    assert.equal((await repo.payPlayerFromClub("club-alpha",ownerB,{paymentId:"unauth",recipientAccountId:ownerB,amount:10})).reason,"club-not-found");
+    assert.equal((await repo.payPlayerFromClub("club-alpha",ownerA,{paymentId:"overdraw",recipientAccountId:ownerB,amount:101})).reason,"insufficient-funds");
+    assert.equal((await repo.payPlayerFromClub("club-alpha",ownerA,{paymentId:"missing-player",recipientAccountId:"123e4567-e89b-42d3-a456-426614174099",amount:10})).reason,"player-not-found");
+    assert.equal((await repo.getClub("club-alpha")).balance,100);
+  } finally {db.close();}
+});

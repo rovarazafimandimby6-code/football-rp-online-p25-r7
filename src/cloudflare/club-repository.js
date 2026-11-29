@@ -218,6 +218,97 @@ export class D1ClubRepository {
     return this.postFinanceEntry(clubId, entry, { actorAccountId });
   }
 
+  /**
+   * Atomically pays a player from an owned club treasury. This is a trusted
+   * server-side settlement primitive, not a client-submittable generic ledger API.
+   */
+  async payPlayerFromClub(clubId, actorAccountId, {
+    paymentId, recipientAccountId, amount, category = "player-bonus",
+    description = "Paiement joueur", createdAt = this.now()
+  } = {}) {
+    validateClubId(clubId);
+    validateAccountId(actorAccountId);
+    validateAccountId(recipientAccountId);
+    if (typeof paymentId !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(paymentId) ||
+        !Number.isSafeInteger(amount) || amount <= 0 || amount > 1_000_000_000 ||
+        !["player-bonus", "salary"].includes(category) ||
+        typeof description !== "string" || description.length > 120 ||
+        !Number.isSafeInteger(createdAt) || createdAt < 0) {
+      return { ok:false, reason:"invalid-payment" };
+    }
+    const at = new Date(createdAt).toISOString();
+    const operationId = "pay-" + await sha256Hex(`${clubId}:${paymentId}`);
+    const payloadHash = await sha256Hex(JSON.stringify({
+      clubId, actorAccountId, recipientAccountId, paymentId, amount, category, description, createdAt
+    }));
+    const prior = await this.db.prepare(
+      "SELECT payload_hash FROM p27_economic_operations WHERE operation_id=?"
+    ).bind(operationId).first();
+    if (prior) {
+      if (prior.payload_hash !== payloadHash) return { ok:false, reason:"payment-id-conflict" };
+      const club = await this.getClub(clubId);
+      const player = await this.db.prepare(
+        "SELECT coins,revision FROM p27_player_progression WHERE account_id=?"
+      ).bind(recipientAccountId).first();
+      return { ok:true, duplicate:true, clubBalance:club?.balance ?? null, playerBalance:player?.coins ?? null };
+    }
+    const clubEntryId = "player-pay-" + paymentId;
+    const financeCategory = category === "salary" ? "wages" : "other";
+    const economicCategory = category === "salary" ? "salary" : "player-bonus";
+    const result = await this.db.batch([
+      this.db.prepare(
+        "UPDATE p27_club_finance_accounts SET balance=balance-?,revision=revision+1,updated_at=? " +
+        "WHERE club_id=? AND balance>=? AND EXISTS " +
+        "(SELECT 1 FROM p27_clubs WHERE club_id=? AND owner_account_id=?) " +
+        "AND NOT EXISTS (SELECT 1 FROM p27_club_finance_entries WHERE club_id=? AND entry_id=?)"
+      ).bind(amount,at,clubId,amount,clubId,actorAccountId,clubId,clubEntryId),
+      this.db.prepare(
+        "INSERT INTO p27_club_finance_entries " +
+        "(club_id,entry_id,category,amount,direction,description,reference_id,balance_after,created_at) " +
+        "SELECT ?,?,?,?,?,?,?,balance,? FROM p27_club_finance_accounts WHERE club_id=? AND changes()=1"
+      ).bind(clubId,clubEntryId,financeCategory,amount,"expense",description,paymentId,createdAt,clubId),
+      this.db.prepare(
+        "UPDATE p27_player_progression SET coins=coins+?,revision=revision+1,updated_at=? " +
+        "WHERE account_id=? AND coins+?<=1000000000 AND changes()=1"
+      ).bind(amount,at,recipientAccountId,amount),
+      this.db.prepare(
+        "INSERT INTO p27_economic_operations " +
+        "(operation_id,account_id,owner_type,owner_id,operation_type,payload_hash,created_at) " +
+        "SELECT ?,?,'club',?,'player-payment',?,? WHERE changes()=1"
+      ).bind(operationId,actorAccountId,clubId,payloadHash,at),
+      this.db.prepare(
+        "INSERT INTO p27_economic_entries " +
+        "(operation_id,entry_index,owner_type,owner_id,direction,category,amount,currency,created_at) " +
+        "SELECT ? ,0,'club',?,'debit',?,?,'coins',? WHERE changes()=1"
+      ).bind(operationId,clubId,economicCategory,amount,at),
+      this.db.prepare(
+        "INSERT INTO p27_economic_entries " +
+        "(operation_id,entry_index,owner_type,owner_id,direction,category,amount,currency,created_at) " +
+        "SELECT ? ,1,'player',i.player_id,'credit',?,?,'coins',? " +
+        "FROM p27_player_identities i WHERE i.account_id=? AND changes()=1"
+      ).bind(operationId,economicCategory,amount,at,recipientAccountId),
+    ]);
+    if (Number(result?.[0]?.meta?.changes) !== 1 ||
+        Number(result?.[2]?.meta?.changes) !== 1) {
+      const ownership = await this.db.prepare(
+        "SELECT 1 AS owned FROM p27_clubs WHERE club_id=? AND owner_account_id=?"
+      ).bind(clubId,actorAccountId).first();
+      if (!ownership) return { ok:false, reason:"club-not-found" };
+      const club = await this.getClub(clubId);
+      if (!club) return { ok:false, reason:"club-not-found" };
+      if (club.balance < amount) return { ok:false, reason:"insufficient-funds" };
+      const player = await this.db.prepare(
+        "SELECT coins FROM p27_player_progression WHERE account_id=?"
+      ).bind(recipientAccountId).first();
+      return { ok:false, reason:player ? "player-balance-limit" : "player-not-found" };
+    }
+    const club = await this.getClub(clubId);
+    const player = await this.db.prepare(
+      "SELECT coins,revision FROM p27_player_progression WHERE account_id=?"
+    ).bind(recipientAccountId).first();
+    return { ok:true, duplicate:false, clubBalance:club.balance, playerBalance:player.coins, playerRevision:player.revision };
+  }
+
   async listFinanceEntriesForOwner(clubId, actorAccountId, { limit = 100, before = null } = {}) {
     validateClubId(clubId);
     validateAccountId(actorAccountId);
