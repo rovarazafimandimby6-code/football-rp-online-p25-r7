@@ -2,6 +2,45 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const finiteInteger = (value, fallback, minimum = 1) =>
   Number.isFinite(value) ? Math.max(minimum, Math.floor(value)) : fallback;
 
+function capturePlayerVisualState(player) {
+  const visual = player.visual;
+  const nodes = [
+    visual?.root, visual?.body, visual?.headGroup,
+    visual?.leftArm?.shoulder, visual?.leftArm?.elbow,
+    visual?.rightArm?.shoulder, visual?.rightArm?.elbow,
+    visual?.leftLeg?.hip, visual?.leftLeg?.knee,
+    visual?.rightLeg?.hip, visual?.rightLeg?.knee,
+  ].filter(Boolean);
+  return {
+    player,
+    animState: player.animState,
+    animTimer: player.animTimer,
+    stridePhase: player.stridePhase,
+    dribblePhase: player.dribblePhase,
+    previousVisualSpeed: player.previousVisualSpeed,
+    nodes: nodes.map(node => ({
+      node,
+      position: node.position?.clone?.() ?? null,
+      rotation: node.rotation?.clone?.() ?? null,
+      scale: node.scale?.clone?.() ?? null,
+    })),
+  };
+}
+
+function restorePlayerVisualState(snapshot) {
+  const player = snapshot.player;
+  player.animState = snapshot.animState;
+  player.animTimer = snapshot.animTimer;
+  player.stridePhase = snapshot.stridePhase;
+  player.dribblePhase = snapshot.dribblePhase;
+  player.previousVisualSpeed = snapshot.previousVisualSpeed;
+  for (const entry of snapshot.nodes) {
+    if (entry.position && entry.node.position?.copy) entry.node.position.copy(entry.position);
+    if (entry.rotation && entry.node.rotation?.copy) entry.node.rotation.copy(entry.rotation);
+    if (entry.scale && entry.node.scale?.copy) entry.node.scale.copy(entry.scale);
+  }
+}
+
 function readFrame(game, at) {
   return {
     at,
@@ -83,6 +122,7 @@ export class LocalMatchReplay {
       originalVisibility: new Map(game.players
         .filter(player => player.visual?.root)
         .map(player => [player, player.visual.root.visible])),
+      originalPlayerVisualStates: game.players.map(capturePlayerVisualState),
       frames: frames.length ? frames.map(frame => ({
         ...frame, ball: { ...frame.ball }, players: frame.players.map(player => ({ ...player })),
       })) : [readFrame(game, now)],
@@ -149,6 +189,9 @@ export class LocalMatchReplay {
   finish() {
     const completed = this.active;
     if (completed?.ball) completed.ball.owner = completed.originalBallOwner;
+    if (completed?.originalPlayerVisualStates) {
+      for (const snapshot of completed.originalPlayerVisualStates) restorePlayerVisualState(snapshot);
+    }
     if (completed?.originalVisibility) {
       for (const [player, visible] of completed.originalVisibility) {
         if (player?.visual?.root) player.visual.root.visible = visible;
