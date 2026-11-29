@@ -13,7 +13,8 @@ export function validateSubstitution({ phase, online = false, outgoing, incoming
     return fail('invalid-incoming', 'Joueur entrant invalide.');
   }
   if (incoming.team && incoming.team !== outgoing.team) return fail('different-teams', 'Un remplacement doit concerner deux joueurs de la même équipe.');
-  const lastExit = Number(incoming.lastSubstitutedOutAt);
+  const hasPreviousExit = incoming.lastSubstitutedOutAt !== null && incoming.lastSubstitutedOutAt !== undefined;
+  const lastExit = hasPreviousExit ? Number(incoming.lastSubstitutedOutAt) : NaN;
   if (Number.isFinite(lastExit) && elapsedMatchSeconds - lastExit < 600) {
     return fail('return-cooldown', 'Ce joueur doit attendre 10 minutes de match avant de revenir.');
   }
