@@ -1154,6 +1154,8 @@ test('P27 replay : un face-à-face manqué devient une occasion importante rejou
   const created = manager.create();
   manager.join(created.id);
   const room = manager.rooms.get(created.id);
+  room.kickoffPending = false;
+  room.ball.ownerId = null;
   const shooter = [...room.players.values()].find(player => !player.isBot);
   shooter.x = 20; shooter.z = 0;
   room.ball = {
@@ -1176,6 +1178,8 @@ test('P27 replay : un tir repoussé par un défenseur près de la ligne est regr
   const created = manager.create();
   manager.join(created.id);
   const room = manager.rooms.get(created.id);
+  room.kickoffPending = false;
+  room.ball.ownerId = null;
   const shooter = [...room.players.values()].find(player => !player.isBot);
   const defender = [...room.players.values()].find(player => player.team !== shooter.team && player.role === 'DEF');
   for (const player of room.players.values()) { player.x = -20; player.z = 15; player.input = { x: 0, z: 0, sprint: false }; }
