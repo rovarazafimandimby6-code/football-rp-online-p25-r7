@@ -9,7 +9,7 @@ export function selectAISubstitution({ team, players = [], bench = [], used = 0,
     .sort((a, b) => a.stamina - b.stamina || rating(a) - rating(b) || String(a.id).localeCompare(String(b.id)))[0];
   if (!outgoing) return null;
   const incoming = bench
-    .filter(player => player && player.id !== null && player.id !== undefined && (!Number.isFinite(Number(player.lastSubstitutedOutAt)) || elapsedMatchSeconds - Number(player.lastSubstitutedOutAt) >= 600))
+    .filter(player => player && player.id !== null && player.id !== undefined && (player.lastSubstitutedOutAt === null || player.lastSubstitutedOutAt === undefined || (Number.isFinite(Number(player.lastSubstitutedOutAt)) && elapsedMatchSeconds - Number(player.lastSubstitutedOutAt) >= 600)))
     .sort((a, b) => rating(b) - rating(a) || potential(b) - potential(a) || String(a.id).localeCompare(String(b.id)))[0];
   return incoming ? { team, outgoing, incoming } : null;
 }
