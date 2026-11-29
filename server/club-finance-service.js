@@ -174,7 +174,12 @@ export class JsonClubFinanceService {
       if (event?.type !== 'salary-payment' || !event.id || !this.clubs.has(event.clubId)) continue;
       const amount = safeAmount(event.amount);
       if (amount === null || amount === 0) continue;
-      const id = String(event.id);
+      if (typeof event.id !== 'string' || !event.id || event.id !== event.id.trim() || event.id.length > 128) {
+        unpaid++;
+        clubs.push({ clubId:event.clubId, ok:false, reason:'invalid-player-wage-event-id', eventId:null });
+        continue;
+      }
+      const id = event.id;
       let record = this.transferJournal.playerWages.find(item => item.id === id);
       if (record && (record.clubId !== event.clubId || record.amount !== amount)) {
         unpaid++;
@@ -276,9 +281,9 @@ export class JsonClubFinanceService {
   }
 
   journalTransferFee(event) {
-    const id = String(event.id);
-    const fee = safeAmount(event.fee);
-    if (!id || fee === null || fee <= 0 ||
+    const id = event?.id;
+    const fee = safeAmount(event?.fee);
+    if (typeof id !== 'string' || !id || id !== id.trim() || id.length > 128 || fee === null || fee <= 0 ||
         !this.clubs.has(event.fromClubId) || !this.clubs.has(event.toClubId) ||
         event.fromClubId === event.toClubId) {
       return { ok: false, reason: 'invalid-transfer-event' };
@@ -334,7 +339,13 @@ export class JsonClubFinanceService {
     let posted = 0, unpaid = 0;
     const transfers = [];
     for (const event of events) {
-      if (event?.type !== 'transfer' || !event.id) continue;
+      if (event?.type !== 'transfer') continue;
+      if (typeof event.id !== 'string' || !event.id || event.id !== event.id.trim() || event.id.length > 128) {
+        unpaid++;
+        transfers.push({ eventId:null, ok:false, reason:'invalid-transfer-event-id', stage:null,
+          fromClubId:event.fromClubId || null, toClubId:event.toClubId || null, fee:safeAmount(event.fee) });
+        continue;
+      }
       const fee = safeAmount(event.fee);
       if (fee === null || fee === 0 || !this.clubs.has(event.fromClubId) ||
           !this.clubs.has(event.toClubId) || event.fromClubId === event.toClubId) continue;
