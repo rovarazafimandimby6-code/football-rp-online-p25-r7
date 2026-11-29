@@ -186,7 +186,7 @@ test('P27 goal commentary adapts to equalizers and a growing lead', () => {
   );
   assert.match(director.buildLine('goal', { teamName: 'FC Horizon', minute: 67, score: { blue: 1, red: 1 } }, 'fr'), /67e minute.*Égalisation/);
   assert.match(director.buildLine('goal', { teamName: 'FC Horizon', score: { blue: 3, red: 1 } }, 'fr'), /écart se creuse/);
-  assert.match(director.buildLine('goal', { teamName: 'FC Horizon', score: { blue: 2, red: 1 } }, 'en'), /move in front/);
+  assert.match(director.buildLine('goal', { team: 'blue', teamName: 'FC Horizon', score: { blue: 2, red: 1 } }, 'en'), /move in front/);
 });
 
 
