@@ -243,10 +243,10 @@ test('P27 save commentary distinguishes a late one-goal lead and close-range ref
   );
   assert.match(director.buildLine('save', {
     team: 'blue', playerName: 'Keeper', minute: 82, score: { blue: 2, red: 1 }
-  }, 'fr'), /Arrêt capital.*préserve l’avantage.*Keeper/);
+  }, 'fr'), /Arrêt capital de Keeper.*préserve l’avantage/);
   assert.match(director.buildLine('save', {
     team: 'red', playerName: 'Keeper', minute: 41, distanceToGoal: 9, score: { blue: 1, red: 0 }
-  }, 'fr'), /arrêt réflexe.*Keeper/);
+  }, 'fr'), /arrêt réflexe de Keeper/);
   assert.match(director.buildLine('save', {
     team: 'blue', playerName: 'Keeper', minute: 50, distanceToGoal: 22
   }, 'en'), /What a save.*Keeper/);
