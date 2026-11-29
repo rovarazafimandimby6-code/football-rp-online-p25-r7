@@ -653,7 +653,8 @@ export class Game {
       this.ball.lastTouchPlayer = player;
       this.ball.vel.x = 0; this.ball.vel.y = 0; this.ball.vel.z = 0;
       this.ui.setStatus('ARRÊT DU GARDIEN');
-      this.emitAudioEvent('save', { team: player.team, playerName: player.name });
+      const defendedGoalX = (this.ai.attackDirection[player.team] || (player.team === 'blue' ? 1 : -1)) > 0 ? -PITCH.HALF_L : PITCH.HALF_L;
+      this.emitAudioEvent('save', { team: player.team, playerName: player.name, distanceToGoal: Math.abs(defendedGoalX - this.ball.pos.x) });
       this.playTone(420, 0.09);
     }
     return true;
@@ -931,7 +932,7 @@ export class Game {
             attackDirection: this.ai.attackDirection,
             onBounce: () => { this.emitAudioEvent('bounce'); this.playTone(120, 0.04, 0.025); },
             onPostHit: () => { this.ui.setStatus('POTEAU !'); this.emitAudioEvent('post'); this.playTone(520, 0.14); },
-            onSave: (gk) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); this.emitAudioEvent('save', { team: gk.team, playerName: gk.name }); },
+            onSave: (gk) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); const defendedGoalX = (this.ai.attackDirection[gk.team] || (gk.team === 'blue' ? 1 : -1)) > 0 ? -PITCH.HALF_L : PITCH.HALF_L; this.emitAudioEvent('save', { team: gk.team, playerName: gk.name, distanceToGoal: Math.abs(defendedGoalX - this.ball.pos.x) }); },
             onInterception: (p) => {
               this.match.stats[p.team].interceptions++;
               if (p.isControlled) this.playerMatchStats.interceptions++;
