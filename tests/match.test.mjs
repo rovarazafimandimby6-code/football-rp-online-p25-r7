@@ -142,3 +142,14 @@ test('P27 : un même identifiant de match local ne crédite pas deux fois les r�
   assert.equal(repeated.duplicate, true);
   assert.equal(career.wallet, balance);
 });
+
+
+test('P27 : affiche le temps additionnel séparément après 45 et 90 minutes', () => {
+  const match = new MatchState();
+  match.period = 1;
+  match.elapsedMatchTime = 133.34;
+  assert.equal(match.formatClock(), '45+5:00');
+  match.period = 2;
+  match.elapsedMatchTime = 248;
+  assert.equal(match.formatClock(), '90+3:00');
+});
