@@ -64,7 +64,8 @@ test("D1 progression starts with the same default attributes and revision zero",
 });
 
 test("D1 progression applies a match reward once and records its idempotency key", async () => {
-  const repository = new D1PlayerProgressionRepository(new ProgressionD1(), { now: fixedNow });
+  const db = new ProgressionD1();
+  const repository = new D1PlayerProgressionRepository(db, { now: fixedNow });
   const reward = await repository.grantMatchReward(accountId, { matchId: "match-001", result: "win", minutesPlayedMs: 60000, rating: 8 });
   assert.equal(reward.duplicate, false);
   assert.equal(reward.reward.experience, 56);
