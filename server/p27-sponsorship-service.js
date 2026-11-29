@@ -429,15 +429,17 @@ export class P27SponsorshipService {
       if (!this.persist(next)) return { ok: false, reason: 'sponsor-persistence-failed', stage: 'reserve' };
     }
     const contract = this.state.contracts.find(item => item.id === id);
+    const pendingBonus = contract.bonuses.find(item => item.id === bonus);
+    const paymentAt = pendingBonus.validatedAt;
     const result = this.postRecipientPayment(
-      contract, `sb-${id}-${bonus}`, value, validatedAt,
+      contract, `sb-${id}-${bonus}`, value, paymentAt,
       `Bonus sponsor ${contract.sponsorName}`
     );
     if (!result.ok) return { ok: false, reason: result.reason || 'sponsor-bonus-payment-failed', pending: true };
     const next = structuredClone(this.state);
     const completed = next.contracts.find(item => item.id === id).bonuses.find(item => item.id === bonus);
     completed.status = 'paid';
-    completed.paidAt = validatedAt;
+    completed.paidAt = paymentAt;
     if (contract.contractType === 'competition-event') {
       next.eventPayments.push({
         id: `sb-${id}-${bonus}`, contractId: id,
