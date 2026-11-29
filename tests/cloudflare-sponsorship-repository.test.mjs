@@ -87,9 +87,15 @@ test("D1 sponsor rejects out-of-range dates before ISO conversion and prevents z
     const invalidDate=await repo.reserveContract(contract({signedAt:Number.MAX_SAFE_INTEGER,midSeasonAt:Number.MAX_SAFE_INTEGER-2,endsAt:Number.MAX_SAFE_INTEGER-1}));
     assert.equal(invalidDate.ok,false);
     assert.equal(invalidDate.reason,"invalid-sponsor-contract");
-    const tiny=await repo.reserveContract(contract({fixedAmount:2}));
+    const tiny=await repo.reserveContract(contract({fixedAmount:9}));
     assert.equal(tiny.ok,false);
     assert.equal(tiny.reason,"invalid-sponsor-contract");
+    const minimum=await repo.reserveContract(contract({id:"sponsor-minimum-10",fixedAmount:10,bonusBudget:0}));
+    assert.equal(minimum.ok,true);
+    const installments=fixture.db.prepare("SELECT milestone,amount FROM p27_sponsor_installments WHERE contract_id='sponsor-minimum-10' ORDER BY due_at").all();
+    assert.deepEqual(installments.map(x=>[x.milestone,x.amount]),[
+      ["activation",3],["mid-season",4],["end-season",3]
+    ]);
   }finally{fixture.close();}
 });
 
