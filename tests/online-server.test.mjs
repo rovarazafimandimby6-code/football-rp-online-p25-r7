@@ -163,17 +163,17 @@ test('serveur multijoueur : limite les équipes à cinq joueurs', () => {
   assert.throws(() => manager.join(room.id), /ROOM_FULL/);
 });
 
-test('serveur multijoueur : durée réglementaire plafonnée à trois minutes si demandée', () => {
+test('P27 : durée réglementaire fixe à quatre minutes même si une autre durée est demandée', () => {
   let now = 1_000;
   const manager = new RoomManager({ now: () => now, disconnectGraceMs: 300_000 });
   const room = manager.create({ durationMinutes: 3 });
   const players = fillTeams(manager, room.id);
-  now += 180_000;
+  now += 240_000;
   for (const player of players) manager.heartbeat(room.id, player.token);
   manager.tick(0.05);
   const state = manager.get(room.id);
   assert.equal(state.phase, 'fulltime');
-  assert.equal(state.elapsedMs, 180_000);
+  assert.equal(state.elapsedMs, 240_000);
 });
 
 test('client en ligne : conserve le jeton et numérote les commandes', async () => {
@@ -205,7 +205,7 @@ test('API HTTP : health check et création de salon répondent sans dépendance 
     const created = await fetch(`${base}/api/rooms`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Test local', durationMinutes: 3 }) });
     assert.equal(created.status, 201);
     const payload = await created.json();
-    assert.equal(payload.durationMinutes, 3);
+    assert.equal(payload.durationMinutes, 4);
     assert.equal(payload.phase, 'lobby');
     const listed = await fetch(`${base}/api/rooms`);
     assert.equal(listed.status, 200);
@@ -482,7 +482,7 @@ test('P25 R13 : le client restaure la séquence et utilise la route dédiée de 
 });
 
 
-test('P25 R14 : la mi-temps suspend le jeu puis reprend la seconde période après cinq secondes', () => {
+test('P27 : la mi-temps suspend le jeu puis reprend après 15 secondes réelles', () => {
   let now = 10_000;
   const manager = new RoomManager({ now: () => now, disconnectGraceMs: 300_000 });
   const room = manager.create({ durationMinutes: 3 });
@@ -491,17 +491,17 @@ test('P25 R14 : la mi-temps suspend le jeu puis reprend la seconde période apr�
   const controlled = internal.players.get(joined.playerId);
   controlled.input = { x: 1, z: 0, sprint: true };
 
-  now += 90_000;
+  now += 120_000;
   manager.tick(0.05);
   let state = manager.get(room.id);
   assert.equal(state.phase, 'halftime');
   assert.equal(state.period, 1);
   assert.equal(state.elapsedMs, 90_000);
-  assert.equal(state.halftimeRemainingMs, 5_000);
+  assert.equal(state.halftimeRemainingMs, 15_000);
   assert.deepEqual(controlled.input, { x: 0, z: 0, sprint: false });
   assert.throws(() => manager.submitInput(room.id, joined.token, { x: 1, z: 0, sequence: 1 }), /MATCH_NOT_PLAYING/);
 
-  now += 4_999;
+  now += 14_999;
   manager.tick(0.05);
   state = manager.get(room.id);
   assert.equal(state.phase, 'halftime');
@@ -520,14 +520,14 @@ test('P25 R14 : la mi-temps suspend le jeu puis reprend la seconde période apr�
   assert.deepEqual(state.attackDirection, { blue: -1, red: 1 });
 });
 
-test('P25 R14 : la fin du match est calculée après la pause de mi-temps, pas pendant celle-ci', () => {
+test('P27 : la fin du match est calculée après la pause de 15 secondes, pas pendant celle-ci', () => {
   let now = 1_000;
   const manager = new RoomManager({ now: () => now, disconnectGraceMs: 300_000 });
   const room = manager.create({ durationMinutes: 3 });
   manager.join(room.id);
   now += 90_000; manager.tick(0.05);
-  now += 5_000; manager.tick(0.05);
-  now += 89_999; manager.tick(0.05);
+  now += 15_000; manager.tick(0.05);
+  now += 119_999; manager.tick(0.05);
   assert.equal(manager.get(room.id).phase, 'playing');
   now += 1; manager.tick(0.05);
   assert.equal(manager.get(room.id).phase, 'fulltime');
@@ -553,7 +553,7 @@ test('P25 R17 : le résultat final est figé et expose les statistiques par joue
   now += 90_000; manager.tick(0.05);
   const result = manager.getResult(room.id);
   assert.equal(result.phase, 'fulltime');
-  assert.equal(result.durationMs, 180_000);
+  assert.equal(result.durationMs, 240_000);
   assert.equal(result.players.find(p => p.playerId === player.id).stats.passes, 1);
   assert.equal(result.teamStats[player.team].passes, 1);
   assert.equal(manager.get(room.id).result.score.blue, result.score.blue);
