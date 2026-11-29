@@ -177,3 +177,14 @@ test('P27 commentary recognizes a multi-pass attacking move in both languages', 
   assert.match(director.buildLine('pass', { teamName: 'FC Horizon', passStreak: 3 }, 'en'), /passing move/);
   assert.match(director.buildLine('shot', { playerName: 'Rova', buildupPasses: 4 }, 'en'), /team move/);
 });
+
+
+test('P27 goal commentary adapts to equalizers and a growing lead', () => {
+  const director = new P27CommentaryDirector(
+    { settings: { enabled: true, commentary: 1, commentaryLanguage: 'fr' } },
+    { speech: { speak() {}, cancel() {} }, utteranceFactory: text => ({ text }), now: () => 100000 }
+  );
+  assert.match(director.buildLine('goal', { teamName: 'FC Horizon', score: { blue: 1, red: 1 } }, 'fr'), /Égalisation/);
+  assert.match(director.buildLine('goal', { teamName: 'FC Horizon', score: { blue: 3, red: 1 } }, 'fr'), /écart se creuse/);
+  assert.match(director.buildLine('goal', { teamName: 'FC Horizon', score: { blue: 2, red: 1 } }, 'en'), /move in front/);
+});
