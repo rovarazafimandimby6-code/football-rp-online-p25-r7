@@ -22,7 +22,12 @@ export function buildP27ServerMercatoView(payload, clubs = []) {
     salary: finiteAmount(career.contract.salary),
     signedAt: dateValue(career.contract.signedAt),
     expiresAt: dateValue(career.contract.expiresAt),
-    status: text(career.contract.status)
+    status: text(career.contract.status),
+    loan: career.contract.loan && typeof career.contract.loan === 'object' ? {
+      status: text(career.contract.loan.status),
+      parentClubId: text(career.contract.loan.parentClubId),
+      expiresAt: dateValue(career.contract.loan.expiresAt)
+    } : null
   } : null;
   if (contract && (!contract.clubId || !contract.signedAt || !contract.expiresAt)) {
     return { ok: false, reason: 'invalid-server-contract' };
