@@ -38,7 +38,7 @@ export class P27BankService {
         if(!op||!idOf(op.id,80)||ids.has(op.id)||!['deposit','withdraw'].includes(op.action)||!['player','club'].includes(op.ownerType)||!idOf(op.ownerId,64)||amountOf(op.amount)===null||!['prepared','source-posted','completed'].includes(op.status))throw new Error('bad operation');
         ids.add(op.id);
       }
-      return {version:1,accounts:[...accounts.values()],operations:value.operations,history:value.history.slice(-10000)};
+      return {version:1,accounts:[...accounts.values()],operations:value.operations,history:value.history};
     }catch(error){
       if(error.code!=='ENOENT')throw new Error('BANK_STORE_CORRUPT');
       const initial={version:1,accounts:[],operations:[],history:[]};
