@@ -285,3 +285,10 @@ Deux frontières serveur-à-serveur sont ajoutées dans le Worker :
 Le dépôt de paiement club exige désormais une identité joueur D1 canonique en plus du compte de progression et vérifie toutes les écritures du lot. Une date hors plage ISO est rejetée avant toute mutation. Les règlements sponsor club écrivent aussi dans l'historique de trésorerie du club, en plus du registre économique.
 
 **Limites maintenues :** ces routes ne sont pas déployées et les secrets ne sont pas configurés. Le producteur de match ou de paie doit encore appeler ces routes avec une preuve HMAC valide ; aucun calendrier de paie automatique D1 ni moteur de contrats salariaux D1 n'est activé ici. Le dépôt sponsor reste une primitive serveur non exposée : le financement des pools, la création autorisée des contrats et l'émission d'événements de bonus doivent être raccordés avant paiement réel. Les événements de compétition et les bénéficiaires de type événement restent non pris en charge par le dépôt sponsor.
+
+
+### Financement des pools sponsor — migration 0018
+
+La migration `0018_sponsor_pool_funding.sql` ajoute un reçu de financement immuable pour chaque allocation sponsor externe. `D1SponsorshipRepository.fundPool()` augmente ensemble l'allocation et le disponible du pool, avec identifiant idempotent, empreinte de contenu et plafond global D1. Le financement ne crédite pas directement un portefeuille joueur ou une trésorerie de club.
+
+La route `POST /internal/sponsors/pools/fund` est réservée au jeton administrateur `P27_ADMIN_TOKEN`, comparé en temps constant. Sans secret configuré, elle répond en indisponibilité ; avec un jeton incorrect, elle refuse la requête. Aucun montant n'est alloué par défaut. Le token n'est pas configuré dans l'environnement d'hébergement et aucun pool de production n'a été financé.
