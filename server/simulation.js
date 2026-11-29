@@ -34,7 +34,7 @@ export function prepareRoomKickoff(room, team) {
     player.facing = ownKickoff ? direction * Math.PI / 2 : -direction * Math.PI / 2;
   }
   resetBall(room);
-  room.ball.ownerId = kicker.id;
+  room.ball.ownerId = null;
   room.kickoffTeam = team;
   room.kickoffPlayerId = kicker.id;
   room.kickoffPending = true;
