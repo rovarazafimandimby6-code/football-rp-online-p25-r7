@@ -146,12 +146,7 @@ const careerWalletMigration = career.migrateLegacyWallet();
 if (!careerRewardRecovery.ok) console.warn('[Football RP Online] Récompenses en attente de récupération :', careerRewardRecovery.reason);
 syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
 let game = null;
-const p27Audio = new P27AudioManager(preferences.audio);
-if (typeof document !== 'undefined') {
-  document.addEventListener('click', event => {
-    if (event.target?.closest?.('button,[role="button"]')) p27Audio.playUiClick();
-  }, true);
-}
+
 let pendingOnlineMatch = null;
 const accountClient = new OnlineAccountClient({ baseUrl: P27_API_BASE_URL });
 const onlineBankClient = new OnlineBankClient({ baseUrl: P27_API_BASE_URL, accountClient });
@@ -355,6 +350,8 @@ try {
   preferences.cameraMode = ['player','touchline','broadcast','close','tactical','spectator'].includes(saved.cameraMode) ? saved.cameraMode : 'player';
   preferences.cameraZoom = Number.isFinite(Number(saved.cameraZoom)) ? Math.max(0, Math.min(100, Number(saved.cameraZoom))) : 55;
   preferences.nameDisplay = 'standard';
+  preferences.language = normalizeGameLanguage(saved.language);
+  preferences.audio = { ...preferences.audio, ...(saved.audio || {}), commentaryLanguage: normalizeCommentaryLanguage(saved.audio?.commentaryLanguage) };
   preferences.homeStarterClubId = typeof saved.homeStarterClubId === 'string' ? saved.homeStarterClubId : null;
   preferences.homeStarterIds = Array.isArray(saved.homeStarterIds) ? saved.homeStarterIds.filter(id => typeof id === 'string').slice(0,5) : null;
   preferences.formation = ['2-2','1-2-1','2-1-1'].includes(saved.formation) ? saved.formation : '2-2';
@@ -364,6 +361,13 @@ selectedFormation = preferences.formation || '2-2';
 selectedBenchSize = preferences.benchSize || 5;
 selectedHomeStarterClubId = preferences.homeStarterClubId;
 selectedHomeStarterIds = preferences.homeStarterIds;
+const p27Audio = new P27AudioManager(preferences.audio);
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', event => {
+    if (event.target?.closest?.('button,[role="button"]')) p27Audio.playUiClick();
+  }, true);
+}
+document.documentElement.lang = preferences.language;
 
 const crest = (club) => renderClubCrest({ id: club.id, name: club.name, size: 58, colors: club.colors });
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
