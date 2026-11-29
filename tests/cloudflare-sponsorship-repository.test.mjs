@@ -62,6 +62,19 @@ test("D1 sponsor reserves pool budget and pays fixed 30/40/30 milestones exactly
   }finally{fixture.close();}
 });
 
+test("D1 sponsor rejects out-of-range dates before ISO conversion and prevents zero-value milestones",async()=>{
+  const fixture=new SqliteD1();
+  try{
+    const repo=new D1SponsorshipRepository(fixture,{now:()=>at});
+    const invalidDate=await repo.reserveContract(contract({signedAt:Number.MAX_SAFE_INTEGER,midSeasonAt:Number.MAX_SAFE_INTEGER-2,endsAt:Number.MAX_SAFE_INTEGER-1}));
+    assert.equal(invalidDate.ok,false);
+    assert.equal(invalidDate.reason,"invalid-sponsor-contract");
+    const tiny=await repo.reserveContract(contract({fixedAmount:2}));
+    assert.equal(tiny.ok,false);
+    assert.equal(tiny.reason,"invalid-sponsor-contract");
+  }finally{fixture.close();}
+});
+
 test("D1 sponsor contract cannot reserve unfunded budget or credit a changed recipient",async()=>{
   const fixture=new SqliteD1();
   try{
@@ -109,6 +122,12 @@ test("D1 sponsor bonus requires trusted evidence, pays once and preserves reserv
       evidenceHash:evidence,validatedBy:"match-authority",now:at+500
     });
     assert.equal(duplicate.duplicate,true);
+    const changedValidator=await repo.validateBonus("sponsor-contract-01",{
+      bonusId:"clean-sheet-01",eventId:"match-proof-0001",amount:150,
+      evidenceHash:evidence,validatedBy:"different-authority",now:at+500
+    });
+    assert.equal(changedValidator.ok,false);
+    assert.equal(changedValidator.reason,"sponsor-bonus-id-conflict");
     const paid=await repo.settleBonus("sponsor-contract-01","clean-sheet-01",{now:at+501});
     assert.equal(paid.ok,true);
     assert.equal((await repo.settleBonus("sponsor-contract-01","clean-sheet-01",{now:at+501})).duplicate,true);
