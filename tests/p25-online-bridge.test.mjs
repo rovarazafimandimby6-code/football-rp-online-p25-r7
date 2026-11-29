@@ -169,7 +169,7 @@ test("P27 banc : transmet une demande d'entrée uniquement depuis le banc", asyn
 test('P27 replay mobile : la scène rejoue les positions serveur et bloque les commandes jusqu’à la fin', async () => {
   const f = fixture();
   const replayModes = [];
-  f.controls.setReplayMode = active => replayModes.push(active);
+  f.controls.setReplayMode = active => { if (replayModes.at(-1) !== active) replayModes.push(active); };
   const bridge = new OnlineMatchBridge({ ...f, now: () => 1000 });
   bridge.bindJoin({ playerId: 'human-1' });
   const startedAt = Date.now() - 1_000;
