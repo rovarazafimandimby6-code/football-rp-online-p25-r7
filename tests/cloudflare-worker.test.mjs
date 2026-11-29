@@ -142,6 +142,27 @@ test("Cloudflare API rejects unconfigured browser origins", async () => {
   assert.equal((await response.json()).error, "ORIGIN_NOT_ALLOWED");
 });
 
+test("sponsor lifecycle accepts only a separately signed trusted producer event", async () => {
+  const body = JSON.stringify({
+    action: "settle-installment", contractId: "sponsor-contract-01",
+    milestone: "activation", occurredAt: 1795950000000,
+  });
+  const missingSecret = await worker.fetch(request("/internal/sponsors/lifecycle", {
+    method: "POST", headers: { "content-type": "application/json" }, body,
+  }), {});
+  assert.equal(missingSecret.status, 503);
+  assert.equal((await missingSecret.json()).error, "SPONSOR_INGEST_NOT_CONFIGURED");
+
+  const invalidSignature = await worker.fetch(request("/internal/sponsors/lifecycle", {
+    method: "POST", headers: {
+      "content-type": "application/json",
+      "x-p27-signature": `t=${Math.floor(Date.now()/1000)},v1=${"0".repeat(64)}`,
+    }, body,
+  }), { P27_SPONSOR_INGEST_SECRET: "s".repeat(64) });
+  assert.equal(invalidSignature.status, 401);
+  assert.equal((await invalidSignature.json()).error, "SPONSOR_INGEST_UNAUTHORIZED");
+});
+
 test("sponsor pool funding requires the separate administrator token", async () => {
   const body = JSON.stringify({
     allocationId: "sponsor-fund-0001", poolId: "players",
