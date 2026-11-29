@@ -145,7 +145,7 @@ export class ControlsManager {
 
   bindKeyboard() {
     window.addEventListener('keydown', (e) => {
-      if (e.repeat) return;
+      if (this.replayMode || e.repeat) return;
       this.keys.add(e.code);
       if (e.code === 'KeyE') { this.pendingPass = { lofted: false }; this.pendingPress = true; }
       if (e.code === 'Space') { e.preventDefault(); this.pendingShoot = { power: 0.92 }; }
