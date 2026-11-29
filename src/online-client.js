@@ -53,6 +53,11 @@ export class OnlineMatchClient {
     return this.request(`/api/rooms/${this.roomId}/entry-request`, { method: 'POST', auth: true, body: {} });
   }
 
+  async continueFromHalftime() {
+    if (!this.roomId || !this.token) throw new Error('NOT_JOINED');
+    return this.request(`/api/rooms/${this.roomId}/halftime-continue`, { method: 'POST', auth: true, body: {} });
+  }
+
   async rotate({ outgoingId, incomingId } = {}) {
     if (!this.roomId || !this.token) throw new Error('NOT_JOINED');
     return this.request(`/api/rooms/${this.roomId}/rotation`, { method: 'POST', auth: true, body: { outgoingId, incomingId } });
