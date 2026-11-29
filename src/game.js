@@ -927,7 +927,7 @@ export class Game {
           this.ui.showOverlay('Fin du match', `Score final : ${this.match.blueScore} – ${this.match.redScore}`, 'RETOUR');
         }
       } else if (this.localReplay?.active) {
-        const completed = this.localReplay.render(this, now);
+        const completed = this.localReplay.render(this, now, dt);
         for (const player of this.players) player.updateVisual(dt);
         if (completed) {
           const replay = this.localReplay.finish();
@@ -1002,7 +1002,7 @@ export class Game {
             attackDirection: this.ai.attackDirection,
             onBounce: () => this.playTone(120, 0.04, 0.025),
             onPostHit: () => { this.ui.setStatus('POTEAU !'); this.playTone(520, 0.14); this.noteLocalReplayOpportunity('woodwork', now); },
-            onSave: (gk, details = {}) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); if (details.shooter && details.shotSpeed >= 18) this.noteLocalReplayOpportunity('exceptional-save', now); },
+            onSave: (gk, details = {}) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); if (details.shooter && details.shotSpeed >= 26) this.noteLocalReplayOpportunity('exceptional-save', now); },
             onInterception: (p) => {
               this.match.stats[p.team].interceptions++;
               if (p.isControlled) this.playerMatchStats.interceptions++;
