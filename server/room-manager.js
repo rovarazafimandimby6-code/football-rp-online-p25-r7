@@ -119,6 +119,7 @@ export class RoomManager {
         stoppageLedger: snapshot.stoppageLedger || createPeriodStoppageLedger(),
         goalPauseStartedAt: Number(snapshot.goalPauseMs) > 0 ? now - Math.max(0, (Number(snapshot.replay?.durationMs) || 1_800) - Number(snapshot.goalPauseMs)) : null,
         replay: snapshot.replay?.status === 'playing' ? { ...snapshot.replay, startedAt: now - Math.max(0, (Number(snapshot.replay.durationMs) || 1_800) - Number(snapshot.goalPauseMs)), endsAt: now + Math.max(0, Number(snapshot.goalPauseMs) || 0) } : snapshot.replay,
+        pendingReplayOpportunity: snapshot.pendingReplayOpportunity ? { ...snapshot.pendingReplayOpportunity, startedAt: now } : null,
         // Preserve elapsed match time, halftime recovery and any pending kickoff countdown.
         startedAt: snapshot.phase === 'lobby' ? null : now - snapshot.elapsedMs - elapsedHalftimeBeforeRecovery + restoredKickoffRemainingMs,
         lastTickAt: now, updatedAt: now,
@@ -153,7 +154,7 @@ export class RoomManager {
       startedAt: null, elapsedMs: 0, sequence: 0, players: new Map(),
       period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, halftimeReady: { blue: false, red: false }, stoppageLedger: createPeriodStoppageLedger(), goalPauseStartedAt: null, goalPauseMs: 0, kickoffTeam: null, firstKickoffTeam: null, kickoffPlayerId: null, kickoffPending: false, kickoffUntil: 0, kickoffDeadline: 0, kickoffDelayMs: this.kickoffDelayMs, nextKickoffTeam: null, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
       teams: { blue: blueClub, red: redClub },
-      nextEventId: 1, result: null, rotationRequests: [], score: { blue: 0, red: 0 }, ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0, ownerId: null, lastTouchTeam: null }, events: [],
+      nextEventId: 1, result: null, rotationRequests: [], pendingReplayOpportunity: null, score: { blue: 0, red: 0 }, ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0, ownerId: null, lastTouchTeam: null }, events: [],
     };
     this.rooms.set(roomId, room);
     this.persistRoom(room);
@@ -572,14 +573,37 @@ export class RoomManager {
         if (room.goalPauseMs <= 0) this.updateBots(room);
         if (room.goalPauseMs <= 0) this.captureReplayFrame(room);
         const scoreBeforeStep = { ...room.score };
-        const priorSaveEvents = new Set(room.events.filter(event => event.type === 'save'));
+        const priorReplayEvents = new Set(room.events.filter(event => ['save', 'goalpost', 'crossbar'].includes(event.type)));
         const goalPauseBeforeStep = room.goalPauseMs;
         stepRoomSimulation(room, Math.min(Math.max(dt, elapsedSinceTick), 0.05));
         if (room.score.blue !== scoreBeforeStep.blue || room.score.red !== scoreBeforeStep.red) {
+          // A goal supersedes every pending event from the same attacking action.
+          room.pendingReplayOpportunity = null;
           this.beginGoalReplay(room, now);
         } else {
-          const exceptionalSave = room.events.find(event => event.type === 'save' && event.exceptional === true && !priorSaveEvents.has(event));
-          if (exceptionalSave) this.beginReplay(room, now, 'exceptional-save', 3_500);
+          const newReplayEvents = room.events.filter(event =>
+            !priorReplayEvents.has(event) &&
+            (event.type === 'goalpost' || event.type === 'crossbar' || (event.type === 'save' && event.exceptional === true))
+          );
+          for (const event of newReplayEvents) {
+            const shotKey = `${event.shooterId || 'unknown'}:${Number.isFinite(event.shotAt) ? event.shotAt : event.at}`;
+            if (room.pendingReplayOpportunity && room.pendingReplayOpportunity.shotKey === shotKey) {
+              room.pendingReplayOpportunity.events.push({ type: event.type, at: event.at });
+            } else {
+              room.pendingReplayOpportunity = {
+                shotKey, shooterId: event.shooterId || null, startedAt: now,
+                events: [{ type: event.type, at: event.at }],
+              };
+            }
+          }
+          // Keep the live action running briefly so a rebound goal or a second
+          // woodwork contact is folded into one replay rather than split in two.
+          if (room.pendingReplayOpportunity && now - room.pendingReplayOpportunity.startedAt >= 900) {
+            const types = room.pendingReplayOpportunity.events.map(event => event.type);
+            const replayType = types.includes('save') ? 'exceptional-save' : 'woodwork';
+            room.pendingReplayOpportunity = null;
+            this.beginReplay(room, now, replayType, 3_500);
+          }
         }
         if (goalPauseBeforeStep <= 0 && room.goalPauseMs > 0) {
           room.goalPauseStartedAt = now;
