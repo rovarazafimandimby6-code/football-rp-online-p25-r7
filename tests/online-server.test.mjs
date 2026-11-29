@@ -406,6 +406,8 @@ test('P25 R10 : un bot sous pression cherche un partenaire disponible vers l’a
   const room = manager.create();
   manager.join(room.id);
   const internal = manager.rooms.get(room.id);
+  internal.kickoffPending = false;
+  internal.attackDirection = { blue: 1, red: -1 };
   const carrier = [...internal.players.values()].find(p => p.isBot && p.team === 'red' && p.role !== 'GK');
   const mate = [...internal.players.values()].find(p => p.isBot && p.team === 'red' && p.id !== carrier.id && p.role !== 'GK');
   const opponent = [...internal.players.values()].find(p => p.team === 'blue' && p.id !== carrier.id);
