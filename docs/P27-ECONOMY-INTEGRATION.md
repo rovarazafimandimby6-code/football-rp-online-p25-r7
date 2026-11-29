@@ -219,3 +219,38 @@ Il faudra ensuite raccorder chaque producteur d'événement économique à la fi
 La migration `0015_economic_receipt_integrity.sql` durcit le schéma de reçus : les opérations enregistrées ne peuvent plus être modifiées ni supprimées. Lorsqu'une opération comporte deux écritures, la base exige une première écriture d'index 0, puis impose à la seconde le même montant, le sens opposé (débit/crédit) et un propriétaire distinct. Les opérations à une seule écriture restent possibles pour les émissions ou destructions explicitement autorisées par le futur règlement serveur.
 
 Cette protection garantit l'intégrité structurelle des paires, pas l'application des soldes. Le Worker ne possède toujours pas de route de synchronisation économique, de dépôt D1 économique ni de transaction atomique qui mette à jour les soldes joueurs/clubs. Les reçus ne doivent donc pas être considérés comme des paiements réglés. La migration 0015 est uniquement validée dans le CI local et n'a pas été appliquée à distance.
+
+
+## Audit des sources de vérité avant règlement D1
+
+L'audit du code actuel confirme que les soldes ne résident pas encore dans un registre D1 économique unique :
+
+| Domaine | Source actuellement utilisée | Limite pour la synchronisation économique |
+| --- | --- | --- |
+| Pièces du joueur sur les routes Cloudflare | \`p27_player_progression.coins\` | D1 existe déjà ; les achats et dépenses de progression l'utilisent, mais les producteurs ne publient pas encore de faits dans l'outbox économique. |
+| Trésorerie du club | \`ClubFinanceStore\` dans le serveur Node ; dépôt \`D1ClubRepository\` séparé | Les tables D1 0011/0012 et le dépôt existent, mais le dépôt n'est pas encore raccordé au Worker ni au serveur Node. |
+| Épargne CAPITAL ONEIR | \`p27-bank.json\` via \`P27BankService\` (et stockage local hors ligne) | Aucun schéma D1 d'épargne ou de journal bancaire portable n'est présent. |
+| Journal de synchronisation économique | \`EconomicSyncOutbox\` local + reçus 0014/0015 | La file locale n'a pas de producteurs métier raccordés et aucun endpoint Worker de règlement n'est exposé. |
+
+### Décision technique de sécurité
+
+Ne pas exposer une route qui accepterait aveuglément les écritures envoyées par le client. Les catégories (\`salary\`, \`sponsorship\`, \`transfer-fee\`, \`match-reward\`, etc.) décrivent un type de fait ; elles ne prouvent ni que l'événement a réellement eu lieu, ni que le client a le droit de créer un crédit.
+
+Avant d'activer le relais, chaque producteur doit être classé selon son autorité :
+- récompenses de match : résultat final émis par l'autorité de match côté serveur ;
+- salaires, transferts et sponsoring : événement validé par les services métier concernés, avec identifiant idempotent et contrôle du contrat ;
+- achats/reventes : catalogue, inventaire, prix et admissibilité recalculés côté serveur ;
+- banque : transfert entre compte courant et épargne avec journal bancaire D1 et mécanisme de reprise ;
+- mouvements de club : propriétaire du club vérifié depuis la source d'identité canonique, jamais depuis un \`ownerId\` fourni seul par le client.
+
+Le futur dépôt de règlement devra écrire dans une seule transaction D1 : la vérification de l'autorité et du propriétaire, la mutation du solde concerné, le reçu \`operation_id\`, les écritures immuables et la nouvelle révision serveur. Une même clé rejouée avec le même contenu doit renvoyer le reçu initial ; la même clé avec un contenu différent doit être rejetée. Une interruption doit laisser soit toutes les mutations validées, soit aucune.
+
+### Séquence de migration requise
+
+1. Définir les contrats d'événements autorisés par producteur et leurs preuves serveur.
+2. Migrer les soldes et journaux de banque dans D1, puis rapprocher chaque compte avec \`p27-bank.json\`.
+3. Raccorder la trésorerie des clubs à D1 après export, import et rapprochement complet des 156 clubs ; ne pas activer de double-écriture avant validation.
+4. Ajouter les dépôts de règlement atomiques et les tests d'intégration avec rollback, double envoi, perte de réponse, changement de compte et tentative de falsification.
+5. Raccorder les producteurs un par un, puis activer le transport de l'outbox uniquement après validation.
+
+La file locale et les migrations 0014/0015 constituent des fondations de transport et d'intégrité, pas une synchronisation financière opérationnelle. Aucun solde bancaire, de joueur ou de club ne doit être considéré comme migré ou synchronisé globalement sur la seule base de ces reçus.
