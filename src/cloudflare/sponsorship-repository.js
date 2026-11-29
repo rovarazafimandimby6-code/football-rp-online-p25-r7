@@ -21,6 +21,41 @@ export class D1SponsorshipRepository {
     this.db=db; this.now=now;
   }
 
+  async fundPool({allocationId,poolId,sponsorId,amount,fundedBy="platform-admin",fundedAt=this.now()}={}) {
+    if(typeof allocationId!=="string"||!ID_RE.test(allocationId)||
+      !["clubs","players","competitionsAndEvents"].includes(poolId)||
+      typeof sponsorId!=="string"||!ID_RE.test(sponsorId)||
+      !Number.isSafeInteger(amount)||amount<1||amount>MAX_AMOUNT||
+      typeof fundedBy!=="string"||!ID_RE.test(fundedBy)||!isTimestamp(fundedAt))
+      return {ok:false,reason:"invalid-sponsor-pool-funding"};
+    const payloadHash=await sha256(JSON.stringify({allocationId,poolId,sponsorId,amount,fundedBy,fundedAt}));
+    const existing=await this.db.prepare("SELECT payload_hash FROM p27_sponsor_pool_funding WHERE allocation_id=?")
+      .bind(allocationId).first();
+    if(existing) return existing.payload_hash===payloadHash
+      ? {ok:true,duplicate:true,allocationId}
+      : {ok:false,reason:"sponsor-pool-funding-id-conflict"};
+    const createdAt=iso(fundedAt);
+    try {
+      const results=await this.db.batch([
+        this.db.prepare("UPDATE p27_sponsor_program_pools SET allocation=allocation+?,available=available+?,revision=revision+1,updated_at=? WHERE pool_id=? AND allocation+?<=1000000000000 AND available+?<=1000000000000")
+          .bind(amount,amount,createdAt,poolId,amount,amount),
+        this.db.prepare("INSERT INTO p27_sponsor_pool_funding (allocation_id,pool_id,sponsor_id,amount,funded_by,payload_hash,funded_at,created_at) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1")
+          .bind(allocationId,poolId,sponsorId,amount,fundedBy,payloadHash,fundedAt,createdAt)
+      ]);
+      if(Number(results?.[0]?.meta?.changes)!==1||Number(results?.[1]?.meta?.changes)!==1)
+        return {ok:false,reason:"sponsor-pool-not-found-or-allocation-limit"};
+      return {ok:true,duplicate:false,allocationId,poolId,amount};
+    } catch(error) {
+      const replay=await this.db.prepare("SELECT payload_hash FROM p27_sponsor_pool_funding WHERE allocation_id=?")
+        .bind(allocationId).first();
+      if(replay) return replay.payload_hash===payloadHash
+        ? {ok:true,duplicate:true,allocationId}
+        : {ok:false,reason:"sponsor-pool-funding-id-conflict"};
+      if(String(error?.message||"").includes("UNIQUE")) return {ok:false,reason:"sponsor-pool-funding-id-conflict"};
+      throw error;
+    }
+  }
+
   async reserveContract(input={}) {
     const {id,sponsorId,sponsorName,sponsorTier,division,contractType,poolId,recipientType,recipientId,
       fixedAmount,bonusBudget=0,signedAt=this.now(),midSeasonAt,endsAt}=input;
