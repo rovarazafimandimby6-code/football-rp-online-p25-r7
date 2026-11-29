@@ -361,7 +361,8 @@ selectedFormation = preferences.formation || '2-2';
 selectedBenchSize = preferences.benchSize || 5;
 selectedHomeStarterClubId = preferences.homeStarterClubId;
 selectedHomeStarterIds = preferences.homeStarterIds;
-const p27Audio = new P27AudioManager(preferences.audio);\nconst p27Commentary = new P27CommentaryDirector(p27Audio);
+const p27Audio = new P27AudioManager(preferences.audio);
+const p27Commentary = new P27CommentaryDirector(p27Audio);
 if (typeof document !== 'undefined') {
   document.addEventListener('click', event => {
     if (event.target?.closest?.('button,[role="button"]')) p27Audio.playUiClick();
@@ -1370,7 +1371,9 @@ async function startMatch(online = null) {
       onlineClient: online?.client || null,
       onlineJoinResult: online?.joinResult || null,
       preferredFoot: profileStore.profile.identity.preferredFoot,
-      homeRoster: online ? homeClub?.roster : buildCareerMatchRoster(homeClub),\n      homeClubName: homeClub?.name,\n      awayClubName: awayClub?.name,
+      homeRoster: online ? homeClub?.roster : buildCareerMatchRoster(homeClub),
+      homeClubName: homeClub?.name,
+      awayClubName: awayClub?.name,
       homeStarterIds: online ? null : selectedHomeStarterIds,
       awayRoster: awayClub?.roster,
       homeKitColors: homeKitAppearance?.kitColors || null,
