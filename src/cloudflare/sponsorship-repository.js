@@ -1,6 +1,8 @@
 const ACCOUNT_ID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ID_RE=/^[A-Za-z0-9][A-Za-z0-9._:-]{0,47}$/;
 const MAX_AMOUNT=1_000_000_000;
+const MAX_DATE_MS=8_640_000_000_000_000;
+const isTimestamp=value=>Number.isSafeInteger(value)&&value>=0&&value<=MAX_DATE_MS;
 
 async function sha256(value) {
   const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
@@ -32,10 +34,10 @@ export class D1SponsorshipRepository {
       (recipientType==="player"&&contractType!=="player-personal")||
       (recipientType==="club"&&!["club-main","club-secondary"].includes(contractType))||
       typeof recipientId!=="string"||!ID_RE.test(recipientId)||
-      !Number.isSafeInteger(fixedAmount)||fixedAmount<1||fixedAmount>MAX_AMOUNT||
+      !Number.isSafeInteger(fixedAmount)||fixedAmount<3||fixedAmount>MAX_AMOUNT||
       !Number.isSafeInteger(bonusBudget)||bonusBudget<0||bonusBudget>MAX_AMOUNT||
-      !Number.isSafeInteger(signedAt)||signedAt<0||
-      !Number.isSafeInteger(midSeasonAt)||!Number.isSafeInteger(endsAt)||
+      !isTimestamp(signedAt)||
+      !isTimestamp(midSeasonAt)||!isTimestamp(endsAt)||
       signedAt>=midSeasonAt||midSeasonAt>=endsAt) return {ok:false,reason:"invalid-sponsor-contract"};
     const total=fixedAmount+bonusBudget;
     if(!Number.isSafeInteger(total)||total>MAX_AMOUNT) return {ok:false,reason:"sponsor-budget-limit"};
@@ -75,7 +77,7 @@ export class D1SponsorshipRepository {
   async settleInstallment(contractId,milestone,{now=this.now()}={}) {
     if(typeof contractId!=="string"||!ID_RE.test(contractId)||
       !["activation","mid-season","end-season"].includes(milestone)||
-      !Number.isSafeInteger(now)||now<0) return {ok:false,reason:"invalid-sponsor-settlement"};
+      !isTimestamp(now)) return {ok:false,reason:"invalid-sponsor-settlement"};
     const contract=await this.db.prepare("SELECT * FROM p27_sponsor_contracts WHERE contract_id=?").bind(contractId).first();
     if(!contract||contract.status!=="active") return {ok:false,reason:"sponsor-contract-not-active"};
     const checkpoint=await this.db.prepare("SELECT * FROM p27_sponsor_installments WHERE contract_id=? AND milestone=?").bind(contractId,milestone).first();
@@ -129,13 +131,13 @@ export class D1SponsorshipRepository {
       !Number.isSafeInteger(amount)||amount<1||amount>MAX_AMOUNT||
       typeof evidenceHash!=="string"||!/^[0-9a-f]{64}$/.test(evidenceHash)||
       typeof validatedBy!=="string"||!ID_RE.test(validatedBy)||
-      !Number.isSafeInteger(now)||now<0) return {ok:false,reason:"invalid-sponsor-bonus"};
+      !isTimestamp(now)) return {ok:false,reason:"invalid-sponsor-bonus"};
     const contract=await this.db.prepare("SELECT * FROM p27_sponsor_contracts WHERE contract_id=?").bind(contractId).first();
     if(!contract||contract.status!=="active") return {ok:false,reason:"sponsor-contract-not-active"};
     if(now<Number(contract.signed_at)||now>Number(contract.ends_at)) return {ok:false,reason:"sponsor-bonus-outside-contract-period"};
     const payloadHash=await sha256(JSON.stringify({contractId,bonusId,eventId,amount,evidenceHash,validatedBy}));
     const existing=await this.db.prepare("SELECT * FROM p27_sponsor_bonus_claims WHERE contract_id=? AND bonus_id=?").bind(contractId,bonusId).first();
-    if(existing) return existing.event_id===eventId&&Number(existing.amount)===amount&&existing.evidence_hash===evidenceHash
+    if(existing) return existing.event_id===eventId&&Number(existing.amount)===amount&&existing.evidence_hash===evidenceHash&&existing.validated_by===validatedBy
       ? {ok:true,duplicate:true,status:existing.status}:{ok:false,reason:"sponsor-bonus-id-conflict"};
     try {
       const results=await this.db.batch([
@@ -148,8 +150,8 @@ export class D1SponsorshipRepository {
         return {ok:false,reason:"sponsor-bonus-budget-exceeded"};
       return {ok:true,duplicate:false,contractId,bonusId,amount};
     } catch(error) {
-      const replay=await this.db.prepare("SELECT event_id,amount,evidence_hash,status FROM p27_sponsor_bonus_claims WHERE contract_id=? AND bonus_id=?").bind(contractId,bonusId).first();
-      if(replay&&replay.event_id===eventId&&Number(replay.amount)===amount&&replay.evidence_hash===evidenceHash)
+      const replay=await this.db.prepare("SELECT event_id,amount,evidence_hash,validated_by,status FROM p27_sponsor_bonus_claims WHERE contract_id=? AND bonus_id=?").bind(contractId,bonusId).first();
+      if(replay&&replay.event_id===eventId&&Number(replay.amount)===amount&&replay.evidence_hash===evidenceHash&&replay.validated_by===validatedBy)
         return {ok:true,duplicate:true,status:replay.status};
       if(String(error?.message||"").includes("UNIQUE")) return {ok:false,reason:"sponsor-bonus-event-already-used"};
       throw error;
@@ -158,7 +160,7 @@ export class D1SponsorshipRepository {
 
   async settleBonus(contractId,bonusId,{now=this.now()}={}) {
     if(typeof contractId!=="string"||!ID_RE.test(contractId)||typeof bonusId!=="string"||
-      !ID_RE.test(bonusId)||!Number.isSafeInteger(now)||now<0) return {ok:false,reason:"invalid-sponsor-bonus-settlement"};
+      !ID_RE.test(bonusId)||!isTimestamp(now)) return {ok:false,reason:"invalid-sponsor-bonus-settlement"};
     const contract=await this.db.prepare("SELECT * FROM p27_sponsor_contracts WHERE contract_id=?").bind(contractId).first();
     const claim=await this.db.prepare("SELECT * FROM p27_sponsor_bonus_claims WHERE contract_id=? AND bonus_id=?").bind(contractId,bonusId).first();
     if(!contract||contract.status!=="active"||!claim) return {ok:false,reason:"sponsor-bonus-not-found"};
@@ -202,7 +204,7 @@ export class D1SponsorshipRepository {
 
   /** Release unspent bonus reserve only after season end and all fixed checkpoints are paid. */
   async closeContract(contractId,{now=this.now()}={}) {
-    if(typeof contractId!=="string"||!ID_RE.test(contractId)||!Number.isSafeInteger(now)||now<0)
+    if(typeof contractId!=="string"||!ID_RE.test(contractId)||!isTimestamp(now))
       return {ok:false,reason:"invalid-sponsor-contract-close"};
     const contract=await this.db.prepare("SELECT * FROM p27_sponsor_contracts WHERE contract_id=?").bind(contractId).first();
     if(!contract||contract.status!=="active") return {ok:false,reason:"sponsor-contract-not-active"};
