@@ -2,6 +2,7 @@ const MAX_MONEY = 1_000_000_000_000;
 const CLUB_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/i;
 const ACCOUNT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const safeMoney = value => Number.isSafeInteger(value) && value >= 0 && value <= MAX_MONEY;
+const validTimestamp = value => Number.isSafeInteger(value) && value >= 0 && value <= 8_640_000_000_000_000;
 async function sha256Hex(value) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
@@ -233,7 +234,7 @@ export class D1ClubRepository {
         !Number.isSafeInteger(amount) || amount <= 0 || amount > 1_000_000_000 ||
         !["player-bonus", "salary"].includes(category) ||
         typeof description !== "string" || description.length > 120 ||
-        !Number.isSafeInteger(createdAt) || createdAt < 0) {
+        !validTimestamp(createdAt)) {
       return { ok:false, reason:"invalid-payment" };
     }
     const at = new Date(createdAt).toISOString();
