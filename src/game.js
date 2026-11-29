@@ -917,6 +917,7 @@ export class Game {
         }
       } else if (this.match.phase === 'playing' && this.localKickoffTimer > 0) {
         this.localKickoffTimer = Math.max(0, this.localKickoffTimer - dt);
+        this.ui.setStatus(`COUP D’ENVOI · ${Math.ceil(this.localKickoffTimer)}`);
         for (const player of this.players) {
           player.vel.x = 0; player.vel.z = 0;
           player.updateVisual(dt);
