@@ -871,6 +871,7 @@ export class Game {
         for (const p of this.players) p.updateVisual(dt);
         if (this.match.phase === 'halftime' && !this.onlineHalftimeShown) {
           this.onlineHalftimeShown = true;
+          this.emitAudioEvent('halftime');
           this.ui.showOverlay('Mi-temps', `Score : BLEU ${this.match.blueScore} – ${this.match.redScore} ROUGE\nReprise automatique dans quelques secondes.`, 'CONTINUER');
         } else if (this.match.phase === 'playing' && this.onlineHalftimeShown) {
           this.onlineHalftimeShown = false;
@@ -878,6 +879,7 @@ export class Game {
           this.ui.setStatus('2E PÉRIODE — COUP D’ENVOI');
         }
         if (this.match.phase === 'fulltime' && !this.matchResultReported) {
+          this.emitAudioEvent('fulltime');
           this.reportMatchEnd();
           this.ui.showOverlay('Fin du match', `Score final : ${this.match.blueScore} – ${this.match.redScore}`, 'RETOUR');
         }
@@ -887,6 +889,7 @@ export class Game {
         for (const p of this.players) p.updateVisual(dt);
         const goalPeriodEnd = this.match.stepClock(clockDt, this.ball.owner?.team || this.ball.lastTouchTeam);
         if (goalPeriodEnd === 'halftime') {
+          this.emitAudioEvent('halftime');
           this.playTone(700, 0.25);
           this.ui.showOverlay(
             'Mi-temps',
@@ -894,6 +897,7 @@ export class Game {
             '2E PÉRIODE'
           );
         } else if (goalPeriodEnd === 'fulltime') {
+          this.emitAudioEvent('fulltime');
           this.reportMatchEnd();
           this.playTone(620, 0.35);
           const pos = this.match.getPossessionPercent();
@@ -959,6 +963,7 @@ export class Game {
         const posTeam = this.ball.owner ? this.ball.owner.team : this.ball.lastTouchTeam;
         const endEvt = this.match.stepClock(clockDt, posTeam);
         if (endEvt === 'halftime') {
+          this.emitAudioEvent('halftime');
           this.playTone(700, 0.25);
           this.ui.showOverlay(
             'Mi-temps',
@@ -966,6 +971,7 @@ export class Game {
             '2E PÉRIODE'
           );
         } else if (endEvt === 'fulltime') {
+          this.emitAudioEvent('fulltime');
           this.reportMatchEnd();
           this.playTone(620, 0.35);
           const pos = this.match.getPossessionPercent();
