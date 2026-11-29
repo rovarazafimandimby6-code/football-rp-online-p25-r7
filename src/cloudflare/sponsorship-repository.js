@@ -69,7 +69,7 @@ export class D1SponsorshipRepository {
       (recipientType==="player"&&contractType!=="player-personal")||
       (recipientType==="club"&&!["club-main","club-secondary"].includes(contractType))||
       typeof recipientId!=="string"||!ID_RE.test(recipientId)||
-      !Number.isSafeInteger(fixedAmount)||fixedAmount<3||fixedAmount>MAX_AMOUNT||
+      !Number.isSafeInteger(fixedAmount)||fixedAmount<10||fixedAmount>MAX_AMOUNT||
       !Number.isSafeInteger(bonusBudget)||bonusBudget<0||bonusBudget>MAX_AMOUNT||
       !isTimestamp(signedAt)||
       !isTimestamp(midSeasonAt)||!isTimestamp(endsAt)||
