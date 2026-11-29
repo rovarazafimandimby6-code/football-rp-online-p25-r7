@@ -62,7 +62,7 @@ export class D1BankRepository {
 
   async history(accountId, ownerType = "player", { limit = 50, before = null } = {}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200 ||
-        (before !== null && (!Number.isSafeInteger(before) || before < 0)))
+        (before !== null && (!Number.isSafeInteger(before) || before < 0 || before > 8640000000000000)))
       throw new Error("INVALID_BANK_PAGINATION");
     const owner = await this.resolveOwner(accountId, ownerType);
     if (!owner) return { ok:false, reason:ownerType === "club" ? "club-not-found" : "player-not-found" };
