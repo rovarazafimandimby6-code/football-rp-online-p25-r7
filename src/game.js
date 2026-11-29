@@ -1035,7 +1035,10 @@ export class Game {
         this.handleBallEvent(ballEvent);
         this.localReplay.capture(this, now);
         const pendingLocalReplay = this.localReplay.takePending(now);
-        if (pendingLocalReplay) this.startLocalReplay(pendingLocalReplay.type, 3_500, now, pendingLocalReplay.events);
+        if (pendingLocalReplay) {
+          const replayDuration = ['woodwork', 'goal-line-clearance'].includes(pendingLocalReplay.type) ? 4_000 : 3_500;
+          this.startLocalReplay(pendingLocalReplay.type, replayDuration, now, pendingLocalReplay.events);
+        }
 
         for (const p of this.players) p.updateVisual(dt);
 
