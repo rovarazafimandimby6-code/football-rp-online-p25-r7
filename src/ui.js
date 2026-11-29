@@ -236,7 +236,7 @@ export class UIManager {
   updateHUD(match, activePlayer, fps, ball = null) {
     this.blueScoreEl.textContent = String(match.blueScore);
     this.redScoreEl.textContent = String(match.redScore);
-    this.periodEl.textContent = match.period === 1 ? '1RE MI-TEMPS' : '2E MI-TEMPS';
+    this.periodEl.textContent = match.period === 1 ? '1RE MI-TEMPS' : match.period === 2 ? '2E MI-TEMPS' : match.period === 3 ? 'PROLONGATION 1' : 'PROLONGATION 2';
     this.clockEl.textContent = match.formatClock();
 
     if (activePlayer) {
@@ -374,7 +374,9 @@ export class UIManager {
     this.pauseMenuOpen = true;
     this.pauseMatch = match;
     this.pausePlayer = activePlayer;
-    this.overlayTitle.textContent = 'Match en pause';
+    this.overlayTitle.textContent = match?.phase === 'halftime'
+      ? match.period === 3 ? 'Pause avant prolongations' : match.period === 4 ? 'Mi-temps des prolongations' : 'Mi-temps'
+      : 'Match en pause';
     this.halftimeReady = false;
     this.overlayText.textContent = match?.phase === 'halftime' ? `00:${String(Math.ceil(match.phaseTimer || 15)).padStart(2, '0')}` : 'La rencontre est suspendue. Consultez les informations ou reprenez la partie.';
     this.overlayAction.style.display = 'none';
