@@ -36,7 +36,7 @@ export class EconomicSyncOutbox {
   }
   pending(limit=50){return clone(this.read().operations.slice(0,Math.max(1,Math.min(200,Number(limit)||50))));}
   markAttempt(operationId){const state=this.read(),row=state.operations.find(item=>item.operationId===operationId);if(!row)return false;row.attempts=Math.min(1000000,row.attempts+1);this.write(state);return true;}
-  acknowledge({operationId,serverVersion}={}){if(!validId(operationId)||!validVersion(serverVersion))return false;const state=this.read();if(state.operations[0]?.operationId!==operationId||serverVersion<state.serverVersion)return false;state.operations.shift();state.serverVersion=serverVersion;this.write(state);return true;}
+  acknowledge({operationId,serverVersion}={}){if(!validId(operationId)||!validVersion(serverVersion))return false;const state=this.read();if(state.operations[0]?.operationId!==operationId||serverVersion<=state.serverVersion)return false;state.operations.shift();state.serverVersion=serverVersion;this.write(state);return true;}
   reconcileRemote({serverVersion}={}){if(!validVersion(serverVersion))return {action:'reject-invalid-version',serverVersion:this.read().serverVersion};const state=this.read();if(state.operations.length)return {action:'keep-local-pending',pending:state.operations.length,serverVersion:state.serverVersion};if(serverVersion<state.serverVersion)return {action:'reject-stale-remote',serverVersion:state.serverVersion};return {action:'remote-may-be-applied',serverVersion};}
   async flush({accountId,send,limit=50}={}) {
     if(!validId(accountId)||typeof send!=='function')return {ok:false,uploaded:0,remaining:this.read().operations.length,reason:'ECONOMIC_OUTBOX_FLUSH_CONFIG_INVALID'};
