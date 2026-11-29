@@ -216,7 +216,20 @@ export class P27CommentaryDirector {
       const periodPrefix = Number(detail.period) === 2 ? (language === 'fr' ? 'En seconde période, ' : 'In the second half, ') : '';
       return `${periodPrefix}${timePrefix}${baseLine}${scorerSuffix}${teamSuffix} ${scoreContext} ${score ? (language === 'fr' ? 'Le score est de ' : 'The score is ') + score + '.' : ''}`;
     }
-    if (eventKey === 'save' && player) return language === 'fr' ? `${baseLine} ${player} !` : `${baseLine} ${player}!`;
+    if (eventKey === 'save') {
+      const blue = Number(detail.score?.blue || 0);
+      const red = Number(detail.score?.red || 0);
+      const keeperLeads = detail.team === 'blue' ? blue - red : red - blue;
+      const minute = Number(detail.minute || 0);
+      const suffix = player ? (language === 'fr' ? ` ${player} !` : ` ${player}!`) : '';
+      if (keeperLeads === 1 && minute >= 75) return language === 'fr'
+        ? `Arrêt capital dans cette fin de match ! Le gardien préserve l’avantage.${suffix}`
+        : `A vital late save! The goalkeeper protects the one-goal lead.${suffix}`;
+      if (Number(detail.distanceToGoal) <= 14) return language === 'fr'
+        ? `Quel arrêt réflexe à proximité du but !${suffix}`
+        : `A sharp close-range save!${suffix}`;
+      return `${baseLine}${suffix}`;
+    }
     if (eventKey === 'foul' && player) return language === 'fr' ? `${baseLine} Faute de ${player}.` : `${baseLine} Foul by ${player}.`;
     if (eventKey === 'shot' && detail.counterAttack) return language === 'fr'
       ? `Quelle transition rapide ! ${player || 'Un joueur'} emmène le ballon vers le but.`
