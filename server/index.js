@@ -568,7 +568,7 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
     }
     if (req.method === 'POST' && url.pathname === '/api/rooms') {
       const body = await readBody(req);
-      return json(res, 201, manager.create({ name: body.name, durationMinutes: body.durationMinutes, blueClubId: body.blueClubId, redClubId: body.redClubId, competitionFixtureId: body.competitionFixtureId }));
+      return json(res, 201, manager.create({ name: body.name, durationMinutes: body.durationMinutes, blueClubId: body.blueClubId, redClubId: body.redClubId, competitionFixtureId: body.competitionFixtureId, extraTimeEnabled: body.extraTimeEnabled === true }));
     }
     const joinMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{12})\/join$/);
     if (req.method === 'POST' && joinMatch) {
