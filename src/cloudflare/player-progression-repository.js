@@ -4,6 +4,11 @@ const clampInt = (value, min, max, fallback = min) => Number.isFinite(Number(val
   ? Math.max(min, Math.min(max, Math.round(Number(value)))) : fallback;
 const emptyProgression = () => ({ level: 1, experience: 0, coins: 250, trainingPoints: 0, attributes: { ...ATTRIBUTES }, processedMatchIds: [] });
 
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function normalize(row, processedMatchIds = []) {
   let attrs = {};
   try { attrs = JSON.parse(row?.attributes_json || "{}"); } catch { throw new Error("PROGRESSION_STORE_CORRUPT"); }
@@ -98,6 +103,15 @@ export class D1PlayerProgressionRepository {
     const experience = Math.round(20 + minutes * 12 + score * 3);
     const coins = Math.round(8 + (result === "win" ? 18 : result === "draw" ? 10 : 4) + score * 2);
     await this.ensure(accountId);
+    const identity = await this.db.prepare(
+      "SELECT player_id FROM p27_player_identities WHERE account_id = ?"
+    ).bind(accountId).first();
+    if (!identity?.player_id) throw new Error("PLAYER_IDENTITY_NOT_FOUND");
+    const operationId = `match-${id}`;
+    const payloadHash = await sha256Hex(JSON.stringify({
+      accountId, matchId: id, experience, coins, direction: "credit",
+      ownerType: "player", ownerId: identity.player_id, category: "match-reward"
+    }));
 
     for (let attempt = 0; attempt < 4; attempt++) {
       const current = await this.get(accountId);
@@ -119,6 +133,15 @@ export class D1PlayerProgressionRepository {
           "INSERT OR IGNORE INTO p27_progression_match_events (account_id, match_id, experience_awarded, coins_awarded, applied_at) " +
           "SELECT ?, ?, ?, ?, ? WHERE changes() = 1"
         ).bind(accountId, id, experience, coins, now),
+        this.db.prepare(
+          "INSERT INTO p27_economic_operations (operation_id,account_id,owner_type,owner_id,operation_type,payload_hash,created_at) " +
+          "SELECT ?,?,'player',?,'match-reward',?,? WHERE changes() = 1"
+        ).bind(operationId, accountId, identity.player_id, payloadHash, now),
+        this.db.prepare(
+          "INSERT INTO p27_economic_entries (operation_id,entry_index,owner_type,owner_id,direction,category,amount,currency,created_at) " +
+          "SELECT ?,0,'player',?,'credit','match-reward',?,'coins',? WHERE EXISTS " +
+          "(SELECT 1 FROM p27_economic_operations WHERE operation_id = ?)"
+        ).bind(operationId, identity.player_id, coins, now, operationId),
       ]);
       if (Number(results?.[0]?.meta?.changes) === 1) {
         next.processedMatchIds = [...current.progression.processedMatchIds, id].slice(-2000);
