@@ -45,3 +45,11 @@ technique de 1 000 000 000 unités pour le fixe et le bonus), les dates et
 l'ordre de l'expiration avant la mi-saison. Ces plafonds sont des protections
 de validation de données du service, pas un barème commercial ni une valeur
 de contrat recommandée.
+
+## Exécution automatique de l'échéancier
+
+- Le serveur appelle le règlement de l'économie au démarrage : les paiements sponsor déjà échus sont rattrapés.
+- Un cycle serveur réexécute le règlement toutes les 60 secondes ; le service sponsor traite les échéances activation / mi-saison / fin de saison et les offres expirées.
+- Le paiement utilise une référence déterministe par contrat et jalon. Si le registre destinataire a accepté le paiement mais que l'état du contrat n'a pas pu être sauvegardé, la relance repose sur l'idempotence du registre pour éviter un second crédit.
+- Le tick minute est un mécanisme de rattrapage serveur, pas une promesse d'heure exacte : l'hôte doit maintenir le processus en fonctionnement. Un arrêt ou une mise en veille retarde le traitement jusqu'au prochain démarrage/cycle.
+- Cette intégration est couverte par les tests du service et du règlement économique ; elle n'a pas encore été vérifiée sur un déploiement de production.
