@@ -18,6 +18,7 @@ import { MatchState } from './match.js';
 import { UIManager } from './ui.js';
 import { selectRolePlayer } from './role-presentation.js';
 import { OnlineMatchBridge } from './online-match-bridge.js';
+import { LocalMatchReplay } from './local-match-replay.js';
 
 export class Game {
   constructor(container, callbacks = {}) {
@@ -38,6 +39,7 @@ export class Game {
     this.onlineHalftimeShown = false;
     this.onlineKickoffShown = false;
     this.onlineReplayId = null;
+    this.localReplay = new LocalMatchReplay();
     this.playerMatchStats = this.createPlayerMatchStats();
     this.pendingControlledPass = null;
     this.callForPassCooldown = 0;
@@ -607,6 +609,9 @@ export class Game {
     const curveSide = shooter.isControlled ? Math.max(-1, Math.min(1, this.controls.getMoveVector().x * attackDir)) : (shooter.number % 2 ? 0.35 : -0.35);
     const spin = shotSpin(shooter, foot, power, curveSide);
     this.ball.kick((dx / d) * spd, vy, (dz / d) * spd, shooter, spin);
+    this.ball.lastShotPlayer = shooter;
+    this.ball.lastShotAt = this.match.elapsedMatchTime;
+    this.ball.lastShotSpeed = spd;
     shooter.facing = Math.atan2(dx, dz);
     shooter.actionCooldown = 0.34;
     shooter.triggerAnim('shoot', 0.34);
@@ -797,6 +802,24 @@ export class Game {
     }
   }
 
+  noteLocalReplayOpportunity(type, now = this.lastTime || performance.now()) {
+    if (this.onlineBridge || !this.localReplay || this.localReplay.active) return false;
+    const shooter = this.ball.lastShotPlayer;
+    const shotAt = this.ball.lastShotAt;
+    if (!shooter || !Number.isFinite(shotAt) || this.match.elapsedMatchTime - shotAt > 8) return false;
+    return this.localReplay.noteOpportunity(type, `${shooter.id}:${shotAt}`, now);
+  }
+
+  startLocalReplay(type, durationMs, now = this.lastTime || performance.now(), events = []) {
+    if (this.onlineBridge || !this.localReplay || this.localReplay.active) return false;
+    if (!this.localReplay.begin(this, type, durationMs, now, events)) return false;
+    this.controls.setReplayMode(true);
+    const label = type === 'goal' ? 'BUT' : type === 'woodwork' ? 'POTEAU / BARRE' :
+      type === 'exceptional-save' ? 'PARADE EXCEPTIONNELLE' : 'OCCASION IMPORTANTE';
+    this.ui.setStatus(`REPLAY · ${label}`);
+    return true;
+  }
+
   handleBallEvent(ev) {
     if (!ev) return;
 
@@ -804,6 +827,7 @@ export class Game {
       this.nextKickoffTeam = ev.scoringTeam === 'blue' ? 'red' : 'blue';
       this.field.triggerGoal();
       this.match.recordGoal(ev.scoringTeam);
+      this.startLocalReplay('goal', 4_000);
       if (ev.scoringTeam === 'blue' && this.ball.lastTouchPlayer === this.activePlayer) this.playerMatchStats.goals++;
       const label = ev.scoringTeam === 'blue' ? 'BUT POUR LES BLEUS !' : 'BUT POUR LES ROUGES !';
       this.ui.setStatus(label);
@@ -812,6 +836,20 @@ export class Game {
         if (p.team === ev.scoringTeam) p.triggerAnim('celebrate', 2.0);
       }
       return;
+    }
+
+    if (ev.type === 'goalkick' || ev.type === 'corner') {
+      const shooter = this.ball.lastShotPlayer;
+      const shotAge = this.match.elapsedMatchTime - (Number.isFinite(this.ball.lastShotAt) ? this.ball.lastShotAt : -Infinity);
+      if (shooter && shotAge >= 0 && shotAge <= 8) {
+        const direction = this.ai.attackDirection[shooter.team] || (shooter.team === 'blue' ? 1 : -1);
+        const distanceToGoal = direction * (direction * PITCH.HALF_L - shooter.pos.x);
+        const missedInFront = direction * this.ball.pos.x > PITCH.HALF_L - 1 &&
+          Math.abs(this.ball.pos.z) <= PITCH.GOAL_W / 2 + 3.5;
+        if (missedInFront && distanceToGoal >= 0 && distanceToGoal <= 12 && Math.abs(shooter.pos.z) <= 8) {
+          this.noteLocalReplayOpportunity('one-on-one-miss');
+        }
+      }
     }
 
     if (ev.type === 'throwin' || ev.type === 'corner' || ev.type === 'goalkick' || ev.type === 'freekick') {
@@ -888,6 +926,14 @@ export class Game {
           this.reportMatchEnd();
           this.ui.showOverlay('Fin du match', `Score final : ${this.match.blueScore} – ${this.match.redScore}`, 'RETOUR');
         }
+      } else if (this.localReplay?.active) {
+        const completed = this.localReplay.render(this, now);
+        for (const player of this.players) player.updateVisual(dt);
+        if (completed) {
+          const replay = this.localReplay.finish();
+          this.controls.setReplayMode(false);
+          this.ui.setStatus(replay?.type === 'goal' ? 'REPRISE DU MATCH' : 'REPRISE DU JEU');
+        }
       } else if (this.match.phase === 'halftime') {
         this.match.phaseTimer = Math.max(0, this.match.phaseTimer - dt);
         this.ui.updatePauseCountdown(this.match.phaseTimer);
@@ -955,12 +1001,17 @@ export class Game {
           {
             attackDirection: this.ai.attackDirection,
             onBounce: () => this.playTone(120, 0.04, 0.025),
-            onPostHit: () => { this.ui.setStatus('POTEAU !'); this.playTone(520, 0.14); },
-            onSave: (gk) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); },
+            onPostHit: () => { this.ui.setStatus('POTEAU !'); this.playTone(520, 0.14); this.noteLocalReplayOpportunity('woodwork', now); },
+            onSave: (gk, details = {}) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); if (details.shooter && details.shotSpeed >= 18) this.noteLocalReplayOpportunity('exceptional-save', now); },
             onInterception: (p) => {
               this.match.stats[p.team].interceptions++;
               if (p.isControlled) this.playerMatchStats.interceptions++;
               this.match.recordEvent('interception', p.team, p.name);
+              if (this.ball.lastShotPlayer && this.ball.lastShotPlayer.team !== p.team &&
+                  Math.abs(Math.abs(this.ball.pos.x) - PITCH.HALF_L) <= 4 &&
+                  Math.abs(this.ball.pos.z) <= PITCH.GOAL_W / 2 + 2.5) {
+                this.noteLocalReplayOpportunity('goal-line-clearance', now);
+              }
             }
           }
         );
@@ -978,11 +1029,14 @@ export class Game {
 
         // La possession d'un coéquipier IA ne change jamais l'avatar contrôlé par l'humain.
         this.handleBallEvent(ballEvent);
+        this.localReplay.capture(this, now);
+        const pendingLocalReplay = this.localReplay.takePending(now);
+        if (pendingLocalReplay) this.startLocalReplay(pendingLocalReplay.type, 3_500, now, pendingLocalReplay.events);
 
         for (const p of this.players) p.updateVisual(dt);
 
         const posTeam = this.ball.owner ? this.ball.owner.team : this.ball.lastTouchTeam;
-        const endEvt = this.match.stepClock(clockDt, posTeam);
+        const endEvt = this.localReplay.active ? null : this.match.stepClock(clockDt, posTeam);
         if (endEvt === 'halftime') {
           this.playTone(700, 0.25);
           this.match.phaseTimer = this.match.halftimePauseSeconds;
