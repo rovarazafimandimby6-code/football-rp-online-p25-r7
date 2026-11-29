@@ -1,4 +1,6 @@
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const finiteInteger = (value, fallback, minimum = 1) =>
+  Number.isFinite(value) ? Math.max(minimum, Math.floor(value)) : fallback;
 
 function readFrame(game, at) {
   return {
@@ -20,10 +22,11 @@ function readFrame(game, at) {
 
 export class LocalMatchReplay {
   constructor({ maxFrames = 300, groupingWindowMs = 900, maxPendingGroups = 12, maxEventsPerGroup = 16 } = {}) {
-    this.maxFrames = maxFrames;
-    this.groupingWindowMs = groupingWindowMs;
-    this.maxPendingGroups = Math.max(1, Math.floor(maxPendingGroups));
-    this.maxEventsPerGroup = Math.max(1, Math.floor(maxEventsPerGroup));
+    // Sanitize configurable limits so malformed values can never disable memory bounds.
+    this.maxFrames = finiteInteger(maxFrames, 300, 2);
+    this.groupingWindowMs = Number.isFinite(groupingWindowMs) ? Math.max(0, groupingWindowMs) : 900;
+    this.maxPendingGroups = finiteInteger(maxPendingGroups, 12);
+    this.maxEventsPerGroup = finiteInteger(maxEventsPerGroup, 16);
     this.frames = [];
     this.active = null;
     this.pending = [];
