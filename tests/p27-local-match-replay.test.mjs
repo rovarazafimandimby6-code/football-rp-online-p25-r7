@@ -138,10 +138,15 @@ test('P27 local replay : les autres tirs en attente survivent au début et à la
   const { game } = fixture();
   replay.noteOpportunity('woodwork', 'shot-active', 1_000);
   replay.noteOpportunity('one-on-one-miss', 'shot-next', 1_100);
-  assert.equal(replay.begin(game, 'woodwork', 3_500, 1_200), true);
-  assert.equal(replay.pending.length, 2);
+
+  // Le groupe courant est retiré de la file avant le lancement ; seul le suivant reste en attente.
+  const current = replay.takePending(2_000);
+  assert.equal(current.type, 'woodwork');
+  assert.equal(replay.pending.length, 1);
+  assert.equal(replay.begin(game, current.type, 3_500, 2_000, current.events), true);
+  assert.equal(replay.pending.length, 1);
   replay.finish();
-  assert.equal(replay.pending.length, 2);
+  assert.equal(replay.pending.length, 1);
   const queued = replay.takePending(2_100);
   assert.equal(queued.type, 'important-chance');
   assert.deepEqual(queued.events.map(event => event.type), ['one-on-one-miss']);
