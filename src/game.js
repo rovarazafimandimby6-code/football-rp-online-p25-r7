@@ -159,10 +159,6 @@ export class Game {
         }
       },
       onOpenStats: () => this.ui.renderStats(this.match),
-      onDuration: (minutes) => {
-        const changed = this.match.setDurationMinutes(minutes);
-        this.ui.setStatus(changed === 'current-match' ? `DURÉE DU MATCH : ${minutes} MIN` : changed === 'next-match' ? `PROCHAIN MATCH : ${minutes} MIN` : 'DURÉE NON VALIDE');
-      },
       onFormation: (f) => {
         this.ai.formation = f;
         this.ai.applyFormation(this.players, 'blue', f);
