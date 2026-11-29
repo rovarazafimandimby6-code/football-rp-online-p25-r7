@@ -973,7 +973,17 @@ export class RoomManager {
     return { alive: true, reconnected: true, nextSequence: Math.max(1, player.lastInputSequence + 1), state: this.publicState(room) };
   }
 
-  heartbeat(roomId, token) { const result = this.reconnect(roomId, token); return { alive: result.alive, nextSequence: result.nextSequence }; }
+  heartbeat(roomId, token) {
+    const { room, player } = this.authenticate(roomId, token);
+    if (player.isBot || room.phase === 'fulltime') throw new Error('UNAUTHORIZED');
+    if (!player.connected || player.aiControlled) {
+      const result = this.reconnect(roomId, token);
+      return { alive: result.alive, nextSequence: result.nextSequence };
+    }
+    player.lastSeen = this.now();
+    room.updatedAt = player.lastSeen;
+    return { alive: true, nextSequence: Math.max(1, player.lastInputSequence + 1) };
+  }
 
   leave(roomId, token) {
     const { room, player } = this.authenticate(roomId, token);
