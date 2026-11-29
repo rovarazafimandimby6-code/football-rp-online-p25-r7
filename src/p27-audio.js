@@ -147,4 +147,103 @@ export class P27AudioManager {
   }
 }
 
+
+const COMMENTARY_LINES = Object.freeze({
+  fr: {
+    kickoff: ['Le match reprend, les deux équipes se replacent.'],
+    pass: ['Le ballon circule, l’équipe cherche une ouverture.', 'Une nouvelle combinaison se met en place.'],
+    shot: ['La frappe part ! Le gardien doit rester vigilant.', 'Il tente sa chance, le ballon file vers le but.'],
+    save: ['Quelle parade du gardien ! Il maintient son équipe dans le match.', 'Bien joué par le gardien, la tentative est repoussée.'],
+    foul: ['Faute sifflée. Le jeu va pouvoir repartir sur coup de pied arrêté.', 'L’arbitre intervient, le contact était irrégulier.'],
+    tackle: ['Intervention propre, le ballon est récupéré.', 'Excellent retour défensif, possession récupérée.'],
+    goal: ['BUUUT ! Le ballon finit au fond des filets !', 'C’est dedans ! Une action conclue avec efficacité.'],
+    post: ['Le poteau ! Il s’en est fallu de très peu.', 'La tentative heurte le montant, quelle occasion !']
+  },
+  en: {
+    kickoff: ['We are back underway, both teams are getting into shape.'],
+    pass: ['The ball is moving, the team is looking for an opening.', 'Another passing move is taking shape.'],
+    shot: ['The shot is away! The goalkeeper has to stay alert.', 'He takes the chance, driving the ball towards goal.'],
+    save: ['What a save! The goalkeeper keeps his team in the game.', 'Well handled by the keeper, the effort is turned away.'],
+    foul: ['The whistle goes. Play will restart from a set piece.', 'The referee steps in, that challenge was a foul.'],
+    tackle: ['A clean challenge, possession is won back.', 'Great defensive recovery, the ball is back.'],
+    goal: ['GOAL! The ball finds the back of the net!', 'It is in! A clinical finish to the move.'],
+    post: ['Off the post! That was incredibly close.', 'The effort hits the woodwork, what a chance!']
+  }
+});
+
+const COMMENTARY_PRIORITY = Object.freeze({ goal: 100, save: 75, post: 72, foul: 55, shot: 48, tackle: 35, kickoff: 30, pass: 10 });
+
+export class P27CommentaryDirector {
+  constructor(audioManager, { speech = globalThis.speechSynthesis, utteranceFactory = null, now = () => Date.now() } = {}) {
+    this.audio = audioManager;
+    this.speech = speech;
+    this.utteranceFactory = utteranceFactory || (typeof SpeechSynthesisUtterance === 'function' ? text => new SpeechSynthesisUtterance(text) : null);
+    this.now = now;
+    this.lastSpokenAt = 0;
+    this.lastEventAt = new Map();
+    this.lastLineByEvent = new Map();
+    this.lastTeamByEvent = new Map();
+    this.lastScore = '';
+    this.disposed = false;
+  }
+
+  buildLine(eventKey, detail = {}, language = 'fr') {
+    const choices = COMMENTARY_LINES[language]?.[eventKey];
+    if (!choices?.length) return '';
+    const team = detail.teamName || (detail.team === 'red' ? (language === 'fr' ? 'l’équipe adverse' : 'the opposition') : (language === 'fr' ? 'son équipe' : 'his team'));
+    const player = detail.playerName ? String(detail.playerName).slice(0, 22) : '';
+    if (eventKey === 'goal') {
+      const score = detail.score ? `${detail.score.blue}-${detail.score.red}` : '';
+      return `${choices[0]} ${score ? (language === 'fr' ? 'Le score est de ' : 'The score is ') + score + '.' : ''}`;
+    }
+    if (eventKey === 'save' && player) return language === 'fr' ? `${choices[0]} ${player !}. ` : `${choices[0]} ${player}!`;
+    if (eventKey === 'foul' && player) return language === 'fr' ? `${choices[0]} Faute de ${player}.` : `${choices[0]} Foul by ${player}.`;
+    if (eventKey === 'shot' && player && Number(detail.power) >= 0.75) return language === 'fr' ? `${player} déclenche une frappe puissante !` : `${player} unleashes a powerful shot!`;
+    if (eventKey === 'pass' && detail.lofted) return language === 'fr' ? 'Une longue balle aérienne pour renverser le jeu.' : 'A long ball over the top to switch play.';
+    if (eventKey === 'tackle' && player) return language === 'fr' ? `Belle intervention de ${player}.` : `A good challenge from ${player}.`;
+    return choices[0];
+  }
+
+  commentate(eventKey, detail = {}) {
+    if (this.disposed || !this.audio?.settings?.enabled || this.audio.settings.commentary <= 0) return false;
+    const language = this.audio.settings.commentaryLanguage;
+    if (language !== 'fr' && language !== 'en') return false;
+    const priority = COMMENTARY_PRIORITY[eventKey] ?? 0;
+    if (!priority) return false;
+    const now = this.now();
+    const previousEvent = this.lastEventAt.get(eventKey) ?? -Infinity;
+    const eventCooldown = eventKey === 'pass' ? 12000 : eventKey === 'tackle' ? 6500 : eventKey === 'shot' ? 5000 : 3500;
+    if (now - previousEvent < eventCooldown) return false;
+    const minGap = eventKey === 'goal' ? 0 : priority >= 70 ? 2200 : 4200;
+    if (now - this.lastSpokenAt < minGap) return false;
+    if (eventKey === 'pass' && !detail.lofted && now - this.lastSpokenAt < 9000) return false;
+    const line = this.buildLine(eventKey, detail, language);
+    if (!line) return false;
+    const lastLine = this.lastLineByEvent.get(eventKey);
+    if (lastLine === line && now - previousEvent < eventCooldown * 2) return false;
+    if (!this.speech || !this.utteranceFactory || typeof this.speech.speak !== 'function') return false;
+    try {
+      const utterance = this.utteranceFactory(line);
+      utterance.lang = language === 'fr' ? 'fr-FR' : 'en-GB';
+      utterance.volume = Math.max(0, Math.min(1, this.audio.settings.commentary));
+      utterance.rate = 1.02;
+      utterance.pitch = 1;
+      if (priority >= 70) this.speech.cancel?.();
+      this.speech.speak(utterance);
+      this.lastSpokenAt = now;
+      this.lastEventAt.set(eventKey, now);
+      this.lastLineByEvent.set(eventKey, line);
+      this.lastTeamByEvent.set(eventKey, detail.team || null);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  stop() {
+    this.disposed = true;
+    try { this.speech?.cancel?.(); } catch (_) {}
+  }
+}
+
 export const P27_AUDIO_DEFAULTS = DEFAULTS;
