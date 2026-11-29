@@ -199,8 +199,17 @@ test('P27 replay mobile : la scène rejoue les positions serveur et bloque les c
   assert.equal(f.players.find(player => player.team === 'blue' && player.slotIndex === 0).pos.x, 4);
   assert.equal(f.players.find(player => player.team === 'red' && player.slotIndex === 0).pos.z, -3);
   assert.equal(f.ball.pos.x, 4);
-  bridge.applyState({ sequence: 2, phase: 'playing', players: [], ball: null, replay: { id: 'goal-test', status: 'completed', frames: [] } });
+  bridge.applyState({
+    sequence: 2, phase: 'playing', players: [], ball: null,
+    replay: { id: 'goal-test', type: 'goal', status: 'playing', durationMs: 1_000, frames: [] },
+    replayRemainingMs: 500,
+  });
+  assert.equal(bridge.activeReplay.frames.length, 2);
+  assert.equal(bridge.replayFramesId, 'goal-test');
+  assert.deepEqual(replayModes, [true]);
+  bridge.applyState({ sequence: 3, phase: 'playing', players: [], ball: null, replay: { id: 'goal-test', status: 'completed', frames: [] } });
   assert.deepEqual(replayModes, [true, false]);
+  assert.equal(bridge.replayFrames, null);
   assert.equal(await bridge.sendControls(1100), true);
   assert.equal(f.sent.length, 1);
 });
