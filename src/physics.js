@@ -145,7 +145,7 @@ export class PhysicsEngine {
             p.actionCooldown = 0.4;
             ball.lastTouchTeam = p.team;
             ball.lastTouchPlayer = p;
-            callbacks.onSave?.(p);
+            callbacks.onSave?.(p, { shotSpeed: speed, shooter: ball.lastShotPlayer, shotAt: ball.lastShotAt });
           } else {
             // Contrôle du ballon
             const prevTeam = ball.lastTouchTeam;
