@@ -25,6 +25,8 @@ export class UIManager {
     this.overlayStats = document.getElementById('overlay-stats');
     this.callbacks = callbacks;
     this.players = players;
+    this.isOnline = callbacks.isOnline === true;
+    this.halftimeReady = false;
     this.cameraToggleButton = document.createElement('button');
     this.cameraToggleButton.type = 'button';
     this.cameraToggleButton.id = 'online-camera-toggle';
@@ -372,7 +374,8 @@ export class UIManager {
     this.pauseMatch = match;
     this.pausePlayer = activePlayer;
     this.overlayTitle.textContent = 'Match en pause';
-    this.overlayText.textContent = match?.phase === 'halftime' ? `00:${String(Math.ceil(match.phaseTimer || 15)).padStart(2, '0')}` : 'La rencontre est suspendue sur cet appareil. Consultez les informations ou reprenez la partie.';
+    this.halftimeReady = false;
+    this.overlayText.textContent = match?.phase === 'halftime' ? `00:${String(Math.ceil(match.phaseTimer || 15)).padStart(2, '0')}` : 'La rencontre est suspendue. Consultez les informations ou reprenez la partie.';
     this.overlayAction.style.display = 'none';
     this.overlayStats.style.display = 'none';
     this.renderPauseActions('home');
@@ -383,7 +386,20 @@ export class UIManager {
     if (!this.pauseMenuOpen || this.pauseMatch?.phase !== 'halftime') return;
     const remaining = Math.max(0, Math.ceil(Number(seconds) || 0));
     this.pauseMatch.phaseTimer = Math.max(0, Number(seconds) || 0);
-    this.overlayText.textContent = `00:${String(remaining).padStart(2, '0')}`;
+    this.overlayText.textContent = `00:${String(remaining).padStart(2, '0')}${this.halftimeReady ? ' · Attente de l’autre équipe…' : ''}`;
+  }
+
+  setHalftimeReadiness(ready) {
+    this.halftimeReady = ready === true;
+    const button = this.pauseActionsEl.querySelector('[data-pause-action="halftime-continue"]');
+    if (button) {
+      button.textContent = this.halftimeReady ? 'ATTENTE DE L’AUTRE ÉQUIPE…' : '▶  REPRENDRE';
+      button.disabled = this.halftimeReady;
+    }
+    if (this.pauseMenuOpen && this.pauseMatch?.phase === 'halftime') {
+      const remaining = Math.max(0, Math.ceil(Number(this.pauseMatch.phaseTimer) || 0));
+      this.overlayText.textContent = `00:${String(remaining).padStart(2, '0')}${this.halftimeReady ? ' · Attente de l’autre équipe…' : ''}`;
+    }
   }
 
   renderPauseActions(section) {
@@ -393,8 +409,8 @@ export class UIManager {
       const score = this.pauseMatch ? `${this.pauseMatch.blueScore} – ${this.pauseMatch.redScore}` : '0 – 0';
       const homeName = document.getElementById('blue-name')?.textContent || 'Antananarivo FC';
       const awayName = document.getElementById('red-name')?.textContent || 'Toamasina United';
-      this.pauseActionsEl.innerHTML = `<div class="pause-score"><div>${renderClubCrest({id:'antananarivo-fc',name:homeName,size:44,compact:true})}<b>${homeName}</b></div><strong>${score}</strong><div>${renderClubCrest({id:'toamasina-united',name:awayName,size:44,compact:true})}<b>${awayName}</b></div></div><div class="pause-menu-grid">${this.pauseMatch?.phase === 'halftime' ? '' : button('resume','▶  REPRENDRE','primary')}${button('stats','▥  STATISTIQUES')}${button('player','◉  MON JOUEUR')}${button('substitutions','⇄  REMPLACEMENTS')}${button('events','☷  ÉVÉNEMENTS')}${button('settings','⚙  PARAMÈTRES')}${button('quit','↩  QUITTER LE MATCH','danger')}</div>`;
-      this.overlayText.textContent = this.pauseMatch?.phase === 'halftime' ? `00:${String(Math.ceil(this.pauseMatch.phaseTimer || 15)).padStart(2, '0')}` : 'Score, performances et réglages de la rencontre.';
+      this.pauseActionsEl.innerHTML = `<div class="pause-score"><div>${renderClubCrest({id:'antananarivo-fc',name:homeName,size:44,compact:true})}<b>${homeName}</b></div><strong>${score}</strong><div>${renderClubCrest({id:'toamasina-united',name:awayName,size:44,compact:true})}<b>${awayName}</b></div></div><div class="pause-menu-grid">${this.pauseMatch?.phase === 'halftime' ? button('halftime-continue',this.halftimeReady ? 'ATTENTE DE L’AUTRE ÉQUIPE…' : '▶  REPRENDRE','primary') : button('resume','▶  REPRENDRE','primary')}${button('stats','▥  STATISTIQUES')}${button('player','◉  MON JOUEUR')}${button('substitutions','⇄  REMPLACEMENTS')}${button('events','☷  ÉVÉNEMENTS')}${button('settings','⚙  PARAMÈTRES')}${button('quit','↩  QUITTER LE MATCH','danger')}</div>`;
+      this.overlayText.textContent = this.pauseMatch?.phase === 'halftime' ? `00:${String(Math.ceil(this.pauseMatch.phaseTimer || 15)).padStart(2, '0')}${this.halftimeReady ? ' · Attente de l’autre équipe…' : ''}` : 'Score, performances et réglages de la rencontre.';
       return;
     }
     const back = button('back','←  RETOUR AU MENU PAUSE','back');
@@ -446,6 +462,13 @@ Cette fiche décrit uniquement le footballeur contrôlé par vous.`;
 
   handlePauseAction(action, button = null) {
     if (action === 'resume') { this.callbacks.onOverlayAction(); return; }
+    if (action === 'halftime-continue') {
+      if (this.halftimeReady) return;
+      if (!this.isOnline) { this.callbacks.onOverlayAction(); return; }
+      this.setHalftimeReadiness(true);
+      Promise.resolve(this.callbacks.onContinueHalftime?.()).catch(() => this.setHalftimeReadiness(false));
+      return;
+    }
     if (action === 'stats') {
       this.renderStats(this.pauseMatch);
       this.overlay.classList.add('hidden');
