@@ -119,6 +119,7 @@ export class LocalMatchReplay {
     const frames = this.frames.filter(frame => frame.at >= startAt && frame.at <= now);
     this.active = {
       type, durationMs, startedAt: now, ball: game.ball, originalBallOwner: game.ball.owner ?? null,
+      originalBallQuaternion: game.ball.mesh?.quaternion?.clone?.() ?? null,
       originalVisibility: new Map(game.players
         .filter(player => player.visual?.root)
         .map(player => [player, player.visual.root.visible])),
@@ -188,7 +189,13 @@ export class LocalMatchReplay {
 
   finish() {
     const completed = this.active;
-    if (completed?.ball) completed.ball.owner = completed.originalBallOwner;
+    if (completed?.ball) {
+      completed.ball.owner = completed.originalBallOwner;
+      if (completed.originalBallQuaternion && completed.ball.mesh?.quaternion?.copy) {
+        completed.ball.mesh.quaternion.copy(completed.originalBallQuaternion);
+      }
+      completed.ball.syncVisual?.(0);
+    }
     if (completed?.originalPlayerVisualStates) {
       for (const snapshot of completed.originalPlayerVisualStates) restorePlayerVisualState(snapshot);
     }
