@@ -822,6 +822,7 @@ export class Game {
 
   handleBallEvent(ev) {
     if (!ev) return;
+    if (ev.shotMissed) this.noteLocalReplayOpportunity('one-on-one-miss');
 
     if (ev.type === 'goal') {
       this.nextKickoffTeam = ev.scoringTeam === 'blue' ? 'red' : 'blue';
@@ -1000,6 +1001,7 @@ export class Game {
           this.weather.rainFrictionFactor,
           {
             attackDirection: this.ai.attackDirection,
+            matchTime: this.match.elapsedMatchTime,
             onBounce: () => this.playTone(120, 0.04, 0.025),
             onPostHit: () => { this.ui.setStatus('POTEAU !'); this.playTone(520, 0.14); this.noteLocalReplayOpportunity('woodwork', now); },
             onSave: (gk, details = {}) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); if (details.shooter && details.shotSpeed >= 26) this.noteLocalReplayOpportunity('exceptional-save', now); },
