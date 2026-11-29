@@ -1757,3 +1757,63 @@ html, body {
 @media(max-width:560px){.server-season-overview b{font-size:17px}.server-season-overview>div{padding:9px}.server-fixture-preview .fixture-row{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px}.server-fixture-preview .fixture-row small{grid-column:1/-1;text-align:right}}
 
 .club-control-indicator{display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:100%;color:#aebfb3;font-size:7px;font-weight:900;letter-spacing:.055em}.club-control-indicator i{display:inline-block;width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#e16a6a;box-shadow:0 0 0 3px rgba(225,106,106,.12)}.club-control-indicator.human i{background:#63d99a;box-shadow:0 0 0 3px rgba(99,217,154,.13)}.club-control-indicator.human{color:#9ce5b9}
+
+
+/* P27 — habillage du menu pause inspiré de DLS 26 : panneaux bleus empilés */
+.overlay-card:has(.pause-actions) {
+  width: min(430px, 88vw);
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid rgba(115, 190, 255, .42);
+  border-top: 2px solid #79c7ff;
+  border-radius: 7px;
+  background: linear-gradient(160deg, rgba(7, 31, 57, .98), rgba(3, 15, 31, .99));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .62);
+}
+.overlay-card:has(.pause-actions) h2 {
+  color: #f4f8ff;
+  font-size: clamp(17px, 2.4vw, 23px);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.overlay-card:has(.pause-actions) p {
+  color: #c5d9ed;
+  font-size: 10px;
+  margin-bottom: 10px;
+}
+.pause-score {
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(37, 107, 165, .88), rgba(13, 57, 103, .94));
+  margin-bottom: 9px;
+}
+.pause-menu-grid { display: grid; grid-template-columns: 1fr; gap: 5px; }
+.pause-menu-button {
+  min-height: 36px;
+  padding: 8px 13px;
+  border: 1px solid rgba(125, 190, 242, .3);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #12446f, #082744);
+  color: #f5f9ff;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .8px;
+}
+.pause-menu-button.primary {
+  grid-column: auto;
+  min-height: 40px;
+  border: 1px solid #9bd7ff;
+  background: linear-gradient(180deg, #17639a, #0b3b68);
+  color: #fff;
+}
+.pause-menu-button.danger {
+  border-color: rgba(255, 145, 145, .35);
+  background: linear-gradient(180deg, #65313d, #351b29);
+  color: #ffe6e6;
+}
+.pause-menu-button:disabled { opacity: .82; cursor: default; }
+@media (orientation: landscape) and (max-height: 460px) {
+  .pause-menu-grid { gap: 4px; }
+  .pause-menu-button { min-height: 31px; padding: 6px 10px; font-size: 8px; }
+  .pause-menu-button.primary { min-height: 34px; }
+}
