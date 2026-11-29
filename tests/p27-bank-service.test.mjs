@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { P27BankService } from '../server/p27-bank-service.js';
@@ -92,4 +92,28 @@ test('P27 banque : refuse les identifiants réutilisés avec un montant différe
     assert.equal(f.service.transfer({ownerType:'player',ownerId:'player-1',action:'deposit',amount:99,operationId:'fixed-operation'}).reason,'transaction-id-conflict');
     assert.equal(f.service.transfer({ownerType:'player',ownerId:'player-1',action:'withdraw',amount:200,operationId:'too-large-withdraw'}).reason,'insufficient-savings');
   }finally{f.cleanup();}
+});
+
+
+test('P27 banque : un redémarrage conserve tout l’historique nécessaire au rapprochement',()=>{
+ const f=setup();try{
+  const count=10001;
+  const operations=Array.from({length:count},(_,i)=>({
+   id:`long-history-${i}`,ownerType:'player',ownerId:'player-1',
+   action:'deposit',amount:1,status:'completed',createdAt:1700000000000+i
+  }));
+  const history=operations.map(({id,ownerType,ownerId,action,amount,createdAt})=>({
+   id,ownerType,ownerId,action,amount,createdAt
+  }));
+  writeFileSync(path.join(f.directory,'p27-bank.json'),JSON.stringify({
+   version:1,accounts:[{ownerType:'player',ownerId:'player-1',savings:count,interestPaid:0}],
+   operations,history
+  }));
+  const restarted=new P27BankService(f.directory,{
+   progressionStore:f.progressionStore,clubFinanceService:{store:f.store},now:()=>1700000000000
+  });
+  assert.equal(restarted.state.history.length,count);
+  assert.equal(restarted.audit().ok,true);
+  assert.equal(restarted.audit().operations,count);
+ }finally{f.cleanup();}
 });
