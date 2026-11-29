@@ -32,6 +32,11 @@ jobs:
           node --check src/player-shop-ui.js
           node --check src/online-account-client.js
           node --check server/index.js
+      - name: Audit the 156-club economy and cashflow baselines
+        run: |
+          npm run simulate:p27:economy
+          npm run simulate:p27:economy -- --sponsor-budget=475000
+          npm run simulate:p27:cashflow
       - name: Apply all D1 migrations to local SQLite emulator
         run: npx --yes wrangler@4 d1 migrations apply p27-world --local --config wrangler.toml
       - name: Check Cloudflare Worker syntax
