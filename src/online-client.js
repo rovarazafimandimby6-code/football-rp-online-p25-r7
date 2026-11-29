@@ -88,9 +88,10 @@ export class OnlineMatchClient {
     return this.request(`/api/rooms/${this.roomId}`);
   }
 
-  async pollState({ afterSequence = -1, afterEventId = 0 } = {}) {
+  async pollState({ afterSequence = -1, afterEventId = 0, afterReplayId = null } = {}) {
     if (!this.roomId) throw new Error('NOT_JOINED');
     const params = new URLSearchParams({ sinceSequence: String(Math.max(-1, Math.floor(afterSequence))), afterEventId: String(Math.max(0, Math.floor(afterEventId))) });
+    if (typeof afterReplayId === 'string' && afterReplayId) params.set('afterReplayId', afterReplayId);
     const delta = await this.request(`/api/rooms/${this.roomId}?${params}`);
     if (!delta) return { state: null, events: [], eventCursor: afterEventId, changed: false };
     return { state: delta.state, events: delta.events || [], eventCursor: delta.eventCursor ?? afterEventId, changed: delta.changed === true };
