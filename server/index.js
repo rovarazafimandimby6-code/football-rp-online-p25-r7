@@ -587,6 +587,10 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
     if (req.method === 'POST' && entryRequestMatch) {
       return json(res, 200, manager.requestEntry(entryRequestMatch[1], bearer(req)));
     }
+    const halftimeContinueMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{12})\/halftime-continue$/);
+    if (req.method === 'POST' && halftimeContinueMatch) {
+      return json(res, 200, manager.continueFromHalftime(halftimeContinueMatch[1], bearer(req)));
+    }
     const rotationMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{12})\/rotation$/);
     if (req.method === 'POST' && rotationMatch) {
       const body = await readBody(req);
