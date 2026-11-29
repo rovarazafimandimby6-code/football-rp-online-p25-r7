@@ -581,6 +581,7 @@ export class P27SponsorshipService {
         const expected = `sp-${contract.id}-${payment.milestone}`;
         if (paidEvents.has(expected)) issues.push({ type: 'sponsor-payment-duplicate', paymentId: expected });
         paidEvents.add(expected);
+        if (payment.amount === 0) continue;
         if (contract.contractType.startsWith('club-')) {
           const account = this.clubFinanceService.store.getAccount(contract.recipientId);
           const entry = account?.entries.find(item => item.id === expected);
