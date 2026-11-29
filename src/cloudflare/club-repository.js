@@ -265,8 +265,9 @@ export class D1ClubRepository {
         "WHERE club_id=? AND balance>=? AND EXISTS " +
         "(SELECT 1 FROM p27_clubs WHERE club_id=? AND owner_account_id=?) " +
         "AND NOT EXISTS (SELECT 1 FROM p27_club_finance_entries WHERE club_id=? AND entry_id=?) " +
-        "AND EXISTS (SELECT 1 FROM p27_player_progression WHERE account_id=? AND coins+?<=1000000000)"
-      ).bind(amount,at,clubId,amount,clubId,actorAccountId,clubId,clubEntryId,recipientAccountId,amount),
+        "AND EXISTS (SELECT 1 FROM p27_player_progression WHERE account_id=? AND coins+?<=1000000000) " +
+        "AND EXISTS (SELECT 1 FROM p27_player_identities WHERE account_id=?)"
+      ).bind(amount,at,clubId,amount,clubId,actorAccountId,clubId,clubEntryId,recipientAccountId,amount,recipientAccountId),
       this.db.prepare(
         "INSERT INTO p27_club_finance_entries " +
         "(club_id,entry_id,category,amount,direction,description,reference_id,balance_after,created_at) " +
@@ -293,8 +294,7 @@ export class D1ClubRepository {
         "FROM p27_player_identities i WHERE i.account_id=? AND changes()=1"
       ).bind(operationId,economicCategory,amount,at,recipientAccountId),
     ]);
-    if (Number(result?.[0]?.meta?.changes) !== 1 ||
-        Number(result?.[2]?.meta?.changes) !== 1) {
+    if (result.some(item => Number(item?.meta?.changes) !== 1)) {
       const ownership = await this.db.prepare(
         "SELECT 1 AS owned FROM p27_clubs WHERE club_id=? AND owner_account_id=?"
       ).bind(clubId,actorAccountId).first();
