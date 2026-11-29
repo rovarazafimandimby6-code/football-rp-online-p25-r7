@@ -544,6 +544,27 @@ export class JsonClubFinanceService {
         issues.push({ type: 'player-wage-journal-invalid-state', wageId: wage?.id || null });
       }
     }
+    // Reconcile in both directions: a durable journal record must still have
+    // its source event when the source store is available.
+    if (Array.isArray(sourceEvents)) {
+      const sourceTransfers = new Map(sourceEvents
+        .filter(event => event?.type === 'transfer' && event.id != null)
+        .map(event => [String(event.id), event]));
+      const sourceWages = new Map(sourceEvents
+        .filter(event => event?.type === 'salary-payment' && event.id != null)
+        .map(event => [String(event.id), event]));
+      for (const transfer of this.transferJournal.transfers || []) {
+        if (!sourceTransfers.has(transfer.id)) {
+          issues.push({ type: 'transfer-journal-source-event-missing', eventId: transfer.id });
+        }
+      }
+      for (const wage of this.transferJournal.playerWages || []) {
+        if (!sourceWages.has(wage.id)) {
+          issues.push({ type: 'player-wage-journal-source-event-missing', eventId: wage.id });
+        }
+      }
+    }
+
     for (const transfer of this.transferJournal.transfers || []) {
       const outId = `transfer-fee-out-${transfer.id}`, inId = `transfer-fee-in-${transfer.id}`;
       checkJournalEntry(transfer.fromClubId, outId, { amount: transfer.fee, direction: 'expense', category: 'transfer-expense', referenceId: transfer.id }, transfer.debitPosted, 'transfer-debit');
@@ -555,6 +576,32 @@ export class JsonClubFinanceService {
     for (const wage of this.transferJournal.playerWages || []) {
       checkJournalEntry(wage.clubId, `player-wage-${wage.id}`,
         { amount: wage.amount, direction: 'expense', category: 'wages', referenceId: wage.id }, wage.posted, 'player-wage');
+    }
+
+    // Catch deterministic finance entries whose recovery journal was lost.
+    for (const [clubId, raw] of this.store.accounts) {
+      for (const entry of raw.entries || []) {
+        if (entry.id.startsWith('transfer-fee-out-') || entry.id.startsWith('transfer-fee-in-')) {
+          const isDebit = entry.id.startsWith('transfer-fee-out-');
+          const eventId = entry.id.slice(isDebit ? 'transfer-fee-out-'.length : 'transfer-fee-in-'.length);
+          const record = (this.transferJournal.transfers || []).find(item => item.id === eventId);
+          if (!record) {
+            issues.push({ type: 'transfer-ledger-entry-without-journal', clubId, entryId: entry.id });
+          } else {
+            const expectedClubId = isDebit ? record.fromClubId : record.toClubId;
+            if (clubId !== expectedClubId)
+              issues.push({ type: 'transfer-ledger-entry-account-mismatch', clubId, entryId: entry.id, expectedClubId });
+          }
+        } else if (entry.id.startsWith('player-wage-')) {
+          const eventId = entry.id.slice('player-wage-'.length);
+          const record = (this.transferJournal.playerWages || []).find(item => item.id === eventId);
+          if (!record) {
+            issues.push({ type: 'player-wage-ledger-entry-without-journal', clubId, entryId: entry.id });
+          } else if (clubId !== record.clubId) {
+            issues.push({ type: 'player-wage-ledger-entry-account-mismatch', clubId, entryId: entry.id, expectedClubId: record.clubId });
+          }
+        }
+      }
     }
 
     // Validate every system-player payroll ledger entry against the club's retained contract history.
