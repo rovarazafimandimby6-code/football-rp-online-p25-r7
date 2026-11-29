@@ -875,6 +875,7 @@ export class Game {
           this.ui.showOverlay('Mi-temps', `Score : BLEU ${this.match.blueScore} – ${this.match.redScore} ROUGE\nReprise automatique dans quelques secondes.`, 'CONTINUER');
         } else if (this.match.phase === 'playing' && this.onlineHalftimeShown) {
           this.onlineHalftimeShown = false;
+          this.emitAudioEvent('kickoff');
           this.ui.hideOverlay();
           this.ui.setStatus('2E PÉRIODE — COUP D’ENVOI');
         }
