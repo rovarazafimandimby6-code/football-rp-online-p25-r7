@@ -817,6 +817,8 @@ test('P27 mi-temps : chaque équipe confirme via Reprendre et la reprise est imm
   internal.phase = 'halftime';
   internal.period = 1;
   internal.elapsedMs = 120_000;
+  internal.startedAt = now - 120_000;
+  const originalStartedAt = internal.startedAt;
   internal.halftimeUntil = now + 15_000;
   const first = manager.continueFromHalftime(room.id, blue.token);
   assert.equal(first.ready, true);
@@ -830,6 +832,8 @@ test('P27 mi-temps : chaque équipe confirme via Reprendre et la reprise est imm
   assert.equal(second.resumed, true);
   assert.equal(second.state.phase, 'playing');
   assert.equal(second.state.period, 2);
+  assert.equal(internal.startedAt, originalStartedAt + 6_000, 'seuls les six secondes réellement écoulées sont exclues du temps de jeu');
+  assert.equal(second.state.elapsedMs, 120_000);
   assert.equal(second.state.halftimeRemainingMs, 0);
   assert.deepEqual(second.state.halftimeReady, { blue: false, red: false });
 });
