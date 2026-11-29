@@ -278,6 +278,6 @@ test('P27 commentary can cancel queued speech without disposing the director', (
   assert.equal(cancelled, 1);
   assert.equal(director.commentate('goal', { score: { blue: 1, red: 0 } }), true);
   director.stop();
-  assert.equal(cancelled, 2);
+  assert.equal(cancelled, 3); // explicit cancel + high-priority goal + final stop
   assert.equal(director.commentate('goal', { score: { blue: 2, red: 0 } }), false);
 });
