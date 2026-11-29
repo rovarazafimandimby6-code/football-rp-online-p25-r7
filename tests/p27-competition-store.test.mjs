@@ -625,3 +625,28 @@ test('P27 confrontations directes : les bilans historiques restent cohérents ap
   assert.equal(restored.headToHead(fixture.awayClubId,fixture.homeClubId).matches,1);
  }finally{f.cleanup();}
 });
+
+test('P27 compétitions : une panne disque pendant le résultat annule aussi le classement avant reprise',()=>{
+ const f=setup();try{
+  const league=f.store.snapshot().competitions.find(c=>c.id==='test-season-league-D1');
+  const fixture=league.fixtures[0];
+  const before=f.store.snapshot().competitions.find(c=>c.id===league.id).standings;
+  const persist=f.store.persist.bind(f.store);
+  f.store.persist=()=>{throw new Error('DISK_FULL');};
+  assert.throws(()=>f.store.recordFixtureResult(fixture.id,{roomId:'room-retry',homeGoals:2,awayGoals:1,finalizedAt:200}),/DISK_FULL/);
+  assert.equal(f.store.getFixture(fixture.id).status,'scheduled');
+  assert.deepEqual(f.store.snapshot().competitions.find(c=>c.id===league.id).standings,before);
+  const restoredBeforeRetry=new JsonCompetitionStore(f.directory,{seasonId:'test-season'});
+  assert.equal(restoredBeforeRetry.getFixture(fixture.id).status,'scheduled');
+  f.store.persist=persist;
+  const committed=f.store.recordFixtureResult(fixture.id,{roomId:'room-retry',homeGoals:2,awayGoals:1,finalizedAt:200});
+  assert.equal(committed.ok,true);
+  assert.equal(committed.duplicate,false);
+  const duplicate=f.store.recordFixtureResult(fixture.id,{roomId:'room-retry',homeGoals:0,awayGoals:0,finalizedAt:300});
+  assert.equal(duplicate.duplicate,true);
+  const finalStore=new JsonCompetitionStore(f.directory,{seasonId:'test-season'});
+  const finalLeague=finalStore.snapshot().competitions.find(c=>c.id===league.id);
+  assert.equal(finalLeague.standings.reduce((sum,row)=>sum+row.played,0),2);
+  assert.equal(finalStore.getFixture(fixture.id).result.finalizedAt,200);
+ }finally{f.cleanup();}
+});
