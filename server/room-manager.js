@@ -14,6 +14,12 @@ function stoppagePeriodId(period) {
   return ({ 1: 'first-half', 2: 'second-half', 3: 'extra-time-first', 4: 'extra-time-second' })[period] || 'second-half';
 }
 
+function virtualMatchSeconds(room) {
+  const realDurationMs = room.durationMinutes * 60_000 + (room.extraTimeEnabled ? EXTRA_TIME_PERIOD_MS * 2 : 0);
+  const virtualDurationSeconds = 5_400 + (room.extraTimeEnabled ? 1_800 : 0);
+  return Math.max(0, room.elapsedMs / Math.max(1, realDurationMs) * virtualDurationSeconds);
+}
+
 function periodAllowance(room, periodId) {
   return getPeriodStoppage(room.stoppageLedger || createPeriodStoppageLedger(), periodId).allowanceRealMs;
 }
@@ -900,7 +906,7 @@ export class RoomManager {
       const outgoing = outgoingCandidates.find(candidate => {
         const result = validateRotation({
           phase: room.phase === 'halftime' ? 'halftime' : 'stoppage',
-          elapsedMatchSeconds: room.elapsedMs / Math.max(1, room.durationMinutes * 60_000) * 5_400,
+          elapsedMatchSeconds: virtualMatchSeconds(room),
           outgoing: candidate,
           incoming,
           teamPlayers: [...room.players.values()],
