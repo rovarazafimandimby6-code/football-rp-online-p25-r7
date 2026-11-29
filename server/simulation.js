@@ -18,7 +18,7 @@ export function prepareRoomKickoff(room, team) {
   for (const player of active) {
     const ownKickoff = player.team === team;
     const lane = (Number.isInteger(player.slot) ? player.slot : 2) - 2;
-    if (player.role === 'GK') { player.x = -direction * 24; player.z = 0; }
+    if (player.role === 'GK') { player.x = (ownKickoff ? -direction : direction) * 24; player.z = 0; }
     else if (ownKickoff && player.id === kicker.id) { player.x = -direction * 0.92; player.z = 0; }
     else if (ownKickoff) {
       const depth = player.role === 'DEF' ? 13 : player.role === 'MID' ? 7 : 7;
@@ -39,6 +39,7 @@ export function prepareRoomKickoff(room, team) {
   room.kickoffPlayerId = kicker.id;
   room.kickoffPending = true;
   room.kickoffUntil = (Number(room.lastTickAt) || Date.now()) + 1_200;
+  if (Number.isFinite(room.startedAt)) room.startedAt += 1_200;
   room.kickoffDeadline = room.kickoffUntil + 5_000;
   room.nextKickoffTeam = null;
   return true;
