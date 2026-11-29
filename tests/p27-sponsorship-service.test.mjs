@@ -305,3 +305,40 @@ test('P27 sponsoring : audit rapproche les échéances payées avec le compte du
     f.cleanup();
   }
 });
+
+
+test('P27 sponsoring : conserve la date du bonus événementiel après reprise de paiement', () => {
+  const f = setup();
+  try {
+    const start = Date.UTC(2027, 0, 1);
+    const signed = f.service.signContract({
+      id: 'event-bonus-retry-date', sponsorId: 'coca-cola', division: 'D2',
+      contractType: 'competition-event', recipientId: 'p27-event-final',
+      fixedAmount: 5000, bonusBudget: 1000, signedAt: start,
+      midSeasonAt: start + 7 * 86400000, endsAt: start + 14 * 86400000
+    });
+    assert.equal(signed.ok, true);
+    const persist = f.service.persist.bind(f.service);
+    let calls = 0;
+    f.service.persist = next => {
+      calls++;
+      if (calls === 2) return false;
+      return persist(next);
+    };
+    const first = f.service.payBonus({
+      contractId: 'event-bonus-retry-date', bonusId: 'finalist',
+      amount: 500, objectiveValidated: true, validatedAt: start + 1234
+    });
+    assert.equal(first.ok, false);
+    assert.equal(first.pending, true);
+    f.service.persist = persist;
+    const retry = f.service.payBonus({
+      contractId: 'event-bonus-retry-date', bonusId: 'finalist',
+      amount: 500, objectiveValidated: true, validatedAt: start + 987654
+    });
+    assert.equal(retry.ok, true);
+    assert.equal(retry.bonus.paidAt, start + 1234);
+    assert.equal(f.service.state.eventPayments[0].paidAt, start + 1234);
+    assert.equal(f.service.audit().ok, true, JSON.stringify(f.service.audit().issues));
+  } finally { f.cleanup(); }
+});
