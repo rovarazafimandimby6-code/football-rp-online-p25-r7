@@ -131,6 +131,8 @@ test('P27 banque : refuse les identifiants réutilisés avec un montant différe
   const f=setup();try{
     f.service.transfer({ownerType:'player',ownerId:'player-1',action:'deposit',amount:100,operationId:'fixed-operation'});
     assert.equal(f.service.transfer({ownerType:'player',ownerId:'player-1',action:'deposit',amount:99,operationId:'fixed-operation'}).reason,'transaction-id-conflict');
+    assert.equal(f.service.transfer({ownerType:'player',ownerId:'player-conflict-account',action:'deposit',amount:100,operationId:'fixed-operation'}).reason,'transaction-id-conflict');
+    assert.equal(f.service.state.accounts.some(account=>account.ownerType==='player'&&account.ownerId==='player-conflict-account'),false);
     assert.equal(f.service.transfer({ownerType:'player',ownerId:'player-1',action:'withdraw',amount:200,operationId:'too-large-withdraw'}).reason,'insufficient-savings');
   }finally{f.cleanup();}
 });
