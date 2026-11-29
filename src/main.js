@@ -763,7 +763,7 @@ async function startMatch(online = null) {
         if (online) {
           // Online career rewards and season statistics must come from the authoritative
           // server report, never from the local presentation simulation.
-          void (async () => {
+          return (async () => {
             try {
               const serverResult = await online.client.request(`/api/rooms/${encodeURIComponent(online.client.roomId)}/result`);
               const performance = resolveOnlinePlayerPerformance(serverResult, online.joinResult?.playerId);
@@ -781,9 +781,9 @@ async function startMatch(online = null) {
               seasonStats.recordMatch({ matchId, result: performance.result, stats: { ...performance.stats, cleanSheet: performance.cleanSheet }, minutesPlayedMs: performance.minutesPlayedMs, role: performance.role, rating: performance.rating, playerOfMatch: performance.playerOfMatch, opponent: performance.opponent });
             } catch (error) {
               console.warn('[Football RP Online] Statistiques de carrière en ligne non synchronisées :', error);
+              throw error;
             }
           })();
-          return;
         }
         const outcome = !result.winner ? 'draw' : result.winner === 'blue' ? 'win' : 'loss';
         const cleanSheet = outcome === 'win' && (result.winner === 'blue' ? result.redScore === 0 : result.blueScore === 0);
