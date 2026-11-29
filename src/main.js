@@ -185,9 +185,25 @@ void accountClient.resumeCookieSession().then(async () => {
 }).catch(() => { void reserveLocalPlayerIdentity(); });
 }
 if (!P27_OFFLINE_TEST) {
-  window.addEventListener('online', () => { void profileSyncCoordinator.flush().catch(() => {}); });
+  const refreshBankWhenVisible = async () => {
+    if (!document.getElementById('bank-player-status')) return;
+    try {
+      if (!accountClient.hasSession) await accountClient.resumeCookieSession();
+      if (accountClient.hasSession) await refreshOnlineBankPage();
+    } catch (_) {
+      const status = document.getElementById('bank-player-status');
+      if (status) status.textContent = 'Connexion bancaire indisponible : les soldes affichés seront actualisés au prochain retour en ligne.';
+    }
+  };
+  window.addEventListener('online', () => {
+    void profileSyncCoordinator.flush().catch(() => {});
+    void refreshBankWhenVisible();
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void profileSyncCoordinator.flush().catch(() => {});
+    if (document.visibilityState === 'visible') {
+      void profileSyncCoordinator.flush().catch(() => {});
+      void refreshBankWhenVisible();
+    }
   });
 }
 const onlineClient = new OnlineMatchClient({ baseUrl: P27_API_BASE_URL, accountTokenProvider: () => accountClient.token });
