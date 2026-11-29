@@ -997,10 +997,11 @@ export class RoomManager {
     return this.publicState(room);
   }
 
-  getDelta(roomId, { afterSequence = -1, afterEventId = 0 } = {}) {
+  getDelta(roomId, { afterSequence = -1, afterEventId = 0, afterReplayId = null } = {}) {
     const room = this.rooms.get(roomId);
     if (!room) throw new Error('ROOM_NOT_FOUND');
-    const state = this.publicState(room);
+    const includeReplayFrames = room.replay?.status !== 'playing' || afterReplayId !== room.replay.id;
+    const state = this.publicState(room, { includeReplayFrames });
     return {
       changed: state.sequence > afterSequence,
       state,
@@ -1009,11 +1010,11 @@ export class RoomManager {
     };
   }
 
-  publicState(room) {
+  publicState(room, { includeReplayFrames = true } = {}) {
     const players = [...room.players.values()].map(({ token, accountId, careerPlayerId, input, lastInputSequence, lastSeen, disconnectedAt, lastActionAt, ...p }) => ({ ...p, ...(p.isBot && typeof careerPlayerId === 'string' ? { careerPlayerId } : {}) }));
     return {
       id: room.id, name: room.name, durationMinutes: room.durationMinutes,
-      phase: room.phase, period: room.period, kickoffTeam: room.kickoffTeam, kickoffPlayerId: room.kickoffPlayerId, kickoffPending: room.kickoffPending === true, kickoffRemainingMs: room.kickoffPending ? Math.max(0, room.kickoffUntil - this.now()) : 0, halftimeRemainingMs: room.phase === 'halftime' && room.halftimeUntil ? Math.max(0, room.halftimeUntil - this.now()) : 0, halftimeReady: { blue: room.halftimeReady?.blue === true, red: room.halftimeReady?.red === true }, stoppageTime: Object.fromEntries(['first-half','second-half','extra-time-first','extra-time-second'].map(periodId => [periodId, getPeriodStoppage(room.stoppageLedger || createPeriodStoppageLedger(), periodId)])), replay: room.replay ? { ...room.replay, frames: (room.replay.frames || []).map(frame => ({ ...frame, ball: { ...frame.ball }, players: (frame.players || []).map(player => ({ ...player })) })) } : null, replayRemainingMs: room.replay?.status === 'playing' ? Math.max(0, room.replay.endsAt - this.now()) : 0, attackDirection: { ...room.attackDirection }, elapsedMs: room.elapsedMs, durationMs: room.durationMinutes * 60_000 + (room.extraTimeEnabled ? EXTRA_TIME_PERIOD_MS * 2 : 0), extraTimeEnabled: room.extraTimeEnabled === true, halftimeKind: room.halftimeKind || null, sequence: room.sequence,
+      phase: room.phase, period: room.period, kickoffTeam: room.kickoffTeam, kickoffPlayerId: room.kickoffPlayerId, kickoffPending: room.kickoffPending === true, kickoffRemainingMs: room.kickoffPending ? Math.max(0, room.kickoffUntil - this.now()) : 0, halftimeRemainingMs: room.phase === 'halftime' && room.halftimeUntil ? Math.max(0, room.halftimeUntil - this.now()) : 0, halftimeReady: { blue: room.halftimeReady?.blue === true, red: room.halftimeReady?.red === true }, stoppageTime: Object.fromEntries(['first-half','second-half','extra-time-first','extra-time-second'].map(periodId => [periodId, getPeriodStoppage(room.stoppageLedger || createPeriodStoppageLedger(), periodId)])), replay: room.replay ? { ...room.replay, frames: includeReplayFrames ? (room.replay.frames || []).map(frame => ({ ...frame, ball: { ...frame.ball }, players: (frame.players || []).map(player => ({ ...player })) })) : [] } : null, replayRemainingMs: room.replay?.status === 'playing' ? Math.max(0, room.replay.endsAt - this.now()) : 0, attackDirection: { ...room.attackDirection }, elapsedMs: room.elapsedMs, durationMs: room.durationMinutes * 60_000 + (room.extraTimeEnabled ? EXTRA_TIME_PERIOD_MS * 2 : 0), extraTimeEnabled: room.extraTimeEnabled === true, halftimeKind: room.halftimeKind || null, sequence: room.sequence,
       virtualClock: `${String(Math.floor((room.elapsedMs / (room.durationMinutes * 60_000)) * 5400 / 60)).padStart(2,'0')}:${String(Math.floor((room.elapsedMs / (room.durationMinutes * 60_000)) * 5400 % 60)).padStart(2,'0')}`,
       score: { ...room.score }, teams: cloneMatchTeams(room.teams), counts: this.teamCounts(room), rotationAvailable: room.phase === 'halftime' || (room.phase === 'playing' && room.goalPauseMs > 0),
       players, rotationRequests: (room.rotationRequests || []).map(request => ({ ...request })), benchCounts: { blue: players.filter(p => p.team === 'blue' && p.isOnPitch === false).length, red: players.filter(p => p.team === 'red' && p.isOnPitch === false).length }, ball: { ...room.ball }, result: room.result, events: room.events.slice(-40), eventCursor: room.nextEventId - 1,
