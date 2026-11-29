@@ -818,7 +818,7 @@ const worker = {
       if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
       if (typeof env.P27_ADMIN_TOKEN !== "string" || env.P27_ADMIN_TOKEN.length < 32)
         return json(503, { error: "ADMIN_FUNDING_NOT_CONFIGURED" });
-      const suppliedToken = (request.headers.get("authorization") || "").match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+      const suppliedToken = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
       if (!await constantTimeTokenMatch(suppliedToken, env.P27_ADMIN_TOKEN))
         return json(401, { error: "ADMIN_UNAUTHORIZED" });
       if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error: "D1_BINDING_MISSING" });
