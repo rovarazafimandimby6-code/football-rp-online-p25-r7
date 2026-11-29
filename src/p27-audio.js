@@ -155,6 +155,8 @@ export class P27AudioManager {
 const COMMENTARY_LINES = Object.freeze({
   fr: {
     kickoff: ['Le match reprend, les deux équipes se replacent.'],
+    halftime: ['C’est la mi-temps. Les équipes vont pouvoir souffler et ajuster leur jeu.'],
+    fulltime: ['C’est terminé ! Le coup de sifflet final confirme le résultat de cette rencontre.'],
     pass: ['Le ballon circule, l’équipe cherche une ouverture.', 'Une nouvelle combinaison se met en place.'],
     shot: ['La frappe part ! Le gardien doit rester vigilant.', 'Il tente sa chance, le ballon file vers le but.'],
     save: ['Quelle parade du gardien ! Il maintient son équipe dans le match.', 'Bien joué par le gardien, la tentative est repoussée.'],
@@ -165,6 +167,8 @@ const COMMENTARY_LINES = Object.freeze({
   },
   en: {
     kickoff: ['We are back underway, both teams are getting into shape.'],
+    halftime: ['That is half-time. Both teams can regroup and adjust their approach.'],
+    fulltime: ['That is the final whistle! The result is now confirmed.'],
     pass: ['The ball is moving, the team is looking for an opening.', 'Another passing move is taking shape.'],
     shot: ['The shot is away! The goalkeeper has to stay alert.', 'He takes the chance, driving the ball towards goal.'],
     save: ['What a save! The goalkeeper keeps his team in the game.', 'Well handled by the keeper, the effort is turned away.'],
@@ -175,7 +179,7 @@ const COMMENTARY_LINES = Object.freeze({
   }
 });
 
-const COMMENTARY_PRIORITY = Object.freeze({ goal: 100, save: 75, post: 72, foul: 55, shot: 48, tackle: 35, kickoff: 30, pass: 10 });
+const COMMENTARY_PRIORITY = Object.freeze({ goal: 100, fulltime: 92, save: 75, post: 72, halftime: 65, foul: 55, shot: 48, tackle: 35, kickoff: 30, pass: 10 });
 
 export class P27CommentaryDirector {
   constructor(audioManager, { speech = globalThis.speechSynthesis, utteranceFactory = null, now = () => Date.now() } = {}) {
@@ -262,7 +266,7 @@ export class P27CommentaryDirector {
     const previousEvent = this.lastEventAt.get(eventKey) ?? -Infinity;
     const eventCooldown = eventKey === 'pass' ? 12000 : eventKey === 'tackle' ? 6500 : eventKey === 'shot' ? 5000 : 3500;
     if (now - previousEvent < eventCooldown) return false;
-    const minGap = eventKey === 'goal' ? 0 : priority >= 70 ? 2200 : 4200;
+    const minGap = ['goal', 'fulltime'].includes(eventKey) ? 0 : priority >= 60 ? 2200 : 4200;
     if (now - this.lastSpokenAt < minGap) return false;
     if (eventKey === 'pass' && !detail.lofted && now - this.lastSpokenAt < 9000) return false;
     const phrase = this.buildLine(eventKey, detail, language);
