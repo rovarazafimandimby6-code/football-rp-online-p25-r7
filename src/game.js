@@ -454,6 +454,9 @@ export class Game {
   }
 
   togglePause() {
+    // Les replays obligatoires sont une séquence continue : la pause ne peut pas
+    // interrompre leur lecture ni laisser l'interface dans un état désynchronisé.
+    if (this.localReplay?.active || this.onlineBridge?.activeReplay) return false;
     if (this.match.phase === 'playing') {
       this.match.phase = 'paused';
       this.ui.showPauseMenu(this.match, this.activePlayer);
@@ -481,6 +484,7 @@ export class Game {
   }
 
   handleOverlayAction() {
+    if (this.localReplay?.active || this.onlineBridge?.activeReplay) return false;
     if (this.onlineBridge && this.match.phase === 'fulltime') { this.onExitMatch?.(); return; }
     if (this.onlineBridge && this.match.phase === 'halftime') { this.ui.hideOverlay(); return; }
     if (this.match.phase === 'paused') {
