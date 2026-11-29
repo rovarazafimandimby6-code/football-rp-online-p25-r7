@@ -22,8 +22,13 @@ test('P27 remplacement : refuse les postes incompatibles', () => {
   assert.equal(validateSubstitution({ phase: 'paused', outgoing, incoming: { ...incoming, role: 'DEF' }, activePlayer: active }).code, 'role-mismatch');
 });
 
-test('P27 remplacement : applique la limite de trois changements', () => {
+test('P27 remplacement : autorise les rotations successives sans plafond artificiel', () => {
+  assert.equal(validateSubstitution({ phase: 'paused', outgoing, incoming, activePlayer: active, used: 12 }).ok, true);
   assert.equal(validateSubstitution({ phase: 'paused', outgoing, incoming, activePlayer: active, used: 3, limit: 3 }).code, 'substitution-limit');
+});
+
+test('P27 remplacement : autorise aussi les changements à la mi-temps', () => {
+  assert.equal(validateSubstitution({ phase: 'halftime', outgoing, incoming, activePlayer: active }).ok, true);
 });
 
 test('P27 remplacement : refuse les joueurs invalides et les changements en ligne', () => {
