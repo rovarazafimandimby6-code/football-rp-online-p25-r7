@@ -304,3 +304,21 @@ test('P27 gameplay tones are delegated to the audio manager instead of bypassing
   assert.ok(main.includes("onAudioEvent: (eventKey, detail) => { if (eventKey === 'save') p27Audio.playMatchEffect(eventKey); p27Commentary.commentate(eventKey, detail); }"));
   assert.ok(!game.includes('this.playTone(420, 0.09)'));
 });
+
+
+test('P27 ambience releases a failed playback handle so a later start can retry', async () => {
+  let attempts = 0;
+  const manager = new P27AudioManager({ ambience: 0.4 }, {
+    audioFactory: source => ({
+      source, volume: 1, loop: false, currentTime: 0,
+      play() { attempts += 1; return Promise.reject(new Error('autoplay blocked')); },
+      pause() {}
+    }),
+    contextFactory: () => null
+  });
+  assert.equal(manager.startAmbience('/assets/audio/stadium-ambience.ogg'), true);
+  await Promise.resolve();
+  assert.equal(manager.ambienceAudio, null);
+  assert.equal(manager.startAmbience('/assets/audio/stadium-ambience.ogg'), true);
+  assert.equal(attempts, 2);
+});
