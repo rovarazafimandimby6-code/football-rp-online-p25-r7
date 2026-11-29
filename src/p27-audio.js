@@ -293,9 +293,13 @@ export class P27CommentaryDirector {
     }
   }
 
+  cancel() {
+    try { this.speech?.cancel?.(); } catch (_) {}
+  }
+
   stop() {
     this.disposed = true;
-    try { this.speech?.cancel?.(); } catch (_) {}
+    this.cancel();
   }
 }
 
