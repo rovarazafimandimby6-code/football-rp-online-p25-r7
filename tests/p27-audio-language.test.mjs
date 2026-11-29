@@ -51,3 +51,20 @@ test('P27 audio manager uses an optional asset factory and respects mute and cha
   assert.equal(manager.playAsset('/assets/audio/goal.ogg'), false);
   assert.equal(played.length, 2);
 });
+
+import { readFileSync } from 'node:fs';
+
+test('P27 V1 settings expose independent game and commentary languages plus audio controls', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(main, /id="pref-language"/);
+  assert.match(main, /id="pref-commentary-language"/);
+  assert.match(main, /value="mg"/);
+  assert.match(main, /value="fr"/);
+  assert.match(main, /value="en"/);
+  assert.match(main, /id="pref-audio-effects"/);
+  assert.match(main, /id="pref-audio-ambience"/);
+  assert.match(main, /id="pref-audio-commentary"/);
+  assert.match(main, /preferences\.language = normalizeGameLanguage/);
+  assert.match(main, /commentaryLanguage: normalizeCommentaryLanguage/);
+  assert.match(main, /fpro-menu-preferences/);
+});
