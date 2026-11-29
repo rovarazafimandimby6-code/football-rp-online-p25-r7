@@ -66,8 +66,8 @@ test('P27 local replay : les doublons et événements au-delà de la limite ne p
   assert.equal(replay.noteOpportunity('exceptional-save', 'shot-1', 1_800), true);
   assert.equal(replay.noteOpportunity('goal-line-clearance', 'shot-1', 2_500), false);
   assert.equal(replay.pending[0].lastEventAt, 1_800);
-  assert.equal(replay.takePending(2_700), null);
-  const ready = replay.takePending(2_701);
+  assert.equal(replay.takePending(2_699), null);
+  const ready = replay.takePending(2_700);
   assert.deepEqual(ready.events.map(event => event.type), ['woodwork', 'exceptional-save']);
 });
 
