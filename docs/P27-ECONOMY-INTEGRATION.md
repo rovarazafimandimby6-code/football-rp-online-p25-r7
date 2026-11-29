@@ -158,3 +158,27 @@ Chaque événement fournit un identifiant unique, un club, une catégorie, une d
 Commandes : `npm run simulate:p27:cashflow -- --events=./scenario.json` pour un tableau JSON d'événements explicites, ou `npm run simulate:p27:cashflow -- --finance-store=./finance-store.json` pour rejouer une sauvegarde JSON du `ClubFinanceStore` (format version 1, lecture seule). Les deux options sont mutuellement exclusives. Sans fichier, le rapport donne l'état d'ouverture sans flux. Le rapport détaille la trésorerie, les recettes, les dépenses payées/impayées et les clubs à risque, par club et par division. Les catégories existantes du grand livre sont converties vers les catégories du simulateur ; les écritures de prêt sont refusées tant que la politique de crédit n'est pas validée.
 
 Cette simulation est un moteur de relecture de scénario, pas encore un générateur complet de saison. Elle doit ensuite consommer les événements réels de match, de contrats, de transferts, de billetterie et de sponsoring ; les règles de crédit, d'intérêts et de recouvrement restent désactivées jusqu'à validation.
+
+
+
+## Audit de synchronisation — portefeuille, carrière et banque (29/11/2026)
+
+La revue du code de synchronisation confirme plusieurs protections déjà présentes :
+- `src/player-sync-outbox.js` conserve les instantanés en attente dans un stockage local, avec identifiants d'opération, séquences ordonnées, limite de taille/capacité et validation stricte de l'état persisté ;
+- une réponse serveur ne peut acquitter que la première opération en attente ; un accusé de réception hors ordre ou une révision serveur plus ancienne est refusé ;
+- `reconcileRemote()` conserve les changements locaux en attente et refuse une révision distante plus ancienne lorsque la file est vide ;
+- `src/profile-sync-coordinator.js` bloque l'envoi si le compte connecté ne correspond pas à l'identité locale du joueur ;
+- la file de carrière serveur conserve les matchs finalisés, applique des délais de reprise et permet de rejouer un envoi après perte d'accusé de réception sans dupliquer les totaux de carrière.
+
+**Frontière fonctionnelle à ne pas confondre :** la file `PlayerSyncOutbox` accepte actuellement des instantanés de profil, carrière, progression et statistiques de saison. Elle ne constitue pas, à elle seule, un journal de transactions économiques joueur/club ou bancaires. La synchronisation des matchs finalisés est un parcours distinct. Il ne faut donc pas annoncer que chaque mouvement de pièces, salaire, indemnité, dépôt ou retrait bancaire est synchronisé et réconcilié entre appareils.
+
+### Points de clôture avant activation multi-appareils
+
+1. Définir un journal économique portable avec identifiants idempotents par transaction, compte source/destination, montant, devise, horodatage et état de règlement ; le solde distant doit rester autoritaire en ligne.
+2. Ajouter une file dédiée aux opérations économiques hors ligne, sans les convertir en simples instantanés de solde. Une opération déjà acceptée côté serveur doit être reconnue comme doublon lors d'une reprise.
+3. Définir une règle explicite de conflit : ne jamais remplacer un solde serveur plus récent par un instantané local ancien ; conserver les opérations locales non acquittées jusqu'à résolution.
+4. Raccorder séparément l'épargne CAPITAL ONEIR locale au registre bancaire serveur. Tant que ce raccordement n'existe pas, l'épargne locale reste propre à l'appareil.
+5. Tester les scénarios de coupure réseau, redémarrage, double envoi, changement de compte Google, deux appareils hors ligne simultanément et réponse serveur perdue après validation.
+6. Ajouter un audit de rapprochement qui compare les écritures et signale les écarts ; ne jamais corriger silencieusement un écart en modifiant le solde.
+
+**État de cette étape :** revue statique des modules et tests existants uniquement. Aucun nouveau protocole de transaction économique multi-appareils n'est déclaré implémenté ici ; les points ci-dessus restent des travaux requis avant d'activer cette promesse en production.
