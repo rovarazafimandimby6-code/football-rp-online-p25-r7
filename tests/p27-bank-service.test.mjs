@@ -147,3 +147,17 @@ test('P27 banque : refuse les soldes d’intérêts et dates de transaction pers
   assert.throws(()=>new P27BankService(f.directory,{progressionStore:f.progressionStore,clubFinanceService:{store:f.store}}),/BANK_STORE_CORRUPT/);
  }finally{f.cleanup();}
 });
+
+test('P27 banque : rapproche le journal bancaire avec la trésorerie source et détecte les écritures orphelines',()=>{
+ const f=setup();try{
+  const first=f.service.transfer({ownerType:'club',ownerId:'club-human',action:'deposit',amount:100,operationId:'audit-bank-source'});
+  assert.equal(first.ok,true);
+  const account=f.store.accounts.get('club-human');
+  account.entries=account.entries.filter(entry=>entry.id!=='bank-audit-bank-source');
+  f.store.post('club-human',{id:'bank-orphan-entry',category:'other',amount:25,direction:'expense',createdAt:1700000000000,referenceId:'missing-bank-operation'});
+  const audit=f.service.audit();
+  assert.equal(audit.ok,false);
+  assert.ok(audit.issues.some(issue=>issue.type==='bank-club-source-entry-missing'));
+  assert.ok(audit.issues.some(issue=>issue.type==='bank-orphan-club-source-entry'));
+ }finally{f.cleanup();}
+});
