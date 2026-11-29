@@ -221,12 +221,37 @@ export class JsonClubFinanceService {
     try {
       const parsed = JSON.parse(readFileSync(this.transferJournalFile, 'utf8'));
       if (parsed?.version !== 1 || !Array.isArray(parsed.transfers) ||
-          (parsed.playerWages !== undefined && !Array.isArray(parsed.playerWages)) ||
-          (parsed.playerWages || []).some(item => !item?.id || !item.clubId || !Number.isSafeInteger(item.amount) || item.amount <= 0 || typeof item.posted !== 'boolean') ||
-          parsed.transfers.some(item => !item?.id || !item.fromClubId || !item.toClubId ||
-            !Number.isSafeInteger(item.fee) || item.fee <= 0 ||
-            typeof item.debitPosted !== 'boolean' || typeof item.creditPosted !== 'boolean')) {
+          (parsed.playerWages !== undefined && !Array.isArray(parsed.playerWages))) {
         throw new Error('TRANSFER_FINANCE_JOURNAL_CORRUPT');
+      }
+      const transferIds = new Set();
+      for (const item of parsed.transfers) {
+        if (!item || typeof item.id !== 'string' || !item.id || item.id !== item.id.trim() ||
+            item.id.length > 128 || transferIds.has(item.id) ||
+            typeof item.fromClubId !== 'string' || !item.fromClubId ||
+            typeof item.toClubId !== 'string' || !item.toClubId ||
+            item.fromClubId === item.toClubId ||
+            !Number.isSafeInteger(item.fee) || item.fee <= 0 ||
+            !Number.isSafeInteger(item.createdAt) || item.createdAt < 0 ||
+            typeof item.debitPosted !== 'boolean' || typeof item.creditPosted !== 'boolean' ||
+            !['pending', 'completed'].includes(item.status) ||
+            (item.creditPosted && !item.debitPosted) ||
+            (item.status === 'completed') !== (item.debitPosted && item.creditPosted)) {
+          throw new Error('TRANSFER_FINANCE_JOURNAL_CORRUPT');
+        }
+        transferIds.add(item.id);
+      }
+      const wageIds = new Set();
+      for (const item of parsed.playerWages || []) {
+        if (!item || typeof item.id !== 'string' || !item.id || item.id !== item.id.trim() ||
+            item.id.length > 128 || wageIds.has(item.id) ||
+            typeof item.clubId !== 'string' || !item.clubId ||
+            !Number.isSafeInteger(item.amount) || item.amount <= 0 ||
+            !Number.isSafeInteger(item.createdAt) || item.createdAt < 0 ||
+            typeof item.posted !== 'boolean') {
+          throw new Error('TRANSFER_FINANCE_JOURNAL_CORRUPT');
+        }
+        wageIds.add(item.id);
       }
       return parsed;
     } catch (error) {
