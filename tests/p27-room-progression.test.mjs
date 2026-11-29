@@ -53,3 +53,39 @@ test('P27 finalisation : une récompense non persistée bloque l’archive et le
   assert.deepEqual(progressionStore.get('account-pending'),after);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
+
+test('P27 finalisation : une panne d’archive après les récompenses permet une reprise sans double crédit',()=>{
+ const directory=mkdtempSync(path.join(os.tmpdir(),'fpro-room-archive-retry-'));
+ try{
+  const progressionStore=new JsonProgressionStore(directory);
+  const archived=new Map();
+  let failArchive=true;
+  const resultStore={
+   save(result){
+    if(failArchive)throw new Error('ARCHIVE_UNAVAILABLE');
+    archived.set(result.roomId,result);
+   },
+   get(id){return archived.get(id)||null;}
+  };
+  const manager=new RoomManager({progressionStore,resultStore});
+  const created=manager.create(),joined=manager.join(created.id,{displayName:'Joueur archive',accountId:'account-archive'});
+  const room=manager.rooms.get(created.id),player=room.players.get(joined.playerId);
+  player.matchTimePlayedMs=120000;
+  room.phase='fulltime';room.elapsedMs=room.durationMinutes*60000;room.score={blue:2,red:0};
+
+  assert.equal(manager.tryFinalizeResult(room),false);
+  assert.equal(room.result,null);
+  assert.equal(room.finalizationError,'ARCHIVE_UNAVAILABLE');
+  const rewarded=progressionStore.get('account-archive');
+  assert.ok(rewarded.processedMatchIds.includes(created.id));
+  assert.ok(rewarded.coins>250);
+
+  failArchive=false;
+  assert.equal(manager.tryFinalizeResult(room),true);
+  assert.equal(archived.size,1);
+  assert.equal(manager.getResult(created.id).roomId,created.id);
+  assert.deepEqual(progressionStore.get('account-archive'),rewarded);
+  assert.equal(manager.tryFinalizeResult(room),true);
+  assert.deepEqual(progressionStore.get('account-archive'),rewarded);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
