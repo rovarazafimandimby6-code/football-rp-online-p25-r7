@@ -207,8 +207,11 @@ export class P27CommentaryDirector {
         : margin > 1
           ? (language === 'fr' ? 'L’écart se creuse !' : 'The lead is extended!')
           : (language === 'fr' ? 'Cette équipe prend l’avantage !' : 'They move in front!');
+      const minute = Number.isFinite(detail.minute) && detail.minute > 0 ? Math.floor(detail.minute) : 0;
+      const ordinal = minute % 100 >= 11 && minute % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[minute % 10] || 'th');
+      const timePrefix = minute ? (language === 'fr' ? `À la ${minute}e minute, ` : `In the ${minute}${ordinal} minute, `) : '';
       const teamSuffix = detail.teamName ? (language === 'fr' ? ` But pour ${detail.teamName}.` : ` Goal for ${detail.teamName}.`) : '';
-      return `${baseLine}${teamSuffix} ${scoreContext} ${score ? (language === 'fr' ? 'Le score est de ' : 'The score is ') + score + '.' : ''}`;
+      return `${timePrefix}${baseLine}${teamSuffix} ${scoreContext} ${score ? (language === 'fr' ? 'Le score est de ' : 'The score is ') + score + '.' : ''}`;
     }
     if (eventKey === 'save' && player) return language === 'fr' ? `${baseLine} ${player} !` : `${baseLine} ${player}!`;
     if (eventKey === 'foul' && player) return language === 'fr' ? `${baseLine} Faute de ${player}.` : `${baseLine} Foul by ${player}.`;
