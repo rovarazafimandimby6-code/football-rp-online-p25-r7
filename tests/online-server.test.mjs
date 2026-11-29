@@ -1251,7 +1251,7 @@ test('P27 temps additionnel : chaque période attend son allowance et laisse fin
   room.phase = 'playing'; room.period = 2; room.halftimeUntil = null;
   room.kickoffPending = false; room.periodEndPendingSince = null;
   const second = recordPeriodStoppage(room.stoppageLedger, 'second-half', 6_000);
-  const fullTimeTarget = maxMs + first.allowanceRealMs + second.allowanceRealMs;
+  const fullTimeTarget = maxMs + second.allowanceRealMs;
   const attacker = [...room.players.values()].find(player => player.team === 'blue' && player.isOnPitch !== false);
   attacker.x = 25; attacker.z = 0;
   room.ball.ownerId = attacker.id;
