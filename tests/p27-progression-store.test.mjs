@@ -48,7 +48,7 @@ test('P27 progression serveur : conserve les reçus bancaires au-delà du plafon
   const bank=f.store.spendCoins('account-bank-retention',{transactionId:'bank-operation-retention',amount:1});
   assert.equal(bank.ok,true);
   for(let i=0;i<12005;i++){
-   const result=f.store.spendCoins('account-bank-retention',{transactionId:'ordinary-'+i,amount:1});
+   const result=f.store.creditCoins('account-bank-retention',{transactionId:'ordinary-'+i,amount:1});
    assert.equal(result.ok,true);
   }
   const progression=f.store.get('account-bank-retention');
@@ -57,7 +57,7 @@ test('P27 progression serveur : conserve les reçus bancaires au-delà du plafon
   const restored=new JsonProgressionStore(f.directory);
   assert.ok(restored.get('account-bank-retention').coinTransactions.some(tx=>tx.id==='bank-operation-retention'));
   assert.equal(restored.spendCoins('account-bank-retention',{transactionId:'bank-operation-retention',amount:1}).duplicate,true);
-  assert.equal(restored.get('account-bank-retention').coins,250-12006);
+  assert.equal(restored.get('account-bank-retention').coins,250-1+12005);
  }finally{f.cleanup();}
 });
 
