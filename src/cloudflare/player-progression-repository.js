@@ -157,10 +157,13 @@ export class D1PlayerProgressionRepository {
     throw new Error("PROGRESSION_CONCURRENT_UPDATE");
   }
 
-  async spend(accountId, attribute, amount = 1, mode = "training") {
+  async spend(accountId, attribute, amount = 1, mode = "training", requestId = null) {
     accountIdOrThrow(accountId);
     if (!Object.hasOwn(ATTRIBUTES, attribute)) throw new Error("INVALID_ATTRIBUTE");
     if (!(["training", "practice"].includes(mode))) throw new Error("INVALID_PROGRESSION_MODE");
+    if (requestId !== null && (typeof requestId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{7,95}$/.test(requestId))) {
+      throw new Error("INVALID_PROGRESSION_REQUEST_ID");
+    }
     const maximum = mode === "practice" ? 3 : 5;
     const points = amount === undefined ? 1 : amount;
     if (!Number.isSafeInteger(points) || points < 1 || points > maximum) {
@@ -172,9 +175,27 @@ export class D1PlayerProgressionRepository {
       "SELECT player_id FROM p27_player_identities WHERE account_id = ?"
     ).bind(accountId).first();
     if (!identity?.player_id) throw new Error("PLAYER_IDENTITY_NOT_FOUND");
+    const requestKey = requestId === null ? null : await sha256Hex(`${accountId}:${requestId}`);
+    const operationIdFor = revision => requestKey
+      ? `spend-${requestKey.slice(0, 48)}`
+      : `spend-${identity.player_id}-${revision}`;
     for (let attempt = 0; attempt < 4; attempt++) {
       const current = await this.get(accountId);
       const p = current.progression;
+      const operationId = operationIdFor(current.revision + 1);
+      const payloadHash = await sha256Hex(JSON.stringify({
+        accountId, playerId: identity.player_id, attribute, points, mode, cost,
+        direction: "debit", category: "other"
+      }));
+      if (requestKey) {
+        const prior = await this.db.prepare(
+          "SELECT payload_hash FROM p27_economic_operations WHERE operation_id = ? AND account_id = ?"
+        ).bind(operationId, accountId).first();
+        if (prior) {
+          if (prior.payload_hash !== payloadHash) throw new Error("ECONOMIC_OPERATION_ID_CONFLICT");
+          return { ok: true, duplicate: true, attribute, value: p.attributes[attribute], spentCoins: cost, progression: p, revision: current.revision };
+        }
+      }
       if (p.attributes[attribute] + points > 99) return { ok: false, reason: "ATTRIBUTE_CAP", ...current };
       if (p.coins < cost || (mode === "training" && p.trainingPoints < points)) {
         return { ok: false, reason: mode === "training" ? "INSUFFICIENT_RESOURCES" : "INSUFFICIENT_COINS", ...current };
@@ -185,11 +206,6 @@ export class D1PlayerProgressionRepository {
       if (mode === "training") next.trainingPoints -= points;
       else addExperience(next, points * 25);
       const updatedAt = new Date(this.now()).toISOString();
-      const operationId = `spend-${identity.player_id}-${current.revision + 1}`;
-      const payloadHash = await sha256Hex(JSON.stringify({
-        accountId, playerId: identity.player_id, revision: current.revision + 1,
-        attribute, points, mode, cost, direction: "debit", category: "other"
-      }));
       const results = await this.db.batch([
         this.db.prepare(
           "UPDATE p27_player_progression SET level = ?, experience = ?, coins = ?, training_points = ?, attributes_json = ?, revision = revision + 1, updated_at = ? WHERE account_id = ? AND revision = ?"
@@ -200,7 +216,7 @@ export class D1PlayerProgressionRepository {
         ).bind(operationId, accountId, identity.player_id, payloadHash, updatedAt),
         this.db.prepare(
           "INSERT INTO p27_economic_entries (operation_id,entry_index,owner_type,owner_id,direction,category,amount,currency,created_at) " +
-          "SELECT ?,0,'player',?,'debit','other',?,'coins',? WHERE EXISTS " +
+          "SELECT ?,0,'player',?,'debit','other',?,'coins',? WHERE changes() = 1 AND EXISTS " +
           "(SELECT 1 FROM p27_economic_operations WHERE operation_id = ?)"
         ).bind(operationId, identity.player_id, cost, updatedAt, operationId),
       ]);

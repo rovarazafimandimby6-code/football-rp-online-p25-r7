@@ -162,6 +162,7 @@ function errorResponse(error) {
     code === "INVALID_ATTRIBUTE" ||
     code === "INVALID_PROGRESSION_MODE" ||
     code === "INVALID_PROGRESSION_AMOUNT" ||
+    code === "INVALID_PROGRESSION_REQUEST_ID" ||
     code === "INVALID_MATCH_REWARD" ||
     code === "INVALID_PLAYER_ID" ||
     code === "INVALID_CAREER_CURSOR" ||
@@ -717,7 +718,7 @@ const worker = {
         const body = await readJson(request);
         const mode = body.action === "train" ? "training" : body.action === "practice" ? "practice" : null;
         if (!mode) return json(400, { error: "INVALID_PROGRESSION_ACTION" });
-        const result = await repository.spend(account.id, body.attribute, body.amount, mode);
+        const result = await repository.spend(account.id, body.attribute, body.amount, mode, body.requestId ?? null);
         return json(result.ok ? 200 : 409, result);
       } catch (error) {
         if (error?.message === "PROGRESSION_CONCURRENT_UPDATE") return json(409, { error: error.message });

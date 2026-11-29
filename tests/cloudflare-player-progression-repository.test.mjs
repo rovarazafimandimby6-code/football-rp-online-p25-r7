@@ -12,6 +12,10 @@ class ProgressionD1 {
       values: [], bind(...values) { this.values = values; return this; },
       async first() {
         if (sql.startsWith("SELECT player_id")) return { player_id: "FRP-000001" };
+        if (sql.startsWith("SELECT payload_hash FROM p27_economic_operations")) {
+          const row = db.economicOperations.get(this.values[0]);
+          return row && row.account_id === this.values[1] ? { payload_hash: row.payload_hash } : null;
+        }
         if (sql.startsWith("SELECT experience_awarded")) return db.events.get(this.values[0] + ":" + this.values[1]) || null;
         if (sql.startsWith("SELECT 1 AS applied")) return db.events.has(this.values[0] + ":" + this.values[1]) ? { applied: 1 } : null;
         if (sql.startsWith("SELECT level")) return db.rows.get(this.values[0]) || null;
@@ -188,4 +192,22 @@ test("D1 progression rejects fractional, string, and over-limit spend amounts", 
   for (const amount of [0, -1, 1.5, "2", 6, NaN]) {
     await assert.rejects(repository.spend(accountId, "pace", amount, "practice"), /INVALID_PROGRESSION_AMOUNT/);
   }
+});
+
+test("D1 progression spend request IDs make retries idempotent and reject payload reuse", async () => {
+  const db = new ProgressionD1();
+  const repository = new D1PlayerProgressionRepository(db, { now: fixedNow });
+  const first = await repository.spend(accountId, "pace", 1, "practice", "practice-req-0001");
+  const retry = await repository.spend(accountId, "pace", 1, "practice", "practice-req-0001");
+  assert.equal(first.ok, true);
+  assert.equal(first.duplicate, undefined);
+  assert.equal(retry.ok, true);
+  assert.equal(retry.duplicate, true);
+  assert.equal(retry.progression.coins, 170);
+  assert.equal(db.economicOperations.size, 1);
+  assert.equal(db.economicEntries.length, 1);
+  await assert.rejects(
+    repository.spend(accountId, "shooting", 1, "practice", "practice-req-0001"),
+    /ECONOMIC_OPERATION_ID_CONFLICT/,
+  );
 });
