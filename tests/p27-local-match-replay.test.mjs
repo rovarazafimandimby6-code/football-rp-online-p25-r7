@@ -98,6 +98,49 @@ test('P27 local replay : restaure le propriétaire du ballon après la lecture',
   assert.equal(ball.owner, player, 'la possession initiale est restaurée à la reprise');
 });
 
+test('P27 local replay : restaure les animations et poses visuelles après lecture', () => {
+  const replay = new LocalMatchReplay();
+  const { game, player } = fixture();
+  const transform = () => {
+    const vector = (x, y, z) => ({
+      x, y, z,
+      clone() { return { x: this.x, y: this.y, z: this.z }; },
+      copy(value) { this.x = value.x; this.y = value.y; this.z = value.z; return this; },
+    });
+    return { position: vector(1, 2, 3), rotation: vector(0.1, 0.2, 0.3), scale: vector(1, 1, 1) };
+  };
+  player.animState = 'shoot';
+  player.animTimer = 0.24;
+  player.stridePhase = 1.2;
+  player.dribblePhase = 2.3;
+  player.previousVisualSpeed = 4.5;
+  player.visual = { root: { ...transform(), visible: true }, body: transform() };
+  replay.capture(game, 0);
+  player.pos.x = 2;
+  replay.capture(game, 100);
+
+  assert.equal(replay.begin(game, 'important-chance', 100, 100), true);
+  player.animState = 'idle';
+  player.animTimer = 0;
+  player.stridePhase = 9;
+  player.dribblePhase = 8;
+  player.previousVisualSpeed = 7;
+  player.visual.root.position.x = 99;
+  player.visual.root.rotation.y = 99;
+  player.visual.body.rotation.x = 99;
+  replay.render(game, 150);
+  replay.finish();
+
+  assert.equal(player.animState, 'shoot');
+  assert.equal(player.animTimer, 0.24);
+  assert.equal(player.stridePhase, 1.2);
+  assert.equal(player.dribblePhase, 2.3);
+  assert.equal(player.previousVisualSpeed, 4.5);
+  assert.equal(player.visual.root.position.x, 1);
+  assert.equal(player.visual.root.rotation.y, 0.2);
+  assert.equal(player.visual.body.rotation.x, 0.1);
+});
+
 test('P27 local replay : regroupe les événements du même tir et laisse le temps au but de rebond', () => {
   const replay = new LocalMatchReplay({ groupingWindowMs: 900 });
   assert.equal(replay.noteOpportunity('woodwork', 'p1:1200', 1_000), true);
