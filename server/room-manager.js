@@ -504,25 +504,49 @@ export class RoomManager {
       if (room.phase === 'halftime') {
         room.lastTickAt = now;
         if (room.halftimeUntil !== null && (now >= room.halftimeUntil || (room.halftimeReady?.blue === true && room.halftimeReady?.red === true))) {
-          const halfMs = room.durationMinutes * 30_000;
-          // Rebase the authoritative clock at 45:00: first-half added time is
-          // closed and must not carry into the independent second-half clock.
-          room.startedAt = now - halfMs;
-          room.elapsedMs = halfMs;
-          room.period = 2;
+          const maxMs = room.durationMinutes * 60_000;
+          const halfMs = maxMs / 2;
+          const breakPeriod = room.period;
+          let clockBaseMs = halfMs;
+          let kickoffTeam = room.firstKickoffTeam === 'blue' ? 'red' : 'blue';
+          let eventType = 'second-half';
+          if (breakPeriod === 3) {
+            clockBaseMs = maxMs;
+            kickoffTeam = room.firstKickoffTeam || 'blue';
+            eventType = 'extra-time-first';
+          } else if (breakPeriod === 4) {
+            clockBaseMs = maxMs + EXTRA_TIME_PERIOD_MS;
+            kickoffTeam = room.firstKickoffTeam === 'blue' ? 'red' : 'blue';
+            eventType = 'extra-time-second';
+            for (const player of room.players.values()) {
+              if (player.isOnPitch !== false) player.x *= -1;
+              player.facing = player.team === 'blue' ? Math.PI / 2 : -Math.PI / 2;
+            }
+            room.attackDirection.blue *= -1;
+            room.attackDirection.red *= -1;
+          } else {
+            room.period = 2;
+            for (const player of room.players.values()) {
+              if (player.isOnPitch !== false) player.x *= -1;
+              player.facing = player.team === 'blue' ? Math.PI / 2 : -Math.PI / 2;
+            }
+            room.attackDirection.blue *= -1;
+            room.attackDirection.red *= -1;
+          }
+          // Rebase at the exact start of the next period: no allowance leaks
+          // from the closed period into the following one.
+          room.startedAt = now - clockBaseMs;
+          room.elapsedMs = clockBaseMs;
           room.phase = 'playing';
           room.halftimeUntil = null;
+          room.halftimeKind = null;
           room.halftimeReady = { blue: false, red: false };
-          room.events.push({ type: 'second-half', at: room.elapsedMs });
-          for (const p of room.players.values()) {
-            if (p.isOnPitch !== false) p.x *= -1;
-            p.input = { x: 0, z: 0, sprint: false };
-            p.vx = 0; p.vz = 0;
-            p.facing = p.team === 'blue' ? Math.PI / 2 : -Math.PI / 2;
+          room.events.push({ type: eventType, at: room.elapsedMs });
+          for (const player of room.players.values()) {
+            player.input = { x: 0, z: 0, sprint: false };
+            player.vx = 0; player.vz = 0;
           }
-          room.attackDirection.blue *= -1;
-          room.attackDirection.red *= -1;
-          prepareRoomKickoff(room, room.firstKickoffTeam === 'blue' ? 'red' : 'blue');
+          prepareRoomKickoff(room, kickoffTeam);
         }
         for (const event of room.events) if (!Number.isSafeInteger(event.id)) event.id = room.nextEventId++;
         room.sequence++;
@@ -578,10 +602,37 @@ export class RoomManager {
         room.periodEndPendingSince ??= now;
       } else if (attackStillLive) {
         room.periodEndPendingSince ??= now;
-      } else if (endReached && room.period === 2) {
-        room.elapsedMs = periodEndMs;
+      } else if (endReached && room.period === 2 &&
+          room.extraTimeEnabled && room.score.blue === room.score.red) {
         closePeriodStoppage(room.stoppageLedger || (room.stoppageLedger = createPeriodStoppageLedger()), 'second-half');
+        room.period = 3;
+        room.startedAt = now - maxMs;
+        room.elapsedMs = maxMs;
+        room.phase = 'halftime';
+        room.halftimeKind = 'extra-time-start';
+        room.halftimeUntil = now + EXTRA_TIME_BREAK_MS;
+        room.halftimeReady = { blue: false, red: false };
+        room.periodEndPendingSince = null;
+        room.events.push({ type: 'extra-time-start', at: room.elapsedMs });
+        for (const player of room.players.values()) player.input = { x: 0, z: 0, sprint: false };
+        resetRoomBall(room);
+      } else if (endReached && room.period === 3) {
+        room.elapsedMs = periodEndMs;
+        closePeriodStoppage(room.stoppageLedger || (room.stoppageLedger = createPeriodStoppageLedger()), 'extra-time-first');
+        room.period = 4;
+        room.phase = 'halftime';
+        room.halftimeKind = 'extra-time-break';
+        room.halftimeUntil = now + EXTRA_TIME_BREAK_MS;
+        room.halftimeReady = { blue: false, red: false };
+        room.periodEndPendingSince = null;
+        room.events.push({ type: 'extra-time-half-time', at: room.elapsedMs });
+        for (const player of room.players.values()) player.input = { x: 0, z: 0, sprint: false };
+        resetRoomBall(room);
+      } else if (endReached && (room.period === 2 || room.period === 4)) {
+        room.elapsedMs = periodEndMs;
+        closePeriodStoppage(room.stoppageLedger || (room.stoppageLedger = createPeriodStoppageLedger()), room.period === 2 ? 'second-half' : 'extra-time-second');
         room.phase = 'fulltime';
+        room.halftimeKind = null;
         this.tryFinalizeResult(room);
         for (const p of room.players.values()) p.input = { x: 0, z: 0, sprint: false };
       } else if (endReached && room.period === 1) {
@@ -589,6 +640,7 @@ export class RoomManager {
         closePeriodStoppage(room.stoppageLedger || (room.stoppageLedger = createPeriodStoppageLedger()), 'first-half');
         room.periodEndPendingSince = null;
         room.phase = 'halftime';
+        room.halftimeKind = 'regular';
         room.halftimeUntil = now + room.halftimeDurationMs;
         room.halftimeReady = { blue: false, red: false };
         room.events.push({ type: 'halftime', at: room.elapsedMs });
@@ -606,6 +658,7 @@ export class RoomManager {
           room.halftimeUntil = null;
           room.halftimeReady = { blue: false, red: false };
           room.events.push({ type: 'second-half', at: room.elapsedMs });
+          room.halftimeKind = null;
           for (const p of room.players.values()) {
             p.x *= -1; p.input = { x: 0, z: 0, sprint: false };
             p.vx = 0; p.vz = 0;
@@ -614,7 +667,7 @@ export class RoomManager {
           room.attackDirection.blue *= -1;
           room.attackDirection.red *= -1;
           prepareRoomKickoff(room, room.firstKickoffTeam === 'blue' ? 'red' : 'blue');
-          if (room.elapsedMs >= fullTimeEndMs) { room.elapsedMs = fullTimeEndMs; room.phase = 'fulltime'; this.tryFinalizeResult(room); }
+          
         }
       }
       if (room.phase === 'playing') {
