@@ -81,6 +81,45 @@ test('P27 sponsoring : un sponsor personnel crédite le portefeuille joueur et s
   } finally { f.cleanup(); }
 });
 
+
+test('P27 sponsoring : conserve la date comptable du bonus après reprise post-paiement', () => {
+  const f = setup();
+  try {
+    const start = Date.UTC(2027, 0, 1);
+    const clubId = DEFAULT_CLUBS[0].id;
+    const signed = f.service.signContract({
+      id: 'bonus-retry-date', sponsorId: 'orange', division: 'D5',
+      contractType: 'club-main', recipientId: clubId,
+      fixedAmount: 10000, bonusBudget: 1000, signedAt: start,
+      midSeasonAt: start + 7 * 86400000, endsAt: start + 14 * 86400000
+    });
+    assert.equal(signed.ok, true);
+    const persist = f.service.persist.bind(f.service);
+    let calls = 0;
+    f.service.persist = next => {
+      calls++;
+      if (calls === 2) return false;
+      return persist(next);
+    };
+    const first = f.service.payBonus({
+      contractId: 'bonus-retry-date', bonusId: 'objective-1', amount: 500,
+      objectiveValidated: true, validatedAt: start + 1234
+    });
+    assert.equal(first.ok, false);
+    assert.equal(first.pending, true);
+    f.service.persist = persist;
+    const retry = f.service.payBonus({
+      contractId: 'bonus-retry-date', bonusId: 'objective-1', amount: 500,
+      objectiveValidated: true, validatedAt: start + 987654
+    });
+    assert.equal(retry.ok, true);
+    assert.equal(retry.bonus.paidAt, start + 1234);
+    const entry = f.clubFinanceService.store.getAccount(clubId).entries.find(item => item.id === 'sb-bonus-retry-date-objective-1');
+    assert.equal(entry.createdAt, start + 1234);
+    assert.equal(f.service.audit().ok, true, JSON.stringify(f.service.audit().issues));
+  } finally { f.cleanup(); }
+});
+
 test('P27 sponsoring : réserve le budget à la signature et refuse les contrats non financés', () => {
   const f = setup(1000);
   try {
