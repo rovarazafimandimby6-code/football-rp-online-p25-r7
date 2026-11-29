@@ -12,7 +12,7 @@
 
 - `src/p27-language.js` : normalisation des langues, dictionnaire de base et application des libellés marqués.
 - `src/p27-audio.js` : gestionnaire audio léger, volumes centralisés, effets procéduraux et directeur de commentaire contextuel FR/EN utilisant la synthèse vocale native du navigateur lorsqu'une voix système est disponible.
-- Les effets des événements de match sont centralisés dans ce gestionnaire : volume des effets et coupure générale s'appliquent sans doublons aux passes, tirs, buts, fautes, tacles, rebonds et poteaux.
+- Les effets des événements de match sont centralisés dans ce gestionnaire : volume des effets et coupure générale s'appliquent sans doublons aux passes, tirs, buts, arrêts, fautes, tacles, rebonds, poteaux et coups d'envoi.
 - `src/main.js` : écran Paramètres connecté aux préférences persistantes ; retour au menu sans réinitialiser la carrière.
 - `p27-game-ui.css` : présentation compacte adaptée au hub mobile.
 - `tests/p27-audio-language.test.mjs` : tests unitaires et intégration des réglages.
