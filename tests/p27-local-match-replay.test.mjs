@@ -132,3 +132,17 @@ test('P27 local replay : garde le type sauvetage sur la ligne et lui donne la pr
   assert.equal(pending.type, 'goal-line-clearance');
   assert.deepEqual(pending.events.map(event => event.type), ['one-on-one-miss', 'goal-line-clearance']);
 });
+
+test('P27 local replay : les autres tirs en attente survivent au début et à la fin du replay', () => {
+  const replay = new LocalMatchReplay({ groupingWindowMs: 900 });
+  const { game } = fixture();
+  replay.noteOpportunity('woodwork', 'shot-active', 1_000);
+  replay.noteOpportunity('one-on-one-miss', 'shot-next', 1_100);
+  assert.equal(replay.begin(game, 'woodwork', 3_500, 1_200), true);
+  assert.equal(replay.pending.length, 2);
+  replay.finish();
+  assert.equal(replay.pending.length, 2);
+  const queued = replay.takePending(2_100);
+  assert.equal(queued.type, 'important-chance');
+  assert.deepEqual(queued.events.map(event => event.type), ['one-on-one-miss']);
+});
