@@ -571,7 +571,7 @@ test('P27 finance : refuse un journal de reprise de transferts incohérent ou am
  const cases=[
   {name:'duplicate transfer id',transfers:[validTransfer,validTransfer],playerWages:[]},
   {name:'credit without debit',transfers:[{...validTransfer,debitPosted:false,creditPosted:true,status:'pending'}],playerWages:[]},
-  {name:'completed without both checkpoints',transfers:[{...validTransfer,creditPosted:false,status:'pending'}],playerWages:[]},
+  {name:'completed without both checkpoints',transfers:[{...validTransfer,creditPosted:false,status:'completed'}],playerWages:[]},
   {name:'missing transfer timestamp',transfers:[(({createdAt,...rest})=>rest)(validTransfer)],playerWages:[]},
   {name:'duplicate wage id',transfers:[],playerWages:[validWage,validWage]},
   {name:'missing wage timestamp',transfers:[],playerWages:[(({createdAt,...rest})=>rest)(validWage)]}
