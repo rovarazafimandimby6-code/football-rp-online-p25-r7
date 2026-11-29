@@ -48,6 +48,18 @@ test('P27 local replay : interpole les joueurs et le ballon pendant une lecture 
   assert.equal(replay.active, null);
 });
 
+test('P27 local replay : synchronise le delta des animations avec la vitesse de lecture', () => {
+  const replay = new LocalMatchReplay();
+  const { game } = fixture();
+  replay.capture(game, 1_000);
+  replay.players = undefined;
+  replay.capture(game, 5_000);
+  assert.equal(replay.begin(game, 'goal', 2_000, 5_000), true);
+  assert.equal(replay.playbackDelta(0.02), 0.04);
+  assert.equal(replay.playbackDelta(0), 0);
+  replay.finish();
+});
+
 test('P27 local replay : gère les entrées et sorties de joueurs entre deux images', () => {
   const replay = new LocalMatchReplay();
   const { game } = fixture();
