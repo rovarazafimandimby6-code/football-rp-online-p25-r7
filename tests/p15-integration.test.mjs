@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 test('P15 : le moteur protège le callback de fin contre les doubles déclenchements', async () => {
   const game = await readFile(new URL('../src/game.js', import.meta.url), 'utf8');
   assert.match(game, /reportMatchEnd\(\)/);
-  assert.match(game, /if \(this\.matchResultReported \|\| this\.match\.phase !== 'fulltime'\) return false/);
+  assert.match(game, /if \(this\.matchResultReported \|\| this\.matchResultReportPending \|\| this\.match\.phase !== 'fulltime' \|\| Date\.now\(\) < this\.matchResultRetryAt\) return false/);
   assert.match(game, /this\.matchResultReported = true/);
   assert.match(game, /this\.matchResultReported = false/);
   assert.equal((game.match(/this\.reportMatchEnd\(\);/g) || []).length, 3);
