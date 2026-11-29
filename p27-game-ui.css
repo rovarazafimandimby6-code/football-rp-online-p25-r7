@@ -2330,3 +2330,17 @@
 #main-menu #menu-content .p27-market-shortcut-actions button>span small{color:#c0d3e5;font-size:8px;font-weight:650;line-height:1.35;white-space:normal}
 #main-menu #menu-content .p27-market-shortcut-actions button>em{flex:0 0 auto;color:#b7dfff;font-size:18px;font-style:normal}
 @media(max-width:520px){#main-menu #menu-content .p27-market-shortcuts-intro{font-size:8px}#main-menu #menu-content .p27-market-shortcut-actions button>span small{font-size:7px}}
+
+
+/* CAPITAL ONEIR — compact finance screens */
+#main-menu .p27-top-currency[role="button"]{cursor:pointer}
+#main-menu .p27-top-currency[role="button"]:focus-visible{outline:2px solid #f5d987;outline-offset:3px;border-radius:4px}
+#menu-content .p27-bank-panel{background:linear-gradient(145deg,rgba(13,30,49,.96),rgba(7,18,31,.96));border-color:rgba(160,194,226,.2)}
+#menu-content .p27-bank-panel .bank-balance{color:#f5d987;font-size:clamp(15px,2vw,22px);font-variant-numeric:tabular-nums;text-align:right}
+#menu-content .p27-bank-panel .bank-balance small{display:block;color:#91a9c1;font-size:8px;letter-spacing:.12em}
+#menu-content .bank-action-row{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin-top:14px}
+#menu-content .bank-action-row label{display:grid;gap:6px;min-width:130px;flex:1;color:#a9bed3;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+#menu-content .bank-action-row input{width:100%;min-height:38px;padding:8px 10px;border:1px solid rgba(166,199,229,.24);border-radius:6px;background:#0b1b2c;color:#f4f7fb;font:inherit;font-size:13px}
+#menu-content .bank-action-row .primary-cta,#menu-content .bank-action-row .small-action{min-height:38px;margin:0}
+#menu-content .p27-bank-panel .quick-card{background:rgba(255,255,255,.035);border-color:rgba(160,194,226,.12)}
+@media(max-width:600px){#menu-content .bank-action-row{align-items:stretch}#menu-content .bank-action-row label{flex-basis:100%}#menu-content .bank-action-row button{flex:1}}

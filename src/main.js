@@ -1,4 +1,6 @@
 import { ClubManager } from './club-manager.js';
+import { P27LocalEconomy } from './p27-local-economy.js';
+import { P27LocalBank } from './p27-local-bank.js';
 import { PlayerProfileStore } from './player-profile.js';
 import { LocalPlayerProfile } from './local-player-profile.js';
 import { CareerManager } from './career-manager.js';
@@ -13,6 +15,7 @@ import { renderSystemPlayerPortrait } from './p27-system-player-portrait.js';
 import { createMatchSquad } from './match-squad.js';
 import { OnlineMatchClient } from './online-client.js';
 import { OnlineAccountClient } from './online-account-client.js';
+import { OnlineBankClient } from './online-bank-client.js';
 import { PlayerSyncOutbox } from './player-sync-outbox.js';
 import { ProfileSyncCoordinator } from './profile-sync-coordinator.js';
 import { createAccountRecoveryAdapters, hasAccountRecoveryData } from './account-recovery-adapters.js';
@@ -131,13 +134,19 @@ function buildTransferWindows() {
   }
   return windows;
 }
-const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTransferWindows() });
+const localEconomy = new P27LocalEconomy({ storage:profileStore.storage, clubs:clubs.listClubs(), playerWallet:profileStore });
+const localBank = new P27LocalBank({ storage:profileStore.storage, playerWallet:profileStore, clubFinanceStore:localEconomy.store });
+let bankActionNotice = '';
+let bankViewRequestSequence = 0;
+const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTransferWindows(), walletStore:profileStore, salarySettlement:payment => localEconomy.payPlayerSalary(payment), transferSettlement:payment => localEconomy.settleTransferFee(payment) });
 const careerRewardRecovery = reconcileCareerProfileRewards({ career, profileStore });
+const careerWalletMigration = career.migrateLegacyWallet();
 if (!careerRewardRecovery.ok) console.warn('[Football RP Online] Récompenses en attente de récupération :', careerRewardRecovery.reason);
 syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
 let game = null;
 let pendingOnlineMatch = null;
 const accountClient = new OnlineAccountClient({ baseUrl: P27_API_BASE_URL });
+const onlineBankClient = new OnlineBankClient({ baseUrl: P27_API_BASE_URL, accountClient });
 let pendingAccountRecoveryPreview = null;
 if (!P27_OFFLINE_TEST) accountClient.restoreSession();
 const profileSyncOutbox = new PlayerSyncOutbox();
@@ -176,9 +185,25 @@ void accountClient.resumeCookieSession().then(async () => {
 }).catch(() => { void reserveLocalPlayerIdentity(); });
 }
 if (!P27_OFFLINE_TEST) {
-  window.addEventListener('online', () => { void profileSyncCoordinator.flush().catch(() => {}); });
+  const refreshBankWhenVisible = async () => {
+    if (!document.getElementById('bank-player-status')) return;
+    try {
+      if (!accountClient.hasSession) await accountClient.resumeCookieSession();
+      if (accountClient.hasSession) await refreshOnlineBankPage();
+    } catch (_) {
+      const status = document.getElementById('bank-player-status');
+      if (status) status.textContent = 'Connexion bancaire indisponible : les soldes affichés seront actualisés au prochain retour en ligne.';
+    }
+  };
+  window.addEventListener('online', () => {
+    void profileSyncCoordinator.flush().catch(() => {});
+    void refreshBankWhenVisible();
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void profileSyncCoordinator.flush().catch(() => {});
+    if (document.visibilityState === 'visible') {
+      void profileSyncCoordinator.flush().catch(() => {});
+      void refreshBankWhenVisible();
+    }
   });
 }
 const onlineClient = new OnlineMatchClient({ baseUrl: P27_API_BASE_URL, accountTokenProvider: () => accountClient.token });
@@ -709,6 +734,45 @@ async function performRpClubAction(action, button) {
   } catch (error) { setRpClubStatus(rpClubErrorMessage(error), true); }
 }
 
+async function refreshOnlineBankPage() {
+  const sequence = ++bankViewRequestSequence;
+  const status = document.getElementById('bank-player-status');
+  if (!accountClient.hasSession || !status) return;
+  try {
+    const results = await Promise.all([onlineBankClient.getSummary('player'), onlineBankClient.getHistory('player', { limit:12 })]);
+    if (sequence !== bankViewRequestSequence || !document.getElementById('bank-player-status')) return;
+    const summary = results[0], history = results[1];
+    if (!summary.ok || !Number.isSafeInteger(summary.currentBalance) || !Number.isSafeInteger(summary.savingsBalance)) throw new Error('INVALID_BANK_SUMMARY');
+    const format = value => Number(value).toLocaleString('fr-FR');
+    const current = document.getElementById('bank-player-current');
+    const savings = document.getElementById('bank-player-savings');
+    if (current) current.textContent = format(summary.currentBalance);
+    if (savings) savings.textContent = format(summary.savingsBalance);
+    const topCoins = document.getElementById('p27-top-player-coins');
+    if (topCoins) topCoins.textContent = format(summary.currentBalance);
+    const historyNode = document.querySelector('.history-list');
+    const rows = Array.isArray(history.entries) ? history.entries : [];
+    if (historyNode) historyNode.innerHTML = rows.length ? rows.map(tx => '<div><b>' + (tx.action === 'deposit' ? 'Dépôt' : 'Retrait') + ' · ' + format(tx.amount) + ' pièces</b><span>Compte joueur</span><small>' + new Date(tx.createdAt).toLocaleString('fr-FR') + '</small></div>').join('') : '<p class="notice">Aucune opération enregistrée.</p>';
+    const clubPanel = document.querySelector('[data-bank-club-panel]');
+    if (clubPanel) {
+      try {
+        const club = await onlineBankClient.getSummary('club');
+        if (sequence !== bankViewRequestSequence) return;
+        if (!club.ok) throw new Error('CLUB_BANK_UNAVAILABLE');
+        const clubCurrent = document.getElementById('bank-club-current');
+        const clubSavings = document.getElementById('bank-club-savings');
+        if (clubCurrent) clubCurrent.textContent = format(club.currentBalance);
+        const clubCurrentCopy = document.getElementById("bank-club-current-copy");
+        if (clubCurrentCopy) clubCurrentCopy.textContent = format(club.currentBalance);
+        if (clubSavings) clubSavings.textContent = format(club.savingsBalance);
+      } catch { clubPanel.remove(); }
+    }
+    status.textContent = 'Compte synchronisé avec CAPITAL ONEIR.';
+  } catch (error) {
+    if (sequence !== bankViewRequestSequence || !document.getElementById('bank-player-status')) return;
+    status.textContent = 'Compte en ligne indisponible : aucune opération locale ne sera substituée. ' + String(error?.message || 'Erreur réseau');
+  }
+}
 function renderPage(page = 'home') {
   stopRpClubChatPolling();
   syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
@@ -792,6 +856,7 @@ function renderPage(page = 'home') {
           <div><small>NOTE MOYENNE</small><strong>${seasonSnapshot.averageRating === null ? '—' : Number(seasonSnapshot.averageRating).toFixed(1) + '/10'}</strong></div>
           <button data-page="results">DERNIERS MATCHS <b>›</b></button>
           <button data-page="player">FICHE JOUEUR <b>›</b></button>
+          <button data-page="bank">CAPITAL ONEIR · BANQUE <b>›</b></button>
         </div>
       </section>` : `<section class="p27-dls-home" aria-label="Accueil du jeu">
         <article class="p27-hub-career">
@@ -827,6 +892,26 @@ function renderPage(page = 'home') {
           <span class="p27-hub-kicker">HISTORIQUE</span><strong>RÉSULTATS</strong><small>${latestMatch ? `${latestMatch.result === 'win' ? 'Victoire' : latestMatch.result === 'draw' ? 'Match nul' : 'Défaite'} · ${latestMatch.rating.toFixed(1)}/10` : 'Aucun match enregistré'}</small><i>›</i>
         </button>
       </section>`;
+  } else if (page === 'bank') {
+    const cloudMode = accountClient.hasSession;
+    const playerBank = cloudMode ? { currentBalance:null, savingsBalance:null } : localBank.summary('player','local-player');
+    const activeClub = career.clubId ? clubs.getClub(career.clubId) : null;
+    const clubBank = activeClub && localEconomy.store.getAccount(activeClub.id)
+      ? (cloudMode ? { currentBalance:null, savingsBalance:null } : localBank.summary('club',activeClub.id)) : null;
+    const transactions = cloudMode ? [] : localBank.state.history.slice(-12).reverse();
+    const bankAmount = value => Number.isSafeInteger(value) ? value.toLocaleString('fr-FR') : '…';
+    title.textContent = 'CAPITAL ONEIR';
+    subtitle.textContent = 'BANQUE CENTRALE · COMPTES ET ÉPARGNE';
+    content.innerHTML = `<section class="competition-panel p27-bank-panel">
+      <div class="panel-heading"><div><span class="eyebrow">VOTRE COMPTE</span><h2>Mon compte</h2></div><strong class="bank-balance"><span id="bank-player-current">${bankAmount(playerBank.currentBalance)}</span> <small>PIÈCES</small></strong></div>
+      <div class="quick-grid"><div class="quick-card"><b><span id="bank-player-savings">${bankAmount(playerBank.savingsBalance)}</span></b><small>Épargne disponible</small></div><div class="quick-card"><b>0 %</b><small>Frais de dépôt et retrait</small></div><div class="quick-card"><b>0 %</b><small>Intérêt actuellement activé</small></div></div>
+      <div class="bank-action-row"><label>Montant en pièces<input id="player-bank-amount" type="number" min="1" max="${cloudMode ? 1000000000 : Math.max(1,Number(playerBank.currentBalance||0))}" step="1" value="100"></label><button class="primary-cta" data-action="bank-player-deposit">DÉPOSER</button><button class="small-action" data-action="bank-player-withdraw">RETIRER</button></div>
+      <p class="notice" id="bank-player-status" role="status" aria-live="polite">${escapeHTML(bankActionNotice || (cloudMode ? 'Synchronisation du compte sécurisé…' : 'Votre argent reste disponible dans votre compte courant ou votre épargne.'))}</p>
+    </section>
+    ${clubBank ? `<section class="competition-panel p27-bank-panel" data-bank-club-panel><div class="panel-heading"><div><span class="eyebrow">COMPTE DU CLUB</span><h2>${escapeHTML(activeClub.name)}</h2></div><strong class="bank-balance"><span id="bank-club-current">${bankAmount(clubBank.currentBalance)}</span> <small>PIÈCES</small></strong></div><div class="quick-grid"><div class="quick-card"><b><span id="bank-club-savings">${bankAmount(clubBank.savingsBalance)}</span></b><small>Épargne du club</small></div><div class="quick-card"><b id="bank-club-current-copy">${bankAmount(clubBank.currentBalance)}</b><small>Trésorerie disponible</small></div></div><div class="bank-action-row"><label>Montant en pièces<input id="club-bank-amount" type="number" min="1" max="${cloudMode ? 1000000000 : Math.max(1,Number(clubBank.currentBalance||0))}" step="1" value="100"></label><button class="primary-cta" data-action="bank-club-deposit">DÉPOSER</button><button class="small-action" data-action="bank-club-withdraw">RETIRER</button></div><p class="notice">Les fonds épargnés restent séparés de la trésorerie opérationnelle du club.</p></section>` : ''}
+    <section class="competition-panel p27-bank-panel"><div class="panel-heading"><div><span class="eyebrow">SERVICES BANCAIRES</span><h2>Épargne et crédits</h2></div></div><div class="quick-grid"><div class="quick-card"><b>Épargne</b><small>Dépôts et retraits sans frais</small></div><div class="quick-card"><b>Crédit</b><small>Indisponible avant validation des taux et critères</small></div><div class="quick-card"><b>Intérêts</b><small>Non activés pour éviter un rendement non calibré</small></div></div><p class="notice">Les taux, plafonds et échéances seront activés après simulation de l'économie des 156 clubs. Aucun prêt ni intérêt automatique n'est appliqué pour le moment.</p></section>
+    <section class="competition-panel p27-bank-panel"><div class="panel-heading"><div><span class="eyebrow">MOUVEMENTS</span><h2>Historique bancaire</h2></div></div>${transactions.length ? `<div class="history-list">${transactions.map(tx=>`<div><b>${tx.action==='deposit'?'Dépôt':'Retrait'} · ${Number(tx.amount).toLocaleString('fr-FR')} pièces</b><span>${tx.ownerType==='club'?'Compte club':'Compte joueur'}</span><small>${new Date(tx.createdAt).toLocaleString('fr-FR')}</small></div>`).join('')}</div>` : '<p class="notice">Aucune opération enregistrée.</p>'}</section>`;
+    if (cloudMode) void refreshOnlineBankPage();
   } else if (page === 'boutique') {
     title.textContent = 'Boutique joueur'; subtitle.textContent = 'Articles personnels · pièces · inventaire';
     content.innerHTML = '<div id="p27-player-shop-mount"></div>';
@@ -940,7 +1025,7 @@ ${renderGoogleProtectionCard({ compact: true })}
       const roster = (selectedClub.roster || []).slice().sort((a,b) => ({GK:0,DEF:1,MID:2,FWD:3}[a.role]-({GK:0,DEF:1,MID:2,FWD:3}[b.role]) || b.rating-a.rating));
       playerLibraryProfiles = roster.map(player => ({...player,clubId:selectedClub.id,clubName:selectedClub.name,clubDivision:selectedClub.division,careerPlayerId:`club-${selectedClub.id}-${player.id}`}));
       const average = roster.length ? Math.round(roster.reduce((sum,p)=>sum+p.rating,0)/roster.length) : 0;
-      content.innerHTML = `<button class="text-cta" data-action="back-clubs">← RETOUR AUX CLUBS</button><section class="club-detail-hero">${crest(selectedClub)}<div><span class="eyebrow">${divisionLabels[selectedClub.division]}</span><h2>${escapeHTML(selectedClub.name)}</h2><p>${escapeHTML(selectedClub.city)} · ${escapeHTML(selectedClub.country)}</p><div class="club-detail-stats"><span><b>${selectedClub.rating}</b><small>NOTE CLUB</small></span><span><b>${roster.length}</b><small>JOUEURS</small></span><span><b>${average}</b><small>MOYENNE EFFECTIF</small></span><span><b>${selectedClub.reputation}</b><small>RÉPUTATION</small></span></div></div></section><section class="competition-panel roster-panel"><div class="panel-heading"><div><span class="eyebrow">EFFECTIF COMPLET</span><h2>Effectif · ${roster.length} joueurs</h2></div><span class="club-control-indicator ${selectedClub.control==='player'||selectedClub.managementType==='human'?'human':'system'}"><i></i>${selectedClub.control==='player'||selectedClub.managementType==='human'?'CLUB DIRIGÉ PAR UN JOUEUR':'CLUB DIRIGÉ PAR LE SYSTÈME'}</span></div><div class="roster-filters"><label>Rechercher un joueur<input id="roster-search" type="search" placeholder="Nom du joueur…" autocomplete="off"></label><label>Filtrer par poste<select id="roster-role"><option value="all">Tous les postes</option><option value="GK">Gardiens</option><option value="DEF">Défenseurs</option><option value="MID">Milieux</option><option value="FWD">Attaquants</option></select></label><span id="roster-filter-count" class="roster-filter-count" role="status" aria-live="polite">${roster.length} / ${roster.length} joueurs affichés</span></div><div class="roster-table-wrap"><table class="roster-table"><thead><tr><th>#</th><th>JOUEUR</th><th>NATIONALITÉ</th><th>ÂGE</th><th>POSTE</th><th>NOTE</th><th>POTENTIEL</th><th>VIT.</th><th>TIR</th><th>PAS.</th><th>DÉF.</th><th>END.</th><th>CTR.</th></tr></thead><tbody id="club-roster-rows">${roster.map((player,index)=>`<tr role="button" tabindex="0" aria-label="Ouvrir le profil de ${escapeHTML(player.name)}" data-player-profile="${index}" data-profile-origin="clubs" data-player-row data-name="${escapeHTML(player.name.toLowerCase())}" data-role="${player.role}"><td>${player.number}</td><td><div class="roster-player-identity">${(player.playerType==='system'||player.controlStatus==='system')&&player.isHuman!==true&&player.ownerType!=='human'&&player.source!=='human'&&player.createdBy!=='user'?renderSystemPlayerPortrait(player,'roster'):''}<span><b>${escapeHTML(player.name)}</b><small>${escapeHTML(player.archetype)}</small></span></div></td><td><span class="nationality-cell">${escapeHTML(nationalityNames[player.nationality]||player.nationality)}</span></td><td>${player.age}</td><td>${roleNames[player.role]||player.role}</td><td><b class="player-rating">${player.rating}</b></td><td>${player.potential}</td><td>${player.attributes?.pace ?? player.rating}</td><td>${player.attributes?.shooting ?? player.rating}</td><td>${player.attributes?.passing ?? player.rating}</td><td>${player.attributes?.defense ?? player.rating}</td><td>${player.attributes?.stamina ?? player.rating}</td><td>${player.attributes?.control ?? player.rating}</td></tr>`).join('')}</tbody></table><p class="roster-empty hidden" id="roster-empty">Aucun joueur ne correspond à ces filtres.</p></div></section>${selectedClub.control==='open'?`<button class="primary-cta" data-action="take-club" data-club="${escapeHTML(selectedClub.id)}">REPRENDRE CE CLUB</button>`:''}<p class="notice">Les profils et identités sont fictifs. Les notes et potentiels sont des valeurs de jeu, pas des évaluations de personnes réelles.</p>`;
+      content.innerHTML = `<button class="text-cta" data-action="back-clubs">← RETOUR AUX CLUBS</button><section class="club-detail-hero">${crest(selectedClub)}<div><span class="eyebrow">${divisionLabels[selectedClub.division]}</span><h2>${escapeHTML(selectedClub.name)}</h2><p>${escapeHTML(selectedClub.city)} · ${escapeHTML(selectedClub.country)}</p><div class="club-detail-stats"><span><b>${selectedClub.rating}</b><small>NOTE CLUB</small></span><span><b>${roster.length}</b><small>JOUEURS</small></span><span><b>${average}</b><small>MOYENNE EFFECTIF</small></span><span><b>${selectedClub.reputation}</b><small>RÉPUTATION</small></span></div></div></section>${selectedClub.id===career.clubId?`<section class="competition-panel p27-bank-panel"><div class="panel-heading"><div><span class="eyebrow">FINANCES DU CLUB</span><h2>Trésorerie et épargne</h2></div><strong class="bank-balance">${Number(localEconomy.store.balance(selectedClub.id)||0).toLocaleString('fr-FR')} <small>PIÈCES</small></strong></div><button class="primary-cta" data-page="bank">OUVRIR LA BANQUE DU CLUB <b>›</b></button></section>`:''}<section class="competition-panel roster-panel"><div class="panel-heading"><div><span class="eyebrow">EFFECTIF COMPLET</span><h2>Effectif · ${roster.length} joueurs</h2></div><span class="club-control-indicator ${selectedClub.control==='player'||selectedClub.managementType==='human'?'human':'system'}"><i></i>${selectedClub.control==='player'||selectedClub.managementType==='human'?'CLUB DIRIGÉ PAR UN JOUEUR':'CLUB DIRIGÉ PAR LE SYSTÈME'}</span></div><div class="roster-filters"><label>Rechercher un joueur<input id="roster-search" type="search" placeholder="Nom du joueur…" autocomplete="off"></label><label>Filtrer par poste<select id="roster-role"><option value="all">Tous les postes</option><option value="GK">Gardiens</option><option value="DEF">Défenseurs</option><option value="MID">Milieux</option><option value="FWD">Attaquants</option></select></label><span id="roster-filter-count" class="roster-filter-count" role="status" aria-live="polite">${roster.length} / ${roster.length} joueurs affichés</span></div><div class="roster-table-wrap"><table class="roster-table"><thead><tr><th>#</th><th>JOUEUR</th><th>NATIONALITÉ</th><th>ÂGE</th><th>POSTE</th><th>NOTE</th><th>POTENTIEL</th><th>VIT.</th><th>TIR</th><th>PAS.</th><th>DÉF.</th><th>END.</th><th>CTR.</th></tr></thead><tbody id="club-roster-rows">${roster.map((player,index)=>`<tr role="button" tabindex="0" aria-label="Ouvrir le profil de ${escapeHTML(player.name)}" data-player-profile="${index}" data-profile-origin="clubs" data-player-row data-name="${escapeHTML(player.name.toLowerCase())}" data-role="${player.role}"><td>${player.number}</td><td><div class="roster-player-identity">${(player.playerType==='system'||player.controlStatus==='system')&&player.isHuman!==true&&player.ownerType!=='human'&&player.source!=='human'&&player.createdBy!=='user'?renderSystemPlayerPortrait(player,'roster'):''}<span><b>${escapeHTML(player.name)}</b><small>${escapeHTML(player.archetype)}</small></span></div></td><td><span class="nationality-cell">${escapeHTML(nationalityNames[player.nationality]||player.nationality)}</span></td><td>${player.age}</td><td>${roleNames[player.role]||player.role}</td><td><b class="player-rating">${player.rating}</b></td><td>${player.potential}</td><td>${player.attributes?.pace ?? player.rating}</td><td>${player.attributes?.shooting ?? player.rating}</td><td>${player.attributes?.passing ?? player.rating}</td><td>${player.attributes?.defense ?? player.rating}</td><td>${player.attributes?.stamina ?? player.rating}</td><td>${player.attributes?.control ?? player.rating}</td></tr>`).join('')}</tbody></table><p class="roster-empty hidden" id="roster-empty">Aucun joueur ne correspond à ces filtres.</p></div></section>${selectedClub.control==='open'?`<button class="primary-cta" data-action="take-club" data-club="${escapeHTML(selectedClub.id)}">REPRENDRE CE CLUB</button>`:''}<p class="notice">Les profils et identités sont fictifs. Les notes et potentiels sont des valeurs de jeu, pas des évaluations de personnes réelles.</p>`;
     } else {
       content.innerHTML = `<div class="club-overview"><div><b>${allClubs.length}</b><span>CLUBS FONDATEURS</span></div><div><b>${allClubs.filter(c=>c.country.split('·').some(country=>country.trim()==='Madagascar')).length}</b><span>CLUBS AVEC ANCRAGE MALGACHE</span></div><div><b>${allClubs.reduce((n,c)=>n+c.roster.length,0)}</b><span>JOUEURS DU SYSTÈME</span></div></div><div class="club-discovery-toolbar">
         <label class="club-search-field"><span>RECHERCHER UN CLUB</span><input id="club-search" type="search" placeholder="Nom, ville ou stade…" autocomplete="off"></label>
@@ -1029,7 +1114,7 @@ ${renderGoogleProtectionCard({ compact: true })}
     const nextWindow = career.transferWindows.find(window => window.start > Date.now());
     const dateLabel = value => { const date = new Date(value); return Number.isNaN(date.getTime()) ? 'Date inconnue' : date.toLocaleDateString('fr-FR'); };
     title.textContent = 'Mercato & contrats'; subtitle.textContent = 'Votre parcours professionnel, vos offres et vos négociations.';
-    content.innerHTML = `<section class="competition-panel p27-market-shortcuts"><div class="panel-heading"><div><span class="eyebrow">REPÉRER UN JOUEUR OU UN CLUB</span><h2>Catalogues de recrutement</h2><p class="p27-market-shortcuts-intro">Le Mercato gère les contrats et les offres. Les catalogues servent à consulter les joueurs et les clubs.</p></div></div><div class="p27-market-shortcut-actions"><button class="secondary-cta" data-page="players"><span><b>CATALOGUE JOUEURS</b><small>Profils, postes, notes et statuts contractuels</small></span><em>→</em></button><button class="secondary-cta" data-page="clubs"><span><b>CATALOGUE CLUBS</b><small>Clubs, divisions et effectifs</small></span><em>→</em></button></div></section><div class="career-summary"><div><span class="eyebrow">BUDGET DE TRANSFERT LOCAL</span><strong>${career.wallet.toLocaleString('fr-FR')} crédits</strong><small>Solde indépendant des crédits d'entraînement.</small></div><div><span class="eyebrow">FENÊTRE DE TRANSFERT</span><strong class="${open?'window-open':'window-closed'}">${open?'OUVERTE':'FERMÉE'}</strong><small>${open?'Les transferts peuvent être conclus.':nextWindow?`Prochaine ouverture : ${dateLabel(nextWindow.start)} au ${dateLabel(nextWindow.end)}.`:'Aucune fenêtre programmée.'}</small></div></div>
+    content.innerHTML = `<section class="competition-panel p27-market-shortcuts"><div class="panel-heading"><div><span class="eyebrow">REPÉRER UN JOUEUR OU UN CLUB</span><h2>Catalogues de recrutement</h2><p class="p27-market-shortcuts-intro">Le Mercato gère les contrats et les offres. Les catalogues servent à consulter les joueurs et les clubs.</p></div></div><div class="p27-market-shortcut-actions"><button class="secondary-cta" data-page="players"><span><b>CATALOGUE JOUEURS</b><small>Profils, postes, notes et statuts contractuels</small></span><em>→</em></button><button class="secondary-cta" data-page="clubs"><span><b>CATALOGUE CLUBS</b><small>Clubs, divisions et effectifs</small></span><em>→</em></button></div></section><div class="career-summary"><div><span class="eyebrow">PORTEFEUILLE PERSONNEL</span><strong>${Number(profileStore.profile.progression.coins||0).toLocaleString('fr-FR')} pièces</strong><small>Un seul solde pour votre carrière et vos achats.</small></div><div><span class="eyebrow">FENÊTRE DE TRANSFERT</span><strong class="${open?'window-open':'window-closed'}">${open?'OUVERTE':'FERMÉE'}</strong><small>${open?'Les transferts peuvent être conclus.':nextWindow?`Prochaine ouverture : ${dateLabel(nextWindow.start)} au ${dateLabel(nextWindow.end)}.`:'Aucune fenêtre programmée.'}</small></div></div>
       <section class="competition-panel contract-panel"><div class="panel-heading"><div><span class="eyebrow">SITUATION PROFESSIONNELLE</span><h2>Mon contrat</h2></div><span class="local-tag">CARRIÈRE LOCALE</span></div>${hasActiveContract?`<div class="contract-details"><b>${escapeHTML(currentClub?.name || career.contract.clubId)}</b><span>Salaire : ${career.contract.salary.toLocaleString('fr-FR')} crédits / semaine</span><span>Signé le ${dateLabel(career.contract.signedAt)} · Expire le ${dateLabel(career.contract.expiresAt)}</span><small>${salaryStatus?.paymentBeforeExpiry ? 'Prochain versement estimé : ' + dateLabel(salaryStatus.nextPaymentAt) + ' · ' + (salaryStatus.daysUntilPayment === 0 ? 'échéance atteinte' : 'dans ' + salaryStatus.daysUntilPayment + ' jour(s)') : 'Aucun versement hebdomadaire prévu avant la fin du contrat.'}</small><small>Statut : ${escapeHTML(career.getContractStatus()?.status || career.contract.status)} · ${career.getContractStatus()?.daysRemaining || 0} jour(s) restant(s)</small><div class="contract-actions"><label>Nouveau salaire / semaine<input id="renew-contract-salary" type="number" min="0" max="100000" value="${career.contract.salary}"></label><button class="small-action" data-action="renew-contract">RENOUVELER · 180 JOURS</button><button class="text-cta" data-action="terminate-contract">RÉSILIER LE CONTRAT</button></div></div>`:`<p class="notice">Vous n'avez pas encore de contrat. Choisissez un club pour commencer votre carrière.</p><div class="sign-contract-row"><label>Club<select id="contract-club">${availableClubs.length ? availableClubs.map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)} · niveau ${c.rating}</option>`).join('') : '<option value="">Aucun club disponible</option>'}</select></label><label>Salaire / semaine<input id="contract-salary" type="number" min="0" max="100000" value="120"></label><button class="primary-cta" data-action="sign-contract" ${availableClubs.length ? '' : 'disabled'}>SIGNER MON PREMIER CONTRAT</button></div>`}</section>
       <section class="competition-panel market-panel"><div class="panel-heading"><div><span class="eyebrow">OFFRES DES CLUBS</span><h2>Table des négociations</h2></div><button class="small-action" data-action="generate-offers" ${hasActiveContract?'':'disabled'}>SOLLICITER DES OFFRES</button></div>${pending.length?`<div class="offer-list">${pending.map(offer=>{const club=clubs.getClub(offer.fromClubId);return `<article class="offer-card"><div class="offer-heading"><b>${escapeHTML(club?.name||offer.fromClubId)}</b><span>OFFRE EN ATTENTE</span></div><div class="offer-terms"><label>Salaire / semaine<input type="number" min="0" max="100000" id="salary-${escapeHTML(offer.id)}" value="${offer.salary}"></label><label>Indemnité de transfert<input type="number" min="0" max="1000000" id="fee-${escapeHTML(offer.id)}" value="${offer.fee}"></label></div><div class="offer-actions"><button class="small-action" data-action="negotiate-offer" data-offer="${escapeHTML(offer.id)}">NÉGOCIER</button><button class="small-action accept-action" data-action="accept-offer" data-offer="${escapeHTML(offer.id)}" ${open?'':'disabled'}>ACCEPTER</button><button class="text-cta" data-action="reject-offer" data-offer="${escapeHTML(offer.id)}">REFUSER</button></div></article>`;}).join('')}</div>`:`<div class="empty-fixtures"><b>Aucune offre en attente</b><p>${hasActiveContract?'Les propositions simulées sont calculées localement à partir du niveau des clubs.':'Signez d’abord un contrat pour accéder au marché.'}</p></div>`}</section>
       <section class="competition-panel market-history"><div class="panel-heading"><div><span class="eyebrow">JOURNAL DE CARRIÈRE</span><h2>Historique</h2></div></div>${history.length?`<div class="history-list">${history.map(item=>`<div><b>${historyTitle(item)}</b><span>${historySummary(item)}</span><small>${dateLabel(item.date)}</small></div>`).join('')}</div>`:`<p class="notice">Votre historique apparaîtra ici après vos signatures et transferts.</p>`}</section><p class="notice">Mode prototype hors ligne : les offres sont générées localement à partir des niveaux des clubs. Aucun joueur réel, club réel ou serveur de transfert n'est connecté.</p>`;
@@ -1563,6 +1648,13 @@ menu.addEventListener('input', event => {
 });
 menu.addEventListener('keydown', event => { if(event.target.closest('[data-club-card]')) { const action=event.target.closest('[data-action]')?.dataset.action; if(!action) { const card=event.target.closest('[data-club-card]'); if(card){event.preventDefault();const opening=!card.classList.contains('is-expanded');menu.querySelectorAll('.club-card.compact-club-card.is-expanded').forEach(item=>{if(item!==card){item.classList.remove('is-expanded');item.setAttribute('aria-expanded','false');}});card.classList.toggle('is-expanded',opening);card.setAttribute('aria-expanded',String(opening));}} } });
 menu.addEventListener('keydown', event => {
+  if (event.target.closest('.p27-top-currency[role="button"]') && (event.key === 'Enter' || event.key === ' ')) {
+    event.preventDefault();
+    renderPage('bank');
+    return;
+  }
+});
+menu.addEventListener('keydown', event => {
   const rosterRow = event.target.closest('tr[data-player-profile][data-player-row]');
   if (rosterRow && (event.key === 'Enter' || event.key === ' ')) {
     event.preventDefault();
@@ -1607,7 +1699,7 @@ menu.addEventListener('click', event => {
     return;
   }
 });
-menu.addEventListener('click', event => {
+menu.addEventListener('click', async event => {
   const pageButton = event.target.closest('[data-page]');
   const isLibraryPagination = pageButton && ['players-page', 'club-page'].includes(pageButton.dataset.action);
   if (pageButton && !isLibraryPagination) { renderPage(pageButton.dataset.view || pageButton.dataset.page); return; }
@@ -1637,6 +1729,29 @@ menu.addEventListener('click', event => {
     menu.querySelectorAll('.club-card.compact-club-card.is-expanded').forEach(card => { if(card!==clubCard){card.classList.remove('is-expanded');card.setAttribute('aria-expanded','false');} });
     clubCard.classList.toggle('is-expanded',opening);
     clubCard.setAttribute('aria-expanded',String(opening));
+    return;
+  }
+  if (['bank-player-deposit','bank-player-withdraw','bank-club-deposit','bank-club-withdraw'].includes(action)) {
+    const isClub = action.includes('-club-');
+    const isDeposit = action.endsWith('deposit');
+    const amountInput = document.getElementById(isClub ? 'club-bank-amount' : 'player-bank-amount');
+    const amount = Number(amountInput?.value);
+    const ownerType = isClub ? 'club' : 'player';
+    const operation = isDeposit ? 'deposit' : 'withdraw';
+    if (accountClient.hasSession) {
+      try {
+        const requestId = 'bank-' + (globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
+        const result = await onlineBankClient.transfer({ ownerType, action:operation, amount, requestId });
+        if (!result.ok) throw new Error(result.reason || 'BANK_TRANSFER_REJECTED');
+        bankActionNotice = isDeposit ? 'Dépôt effectué sur le compte en ligne.' : 'Retrait effectué depuis le compte en ligne.';
+      } catch (error) { bankActionNotice = 'Opération non effectuée : ' + String(error?.message || 'erreur bancaire'); }
+    } else {
+      const ownerId = isClub ? career.clubId : 'local-player';
+      const operationId = 'local-bank-' + (globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
+      const result = localBank.transfer({ ownerType, ownerId, action:operation, amount, operationId });
+      bankActionNotice = result.ok ? (isDeposit ? 'Dépôt effectué.' : 'Retrait effectué.') : 'Opération non effectuée : ' + String(result.reason || 'erreur bancaire');
+    }
+    renderPage('bank');
     return;
   }
   if (action === 'club-division-tab') {

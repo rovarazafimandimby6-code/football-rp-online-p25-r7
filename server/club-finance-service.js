@@ -174,7 +174,12 @@ export class JsonClubFinanceService {
       if (event?.type !== 'salary-payment' || !event.id || !this.clubs.has(event.clubId)) continue;
       const amount = safeAmount(event.amount);
       if (amount === null || amount === 0) continue;
-      const id = String(event.id);
+      if (typeof event.id !== 'string' || !event.id || event.id !== event.id.trim() || event.id.length > 128) {
+        unpaid++;
+        clubs.push({ clubId:event.clubId, ok:false, reason:'invalid-player-wage-event-id', eventId:null });
+        continue;
+      }
+      const id = event.id;
       let record = this.transferJournal.playerWages.find(item => item.id === id);
       if (record && (record.clubId !== event.clubId || record.amount !== amount)) {
         unpaid++;
@@ -221,12 +226,37 @@ export class JsonClubFinanceService {
     try {
       const parsed = JSON.parse(readFileSync(this.transferJournalFile, 'utf8'));
       if (parsed?.version !== 1 || !Array.isArray(parsed.transfers) ||
-          (parsed.playerWages !== undefined && !Array.isArray(parsed.playerWages)) ||
-          (parsed.playerWages || []).some(item => !item?.id || !item.clubId || !Number.isSafeInteger(item.amount) || item.amount <= 0 || typeof item.posted !== 'boolean') ||
-          parsed.transfers.some(item => !item?.id || !item.fromClubId || !item.toClubId ||
-            !Number.isSafeInteger(item.fee) || item.fee <= 0 ||
-            typeof item.debitPosted !== 'boolean' || typeof item.creditPosted !== 'boolean')) {
+          (parsed.playerWages !== undefined && !Array.isArray(parsed.playerWages))) {
         throw new Error('TRANSFER_FINANCE_JOURNAL_CORRUPT');
+      }
+      const transferIds = new Set();
+      for (const item of parsed.transfers) {
+        if (!item || typeof item.id !== 'string' || !item.id || item.id !== item.id.trim() ||
+            item.id.length > 128 || transferIds.has(item.id) ||
+            typeof item.fromClubId !== 'string' || !item.fromClubId ||
+            typeof item.toClubId !== 'string' || !item.toClubId ||
+            item.fromClubId === item.toClubId ||
+            !Number.isSafeInteger(item.fee) || item.fee <= 0 ||
+            !Number.isSafeInteger(item.createdAt) || item.createdAt < 0 ||
+            typeof item.debitPosted !== 'boolean' || typeof item.creditPosted !== 'boolean' ||
+            !['pending', 'completed'].includes(item.status) ||
+            (item.creditPosted && !item.debitPosted) ||
+            (item.status === 'completed') !== (item.debitPosted && item.creditPosted)) {
+          throw new Error('TRANSFER_FINANCE_JOURNAL_CORRUPT');
+        }
+        transferIds.add(item.id);
+      }
+      const wageIds = new Set();
+      for (const item of parsed.playerWages || []) {
+        if (!item || typeof item.id !== 'string' || !item.id || item.id !== item.id.trim() ||
+            item.id.length > 128 || wageIds.has(item.id) ||
+            typeof item.clubId !== 'string' || !item.clubId ||
+            !Number.isSafeInteger(item.amount) || item.amount <= 0 ||
+            !Number.isSafeInteger(item.createdAt) || item.createdAt < 0 ||
+            typeof item.posted !== 'boolean') {
+          throw new Error('TRANSFER_FINANCE_JOURNAL_CORRUPT');
+        }
+        wageIds.add(item.id);
       }
       return parsed;
     } catch (error) {
@@ -251,9 +281,9 @@ export class JsonClubFinanceService {
   }
 
   journalTransferFee(event) {
-    const id = String(event.id);
-    const fee = safeAmount(event.fee);
-    if (!id || fee === null || fee <= 0 ||
+    const id = event?.id;
+    const fee = safeAmount(event?.fee);
+    if (typeof id !== 'string' || !id || id !== id.trim() || id.length > 128 || fee === null || fee <= 0 ||
         !this.clubs.has(event.fromClubId) || !this.clubs.has(event.toClubId) ||
         event.fromClubId === event.toClubId) {
       return { ok: false, reason: 'invalid-transfer-event' };
@@ -309,11 +339,21 @@ export class JsonClubFinanceService {
     let posted = 0, unpaid = 0;
     const transfers = [];
     for (const event of events) {
-      if (event?.type !== 'transfer' || !event.id) continue;
+      if (event?.type !== 'transfer') continue;
+      if (typeof event.id !== 'string' || !event.id || event.id !== event.id.trim() || event.id.length > 128) {
+        unpaid++;
+        transfers.push({ eventId:null, ok:false, reason:'invalid-transfer-event-id', stage:null,
+          fromClubId:event.fromClubId || null, toClubId:event.toClubId || null, fee:safeAmount(event.fee) });
+        continue;
+      }
       const fee = safeAmount(event.fee);
       if (fee === null || fee === 0 || !this.clubs.has(event.fromClubId) ||
           !this.clubs.has(event.toClubId) || event.fromClubId === event.toClubId) continue;
-      const result = this.journalTransferFee(event);
+      // Transfer-store events describe roster movement (seller -> buyer).
+      // The buyer pays and the seller receives, so accounting direction is reversed.
+      const result = this.journalTransferFee({
+        ...event, fromClubId: event.toClubId, toClubId: event.fromClubId
+      });
       if (!result.ok) {
         unpaid++;
         transfers.push({ eventId: event.id, ok: false, reason: result.reason, stage: result.stage || null,
@@ -322,7 +362,8 @@ export class JsonClubFinanceService {
       }
       posted += result.posted || 0;
       transfers.push({ eventId: event.id, ok: true, fromClubId: event.fromClubId,
-        toClubId: event.toClubId, fee, journalStatus: result.record.status });
+        toClubId: event.toClubId, payerClubId: event.toClubId,
+        recipientClubId: event.fromClubId, fee, journalStatus: result.record.status });
     }
     return { ok: unpaid === 0, posted, unpaid, transfers };
   }
@@ -377,10 +418,26 @@ export class JsonClubFinanceService {
           if (fee === null || fee === 0 || !this.clubs.has(event.fromClubId) ||
               !this.clubs.has(event.toClubId) || event.fromClubId === event.toClubId) {
             issues.push({ type: 'source-transfer-event-invalid', eventId: eventId || null });
+          } else {
+            const journal = (this.transferJournal.transfers || []).find(item => item.id === eventId);
+            if (!journal) {
+              issues.push({ type: 'source-transfer-journal-missing', eventId });
+            } else if (journal.fromClubId !== event.toClubId || journal.toClubId !== event.fromClubId ||
+                journal.fee !== fee || (Number.isSafeInteger(event.at) && journal.createdAt !== event.at)) {
+              issues.push({ type: 'source-transfer-journal-conflict', eventId });
+            }
           }
         } else if (!this.clubs.has(event.clubId) || safeAmount(event.amount) === null ||
             event.amount === 0) {
           issues.push({ type: 'source-player-wage-event-invalid', eventId: eventId || null });
+        } else {
+          const journal = (this.transferJournal.playerWages || []).find(item => item.id === eventId);
+          if (!journal) {
+            issues.push({ type: 'source-player-wage-journal-missing', eventId });
+          } else if (journal.clubId !== event.clubId || journal.amount !== event.amount ||
+              (Number.isSafeInteger(event.at) && journal.createdAt !== event.at)) {
+            issues.push({ type: 'source-player-wage-journal-conflict', eventId });
+          }
         }
       }
     }
@@ -463,7 +520,8 @@ export class JsonClubFinanceService {
       if (checkpoint && !actual) issues.push({ type: `${kind}-checkpoint-without-entry`, clubId, entryId });
       if (!checkpoint && actual) issues.push({ type: `${kind}-entry-without-checkpoint`, clubId, entryId });
       if (actual && (actual.amount !== expected.amount || actual.direction !== expected.direction ||
-          actual.category !== expected.category || actual.referenceId !== expected.referenceId)) {
+          actual.category !== expected.category || actual.referenceId !== expected.referenceId ||
+          actual.createdAt !== expected.createdAt)) {
         issues.push({ type: `${kind}-entry-conflict`, clubId, entryId });
       }
     };
@@ -498,17 +556,64 @@ export class JsonClubFinanceService {
         issues.push({ type: 'player-wage-journal-invalid-state', wageId: wage?.id || null });
       }
     }
+    // Reconcile in both directions: a durable journal record must still have
+    // its source event when the source store is available.
+    if (Array.isArray(sourceEvents)) {
+      const sourceTransfers = new Map(sourceEvents
+        .filter(event => event?.type === 'transfer' && event.id != null)
+        .map(event => [String(event.id), event]));
+      const sourceWages = new Map(sourceEvents
+        .filter(event => event?.type === 'salary-payment' && event.id != null)
+        .map(event => [String(event.id), event]));
+      for (const transfer of this.transferJournal.transfers || []) {
+        if (!sourceTransfers.has(transfer.id)) {
+          issues.push({ type: 'transfer-journal-source-event-missing', eventId: transfer.id });
+        }
+      }
+      for (const wage of this.transferJournal.playerWages || []) {
+        if (!sourceWages.has(wage.id)) {
+          issues.push({ type: 'player-wage-journal-source-event-missing', eventId: wage.id });
+        }
+      }
+    }
+
     for (const transfer of this.transferJournal.transfers || []) {
       const outId = `transfer-fee-out-${transfer.id}`, inId = `transfer-fee-in-${transfer.id}`;
-      checkJournalEntry(transfer.fromClubId, outId, { amount: transfer.fee, direction: 'expense', category: 'transfer-expense', referenceId: transfer.id }, transfer.debitPosted, 'transfer-debit');
-      checkJournalEntry(transfer.toClubId, inId, { amount: transfer.fee, direction: 'income', category: 'transfer-income', referenceId: transfer.id }, transfer.creditPosted, 'transfer-credit');
+      checkJournalEntry(transfer.fromClubId, outId, { amount: transfer.fee, direction: 'expense', category: 'transfer-expense', referenceId: transfer.id, createdAt: transfer.createdAt }, transfer.debitPosted, 'transfer-debit');
+      checkJournalEntry(transfer.toClubId, inId, { amount: transfer.fee, direction: 'income', category: 'transfer-income', referenceId: transfer.id, createdAt: transfer.createdAt }, transfer.creditPosted, 'transfer-credit');
       if (transfer.status === 'completed' && (!transfer.debitPosted || !transfer.creditPosted)) {
         issues.push({ type: 'transfer-completion-checkpoint-mismatch', transferId: transfer.id });
       }
     }
     for (const wage of this.transferJournal.playerWages || []) {
       checkJournalEntry(wage.clubId, `player-wage-${wage.id}`,
-        { amount: wage.amount, direction: 'expense', category: 'wages', referenceId: wage.id }, wage.posted, 'player-wage');
+        { amount: wage.amount, direction: 'expense', category: 'wages', referenceId: wage.id, createdAt: wage.createdAt }, wage.posted, 'player-wage');
+    }
+
+    // Catch deterministic finance entries whose recovery journal was lost.
+    for (const [clubId, raw] of this.store.accounts) {
+      for (const entry of raw.entries || []) {
+        if (entry.id.startsWith('transfer-fee-out-') || entry.id.startsWith('transfer-fee-in-')) {
+          const isDebit = entry.id.startsWith('transfer-fee-out-');
+          const eventId = entry.id.slice(isDebit ? 'transfer-fee-out-'.length : 'transfer-fee-in-'.length);
+          const record = (this.transferJournal.transfers || []).find(item => item.id === eventId);
+          if (!record) {
+            issues.push({ type: 'transfer-ledger-entry-without-journal', clubId, entryId: entry.id });
+          } else {
+            const expectedClubId = isDebit ? record.fromClubId : record.toClubId;
+            if (clubId !== expectedClubId)
+              issues.push({ type: 'transfer-ledger-entry-account-mismatch', clubId, entryId: entry.id, expectedClubId });
+          }
+        } else if (entry.id.startsWith('player-wage-')) {
+          const eventId = entry.id.slice('player-wage-'.length);
+          const record = (this.transferJournal.playerWages || []).find(item => item.id === eventId);
+          if (!record) {
+            issues.push({ type: 'player-wage-ledger-entry-without-journal', clubId, entryId: entry.id });
+          } else if (clubId !== record.clubId) {
+            issues.push({ type: 'player-wage-ledger-entry-account-mismatch', clubId, entryId: entry.id, expectedClubId: record.clubId });
+          }
+        }
+      }
     }
 
     // Validate every system-player payroll ledger entry against the club's retained contract history.

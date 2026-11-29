@@ -5,12 +5,17 @@ import { D1PlayerProgressionRepository } from "../src/cloudflare/player-progress
 const accountId = "123e4567-e89b-42d3-a456-426614174000";
 
 class ProgressionD1 {
-  constructor() { this.rows = new Map(); this.events = new Map(); }
+  constructor() { this.rows = new Map(); this.events = new Map(); this.economicOperations = new Map(); this.economicEntries = []; }
   prepare(sql) {
     const db = this;
     return {
       values: [], bind(...values) { this.values = values; return this; },
       async first() {
+        if (sql.startsWith("SELECT player_id")) return { player_id: "FRP-000001" };
+        if (sql.startsWith("SELECT payload_hash FROM p27_economic_operations")) {
+          const row = db.economicOperations.get(this.values[0]);
+          return row && row.account_id === this.values[1] ? { payload_hash: row.payload_hash } : null;
+        }
         if (sql.startsWith("SELECT experience_awarded")) return db.events.get(this.values[0] + ":" + this.values[1]) || null;
         if (sql.startsWith("SELECT 1 AS applied")) return db.events.has(this.values[0] + ":" + this.values[1]) ? { applied: 1 } : null;
         if (sql.startsWith("SELECT level")) return db.rows.get(this.values[0]) || null;
@@ -38,14 +43,21 @@ class ProgressionD1 {
     };
   }
   async batch(statements) {
-    const beforeRows = structuredClone(this.rows), beforeEvents = structuredClone(this.events);
     const first = await statements[0].run();
-    const second = statements[1];
-    if (first.meta.changes === 1) {
-      const [account_id, match_id, experience_awarded, coins_awarded, applied_at] = second.values;
+    if (first.meta.changes === 1 && statements.length === 4) {
+      const [account_id, match_id, experience_awarded, coins_awarded, applied_at] = statements[1].values;
       this.events.set(account_id + ":" + match_id, { account_id, match_id, experience_awarded, coins_awarded, applied_at });
+      const [operation_id, operationAccountId, owner_id, payload_hash, created_at] = statements[2].values;
+      this.economicOperations.set(operation_id, { operation_id, account_id: operationAccountId, owner_type: "player", owner_id, operation_type: "match-reward", payload_hash, created_at });
+      const [entryOperationId, entryOwnerId, amount, entryCreatedAt] = statements[3].values;
+      this.economicEntries.push({ operation_id: entryOperationId, entry_index: 0, owner_type: "player", owner_id: entryOwnerId, direction: "credit", category: "match-reward", amount, currency: "coins", created_at: entryCreatedAt });
+    } else if (first.meta.changes === 1 && statements.length === 3) {
+      const [operation_id, operationAccountId, owner_id, payload_hash, created_at] = statements[1].values;
+      this.economicOperations.set(operation_id, { operation_id, account_id: operationAccountId, owner_type: "player", owner_id, operation_type: "progression-spend", payload_hash, created_at });
+      const [entryOperationId, entryOwnerId, amount, entryCreatedAt] = statements[2].values;
+      this.economicEntries.push({ operation_id: entryOperationId, entry_index: 0, owner_type: "player", owner_id: entryOwnerId, direction: "debit", category: "other", amount, currency: "coins", created_at: entryCreatedAt });
     }
-    return [first, { meta: { changes: first.meta.changes } }];
+    return statements.map(() => ({ meta: { changes: first.meta.changes } }));
   }
 }
 
@@ -61,12 +73,16 @@ test("D1 progression starts with the same default attributes and revision zero",
 });
 
 test("D1 progression applies a match reward once and records its idempotency key", async () => {
-  const repository = new D1PlayerProgressionRepository(new ProgressionD1(), { now: fixedNow });
+  const db = new ProgressionD1();
+  const repository = new D1PlayerProgressionRepository(db, { now: fixedNow });
   const reward = await repository.grantMatchReward(accountId, { matchId: "match-001", result: "win", minutesPlayedMs: 60000, rating: 8 });
   assert.equal(reward.duplicate, false);
   assert.equal(reward.reward.experience, 56);
   assert.equal(reward.reward.coins, 42);
   assert.equal(reward.revision, 2);
+  assert.equal(db.economicOperations.size, 1);
+  assert.equal(db.economicOperations.get("match-FRP-000001-match-001").payload_hash.length, 64);
+  assert.deepEqual(db.economicEntries[0], { operation_id: "match-FRP-000001-match-001", entry_index: 0, owner_type: "player", owner_id: "FRP-000001", direction: "credit", category: "match-reward", amount: 42, currency: "coins", created_at: "2026-11-25T12:00:00.000Z" });
   const duplicate = await repository.grantMatchReward(accountId, { matchId: "match-001", result: "win", minutesPlayedMs: 60000, rating: 8 });
   assert.equal(duplicate.duplicate, true);
   assert.equal(duplicate.reward.experience, 0);
@@ -79,6 +95,22 @@ test("D1 progression training checks points, coins, and attribute cap", async ()
   assert.equal(result.ok, false);
   assert.equal(result.reason, "INSUFFICIENT_RESOURCES");
   await assert.rejects(repository.spend(accountId, "unknown", 1), /INVALID_ATTRIBUTE/);
+});
+
+test("D1 progression records practice spending as an atomic economic debit", async () => {
+  const db = new ProgressionD1();
+  const repository = new D1PlayerProgressionRepository(db, { now: fixedNow });
+  const result = await repository.spend(accountId, "pace", 2, "practice");
+  assert.equal(result.ok, true);
+  assert.equal(result.spentCoins, 160);
+  assert.equal(result.progression.coins, 90);
+  assert.equal(db.economicOperations.size, 1);
+  assert.equal(db.economicEntries.length, 1);
+  assert.deepEqual(db.economicEntries[0], {
+    operation_id: "spend-FRP-000001-2", entry_index: 0, owner_type: "player",
+    owner_id: "FRP-000001", direction: "debit", category: "other",
+    amount: 160, currency: "coins", created_at: "2026-11-25T12:00:00.000Z"
+  });
 });
 
 test("D1 progression rejects malformed account IDs and invalid match rewards", async () => {
@@ -160,4 +192,22 @@ test("D1 progression rejects fractional, string, and over-limit spend amounts", 
   for (const amount of [0, -1, 1.5, "2", 6, NaN]) {
     await assert.rejects(repository.spend(accountId, "pace", amount, "practice"), /INVALID_PROGRESSION_AMOUNT/);
   }
+});
+
+test("D1 progression spend request IDs make retries idempotent and reject payload reuse", async () => {
+  const db = new ProgressionD1();
+  const repository = new D1PlayerProgressionRepository(db, { now: fixedNow });
+  const first = await repository.spend(accountId, "pace", 1, "practice", "practice-req-0001");
+  const retry = await repository.spend(accountId, "pace", 1, "practice", "practice-req-0001");
+  assert.equal(first.ok, true);
+  assert.equal(first.duplicate, undefined);
+  assert.equal(retry.ok, true);
+  assert.equal(retry.duplicate, true);
+  assert.equal(retry.progression.coins, 170);
+  assert.equal(db.economicOperations.size, 1);
+  assert.equal(db.economicEntries.length, 1);
+  await assert.rejects(
+    repository.spend(accountId, "shooting", 1, "practice", "practice-req-0001"),
+    /ECONOMIC_OPERATION_ID_CONFLICT/,
+  );
 });

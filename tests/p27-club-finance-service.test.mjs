@@ -261,30 +261,30 @@ test('P27 finances : réconcilie les indemnités de transfert dans les deux gran
   const fromBefore=f.service.store.balance(from.id),toBefore=f.service.store.balance(to.id);
   const first=f.service.syncRecordedTransferFees();
   assert.equal(first.ok,true);assert.equal(first.posted,2);assert.equal(first.unpaid,0);
-  assert.equal(f.service.store.balance(from.id),fromBefore-2500);
-  assert.equal(f.service.store.balance(to.id),toBefore+2500);
+  assert.equal(f.service.store.balance(from.id),fromBefore+2500);
+  assert.equal(f.service.store.balance(to.id),toBefore-2500);
   const second=f.service.syncRecordedTransferFees();
   assert.equal(second.ok,true);assert.equal(second.posted,0);
-  assert.equal(f.service.store.balance(from.id),fromBefore-2500);
-  assert.equal(f.service.store.balance(to.id),toBefore+2500);
-  assert.equal(f.service.store.getAccount(from.id).totalExpenses,2500);
-  assert.equal(f.service.store.getAccount(to.id).totalIncome,2500);
+  assert.equal(f.service.store.balance(from.id),fromBefore+2500);
+  assert.equal(f.service.store.balance(to.id),toBefore-2500);
+  assert.equal(f.service.store.getAccount(from.id).totalIncome,2500);
+  assert.equal(f.service.store.getAccount(to.id).totalExpenses,2500);
  } finally {f.cleanup();}
 });
 
 test('P27 finances : conserve une indemnité de transfert à réconcilier si le débit échoue',()=>{
- const from={...DEFAULT_CLUBS[0],budget:0},to=DEFAULT_CLUBS[1];
+ const from=DEFAULT_CLUBS[0],to={...DEFAULT_CLUBS[1],budget:0};
  const event={id:'transfer-ledger-event-retry',type:'transfer',fromClubId:from.id,toClubId:to.id,fee:100,at:1000};
  const f=setup({events:[event],clubs:[from,to]});
  try {
   const first=f.service.syncRecordedTransferFees();
   assert.equal(first.ok,false);assert.equal(first.unpaid,1);
-  assert.equal(f.service.store.getAccount(to.id).totalIncome,0);
-  f.service.store.post(from.id,{id:'transfer-retry-funds',category:'other',amount:100,direction:'income'});
+  assert.equal(f.service.store.getAccount(from.id).totalIncome,0);
+  f.service.store.post(to.id,{id:'transfer-retry-funds',category:'other',amount:100,direction:'income'});
   const retry=f.service.syncRecordedTransferFees();
   assert.equal(retry.ok,true);assert.equal(retry.posted,2);
-  assert.equal(f.service.store.getAccount(from.id).totalExpenses,100);
-  assert.equal(f.service.store.getAccount(to.id).totalIncome,100);
+  assert.equal(f.service.store.getAccount(to.id).totalExpenses,100);
+  assert.equal(f.service.store.getAccount(from.id).totalIncome,100);
  } finally {f.cleanup();}
 });
 
@@ -303,8 +303,8 @@ test('P27 journal financier : reprend une indemnité après redémarrage sans do
   const restarted=new JsonClubFinanceService(f.directory,{clubs:DEFAULT_CLUBS,transferStore:f.transferStore});
   const retry=restarted.syncRecordedTransferFees();
   assert.equal(retry.ok,true);assert.equal(retry.posted,0);
-  assert.equal(restarted.store.getAccount(from.id).totalExpenses,1800);
-  assert.equal(restarted.store.getAccount(to.id).totalIncome,1800);
+  assert.equal(restarted.store.getAccount(to.id).totalExpenses,1800);
+  assert.equal(restarted.store.getAccount(from.id).totalIncome,1800);
  } finally {f.cleanup();}
 });
 
@@ -317,13 +317,13 @@ test('P27 journal financier : reprend après une panne du checkpoint du débit s
   f.service.persistTransferJournal=next=>next.transfers.some(item=>item.debitPosted&&!item.creditPosted)?false:persist(next);
   const failed=f.service.syncRecordedTransferFees();
   assert.equal(failed.ok,false);assert.equal(failed.transfers[0].stage,'debit-checkpoint');
-  assert.equal(f.service.store.getAccount(from.id).totalExpenses,900);
-  assert.equal(f.service.store.getAccount(to.id).totalIncome,0);
+  assert.equal(f.service.store.getAccount(to.id).totalExpenses,900);
+  assert.equal(f.service.store.getAccount(from.id).totalIncome,0);
   f.service.persistTransferJournal=persist;
   const retry=f.service.syncRecordedTransferFees();
   assert.equal(retry.ok,true);assert.equal(retry.posted,1);
-  assert.equal(f.service.store.getAccount(from.id).totalExpenses,900);
-  assert.equal(f.service.store.getAccount(to.id).totalIncome,900);
+  assert.equal(f.service.store.getAccount(to.id).totalExpenses,900);
+  assert.equal(f.service.store.getAccount(from.id).totalIncome,900);
  } finally {f.cleanup();}
 });
 
@@ -394,7 +394,7 @@ test('P27 réconciliation : détecte un checkpoint de transfert sans écriture c
  const f=setup({events:[event]});
  try {
   assert.equal(f.service.syncRecordedTransferFees().ok,true);
-  const account=f.service.store.accounts.get(from.id);
+  const account=f.service.store.accounts.get(to.id);
   account.entries=account.entries.filter(entry=>entry.id!=='transfer-fee-out-audit-transfer-checkpoint');
   const audit=f.service.auditReconciliation();
   assert.equal(audit.ok,false);
@@ -445,6 +445,80 @@ test('P27 réconciliation : signale les événements financiers source ignorés 
   assert.equal(audit.issues.some(issue=>issue.type==='source-transfer-event-invalid'),true);
   assert.equal(audit.issues.some(issue=>issue.type==='source-player-wage-event-invalid'),true);
   assert.equal(audit.issues.some(issue=>issue.type==='source-finance-event-duplicate-or-missing-id'),true);
+ } finally {f.cleanup();}
+});
+
+
+
+test('P27 réconciliation : détecte les journaux sans événement source et les écritures sans journal',()=>{
+ const clubA=DEFAULT_CLUBS[0],clubB=DEFAULT_CLUBS[1];
+ const events=[
+  {id:'orphan-source-transfer',type:'transfer',fromClubId:clubA.id,toClubId:clubB.id,fee:700,at:Date.UTC(2027,0,10)},
+  {id:'orphan-source-wage',type:'salary-payment',clubId:clubA.id,amount:350,at:Date.UTC(2027,0,11)}
+ ];
+ const f=setup({events});
+ try {
+  assert.equal(f.service.syncRecordedTransferFees().ok,true);
+  assert.equal(f.service.syncRecordedPlayerWages().ok,true);
+  events.splice(0,2);
+  f.service.store.post(clubA.id,{id:'transfer-fee-in-ledger-orphan',category:'transfer-income',amount:25,direction:'income'});
+  f.service.store.post(clubA.id,{id:'player-wage-ledger-orphan',category:'wages',amount:25,direction:'expense'});
+  const audit=f.service.auditReconciliation();
+  const types=audit.issues.map(issue=>issue.type);
+  assert.equal(audit.ok,false);
+  assert.ok(types.includes('transfer-journal-source-event-missing'));
+  assert.ok(types.includes('player-wage-journal-source-event-missing'));
+  assert.ok(types.includes('transfer-ledger-entry-without-journal'));
+  assert.ok(types.includes('player-wage-ledger-entry-without-journal'));
+ } finally {f.cleanup();}
+});
+
+
+
+test('P27 réconciliation : vérifie aussi les horodatages des écritures économiques',()=>{
+ const clubA=DEFAULT_CLUBS[0],clubB=DEFAULT_CLUBS[1],at=Date.UTC(2027,0,12);
+ const events=[
+  {id:'timestamp-transfer-audit',type:'transfer',fromClubId:clubA.id,toClubId:clubB.id,fee:800,at},
+  {id:'timestamp-wage-audit',type:'salary-payment',clubId:clubA.id,amount:400,at}
+ ];
+ const f=setup({events});
+ try {
+  assert.equal(f.service.syncRecordedTransferFees().ok,true);
+  assert.equal(f.service.syncRecordedPlayerWages().ok,true);
+  const accountA=f.service.store.accounts.get(clubA.id);
+  const accountB=f.service.store.accounts.get(clubB.id);
+  accountB.entries.find(entry=>entry.id==='transfer-fee-out-timestamp-transfer-audit').createdAt+=1;
+  accountA.entries.find(entry=>entry.id==='transfer-fee-in-timestamp-transfer-audit').createdAt+=1;
+  accountA.entries.find(entry=>entry.id==='player-wage-timestamp-wage-audit').createdAt+=1;
+  const audit=f.service.auditReconciliation();
+  assert.equal(audit.ok,false);
+  assert.ok(audit.issues.some(issue=>issue.type==='transfer-debit-entry-conflict'));
+  assert.ok(audit.issues.some(issue=>issue.type==='transfer-credit-entry-conflict'));
+  assert.ok(audit.issues.some(issue=>issue.type==='player-wage-entry-conflict'));
+ } finally {f.cleanup();}
+});
+
+
+
+test('P27 finance : refuse les identifiants source invalides sans corrompre le journal persistant',()=>{
+ const clubA=DEFAULT_CLUBS[0],clubB=DEFAULT_CLUBS[1];
+ const events=[
+  {id:'  ',type:'transfer',fromClubId:clubA.id,toClubId:clubB.id,fee:500,at:1000},
+  {id:'x'.repeat(129),type:'salary-payment',clubId:clubA.id,amount:200,at:1000}
+ ];
+ const f=setup({events});
+ try {
+  const transfers=f.service.syncRecordedTransferFees();
+  const wages=f.service.syncRecordedPlayerWages();
+  assert.equal(transfers.ok,false);
+  assert.equal(transfers.unpaid,1);
+  assert.equal(transfers.transfers[0].reason,'invalid-transfer-event-id');
+  assert.equal(wages.ok,false);
+  assert.equal(wages.unpaid,1);
+  assert.equal(wages.clubs[0].reason,'invalid-player-wage-event-id');
+  const restarted=new JsonClubFinanceService(f.directory,{clubs:DEFAULT_CLUBS,transferStore:f.transferStore});
+  assert.equal(restarted.transferJournal.transfers.length,0);
+  assert.equal(restarted.transferJournal.playerWages.length,0);
  } finally {f.cleanup();}
 });
 
@@ -502,5 +576,30 @@ test('P27 réconciliation : détecte un salaire système modifié dans le grand 
   const audit=f.service.auditReconciliation();
   assert.equal(audit.ok,false);
   assert.equal(audit.issues.some(issue=>issue.type==='system-wage-entry-invalid'&&issue.entryId===entry.id),true);
+ } finally {f.cleanup();}
+});
+
+test('P27 réconciliation : rapproche chaque événement source avec son journal avant validation',()=>{
+ const clubA=DEFAULT_CLUBS[0],clubB=DEFAULT_CLUBS[1];
+ const events=[
+  {id:'source-transfer-audit',type:'transfer',fromClubId:clubA.id,toClubId:clubB.id,fee:700,at:Date.UTC(2027,0,10)},
+  {id:'source-wage-audit',type:'salary-payment',clubId:clubA.id,amount:350,at:Date.UTC(2027,0,11)}
+ ];
+ const f=setup({events});
+ try {
+  let audit=f.service.auditReconciliation();
+  assert.equal(audit.ok,false);
+  assert.equal(audit.issues.some(issue=>issue.type==='source-transfer-journal-missing'&&issue.eventId==='source-transfer-audit'),true);
+  assert.equal(audit.issues.some(issue=>issue.type==='source-player-wage-journal-missing'&&issue.eventId==='source-wage-audit'),true);
+  assert.equal(f.service.syncRecordedTransferFees().ok,true);
+  assert.equal(f.service.syncRecordedPlayerWages().ok,true);
+  audit=f.service.auditReconciliation();
+  assert.equal(audit.ok,true);
+  events[0].fee=701;
+  events[1].amount=351;
+  audit=f.service.auditReconciliation();
+  assert.equal(audit.ok,false);
+  assert.equal(audit.issues.some(issue=>issue.type==='source-transfer-journal-conflict'&&issue.eventId==='source-transfer-audit'),true);
+  assert.equal(audit.issues.some(issue=>issue.type==='source-player-wage-journal-conflict'&&issue.eventId==='source-wage-audit'),true);
  } finally {f.cleanup();}
 });

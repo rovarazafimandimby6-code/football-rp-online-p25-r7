@@ -445,7 +445,7 @@ export function auditP27World({
     }
     journalTransferIds.add(record.id);
     const event = transferEventById.get(record.id);
-    if (event && (record.fromClubId !== event.fromClubId || record.toClubId !== event.toClubId || record.fee !== event.fee))
+    if (event && (record.fromClubId !== event.toClubId || record.toClubId !== event.fromClubId || record.fee !== event.fee))
       errors.push({ code:'TRANSFER_FINANCE_JOURNAL_EVENT_MISMATCH', eventId:record.id });
     if (!Number.isSafeInteger(record.fee) || record.fee <= 0 ||
         !clubById.has(record.fromClubId) || !clubById.has(record.toClubId) ||

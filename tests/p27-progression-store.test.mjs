@@ -43,6 +43,24 @@ test('P27 progression serveur : comptes séparés et résultat nul/récompenses 
  }finally{f.cleanup();}
 });
 
+test('P27 progression serveur : conserve les reçus bancaires au-delà du plafond de 12 000 transactions ordinaires',()=>{
+ const f=fixture();try{
+  const row=f.store.row('account-bank-retention');
+  row.progression.coinTransactions=[
+   {id:'bank-operation-retention',direction:'spend',amount:1},
+   ...Array.from({length:12001},(_,i)=>({id:'ordinary-'+i,direction:'credit',amount:1}))
+  ];
+  f.store.persist();
+  assert.equal(f.store.creditCoins('account-bank-retention',{transactionId:'ordinary-new',amount:1}).ok,true);
+  const progression=f.store.get('account-bank-retention');
+  assert.ok(progression.coinTransactions.some(tx=>tx.id==='bank-operation-retention'));
+  assert.equal(progression.coinTransactions.filter(tx=>!tx.id.startsWith('bank-')).length,12000);
+  const restored=new JsonProgressionStore(f.directory);
+  assert.ok(restored.get('account-bank-retention').coinTransactions.some(tx=>tx.id==='bank-operation-retention'));
+  assert.equal(restored.spendCoins('account-bank-retention',{transactionId:'bank-operation-retention',amount:1}).duplicate,true);
+ }finally{f.cleanup();}
+});
+
 test('P27 entraînement serveur : consomme ressources et refuse les dépassements sans mutation',()=>{
  const f=fixture();try{
   f.store.grantMatchReward('account-train',{matchId:'reward-1',result:'win',minutesPlayedMs:300000,rating:10});

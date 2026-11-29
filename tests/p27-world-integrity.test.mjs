@@ -386,10 +386,10 @@ test('P27 intégrité saisons : détecte les identifiants de fixture dupliqués 
 test('P27 intégrité financière : détecte un transfert accepté dont la réconciliation est absente ou incomplète',()=>{
  const input=cleanWorld();
  input.transferState.events=[{id:'transfer-event-1',type:'transfer',fromClubId:'club-a',toClubId:'club-b',fee:25,at:1000}];
- input.financeJournal={version:1,transfers:[{id:'transfer-event-1',fromClubId:'club-a',toClubId:'club-b',fee:25,createdAt:1000,debitPosted:true,creditPosted:false,status:'pending'}],playerWages:[]};
+ input.financeJournal={version:1,transfers:[{id:'transfer-event-1',fromClubId:'club-b',toClubId:'club-a',fee:25,createdAt:1000,debitPosted:true,creditPosted:false,status:'pending'}],playerWages:[]};
  input.financeAccounts=[
-  {clubId:'club-a',openingBalance:100,balance:75,entries:[{id:'transfer-fee-out-transfer-event-1',category:'transfer-expense',amount:25,direction:'expense',createdAt:1000}]},
-  {clubId:'club-b',openingBalance:100,balance:100,entries:[]}
+  {clubId:'club-a',openingBalance:100,balance:100,entries:[]},
+  {clubId:'club-b',openingBalance:100,balance:75,entries:[{id:'transfer-fee-out-transfer-event-1',category:'transfer-expense',amount:25,direction:'expense',createdAt:1000}]}
  ];
  const result=auditP27World(input);
  assert.equal(result.ok,true,JSON.stringify(result.errors));
@@ -400,7 +400,7 @@ test('P27 intégrité financière : détecte un transfert accepté dont la réco
 test('P27 intégrité financière : détecte les checkpoints de transfert mensongers et les événements non journalisés',()=>{
  const input=cleanWorld();
  input.transferState.events=[{id:'transfer-event-2',type:'transfer',fromClubId:'club-a',toClubId:'club-b',fee:30,at:1000}];
- input.financeJournal={version:1,transfers:[{id:'transfer-event-2',fromClubId:'club-a',toClubId:'club-b',fee:30,createdAt:1000,debitPosted:true,creditPosted:true,status:'completed'}],playerWages:[]};
+ input.financeJournal={version:1,transfers:[{id:'transfer-event-2',fromClubId:'club-b',toClubId:'club-a',fee:30,createdAt:1000,debitPosted:true,creditPosted:true,status:'completed'}],playerWages:[]};
  const result=auditP27World(input);
  const codes=result.errors.map(item=>item.code);
  assert.ok(codes.includes('TRANSFER_FINANCE_DEBIT_CHECKPOINT_MISMATCH'));

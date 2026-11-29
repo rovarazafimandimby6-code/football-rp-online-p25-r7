@@ -538,3 +538,51 @@ test('P27 mercato : les identifiants déterministes de transfert restent bornés
   assert.equal(first.transfers[0].id,second.transfers[0].id);
  }finally{rmSync(a,{recursive:true,force:true});rmSync(b,{recursive:true,force:true});}
 });
+
+
+test('P27 transferts système : refuse les identifiants rembourrés au lieu de les normaliser',()=>{
+ const f=setup();try{
+  const service=new P27SystemTransferService(f.directory,{clubManager:f.manager,financeService:f.financeService});
+  const valid={id:'ai-transfer-strict-identity',fromClubId:'club-a',toClubId:'club-b',playerId:'system-player-1',fee:900};
+  for(const field of ['id','fromClubId','toClubId','playerId']){
+   assert.deepEqual(service.transfer({...valid,[field]:' '+valid[field]}),{ok:false,reason:'invalid-request'});
+   assert.deepEqual(service.transfer({...valid,[field]:valid[field]+' '}),{ok:false,reason:'invalid-request'});
+  }
+  assert.equal(service.state.transfers.length,0);
+  assert.equal(f.manager.getClub('club-a').roster.some(player=>player.id==='system-player-1'),true);
+ }finally{f.cleanup();}
+});
+
+test('P27 mercato : refuse une fenêtre avec espaces périphériques sans créer de clé différente',()=>{
+ const f=setup();try{
+  const service=new P27SystemTransferService(f.directory,{clubManager:f.manager,financeService:f.financeService});
+  assert.deepEqual(service.simulateMarket({windowId:' market-window-2028-01 ',now:Date.parse('2028-01-01T00:00:00.000Z')}),{
+   ok:false,reason:'invalid-market-window',transfers:[]
+  });
+  assert.equal(service.state.transfers.length,0);
+ }finally{f.cleanup();}
+});
+
+
+test('P27 finance : refuse un journal de reprise de transferts incohérent ou ambigu au redémarrage',()=>{
+ const validTransfer={id:'journal-transfer-001',fromClubId:'club-b',toClubId:'club-a',fee:900,
+  createdAt:1700000000000,debitPosted:true,creditPosted:true,status:'completed'};
+ const validWage={id:'journal-wage-001',clubId:'club-a',amount:500,createdAt:1700000000000,posted:false};
+ const cases=[
+  {name:'duplicate transfer id',transfers:[validTransfer,validTransfer],playerWages:[]},
+  {name:'credit without debit',transfers:[{...validTransfer,debitPosted:false,creditPosted:true,status:'pending'}],playerWages:[]},
+  {name:'completed without both checkpoints',transfers:[{...validTransfer,creditPosted:false,status:'completed'}],playerWages:[]},
+  {name:'missing transfer timestamp',transfers:[(({createdAt,...rest})=>rest)(validTransfer)],playerWages:[]},
+  {name:'duplicate wage id',transfers:[],playerWages:[validWage,validWage]},
+  {name:'missing wage timestamp',transfers:[],playerWages:[(({createdAt,...rest})=>rest)(validWage)]}
+ ];
+ for(const item of cases){
+  const f=setup();
+  try{
+   writeFileSync(path.join(f.directory,'transfer-finance-journal.json'),
+    JSON.stringify({version:1,transfers:item.transfers,playerWages:item.playerWages}));
+   assert.throws(()=>new JsonClubFinanceService(f.directory,{clubs:[...f.manager.clubs.values()]}),
+    /TRANSFER_FINANCE_JOURNAL_CORRUPT/,item.name);
+  }finally{f.cleanup();}
+ }
+});

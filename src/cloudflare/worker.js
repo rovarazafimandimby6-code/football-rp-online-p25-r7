@@ -13,6 +13,9 @@ import { D1AccountSnapshotRepository } from "./account-snapshot-repository.js";
 import { D1PlayerShopRepository } from "./player-shop-repository.js";
 import { verifyCareerIngestSignature } from "./career-ingest-auth.js";
 import { D1MatchRoomRepository } from "./match-room-repository.js";
+import { D1ClubRepository } from "./club-repository.js";
+import { D1BankRepository } from "./bank-repository.js";
+import { D1SponsorshipRepository } from "./sponsorship-repository.js";
 export { P27MatchRoomDurableObject } from "./match-room-object.js";
 
 const MAX_BODY_BYTES = 8 * 1024;
@@ -80,6 +83,19 @@ function sessionTokenFromRequest(request) {
   const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
   if (bearer) return bearer;
   return cookieValue(request, ACCOUNT_SESSION_COOKIE);
+}
+
+async function constantTimeTokenMatch(supplied, expected) {
+  if (typeof supplied !== "string" || typeof expected !== "string" || !supplied || !expected) return false;
+  const encoder = new TextEncoder();
+  const [left,right] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(supplied)),
+    crypto.subtle.digest("SHA-256", encoder.encode(expected)),
+  ]);
+  const a = new Uint8Array(left), b = new Uint8Array(right);
+  let difference = 0;
+  for (let index = 0; index < a.length; index++) difference |= a[index] ^ b[index];
+  return difference === 0;
 }
 
 function accountSessionCookie(token) {
@@ -161,6 +177,7 @@ function errorResponse(error) {
     code === "INVALID_ATTRIBUTE" ||
     code === "INVALID_PROGRESSION_MODE" ||
     code === "INVALID_PROGRESSION_AMOUNT" ||
+    code === "INVALID_PROGRESSION_REQUEST_ID" ||
     code === "INVALID_MATCH_REWARD" ||
     code === "INVALID_PLAYER_ID" ||
     code === "INVALID_CAREER_CURSOR" ||
@@ -457,6 +474,13 @@ const worker = {
   async fetch(request, env = {}) {
     const url = new URL(request.url);
 
+    // Economic outbox rows are client-controlled proposals, not proof of a valid
+    // transaction. Keep client settlement closed until trusted event producers
+    // and an atomic D1 settlement repository are deployed.
+    if (url.pathname === "/api/economy/sync") {
+      return json(405, { error: "ECONOMIC_SYNC_NOT_AVAILABLE" });
+    }
+
     if (request.method === "GET" && url.pathname === "/health") {
       return json(200, {
         ok: true,
@@ -584,6 +608,76 @@ const worker = {
       }
     }
 
+    // CAPITAL ONEIR: authenticated owner-scoped savings, history and current-to-savings movements.
+    if (["/api/bank/me","/api/bank/history","/api/bank/transfer"].includes(url.pathname)) {
+      const isTransfer = url.pathname === "/api/bank/transfer";
+      if ((isTransfer && request.method !== "POST") || (!isTransfer && request.method !== "GET"))
+        return json(405, { error:"METHOD_NOT_ALLOWED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error:"D1_BINDING_MISSING" });
+      if (isTransfer) {
+        const origin = request.headers.get("origin");
+        if (origin) {
+          try { if (!isAllowedOrigin(request, env)) return json(403, { error:"ORIGIN_NOT_ALLOWED" }); }
+          catch { return json(403, { error:"ORIGIN_NOT_ALLOWED" }); }
+        }
+      }
+      const account = await new D1PasswordlessAccountRepository(env.P27_DB)
+        .resolve(sessionTokenFromRequest(request));
+      if (!account) return json(401, { error:"SESSION_EXPIRED" });
+      const bank = new D1BankRepository(env.P27_DB);
+      try {
+        if (!isTransfer) {
+          const ownerType = url.searchParams.get("ownerType") || "player";
+          if (!["player","club"].includes(ownerType)) return json(400, { error:"INVALID_BANK_OWNER_TYPE" });
+          if (url.pathname === "/api/bank/me") {
+            const result = await bank.summary(account.id, ownerType);
+            return json(result.ok ? 200 : 404, result);
+          }
+          const limit = url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : 50;
+          const before = url.searchParams.has("before") ? Number(url.searchParams.get("before")) : null;
+          const result = await bank.history(account.id, ownerType, { limit, before });
+          return json(result.ok ? 200 : 404, result);
+        }
+        const body = await readJson(request);
+        const result = await bank.transfer(account.id, {
+          ownerType:body.ownerType ?? "player",
+          action:body.action,
+          amount:body.amount,
+          requestId:body.requestId,
+        });
+        const status = result.ok ? 200 :
+          ["player-not-found","club-not-found"].includes(result.reason) ? 404 :
+          result.reason === "invalid-bank-transfer" ? 400 : 409;
+        return json(status, result);
+      } catch (error) {
+        if (error?.message === "INVALID_BANK_PAGINATION") return json(400,{error:error.message});
+        return errorResponse(error);
+      }
+    }
+
+    // Read-only club treasury view: ownership is resolved from the authenticated D1 session.
+    // Money-moving commands remain disabled until trusted business-event producers are connected.
+    if (url.pathname === "/api/clubs/me/finance") {
+      if (request.method !== "GET") return json(405, { error: "METHOD_NOT_ALLOWED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") {
+        return json(503, { error: "D1_BINDING_MISSING" });
+      }
+      const account = await new D1PasswordlessAccountRepository(env.P27_DB)
+        .resolve(sessionTokenFromRequest(request));
+      if (!account) return json(401, { error: "SESSION_EXPIRED" });
+      try {
+        const clubs = new D1ClubRepository(env.P27_DB);
+        const owned = await clubs.listOwnedClubs(account.id);
+        const finance = await Promise.all(owned.map(async club => ({
+          clubId: club.clubId,
+          balance: club.balance,
+          financeRevision: club.financeRevision,
+          recentEntries: await clubs.listFinanceEntriesForOwner(club.clubId, account.id, { limit: 25 }),
+        })));
+        return json(200, { clubs: finance });
+      } catch (error) { return errorResponse(error); }
+    }
+
     // Unified player-shop API used by the current in-game shop client.
     // Club-shop requests remain on the authoritative server until club ownership and treasury are D1-backed.
     if (url.pathname === "/api/shop" && request.method === "GET" && (url.searchParams.get("shop") || "player") === "player") {
@@ -686,7 +780,7 @@ const worker = {
         const body = await readJson(request);
         const mode = body.action === "train" ? "training" : body.action === "practice" ? "practice" : null;
         if (!mode) return json(400, { error: "INVALID_PROGRESSION_ACTION" });
-        const result = await repository.spend(account.id, body.attribute, body.amount, mode);
+        const result = await repository.spend(account.id, body.attribute, body.amount, mode, body.requestId ?? null);
         return json(result.ok ? 200 : 409, result);
       } catch (error) {
         if (error?.message === "PROGRESSION_CONCURRENT_UPDATE") return json(409, { error: error.message });
@@ -715,6 +809,159 @@ const worker = {
       try {
         const result = await new D1PlayerCareerRepository(env.P27_DB).recordFinalizedMatch(body.accountId, body.playerId, body.match);
         return json(200, { accepted: true, duplicate: result.duplicate === true, revision: result.career?.totals?.revision ?? null });
+      } catch (error) { return errorResponse(error); }
+    }
+
+    // Administrative sponsor-pool funding. No pool budget can be created
+    // without the separately configured server-side administrator token.
+    if (url.pathname === "/internal/sponsors/pools/fund") {
+      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
+      if (typeof env.P27_ADMIN_TOKEN !== "string" || env.P27_ADMIN_TOKEN.length < 32)
+        return json(503, { error: "ADMIN_FUNDING_NOT_CONFIGURED" });
+      const suppliedToken = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+      if (!await constantTimeTokenMatch(suppliedToken, env.P27_ADMIN_TOKEN))
+        return json(401, { error: "ADMIN_UNAUTHORIZED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error: "D1_BINDING_MISSING" });
+      try {
+        const body = await readJson(request);
+        const result = await new D1SponsorshipRepository(env.P27_DB).fundPool({
+          allocationId: body.allocationId,
+          poolId: body.poolId,
+          sponsorId: body.sponsorId,
+          amount: body.amount,
+          fundedAt: body.fundedAt,
+          fundedBy: "platform-admin",
+        });
+        return json(result.ok ? 200 : 409, result);
+      } catch (error) { return errorResponse(error); }
+    }
+
+    // Sponsor lifecycle producer. Contract signatures, milestone schedules and
+    // verified event evidence must originate from a trusted backend using this HMAC.
+    if (url.pathname === "/internal/sponsors/lifecycle") {
+      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
+      if (typeof env.P27_SPONSOR_INGEST_SECRET !== "string" || env.P27_SPONSOR_INGEST_SECRET.length < 32)
+        return json(503, { error: "SPONSOR_INGEST_NOT_CONFIGURED" });
+      let rawBody;
+      try {
+        rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) return json(413, { error: "BODY_TOO_LARGE" });
+      } catch { return json(400, { error: "INVALID_BODY" }); }
+      if (!await verifyCareerIngestSignature(
+        env.P27_SPONSOR_INGEST_SECRET, rawBody, request.headers.get("x-p27-signature"),
+      )) return json(401, { error: "SPONSOR_INGEST_UNAUTHORIZED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error: "D1_BINDING_MISSING" });
+      let body;
+      try {
+        body = JSON.parse(rawBody);
+        if (!body || typeof body !== "object" || Array.isArray(body) ||
+            typeof body.action !== "string") throw new Error();
+      } catch { return json(400, { error: "INVALID_SPONSOR_EVENT" }); }
+      try {
+        const sponsors = new D1SponsorshipRepository(env.P27_DB);
+        let result;
+        if (body.action === "create-contract") {
+          result = await sponsors.reserveContract(body.contract || {});
+        } else if (body.action === "settle-installment") {
+          result = await sponsors.settleInstallment(body.contractId, body.milestone, { now: body.occurredAt });
+        } else if (body.action === "validate-bonus") {
+          result = await sponsors.validateBonus(body.contractId, {
+            bonusId: body.bonusId, eventId: body.eventId, amount: body.amount,
+            evidenceHash: body.evidenceHash, validatedBy: "trusted-sponsor-event-authority",
+            now: body.occurredAt,
+          });
+        } else if (body.action === "settle-bonus") {
+          result = await sponsors.settleBonus(body.contractId, body.bonusId, { now: body.occurredAt });
+        } else if (body.action === "close-contract") {
+          result = await sponsors.closeContract(body.contractId, { now: body.occurredAt });
+        } else {
+          return json(400, { error: "UNSUPPORTED_SPONSOR_ACTION" });
+        }
+        return json(result.ok ? 200 : 409, result);
+      } catch (error) { return errorResponse(error); }
+    }
+
+    // Trusted payroll producer: resolves the club owner and player account
+    // from D1; caller-supplied account IDs are never used as authority.
+    if (url.pathname === "/internal/payroll/settlement") {
+      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
+      if (typeof env.P27_PAYROLL_INGEST_SECRET !== "string" || env.P27_PAYROLL_INGEST_SECRET.length < 32)
+        return json(503, { error: "PAYROLL_INGEST_NOT_CONFIGURED" });
+      let rawBody;
+      try {
+        rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) return json(413, { error: "BODY_TOO_LARGE" });
+      } catch { return json(400, { error: "INVALID_BODY" }); }
+      const validSignature = await verifyCareerIngestSignature(
+        env.P27_PAYROLL_INGEST_SECRET, rawBody, request.headers.get("x-p27-signature"),
+      );
+      if (!validSignature) return json(401, { error: "PAYROLL_INGEST_UNAUTHORIZED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error: "D1_BINDING_MISSING" });
+      let body;
+      try {
+        body = JSON.parse(rawBody);
+        if (!body || typeof body !== "object" || Array.isArray(body) ||
+            typeof body.clubId !== "string" || !/^[a-z0-9][a-z0-9-]{0,47}$/i.test(body.clubId) ||
+            typeof body.recipientPlayerId !== "string" || !/^FRP-[0-9]{6}$/.test(body.recipientPlayerId) ||
+            !["salary", "player-bonus"].includes(body.category))
+          throw new Error();
+      } catch { return json(400, { error: "INVALID_PAYROLL_EVENT" }); }
+      try {
+        const clubs = new D1ClubRepository(env.P27_DB);
+        const club = await clubs.getClub(body.clubId);
+        if (!club || !club.ownerAccountId) return json(409, { error: "CLUB_PAYROLL_OWNER_REQUIRED" });
+        const recipient = await env.P27_DB.prepare(
+          "SELECT account_id FROM p27_player_identities WHERE player_id=?"
+        ).bind(body.recipientPlayerId).first();
+        if (!recipient?.account_id) return json(404, { error: "PLAYER_IDENTITY_NOT_FOUND" });
+        const result = await clubs.payPlayerFromClub(club.clubId, club.ownerAccountId, {
+          paymentId: body.paymentId,
+          recipientAccountId: recipient.account_id,
+          amount: body.amount,
+          category: body.category,
+          description: body.description,
+          createdAt: body.createdAt,
+        });
+        return json(result.ok ? 200 : 409, result);
+      } catch (error) { return errorResponse(error); }
+    }
+
+    // Trusted match authority only: reward inputs are accepted only with the
+    // timestamped HMAC used by the career-result ingestion boundary.
+    if (url.pathname === "/internal/matches/reward") {
+      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
+      if (typeof env.P27_MATCH_INGEST_SECRET !== "string" || env.P27_MATCH_INGEST_SECRET.length < 32)
+        return json(503, { error: "MATCH_INGEST_NOT_CONFIGURED" });
+      let rawBody;
+      try {
+        rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) return json(413, { error: "BODY_TOO_LARGE" });
+      } catch { return json(400, { error: "INVALID_BODY" }); }
+      const validSignature = await verifyCareerIngestSignature(
+        env.P27_MATCH_INGEST_SECRET, rawBody, request.headers.get("x-p27-signature"),
+      );
+      if (!validSignature) return json(401, { error: "MATCH_INGEST_UNAUTHORIZED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error: "D1_BINDING_MISSING" });
+      let body;
+      try {
+        body = JSON.parse(rawBody);
+        if (!body || typeof body !== "object" || Array.isArray(body) ||
+            !body.match || typeof body.match !== "object" || Array.isArray(body.match))
+          throw new Error();
+      } catch { return json(400, { error: "INVALID_JSON" }); }
+      try {
+        const identity = await new D1PlayerIdentityRepository(env.P27_DB).getByAccountId(body.accountId);
+        if (!identity || identity.playerId !== body.playerId) return json(409, { error: "PLAYER_IDENTITY_MISMATCH" });
+        const result = await new D1PlayerProgressionRepository(env.P27_DB).grantMatchReward(body.accountId, {
+          matchId: body.match.matchId,
+          result: body.match.result,
+          minutesPlayedMs: body.match.minutesPlayedMs,
+          rating: body.match.rating,
+        });
+        return json(200, {
+          accepted: true, duplicate: result.duplicate === true,
+          playerId: identity.playerId, reward: result.reward, revision: result.revision,
+        });
       } catch (error) { return errorResponse(error); }
     }
 

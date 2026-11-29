@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import worker from "../src/cloudflare/worker.js";
 
 const request = (path, init) => new Request("https://p27-cloudflare.test" + path, init);
@@ -139,6 +140,102 @@ test("Cloudflare API rejects unconfigured browser origins", async () => {
   const response = await worker.fetch(request("/health", { headers: { origin: "https://attacker.example" } }), {});
   assert.equal(response.status, 403);
   assert.equal((await response.json()).error, "ORIGIN_NOT_ALLOWED");
+});
+
+test("sponsor lifecycle accepts only a separately signed trusted producer event", async () => {
+  const body = JSON.stringify({
+    action: "settle-installment", contractId: "sponsor-contract-01",
+    milestone: "activation", occurredAt: 1795950000000,
+  });
+  const missingSecret = await worker.fetch(request("/internal/sponsors/lifecycle", {
+    method: "POST", headers: { "content-type": "application/json" }, body,
+  }), {});
+  assert.equal(missingSecret.status, 503);
+  assert.equal((await missingSecret.json()).error, "SPONSOR_INGEST_NOT_CONFIGURED");
+
+  const invalidSignature = await worker.fetch(request("/internal/sponsors/lifecycle", {
+    method: "POST", headers: {
+      "content-type": "application/json",
+      "x-p27-signature": `t=${Math.floor(Date.now()/1000)},v1=${"0".repeat(64)}`,
+    }, body,
+  }), { P27_SPONSOR_INGEST_SECRET: "s".repeat(64) });
+  assert.equal(invalidSignature.status, 401);
+  assert.equal((await invalidSignature.json()).error, "SPONSOR_INGEST_UNAUTHORIZED");
+});
+
+test("sponsor pool funding requires the separate administrator token", async () => {
+  const body = JSON.stringify({
+    allocationId: "sponsor-fund-0001", poolId: "players",
+    sponsorId: "orange", amount: 10000,
+  });
+  const missingToken = await worker.fetch(request("/internal/sponsors/pools/fund", {
+    method: "POST", headers: { "content-type": "application/json" }, body,
+  }), {});
+  assert.equal(missingToken.status, 503);
+  assert.equal((await missingToken.json()).error, "ADMIN_FUNDING_NOT_CONFIGURED");
+
+  const invalidToken = await worker.fetch(request("/internal/sponsors/pools/fund", {
+    method: "POST", headers: {
+      "content-type": "application/json", authorization: "Bearer " + "x".repeat(64),
+    }, body,
+  }), { P27_ADMIN_TOKEN: "a".repeat(64) });
+  assert.equal(invalidToken.status, 401);
+  assert.equal((await invalidToken.json()).error, "ADMIN_UNAUTHORIZED");
+
+  const validToken = "a".repeat(64);
+  const authorizedButNoDatabase = await worker.fetch(request("/internal/sponsors/pools/fund", {
+    method: "POST", headers: {
+      "content-type": "application/json", authorization: "Bearer " + validToken,
+    }, body,
+  }), { P27_ADMIN_TOKEN: validToken });
+  assert.equal(authorizedButNoDatabase.status, 503);
+  assert.equal((await authorizedButNoDatabase.json()).error, "D1_BINDING_MISSING");
+});
+
+test("payroll and player bonus settlement requires a separate trusted HMAC authority", async () => {
+  const body = JSON.stringify({
+    clubId: "club-alpha", recipientPlayerId: "FRP-000002",
+    paymentId: "salary-week-0001", amount: 250, category: "salary",
+  });
+  const missingSecret = await worker.fetch(request("/internal/payroll/settlement", {
+    method: "POST", headers: { "content-type": "application/json" }, body,
+  }), {});
+  assert.equal(missingSecret.status, 503);
+  assert.equal((await missingSecret.json()).error, "PAYROLL_INGEST_NOT_CONFIGURED");
+
+  const invalidSignature = await worker.fetch(request("/internal/payroll/settlement", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-p27-signature": `t=${Math.floor(Date.now() / 1000)},v1=` + "0".repeat(64) },
+    body,
+  }), { P27_PAYROLL_INGEST_SECRET: "p".repeat(64) });
+  assert.equal(invalidSignature.status, 401);
+  assert.equal((await invalidSignature.json()).error, "PAYROLL_INGEST_UNAUTHORIZED");
+});
+
+test("match reward settlement is server-to-server only and requires the HMAC secret", async () => {
+  const body = JSON.stringify({
+    accountId: "123e4567-e89b-42d3-a456-426614174000",
+    playerId: "FRP-000001",
+    match: { matchId: "match-000001", result: "win", minutesPlayedMs: 180000, rating: 7 },
+  });
+  const missingSecret = await worker.fetch(request("/internal/matches/reward", {
+    method: "POST", headers: { "content-type": "application/json" }, body,
+  }), {});
+  assert.equal(missingSecret.status, 503);
+  assert.equal((await missingSecret.json()).error, "MATCH_INGEST_NOT_CONFIGURED");
+
+  const invalidSignature = await worker.fetch(request("/internal/matches/reward", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-p27-signature": `t=${Math.floor(Date.now() / 1000)},v1=` + "0".repeat(64) },
+    body,
+  }), { P27_MATCH_INGEST_SECRET: "s".repeat(64) });
+  assert.equal(invalidSignature.status, 401);
+  assert.equal((await invalidSignature.json()).error, "MATCH_INGEST_UNAUTHORIZED");
+
+  const wrongMethod = await worker.fetch(request("/internal/matches/reward"), {
+    P27_MATCH_INGEST_SECRET: "s".repeat(64),
+  });
+  assert.equal(wrongMethod.status, 405);
 });
 
 test("match room gateway never trusts client-supplied account or career identity", async () => {
@@ -283,4 +380,118 @@ test("account recovery snapshot route is read-only and requires a D1-backed sess
   const anonymous = await worker.fetch(request("/api/account/snapshot"), { P27_DB: db });
   assert.equal(anonymous.status, 401);
   assert.equal((await anonymous.json()).error, "SESSION_EXPIRED");
+});
+
+
+test("club treasury API is read-only and requires an authenticated D1 account",async()=>{
+  const missingDb=await worker.fetch(request("/api/clubs/me/finance"),{});
+  assert.equal(missingDb.status,503);
+  assert.equal((await missingDb.json()).error,"D1_BINDING_MISSING");
+
+  const db={prepare(){return {bind(){return this;},first:async()=>null,all:async()=>({results:[]})};},batch:async()=>[]};
+  const anonymous=await worker.fetch(request("/api/clubs/me/finance"),{P27_DB:db});
+  assert.equal(anonymous.status,401);
+  assert.equal((await anonymous.json()).error,"SESSION_EXPIRED");
+
+  const writeAttempt=await worker.fetch(request("/api/clubs/me/finance",{
+    method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({amount:999999,direction:"income"})
+  }),{P27_DB:db});
+  assert.equal(writeAttempt.status,405);
+  assert.equal((await writeAttempt.json()).error,"METHOD_NOT_ALLOWED");
+});
+
+
+test("club treasury API returns only the authenticated owner's D1 clubs and recent entries",async()=>{
+  const token="authenticated-session-token-000000000000000000";
+  const tokenHash=createHash("sha256").update(token).digest("hex");
+  const accountId="11111111-1111-4111-8111-111111111111";
+  const queries=[];
+  const db={
+    prepare(sql){
+      let values=[];
+      const statement={
+        bind(...args){values=args;return statement;},
+        async first(){
+          queries.push({sql,values});
+          if(sql.includes("FROM p27_account_sessions")) return {
+            id:accountId,username:"player-one",display_name:"Player One",passwordless:1,player_id:"FRP-000001",created_at:1
+          };
+          return null;
+        },
+        async all(){
+          queries.push({sql,values});
+          if(sql.includes("FROM p27_clubs c JOIN p27_club_finance_accounts")) return {
+            results:[{clubId:"club-owned",ownershipRevision:2,balance:900,financeRevision:4}]
+          };
+          if(sql.includes("FROM p27_club_finance_entries e JOIN p27_clubs")) return {
+            results:[{id:"entry-1",category:"ticketing",amount:100,direction:"income",description:"Matchday",referenceId:null,balanceAfter:900,createdAt:10}]
+          };
+          return {results:[]};
+        }
+      };
+      return statement;
+    },
+    batch:async()=>[]
+  };
+  const response=await worker.fetch(request("/api/clubs/me/finance",{
+    headers:{authorization:"Bearer "+token}
+  }),{P27_DB:db});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{clubs:[{
+    clubId:"club-owned",balance:900,financeRevision:4,
+    recentEntries:[{id:"entry-1",category:"ticketing",amount:100,direction:"income",description:"Matchday",referenceId:null,balanceAfter:900,createdAt:10}]
+  }]});
+  assert.ok(queries.some(query=>query.sql.includes("FROM p27_account_sessions")&&query.values[0]===tokenHash));
+  assert.ok(queries.some(query=>query.sql.includes("c.owner_account_id=?")&&query.values[0]===accountId));
+  assert.ok(queries.some(query=>query.sql.includes("c.owner_account_id=?")&&query.values[1]===accountId));
+  assert.equal(queries.some(query=>query.values.includes("another-account")),false);
+});
+
+test("economic sync route refuses client-submitted ledger operations until trusted settlement exists", async () => {
+  const response = await worker.fetch(new Request("https://p27.example.test/api/economy/sync", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      operationId: "client-forged-operation-0001",
+      accountId: "attacker-account",
+      entries: [{ ownerType: "player", ownerId: "FRP-123456", direction: "credit", category: "match-reward", amount: 999999, currency: "coins" }]
+    })
+  }), {});
+  assert.equal(response.status, 405);
+  assert.equal((await response.json()).error, "ECONOMIC_SYNC_NOT_AVAILABLE");
+});
+
+
+test("CAPITAL ONEIR bank routes require a session and reject cross-origin transfers",async()=>{
+  const wrongMethod=await worker.fetch(request("/api/bank/transfer",{method:"GET"}),{});
+  assert.equal(wrongMethod.status,405);
+  assert.equal((await wrongMethod.json()).error,"METHOD_NOT_ALLOWED");
+  const missingDb=await worker.fetch(request("/api/bank/me"),{});
+  assert.equal(missingDb.status,503);
+  assert.equal((await missingDb.json()).error,"D1_BINDING_MISSING");
+
+  const db={prepare(){return {bind(){return this;},first:async()=>null,all:async()=>({results:[]})};},batch:async()=>[]};
+  const anonymous=await worker.fetch(request("/api/bank/me"),{P27_DB:db});
+  assert.equal(anonymous.status,401);
+  assert.equal((await anonymous.json()).error,"SESSION_EXPIRED");
+
+  const anonymousHistory=await worker.fetch(request("/api/bank/history"),{P27_DB:db});
+  assert.equal(anonymousHistory.status,401);
+  assert.equal((await anonymousHistory.json()).error,"SESSION_EXPIRED");
+  const wrongSummaryMethod=await worker.fetch(request("/api/bank/me",{method:"POST"}),{P27_DB:db});
+  assert.equal(wrongSummaryMethod.status,405);
+
+  const crossOrigin=await worker.fetch(request("/api/bank/transfer",{
+    method:"POST",headers:{origin:"https://attacker.example","content-type":"application/json"},
+    body:JSON.stringify({action:"deposit",amount:999999999,requestId:"forged-bank-request"})
+  }),{P27_DB:db});
+  assert.equal(crossOrigin.status,403);
+  assert.equal((await crossOrigin.json()).error,"ORIGIN_NOT_ALLOWED");
+
+  const anonymousWrite=await worker.fetch(request("/api/bank/transfer",{
+    method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({action:"deposit",amount:100,requestId:"anonymous-bank-01"})
+  }),{P27_DB:db});
+  assert.equal(anonymousWrite.status,401);
+  assert.equal((await anonymousWrite.json()).error,"SESSION_EXPIRED");
 });

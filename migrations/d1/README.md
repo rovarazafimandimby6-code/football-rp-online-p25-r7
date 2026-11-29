@@ -15,7 +15,8 @@ SQL migrations are applied in CI against Wrangler's local SQLite-backed D1 emula
 - `0009_season_calendar.sql`: season calendar state.
 - `0010_player_shop.sql`: player-owned shop purchases, inventory and resale journal.
 - `0011_club_ownership_finance.sql`: canonical club owner references, ownership audit events, collective treasury balances and immutable finance entries.
-- `0012_club_finance_contracts_checkpoints.sql`: sponsor contracts, loans, payroll checkpoints and transfer/player-wage recovery checkpoints.
+- `0012_club_finance_contracts_checkpoints.sql`: sponsor contracts, loans, payroll checkpoints and transfer/player-wage recovery checkpoints.\n- `0013_match_room_registry.sql`: match-room discovery metadata and immutable finalized-result receipts.\n- `0014_economic_sync_receipts.sql`: durable idempotency receipts, monotone server revisions and immutable economic entries for the future offline transaction relay.
+- `0015_economic_receipt_integrity.sql`: immutable operation receipts and database-enforced balancing for paired debit/credit entries.
 
 ## Career write boundary
 
@@ -69,3 +70,20 @@ Migration `0013_match_room_registry.sql` adds a small D1 discovery index for mat
 - insert-once result persistence, duplicate acknowledgement and conflict rejection when a room ID is reused with different result data.
 
 The repository is now wired to the first Durable Object room adapter and Worker HTTP routes on the P27 development branch. The object stores live checkpoints; D1 stores discovery metadata and the immutable result ledger. The current adapter supports guest rooms only: account-backed career/reward ingestion, WebSocket transport, competition/RP fixtures and full matchmaking are not yet enabled. Migration 0013 remains forward-only and has not been applied remotely. CI/local SQLite validation is required before any remote application. Do not enable production matchmaking or claim complete online-career readiness from this first slice.
+
+
+## Economic transaction sync boundary (migration 0014)
+
+Migration `0014_economic_sync_receipts.sql` creates the durable receipt/entry schema needed by the economic outbox. A unique `operation_id` stores a canonical payload hash and receives a monotonically increasing `server_version`; up to two immutable debit/credit entries can be attached to that receipt. The schema restricts currency to `coins`, validates positive integer amounts and prevents entry updates/deletes.
+
+This migration is storage groundwork only. There is no D1 economic repository, authenticated Worker endpoint, atomic balance application, or production dual-write path in this change. Do not interpret a receipt row as a completed balance posting until the future repository applies the authoritative player/club ledger update and inserts the receipt and entries in the same D1 transaction. The Node JSON stores remain authoritative; migration 0014 is local-CI validated only and has not been applied remotely.
+
+
+Migration 0015 strengthens the receipt schema without enabling settlement. Operation receipts cannot be updated or deleted. If an operation has a second entry, D1 requires entry 0 to exist first and requires the second entry to have the same amount, the opposite direction and a different owner. Single-entry operations remain permitted for explicitly authorized issuance/sink flows. The Worker still has no economic-sync endpoint and no balance application; this constraint layer is not a payment processor.
+
+
+Economic receipt integrity is covered by `tests/economic-sync-migrations.test.mjs`, which applies migrations 0001, 0014 and 0015 to in-memory SQLite and verifies valid single/pair entries, pair rejection cases, receipt/entry immutability, foreign-key enforcement and duplicate operation IDs. This test validates schema constraints only; it does not simulate authenticated Worker settlement or balance application.
+
+- `0016_bank_savings_accounts.sql`: player and club savings accounts with atomic transfers.
+- `0017_sponsorship_settlement.sql`: sponsor program pools, contracts, 30/40/30 installments, bonus claims and immutable settlement receipts.
+- `0018_sponsor_pool_funding.sql`: immutable administrator-authorized funding receipts for sponsor pools.

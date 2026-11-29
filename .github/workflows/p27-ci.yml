@@ -2,9 +2,9 @@ name: P27 CI
 
 on:
   push:
-    branches: [p27-dev, p27-apk-build, p27-dls-inspired-redesign, p27-home-navigation-refit, p27-dls26-global-adaptation]
+    branches: [p27-dev, p27-apk-build, p27-dls-inspired-redesign, p27-home-navigation-refit, p27-dls26-global-adaptation, p27-finance-sponsorship-integration, p27-audio-language-v1]
   pull_request:
-    branches: [p27-dev, p27-dls-inspired-redesign]
+    branches: [p27-dev, p27-dls-inspired-redesign, p27-dls26-global-adaptation, p27-finance-sponsorship-integration]
   workflow_dispatch:
 
 permissions:
@@ -32,6 +32,11 @@ jobs:
           node --check src/player-shop-ui.js
           node --check src/online-account-client.js
           node --check server/index.js
+      - name: Audit the 156-club economy and cashflow baselines
+        run: |
+          npm run simulate:p27:economy
+          npm run simulate:p27:economy -- --sponsor-budget=475000
+          npm run simulate:p27:cashflow
       - name: Apply all D1 migrations to local SQLite emulator
         run: npx --yes wrangler@4 d1 migrations apply p27-world --local --config wrangler.toml
       - name: Check Cloudflare Worker syntax

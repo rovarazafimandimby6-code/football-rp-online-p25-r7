@@ -4,11 +4,16 @@ import path from 'node:path';
 
 const ATTRIBUTES = Object.freeze({ pace:55, shooting:50, passing:50, defense:45, stamina:55, control:50 });
 const clampInt = (value, min, max, fallback=min) => Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Math.round(Number(value)))) : fallback;
-const emptyProgression = () => ({ level:1, experience:0, coins:250, trainingPoints:0, attributes:{...ATTRIBUTES}, processedMatchIds:[], coinTransactions:[] });
+const emptyProgression = () => ({ level:1, experience:0, coins:250, trainingPoints:0, attributes:{...ATTRIBUTES}, processedMatchIds:[], coinTransactions:[], legacyWalletImported:false, processedSalaryEventIds:[] });
+function retainCoinTransactions(transactions) {
+  const ordinary = transactions.filter(tx => !tx.id.startsWith('bank-'));
+  const retainedOrdinary = new Set(ordinary.slice(-12000));
+  return transactions.filter(tx => tx.id.startsWith('bank-') || retainedOrdinary.has(tx));
+}
 function normalize(value = {}) {
   const attrs = value.attributes && typeof value.attributes === 'object' ? value.attributes : {};
   const level = clampInt(value.level,1,99,1);
-  return { level, experience: level >= 99 ? 0 : clampInt(value.experience,0,1_000_000_000), coins:clampInt(value.coins,0,1_000_000_000,250), trainingPoints:clampInt(value.trainingPoints,0,100_000), attributes:Object.fromEntries(Object.keys(ATTRIBUTES).map(key=>[key,clampInt(attrs[key],1,99,ATTRIBUTES[key])])), processedMatchIds:Array.isArray(value.processedMatchIds)?[...new Set(value.processedMatchIds.filter(id=>typeof id==='string'&&id.trim()).map(id=>id.slice(0,64)))].slice(-2000):[], coinTransactions:Array.isArray(value.coinTransactions)?value.coinTransactions.filter(tx=>tx&&typeof tx.id==='string'&&tx.id.trim()&&['spend','credit'].includes(tx.direction)&&Number.isSafeInteger(tx.amount)&&tx.amount>0).slice(-2000).map(tx=>({id:tx.id.slice(0,100),direction:tx.direction,amount:tx.amount})):[] };
+  return { level, experience: level >= 99 ? 0 : clampInt(value.experience,0,1_000_000_000), coins:clampInt(value.coins,0,1_000_000_000,250), trainingPoints:clampInt(value.trainingPoints,0,100_000), attributes:Object.fromEntries(Object.keys(ATTRIBUTES).map(key=>[key,clampInt(attrs[key],1,99,ATTRIBUTES[key])])), processedMatchIds:Array.isArray(value.processedMatchIds)?[...new Set(value.processedMatchIds.filter(id=>typeof id==='string'&&id.trim()).map(id=>id.slice(0,64)))].slice(-2000):[], coinTransactions:Array.isArray(value.coinTransactions)?retainCoinTransactions(value.coinTransactions.filter(tx=>tx&&typeof tx.id==='string'&&tx.id.trim()&&['spend','credit'].includes(tx.direction)&&Number.isSafeInteger(tx.amount)&&tx.amount>0).map(tx=>({id:tx.id.slice(0,100),direction:tx.direction,amount:tx.amount}))):[], legacyWalletImported:value.legacyWalletImported===true, processedSalaryEventIds:Array.isArray(value.processedSalaryEventIds)?[...new Set(value.processedSalaryEventIds.filter(id=>typeof id==='string'&&id.trim()).map(id=>id.slice(0,100)))].slice(-10000):[] };
 }
 function addExperience(state, amount) {
   state.experience = Math.min(1_000_000_000,state.experience+amount);
@@ -45,6 +50,44 @@ export class JsonProgressionStore {
       return {value:{duplicate:false,progression:this.get(accountId),reward:{experience,coins}}};
     });
   }
+  importLegacyWallet(accountId,{amount=0,coveredSalaryEventIds=[],importId}={}) {
+    if(!Number.isSafeInteger(amount)||amount<0||amount>1_000_000_000||
+       !Array.isArray(coveredSalaryEventIds)||coveredSalaryEventIds.some(id=>typeof id!=='string'||!id.trim()||id.length>100))
+      return {ok:false,reason:'invalid-legacy-wallet-import',progression:this.get(accountId)};
+    const id=String(importId||'legacy-wallet-import').trim();
+    if(!id||id.length>100)return {ok:false,reason:'invalid-legacy-wallet-import',progression:this.get(accountId)};
+    return this.transaction(()=>{
+      const row=this.row(accountId),p=row.progression;
+      if(p.legacyWalletImported)return {persist:false,value:{ok:true,duplicate:true,progression:this.get(accountId)}};
+      const next=p.coins+amount;
+      if(!Number.isSafeInteger(next)||next>1_000_000_000)
+        return {persist:false,value:{ok:false,reason:'coin-balance-limit',progression:this.get(accountId)}};
+      p.coins=next;
+      p.legacyWalletImported=true;
+      p.processedSalaryEventIds=[...new Set([...p.processedSalaryEventIds,...coveredSalaryEventIds])].slice(-10000);
+      if(amount>0){p.coinTransactions.push({id,direction:'credit',amount});p.coinTransactions=retainCoinTransactions(p.coinTransactions);}
+      return {value:{ok:true,duplicate:false,imported:amount,progression:this.get(accountId)}};
+    });
+  }
+  creditSalary(accountId,{eventId,amount}={}) {
+    const id=String(eventId||'').trim();
+    if(!id||id.length>100||!Number.isSafeInteger(amount)||amount<=0)
+      return {ok:false,reason:'invalid-salary-credit',progression:this.get(accountId)};
+    return this.transaction(()=>{
+      const row=this.row(accountId),p=row.progression;
+      if(p.processedSalaryEventIds.includes(id))
+        return {persist:false,value:{ok:true,duplicate:true,progression:this.get(accountId)}};
+      const next=p.coins+amount;
+      if(!Number.isSafeInteger(next)||next>1_000_000_000)
+        return {persist:false,value:{ok:false,reason:'coin-balance-limit',progression:this.get(accountId)}};
+      p.coins=next;
+      p.processedSalaryEventIds.push(id);
+      p.processedSalaryEventIds=p.processedSalaryEventIds.slice(-10000);
+      p.coinTransactions.push({id:'salary:'+id,direction:'credit',amount});
+      p.coinTransactions=retainCoinTransactions(p.coinTransactions);
+      return {value:{ok:true,duplicate:false,progression:this.get(accountId)}};
+    });
+  }
   adjustCoins(accountId,{transactionId,amount,direction}={}){
     const id=String(transactionId||'').trim().slice(0,100);
     if(!id||!Number.isSafeInteger(amount)||amount<=0||!['spend','credit'].includes(direction))return {ok:false,reason:'invalid-coin-transaction',progression:this.get(accountId)};
@@ -60,7 +103,7 @@ export class JsonProgressionStore {
       if(next>1_000_000_000)return {persist:false,value:{ok:false,reason:'coin-balance-limit',progression:this.get(accountId)}};
       p.coins=next;
       p.coinTransactions.push({id,direction,amount});
-      p.coinTransactions=p.coinTransactions.slice(-2000);
+      p.coinTransactions=retainCoinTransactions(p.coinTransactions);
       return {value:{ok:true,duplicate:false,progression:this.get(accountId)}};
     });
   }
