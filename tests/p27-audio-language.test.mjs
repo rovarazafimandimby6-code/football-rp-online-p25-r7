@@ -165,3 +165,15 @@ test('P27 commentator respects English selection, mute and event cooldowns', () 
   assert.equal(director.commentate('goal', { score: { blue: 2, red: 1 } }), false);
   director.stop();
 });
+
+
+test('P27 commentary recognizes a multi-pass attacking move in both languages', () => {
+  const director = new P27CommentaryDirector(
+    { settings: { enabled: true, commentary: 0.8, commentaryLanguage: 'fr' } },
+    { speech: { speak() {}, cancel() {} }, utteranceFactory: text => ({ text }), now: () => 90000 }
+  );
+  assert.match(director.buildLine('pass', { teamName: 'FC Horizon', passStreak: 3 }, 'fr'), /séquence collective/);
+  assert.match(director.buildLine('shot', { playerName: 'Rova', buildupPasses: 4 }, 'fr'), /combinaison collective/);
+  assert.match(director.buildLine('pass', { teamName: 'FC Horizon', passStreak: 3 }, 'en'), /passing move/);
+  assert.match(director.buildLine('shot', { playerName: 'Rova', buildupPasses: 4 }, 'en'), /team move/);
+});
