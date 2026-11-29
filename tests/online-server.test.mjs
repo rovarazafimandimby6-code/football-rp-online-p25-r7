@@ -169,6 +169,8 @@ test('P27 : durée réglementaire fixe à quatre minutes même si une autre dur�
   const manager = new RoomManager({ now: () => now, disconnectGraceMs: 300_000 });
   const room = manager.create({ durationMinutes: 3 });
   const players = fillTeams(manager, room.id);
+  const liveRoom = manager.rooms.get(room.id);
+  liveRoom.period = 2;
   now += 240_000;
   for (const player of players) manager.heartbeat(room.id, player.token);
   manager.tick(0.05);
