@@ -101,13 +101,14 @@ export class P27BankService {
     const type=ownerType,id=idOf(ownerId,64),opId=idOf(operationId,75),value=amountOf(amount);
     if(!['player','club'].includes(type)||!id||!opId||!['deposit','withdraw'].includes(action)||value===null)return {ok:false,reason:'invalid-bank-transfer'};
     if(!Number.isSafeInteger(this.now())||this.now()<0)return {ok:false,reason:'invalid-time'};
+    let operation=this.state.operations.find(x=>x.id===opId);
+    if(operation&&(operation.ownerType!==type||operation.ownerId!==id||operation.action!==action||operation.amount!==value))
+      return {ok:false,reason:'transaction-id-conflict'};
     const currentBalance=this.sourceBalance(type,id);
     if(!Number.isSafeInteger(currentBalance)||currentBalance<0)
       return {ok:false,reason:'source-account-not-found'};
     let account=this.account(type,id);
     if(!account)return {ok:false,reason:'bank-persistence-failed'};
-    let operation=this.state.operations.find(x=>x.id===opId);
-    if(operation&&(operation.ownerType!==type||operation.ownerId!==id||operation.action!==action||operation.amount!==value))return {ok:false,reason:'transaction-id-conflict'};
     if(operation?.status==='completed')return {ok:true,duplicate:true,account:clone(account)};
     if(!operation){
       if(action==='deposit'&&account.savings>1_000_000_000_000-value)return {ok:false,reason:'savings-limit-exceeded'};
