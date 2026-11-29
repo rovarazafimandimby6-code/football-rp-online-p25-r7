@@ -2344,3 +2344,14 @@
 #menu-content .bank-action-row .primary-cta,#menu-content .bank-action-row .small-action{min-height:38px;margin:0}
 #menu-content .p27-bank-panel .quick-card{background:rgba(255,255,255,.035);border-color:rgba(160,194,226,.12)}
 @media(max-width:600px){#menu-content .bank-action-row{align-items:stretch}#menu-content .bank-action-row label{flex-basis:100%}#menu-content .bank-action-row button{flex:1}}
+
+/* P27 V1 — compact language and audio preferences, DLS-inspired */
+.p27-audio-language-settings{display:grid;gap:12px;max-width:760px;margin-inline:auto}
+.p27-audio-language-settings h2{margin:0 0 4px}
+.p27-setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:46px;padding:9px 12px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.045);color:#f5f7fb;font-weight:750}
+.p27-setting-row span{font-size:clamp(11px,1.5vw,14px)}
+.p27-setting-row select{max-width:48%;min-width:132px;min-height:36px;padding:6px 9px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:#111a27;color:#fff;font:700 12px system-ui,sans-serif}
+.p27-setting-row input[type=range]{width:min(44%,220px);accent-color:#18d99a}
+.p27-setting-row input[type=checkbox]{width:20px;height:20px;accent-color:#18d99a}
+.p27-audio-language-settings .notice{margin:0;font-size:11px;line-height:1.45}
+@media(max-width:520px){.p27-setting-row{gap:8px;padding:8px}.p27-setting-row select{min-width:118px}.p27-setting-row span{max-width:58%}}
