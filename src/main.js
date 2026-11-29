@@ -1388,7 +1388,8 @@ async function startMatch(online = null) {
       onCameraMode: (mode) => { preferences.cameraMode = mode; try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {} },
       onCameraZoom: (zoom) => { preferences.cameraZoom = zoom; try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {} },
       onExitMatch: () => { p27Audio.stopAmbience(); p27Commentary.speech?.cancel?.(); showMainMenu(); },
-      onAudioEvent: (eventKey, detail) => { p27Audio.playMatchEffect(eventKey); p27Commentary.commentate(eventKey, detail); },
+      onAudioTone: (tone) => { p27Audio.playTone(tone); },
+      onAudioEvent: (eventKey, detail) => { p27Commentary.commentate(eventKey, detail); },
       onMatchEnd: (result) => {
         p27Audio.stopAmbience();
         if (online) {
