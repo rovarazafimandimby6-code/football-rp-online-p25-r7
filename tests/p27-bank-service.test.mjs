@@ -161,3 +161,28 @@ test('P27 banque : rapproche le journal bancaire avec la trésorerie source et d
   assert.ok(audit.issues.some(issue=>issue.type==='bank-orphan-club-source-entry'));
  }finally{f.cleanup();}
 });
+
+
+test('P27 banque : refuse une opération persistée qui référence un compte absent',()=>{
+ const f=setup();try{
+  writeFileSync(path.join(f.directory,'p27-bank.json'),JSON.stringify({
+   version:1,accounts:[],operations:[{id:'missing-account-op',ownerType:'player',ownerId:'player-1',action:'deposit',amount:10,status:'prepared',createdAt:1700000000000}],history:[]
+  }));
+  assert.throws(()=>new P27BankService(f.directory,{progressionStore:f.progressionStore,clubFinanceService:{store:f.store}}),/BANK_STORE_CORRUPT/);
+ }finally{f.cleanup();}
+});
+
+test('P27 banque : refuse un dépôt qui dépasserait le plafond technique du registre épargne',()=>{
+ const f=setup();try{
+  const maximum=1_000_000_000_000;
+  writeFileSync(path.join(f.directory,'p27-bank.json'),JSON.stringify({
+   version:1,accounts:[{ownerType:'player',ownerId:'player-1',savings:maximum-5,interestPaid:0}],operations:[],history:[]
+  }));
+  const restarted=new P27BankService(f.directory,{progressionStore:f.progressionStore,clubFinanceService:{store:f.store},now:()=>1700000000000});
+  const result=restarted.transfer({ownerType:'player',ownerId:'player-1',action:'deposit',amount:10,operationId:'over-limit-deposit'});
+  assert.equal(result.ok,false);
+  assert.equal(result.reason,'savings-limit-exceeded');
+  assert.equal(restarted.summary('player','player-1').savingsBalance,maximum-5);
+  assert.equal(f.progressionStore.coins,500);
+ }finally{f.cleanup();}
+});
