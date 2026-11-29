@@ -19,6 +19,7 @@ import { UIManager } from './ui.js';
 import { selectRolePlayer } from './role-presentation.js';
 import { OnlineMatchBridge } from './online-match-bridge.js';
 import { LocalMatchReplay } from './local-match-replay.js';
+import { isMatchReplayActive } from './match-replay-guard.js';
 
 export class Game {
   constructor(container, callbacks = {}) {
@@ -456,7 +457,7 @@ export class Game {
   togglePause() {
     // Les replays obligatoires sont une séquence continue : la pause ne peut pas
     // interrompre leur lecture ni laisser l'interface dans un état désynchronisé.
-    if (this.localReplay?.active || this.onlineBridge?.activeReplay) return false;
+    if (isMatchReplayActive(this.localReplay, this.onlineBridge)) return false;
     if (this.match.phase === 'playing') {
       this.match.phase = 'paused';
       this.ui.showPauseMenu(this.match, this.activePlayer);
