@@ -5,6 +5,56 @@ function resetBall(room, x = 0, z = 0) {
   room.ball = { x, y: FIELD.ballRadius, z, vx: 0, vy: 0, vz: 0, ownerId: null, lastTouchTeam: null, pendingPasserId: null };
 }
 
+export function prepareRoomKickoff(room, team) {
+  if (!['blue', 'red'].includes(team)) return false;
+  const active = [...room.players.values()].filter(player => player.isOnPitch !== false);
+  const candidates = active.filter(player => player.team === team).sort((a, b) => {
+    const score = player => (player.role === 'FWD' ? 0 : player.role === 'MID' ? 1 : player.role === 'DEF' ? 2 : 3) + (player.isBot ? 0.15 : 0);
+    return score(a) - score(b) || a.slot - b.slot;
+  });
+  const kicker = candidates[0];
+  if (!kicker) return false;
+  const direction = room.attackDirection?.[team] || (team === 'blue' ? 1 : -1);
+  for (const player of active) {
+    const ownKickoff = player.team === team;
+    const lane = (Number.isInteger(player.slot) ? player.slot : 2) - 2;
+    if (player.role === 'GK') { player.x = -direction * 24; player.z = 0; }
+    else if (ownKickoff && player.id === kicker.id) { player.x = -direction * 0.92; player.z = 0; }
+    else if (ownKickoff) {
+      const depth = player.role === 'DEF' ? 13 : player.role === 'MID' ? 7 : 7;
+      player.x = -direction * depth;
+      player.z = lane * (player.role === 'DEF' ? 3.2 : 2.8);
+    } else {
+      const depth = player.role === 'DEF' ? 13 : 10;
+      player.x = direction * depth;
+      player.z = lane * 2.5;
+    }
+    player.vx = 0; player.vz = 0;
+    player.input = { x: 0, z: 0, sprint: false };
+    player.facing = ownKickoff ? direction * Math.PI / 2 : -direction * Math.PI / 2;
+  }
+  resetBall(room);
+  room.ball.ownerId = kicker.id;
+  room.kickoffTeam = team;
+  room.kickoffPlayerId = kicker.id;
+  room.kickoffPending = true;
+  room.kickoffUntil = (Number(room.lastTickAt) || Date.now()) + 1_200;
+  room.kickoffDeadline = room.kickoffUntil + 5_000;
+  room.nextKickoffTeam = null;
+  return true;
+}
+
+export function completeRoomKickoff(room, player, now) {
+  if (!room.kickoffPending || !player || player.id !== room.kickoffPlayerId) return false;
+  const extraWait = Math.max(0, Number(now) - Number(room.kickoffUntil || now));
+  if (Number.isFinite(room.startedAt)) room.startedAt += extraWait;
+  room.kickoffPending = false;
+  room.kickoffUntil = 0;
+  room.kickoffDeadline = 0;
+  room.events.push({ type: 'kickoff', team: player.team, playerId: player.id, at: room.elapsedMs });
+  return true;
+}
+
 function kick(room, player, action) {
   const b = room.ball;
   const forwardX = Math.sin(player.facing);
@@ -63,16 +113,8 @@ export function stepRoomSimulation(room, dt) {
     }
     room.ball.vx = 0; room.ball.vy = 0; room.ball.vz = 0;
     if (wasPaused && room.goalPauseMs === 0) {
-      // Replacer les deux équipes pour une reprise lisible au rond central.
-      for (const player of room.players.values()) {
-        if (player.isOnPitch === false) continue;
-        const sign = player.team === 'blue' ? -1 : 1;
-        const lane = (Number.isInteger(player.slot) ? player.slot : 2) - 2;
-        player.x = sign * (14 + Math.max(0, 2 - Math.abs(lane)) * 1.2);
-        player.z = lane * 4.2;
-        player.facing = player.team === 'blue' ? Math.PI / 2 : -Math.PI / 2;
-      }
-      resetBall(room);
+      // L'équipe qui vient d'encaisser engage depuis le rond central.
+      prepareRoomKickoff(room, room.nextKickoffTeam || 'blue');
     }
     return;
   }
@@ -132,6 +174,7 @@ export function stepRoomSimulation(room, dt) {
       if (assistPlayer && assistPlayer.team === scorer && assistPlayer.id !== ball.lastTouchPlayerId && assistAge >= 0 && assistAge <= 12_000) { assistPlayer.stats ||= {}; assistPlayer.stats.assists = (assistPlayer.stats.assists || 0) + 1; }
       const creditedAssist = assistPlayer && assistPlayer.team === scorer && assistPlayer.id !== ball.lastTouchPlayerId && assistAge >= 0 && assistAge <= 12_000 ? assistPlayer : null;
       room.events.push({ type: 'goal', team: scorer, playerId: scorerPlayer?.id || null, assistPlayerId: creditedAssist?.id || null, score: { ...room.score }, at: room.elapsedMs });
+      room.nextKickoffTeam = scorer === 'blue' ? 'red' : 'blue';
       resetBall(room);
       room.goalPauseMs = 1800;
     } else if (Math.abs(ball.x) > FIELD.halfLength + 1 || Math.abs(ball.z) > FIELD.halfWidth + 1) {
