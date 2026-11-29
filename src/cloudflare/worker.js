@@ -596,9 +596,11 @@ const worker = {
 
     // CAPITAL ONEIR: current-to-savings movements only; the owner is always derived from the session.
     if (url.pathname === "/api/bank/me" || url.pathname === "/api/bank/transfer") {
-      if (!["GET","POST"].includes(request.method)) return json(405, { error:"METHOD_NOT_ALLOWED" });
+      const isSummary = url.pathname === "/api/bank/me";
+      if ((isSummary && request.method !== "GET") || (!isSummary && request.method !== "POST"))
+        return json(405, { error:"METHOD_NOT_ALLOWED" });
       if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error:"D1_BINDING_MISSING" });
-      if (request.method === "POST") {
+      if (!isSummary) {
         const origin = request.headers.get("origin");
         if (origin) {
           try { if (!isAllowedOrigin(request, env)) return json(403, { error:"ORIGIN_NOT_ALLOWED" }); }
@@ -610,7 +612,7 @@ const worker = {
       if (!account) return json(401, { error:"SESSION_EXPIRED" });
       const bank = new D1BankRepository(env.P27_DB);
       try {
-        if (request.method === "GET") {
+        if (isSummary) {
           const ownerType = url.searchParams.get("ownerType") || "player";
           if (!["player","club"].includes(ownerType)) return json(400, { error:"INVALID_BANK_OWNER_TYPE" });
           const result = await bank.summary(account.id, ownerType);
