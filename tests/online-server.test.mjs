@@ -496,7 +496,7 @@ test('P27 : la mi-temps suspend le jeu puis reprend après 15 secondes réelles'
   let state = manager.get(room.id);
   assert.equal(state.phase, 'halftime');
   assert.equal(state.period, 1);
-  assert.equal(state.elapsedMs, 90_000);
+  assert.equal(state.elapsedMs, 120_000);
   assert.equal(state.halftimeRemainingMs, 15_000);
   assert.deepEqual(controlled.input, { x: 0, z: 0, sprint: false });
   assert.throws(() => manager.submitInput(room.id, joined.token, { x: 1, z: 0, sequence: 1 }), /MATCH_NOT_PLAYING/);
@@ -506,14 +506,14 @@ test('P27 : la mi-temps suspend le jeu puis reprend après 15 secondes réelles'
   state = manager.get(room.id);
   assert.equal(state.phase, 'halftime');
   assert.equal(state.period, 1);
-  assert.equal(state.elapsedMs, 90_000);
+  assert.equal(state.elapsedMs, 120_000);
 
   now += 1;
   manager.tick(0.05);
   state = manager.get(room.id);
   assert.equal(state.phase, 'playing');
   assert.equal(state.period, 2);
-  assert.equal(state.elapsedMs, 90_000);
+  assert.equal(state.elapsedMs, 120_000);
   assert.equal(state.halftimeRemainingMs, 0);
   assert.equal(state.events.some(event => event.type === 'halftime'), true);
   assert.equal(state.events.some(event => event.type === 'second-half'), true);
@@ -525,13 +525,13 @@ test('P27 : la fin du match est calculée après la pause de 15 secondes, pas pe
   const manager = new RoomManager({ now: () => now, disconnectGraceMs: 300_000 });
   const room = manager.create({ durationMinutes: 3 });
   manager.join(room.id);
-  now += 90_000; manager.tick(0.05);
+  now += 120_000; manager.tick(0.05);
   now += 15_000; manager.tick(0.05);
   now += 119_999; manager.tick(0.05);
   assert.equal(manager.get(room.id).phase, 'playing');
   now += 1; manager.tick(0.05);
   assert.equal(manager.get(room.id).phase, 'fulltime');
-  assert.equal(manager.get(room.id).elapsedMs, 180_000);
+  assert.equal(manager.get(room.id).elapsedMs, 240_000);
 });
 
 test('P25 R17 : le résultat final est figé et expose les statistiques par joueur et par équipe', () => {
@@ -548,9 +548,9 @@ test('P25 R17 : le résultat final est figé et expose les statistiques par joue
   // Une tentative impossible ne gonfle pas les statistiques.
   assert.equal(manager.submitInput(room.id, joined.token, { x: 0, z: 0, sequence: 2, action: 'shoot' }).actionAccepted, false);
   assert.equal(player.stats.shots, 0);
-  now += 90_000; manager.tick(0.05);
-  now += 5_000; manager.tick(0.05);
-  now += 90_000; manager.tick(0.05);
+  now += 120_000; manager.tick(0.05);
+  now += 15_000; manager.tick(0.05);
+  now += 120_000; manager.tick(0.05);
   const result = manager.getResult(room.id);
   assert.equal(result.phase, 'fulltime');
   assert.equal(result.durationMs, 240_000);
