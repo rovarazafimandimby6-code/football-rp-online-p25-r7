@@ -40,7 +40,7 @@ test('P27 local replay : interpole les joueurs et le ballon pendant une lecture 
   assert.equal(player.pos.x, 5);
   assert.equal(player.pos.z, 2);
   assert.equal(ball.pos.x, 4);
-  assert.equal(ball.pos.y, 0.68);
+  assert.ok(Math.abs(ball.pos.y - 0.68) < 1e-9);
   assert.equal(ball.owner, null);
   assert.equal(ball.synced, true);
   assert.equal(replay.render(game, 200), true);
