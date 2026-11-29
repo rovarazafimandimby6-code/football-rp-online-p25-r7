@@ -112,3 +112,37 @@ test('P27 : les quatre minutes de jeu se terminent exactement au plafond, hors p
   assert.equal(ctx.manager.get(ctx.room.id).phase, 'fulltime');
   assert.equal(ctx.manager.get(ctx.room.id).elapsedMs, 240_000);
 });
+
+
+test('P27 occasions : un tir sur un montant rebondit et émet un événement de poteau', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  room.ball.x = 27.5; room.ball.y = 0.36; room.ball.z = 3.1;
+  room.ball.vx = 10; room.ball.vy = 0; room.ball.vz = 0;
+  room.ball.lastShotPlayerId = ctx.players[0].playerId;
+  room.ball.lastShotTeam = 'blue';
+  room.ball.lastShotAt = room.elapsedMs;
+  stepRoomSimulation(room, 0.05);
+  assert.equal(room.score.blue, 0);
+  assert.ok(room.ball.vx < 0, 'le ballon doit repartir vers le terrain');
+  const event = room.events.find(item => item.type === 'goalpost');
+  assert.ok(event);
+  assert.equal(event.shooterId, ctx.players[0].playerId);
+});
+
+test('P27 occasions : un tir sous la barre transversale rebondit sans être compté comme but', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  room.ball.x = 27.5; room.ball.y = 2.1; room.ball.z = 0;
+  room.ball.vx = 10; room.ball.vy = 0; room.ball.vz = 0;
+  room.ball.lastShotPlayerId = ctx.players[0].playerId;
+  room.ball.lastShotTeam = 'blue';
+  room.ball.lastShotAt = room.elapsedMs;
+  stepRoomSimulation(room, 0.05);
+  assert.equal(room.score.blue, 0);
+  assert.ok(room.ball.vx < 0, 'le ballon doit repartir vers le terrain');
+  assert.ok(room.ball.vy < 0, 'le ballon doit retomber après la barre');
+  const event = room.events.find(item => item.type === 'crossbar');
+  assert.ok(event);
+  assert.equal(event.shooterId, ctx.players[0].playerId);
+});
