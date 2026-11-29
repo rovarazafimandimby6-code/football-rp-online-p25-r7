@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { LocalMatchReplay } from '../src/local-match-replay.js';
+
+function fixture() {
+  const player = {
+    id: 'p1', isOnPitch: true, facing: 0,
+    pos: { x: 0, y: 0, z: 0 },
+    vel: { set(x, y, z) { this.x = x; this.y = y; this.z = z; } },
+  };
+  const ball = {
+    pos: { x: 0, y: 0.36, z: 0 },
+    vel: { set(x, y, z) { this.x = x; this.y = y; this.z = z; } },
+    syncVisual() { this.synced = true; },
+  };
+  return { game: { players: [player], ball }, player, ball };
+}
+
+test('P27 local replay : enregistre des images de jeu bornées en mémoire', () => {
+  const replay = new LocalMatchReplay({ maxFrames: 3 });
+  const { game } = fixture();
+  for (let tick = 0; tick < 5; tick++) {
+    game.players[0].pos.x = tick;
+    assert.equal(replay.capture(game, tick * 50), true);
+  }
+  assert.equal(replay.frames.length, 3);
+  assert.equal(replay.frames[0].players[0].x, 2);
+});
+
+test('P27 local replay : interpole les joueurs et le ballon pendant une lecture gelée', () => {
+  const replay = new LocalMatchReplay();
+  const { game, player, ball } = fixture();
+  replay.capture(game, 0);
+  player.pos.x = 10; player.pos.z = 4; player.facing = 1;
+  ball.pos.x = 8; ball.pos.y = 1; ball.pos.z = 2;
+  replay.capture(game, 100);
+  assert.equal(replay.begin(game, 'goal', 100, 200), true);
+  const finished = replay.render(game, 250);
+  assert.equal(finished, false);
+  assert.equal(player.pos.x, 5);
+  assert.equal(player.pos.z, 2);
+  assert.equal(ball.pos.x, 4);
+  assert.equal(ball.pos.y, 0.68);
+  assert.equal(ball.owner, null);
+  assert.equal(ball.synced, true);
+  assert.equal(replay.render(game, 300), true);
+  assert.equal(replay.finish().type, 'goal');
+  assert.equal(replay.active, null);
+});
+
+test('P27 local replay : regroupe les événements du même tir et laisse le temps au but de rebond', () => {
+  const replay = new LocalMatchReplay({ groupingWindowMs: 900 });
+  assert.equal(replay.noteOpportunity('woodwork', 'p1:1200', 1_000), true);
+  replay.noteOpportunity('exceptional-save', 'p1:1200', 1_500);
+  assert.equal(replay.takePending(2_399), null);
+  const pending = replay.takePending(2_400);
+  assert.equal(pending.type, 'exceptional-save');
+  assert.deepEqual(pending.events.map(event => event.type), ['woodwork', 'exceptional-save']);
+  assert.equal(replay.takePending(3_500), null);
+});
