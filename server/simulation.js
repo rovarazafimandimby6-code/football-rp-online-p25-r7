@@ -144,6 +144,7 @@ export function stepRoomSimulation(room, dt) {
     ball.vx = owner.vx; ball.vy = 0; ball.vz = owner.vz;
   } else {
     ball.ownerId = null;
+    const previousBall = { x: ball.x, y: ball.y, z: ball.z, vx: ball.vx, vy: ball.vy, vz: ball.vz };
     ball.vy -= 24 * safeDt;
     ball.x += ball.vx * safeDt;
     ball.y += ball.vy * safeDt;
@@ -157,7 +158,26 @@ export function stepRoomSimulation(room, dt) {
       const drag = Math.pow(0.84, safeDt);
       ball.vx *= drag; ball.vz *= drag;
     }
-    if (Math.abs(ball.x) > FIELD.halfLength && Math.abs(ball.z) < FIELD.goalHalfWidth && ball.y < FIELD.goalHeight) {
+    const crossedGoalLine = Math.abs(previousBall.x) <= FIELD.halfLength && Math.abs(ball.x) > FIELD.halfLength;
+    const crossedGoalPlane = crossedGoalLine && Math.abs(ball.z) < FIELD.goalHalfWidth + FIELD.ballRadius && ball.y < FIELD.goalHeight + FIELD.ballRadius;
+    const shotIsRecent = Number.isFinite(ball.lastShotAt) && room.elapsedMs - ball.lastShotAt >= 0 && room.elapsedMs - ball.lastShotAt <= 8_000;
+    const postZ = Math.sign(ball.z || 1) * FIELD.goalHalfWidth;
+    const postContact = crossedGoalPlane && Math.abs(Math.abs(ball.z) - FIELD.goalHalfWidth) <= FIELD.ballRadius + 0.12 && ball.y <= FIELD.goalHeight + FIELD.ballRadius;
+    const crossbarContact = crossedGoalPlane && Math.abs(ball.z) < FIELD.goalHalfWidth - 0.12 && ball.y + FIELD.ballRadius >= FIELD.goalHeight;
+    if (postContact) {
+      ball.x = Math.sign(previousBall.x || ball.x) * (FIELD.halfLength - 0.05);
+      ball.vx = -Math.sign(previousBall.x || ball.x) * Math.max(2, Math.abs(previousBall.vx) * 0.58);
+      ball.vz = Math.sign(ball.z - postZ || 1) * Math.max(1.5, Math.abs(previousBall.vz) * 0.55 + 1.2);
+      ball.ownerId = null;
+      room.events.push({ type: 'goalpost', side: ball.x > 0 ? 'right' : 'left', post: ball.z > 0 ? 'upper' : 'lower', shooterId: shotIsRecent ? ball.lastShotPlayerId || null : null, shotAt: shotIsRecent ? ball.lastShotAt : null, at: room.elapsedMs });
+    } else if (crossbarContact) {
+      ball.x = Math.sign(previousBall.x || ball.x) * (FIELD.halfLength - 0.05);
+      ball.vx = -Math.sign(previousBall.x || ball.x) * Math.max(2, Math.abs(previousBall.vx) * 0.58);
+      ball.vy = -Math.max(1.5, Math.abs(previousBall.vy) * 0.45);
+      ball.ownerId = null;
+      room.events.push({ type: 'crossbar', side: ball.x > 0 ? 'right' : 'left', shooterId: shotIsRecent ? ball.lastShotPlayerId || null : null, shotAt: shotIsRecent ? ball.lastShotAt : null, at: room.elapsedMs });
+    }
+    if (!postContact && !crossbarContact && Math.abs(ball.x) > FIELD.halfLength && Math.abs(ball.z) < FIELD.goalHalfWidth && ball.y < FIELD.goalHeight - FIELD.ballRadius) {
       const scorer = ball.x > 0 ? (room.attackDirection?.blue === 1 ? 'blue' : 'red') : (room.attackDirection?.red === -1 ? 'red' : 'blue');
       room.score[scorer]++;
       const scorerPlayer = room.players.get(ball.lastTouchPlayerId);
