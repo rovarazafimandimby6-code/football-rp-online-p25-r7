@@ -48,6 +48,9 @@ export class Ball {
     this.vel = new THREE.Vector3(0, 0, 0);
     this.lastTouchTeam = null;
     this.lastTouchPlayer = null;
+    this.lastShotPlayer = null;
+    this.lastShotAt = null;
+    this.lastShotSpeed = 0;
     this.owner = null;
     this.spin = 0;
 
@@ -73,11 +76,17 @@ export class Ball {
     this.spin = 0;
     this.lastTouchTeam = null;
     this.lastTouchPlayer = null;
+    this.lastShotPlayer = null;
+    this.lastShotAt = null;
+    this.lastShotSpeed = 0;
     this.syncVisual(0);
   }
 
   kick(vx, vy, vz, player, spin = 0) {
     this.vel.set(vx, vy, vz);
+    this.lastShotPlayer = null;
+    this.lastShotAt = null;
+    this.lastShotSpeed = 0;
     this.spin = Number.isFinite(spin) ? Math.max(-1, Math.min(1, spin)) : 0;
     this.owner = null;
     if (player) {
