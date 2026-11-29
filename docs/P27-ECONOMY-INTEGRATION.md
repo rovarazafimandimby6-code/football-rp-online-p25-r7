@@ -292,3 +292,18 @@ Le dépôt de paiement club exige désormais une identité joueur D1 canonique e
 La migration `0018_sponsor_pool_funding.sql` ajoute un reçu de financement immuable pour chaque allocation sponsor externe. `D1SponsorshipRepository.fundPool()` augmente ensemble l'allocation et le disponible du pool, avec identifiant idempotent, empreinte de contenu et plafond global D1. Le financement ne crédite pas directement un portefeuille joueur ou une trésorerie de club.
 
 La route `POST /internal/sponsors/pools/fund` est réservée au jeton administrateur `P27_ADMIN_TOKEN`, comparé en temps constant. Sans secret configuré, elle répond en indisponibilité ; avec un jeton incorrect, elle refuse la requête. Aucun montant n'est alloué par défaut. Le token n'est pas configuré dans l'environnement d'hébergement et aucun pool de production n'a été financé.
+
+
+### Cycle de vie des contrats sponsor raccordé au Worker
+
+La route serveur-à-serveur `POST /internal/sponsors/lifecycle` utilise le secret HMAC distinct `P27_SPONSOR_INGEST_SECRET`. Elle orchestre désormais les actions suivantes, uniquement sur événements signés provenant du producteur de confiance :
+
+- `create-contract` : réservation du budget et création du calendrier de versement.
+- `settle-installment` : règlement d'une échéance activation, mi-saison ou fin de saison.
+- `validate-bonus` : enregistrement de la preuve et réservation du bonus dans le plafond du contrat.
+- `settle-bonus` : versement idempotent du bonus validé.
+- `close-contract` : clôture après règlement des échéances et bonus, puis libération du reliquat non utilisé.
+
+Les trois versements fixes sont toujours 30/40/30. Le montant fixe minimal est maintenant de 10 pièces afin que chaque échéance soit strictement positive après arrondi. Les tests vérifient le partage 3/4/3 au minimum et les refus de signature HMAC absente ou incorrecte.
+
+**Ce qui reste avant activation réelle :** le producteur de saison doit encore émettre les événements d'échéance et le producteur de résultats doit fournir les preuves de bonus. La route est une frontière sécurisée, pas un cron autonome. Les secrets ne sont pas configurés, le Worker n'est pas déployé et les migrations ne sont pas appliquées en production.
