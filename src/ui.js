@@ -37,7 +37,6 @@ export class UIManager {
     this.pauseActionsEl = document.createElement('div');
     this.pauseActionsEl.className = 'pause-actions';
     this.overlay.querySelector('.overlay-card')?.appendChild(this.pauseActionsEl);
-    this.durationSelect = document.getElementById('match-duration');
 
     this.statsPanel = document.getElementById('stats-panel');
     this.statsBody = document.getElementById('stats-body');
@@ -104,7 +103,6 @@ export class UIManager {
       this.tacticsToggle.classList.toggle('active', expanded);
     }, this.listenerOptions);
 
-    this.durationSelect?.addEventListener('change', (e) => cb.onDuration?.(Number(e.target.value)), this.listenerOptions);
 
     this.overlayAction.addEventListener('click', () => cb.onOverlayAction(), this.listenerOptions);
     this.overlay.addEventListener('click', (event) => {
