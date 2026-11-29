@@ -122,4 +122,104 @@ export class D1SponsorshipRepository {
       throw error;
     }
   }
+  /** Record an objective already verified by a trusted match/competition producer. */
+  async validateBonus(contractId,{bonusId,eventId,amount,evidenceHash,validatedBy,now=this.now()}={}) {
+    if(typeof contractId!=="string"||!ID_RE.test(contractId)||typeof bonusId!=="string"||
+      !ID_RE.test(bonusId)||typeof eventId!=="string"||!ID_RE.test(eventId)||
+      !Number.isSafeInteger(amount)||amount<1||amount>MAX_AMOUNT||
+      typeof evidenceHash!=="string"||!/^[0-9a-f]{64}$/.test(evidenceHash)||
+      typeof validatedBy!=="string"||!ID_RE.test(validatedBy)||
+      !Number.isSafeInteger(now)||now<0) return {ok:false,reason:"invalid-sponsor-bonus"};
+    const contract=await this.db.prepare("SELECT * FROM p27_sponsor_contracts WHERE contract_id=?").bind(contractId).first();
+    if(!contract||contract.status!=="active") return {ok:false,reason:"sponsor-contract-not-active"};
+    if(now<Number(contract.signed_at)||now>Number(contract.ends_at)) return {ok:false,reason:"sponsor-bonus-outside-contract-period"};
+    const payloadHash=await sha256(JSON.stringify({contractId,bonusId,eventId,amount,evidenceHash,validatedBy}));
+    const existing=await this.db.prepare("SELECT * FROM p27_sponsor_bonus_claims WHERE contract_id=? AND bonus_id=?").bind(contractId,bonusId).first();
+    if(existing) return existing.event_id===eventId&&Number(existing.amount)===amount&&existing.evidence_hash===evidenceHash
+      ? {ok:true,duplicate:true,status:existing.status}:{ok:false,reason:"sponsor-bonus-id-conflict"};
+    try {
+      const results=await this.db.batch([
+        this.db.prepare("UPDATE p27_sponsor_contracts SET bonus_remaining=bonus_remaining-?,revision=revision+1,updated_at=? WHERE contract_id=? AND status='active' AND bonus_remaining>=?")
+          .bind(amount,iso(now),contractId,amount),
+        this.db.prepare("INSERT INTO p27_sponsor_bonus_claims (contract_id,bonus_id,event_id,amount,evidence_hash,validated_by,validated_at,status) SELECT ?,?,?,?,?,?,?,'validated' WHERE changes()=1")
+          .bind(contractId,bonusId,eventId,amount,evidenceHash,validatedBy,now)
+      ]);
+      if(Number(results?.[0]?.meta?.changes)!==1||Number(results?.[1]?.meta?.changes)!==1)
+        return {ok:false,reason:"sponsor-bonus-budget-exceeded"};
+      return {ok:true,duplicate:false,contractId,bonusId,amount};
+    } catch(error) {
+      const replay=await this.db.prepare("SELECT event_id,amount,evidence_hash,status FROM p27_sponsor_bonus_claims WHERE contract_id=? AND bonus_id=?").bind(contractId,bonusId).first();
+      if(replay&&replay.event_id===eventId&&Number(replay.amount)===amount&&replay.evidence_hash===evidenceHash)
+        return {ok:true,duplicate:true,status:replay.status};
+      if(String(error?.message||"").includes("UNIQUE")) return {ok:false,reason:"sponsor-bonus-event-already-used"};
+      throw error;
+    }
+  }
+
+  async settleBonus(contractId,bonusId,{now=this.now()}={}) {
+    if(typeof contractId!=="string"||!ID_RE.test(contractId)||typeof bonusId!=="string"||
+      !ID_RE.test(bonusId)||!Number.isSafeInteger(now)||now<0) return {ok:false,reason:"invalid-sponsor-bonus-settlement"};
+    const contract=await this.db.prepare("SELECT * FROM p27_sponsor_contracts WHERE contract_id=?").bind(contractId).first();
+    const claim=await this.db.prepare("SELECT * FROM p27_sponsor_bonus_claims WHERE contract_id=? AND bonus_id=?").bind(contractId,bonusId).first();
+    if(!contract||contract.status!=="active"||!claim) return {ok:false,reason:"sponsor-bonus-not-found"};
+    const operationId="sbonus-"+await sha256(contractId+":"+bonusId);
+    const payloadHash=await sha256(JSON.stringify({contractId,bonusId,eventId:claim.event_id,amount:Number(claim.amount),evidenceHash:claim.evidence_hash}));
+    const prior=await this.db.prepare("SELECT payload_hash FROM p27_economic_operations WHERE operation_id=?").bind(operationId).first();
+    if(prior) return prior.payload_hash===payloadHash?{ok:true,duplicate:true,operationId}:{ok:false,reason:"sponsor-operation-conflict"};
+    if(claim.status!=="validated") return {ok:false,reason:"sponsor-bonus-not-payable"};
+    const recipient=contract.recipient_type==="player"
+      ? await this.db.prepare("SELECT account_id FROM p27_player_identities WHERE player_id=? AND account_id=?").bind(contract.recipient_id,contract.recipient_account_id).first()
+      : await this.db.prepare("SELECT owner_account_id AS account_id FROM p27_clubs WHERE club_id=? AND owner_account_id=?").bind(contract.recipient_id,contract.recipient_account_id).first();
+    if(!recipient) return {ok:false,reason:"sponsor-recipient-authority-changed"};
+    const amount=Number(claim.amount),paidAt=iso(now);
+    const statements=[
+      this.db.prepare("UPDATE p27_sponsor_bonus_claims SET status='paid',paid_at=?,operation_id=? WHERE contract_id=? AND bonus_id=? AND status='validated'")
+        .bind(now,operationId,contractId,bonusId),
+      this.db.prepare("UPDATE p27_sponsor_program_pools SET reserved=reserved-?,spent=spent+?,revision=revision+1,updated_at=? WHERE pool_id=? AND reserved>=? AND changes()=1")
+        .bind(amount,amount,paidAt,contract.pool_id,amount),
+      contract.recipient_type==="player"
+        ? this.db.prepare("UPDATE p27_player_progression SET coins=coins+?,revision=revision+1,updated_at=? WHERE account_id=? AND coins+?<=1000000000 AND changes()=1")
+            .bind(amount,paidAt,recipient.account_id,amount)
+        : this.db.prepare("UPDATE p27_club_finance_accounts SET balance=balance+?,revision=revision+1,updated_at=? WHERE club_id=? AND balance+?<=1000000000000 AND changes()=1")
+            .bind(amount,paidAt,contract.recipient_id,amount),
+      this.db.prepare("INSERT INTO p27_economic_operations (operation_id,account_id,owner_type,owner_id,operation_type,payload_hash,created_at) SELECT ?,?,?,?,?,?,? WHERE changes()=1")
+        .bind(operationId,recipient.account_id,contract.recipient_type,contract.recipient_id,"sponsor-bonus",payloadHash,paidAt),
+      this.db.prepare("INSERT INTO p27_economic_entries (operation_id,entry_index,owner_type,owner_id,direction,category,amount,currency,created_at) SELECT ?,0,?,?,'credit','sponsorship',?,'coins',? WHERE EXISTS (SELECT 1 FROM p27_economic_operations WHERE operation_id=?)")
+        .bind(operationId,contract.recipient_type,contract.recipient_id,amount,paidAt,operationId),
+      this.db.prepare("INSERT INTO p27_sponsor_settlement_receipts (operation_id,contract_id,checkpoint_type,checkpoint_id,payload_hash,amount,recipient_type,recipient_id,paid_at) SELECT ?,?,'bonus',?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM p27_economic_operations WHERE operation_id=?)")
+        .bind(operationId,contractId,bonusId,payloadHash,amount,contract.recipient_type,contract.recipient_id,now,operationId)
+    ];
+    try {
+      const results=await this.db.batch(statements);
+      if(results.some((r,i)=>i<5&&Number(r?.meta?.changes)!==1)) return {ok:false,reason:"sponsor-bonus-settlement-not-applied"};
+      return {ok:true,duplicate:false,operationId,amount,paidAt:now};
+    } catch(error) {
+      const replay=await this.db.prepare("SELECT payload_hash FROM p27_economic_operations WHERE operation_id=?").bind(operationId).first();
+      if(replay) return replay.payload_hash===payloadHash?{ok:true,duplicate:true,operationId}:{ok:false,reason:"sponsor-operation-conflict"};
+      throw error;
+    }
+  }
+
+  /** Release unspent bonus reserve only after season end and all fixed checkpoints are paid. */
+  async closeContract(contractId,{now=this.now()}={}) {
+    if(typeof contractId!=="string"||!ID_RE.test(contractId)||!Number.isSafeInteger(now)||now<0)
+      return {ok:false,reason:"invalid-sponsor-contract-close"};
+    const contract=await this.db.prepare("SELECT * FROM p27_sponsor_contracts WHERE contract_id=?").bind(contractId).first();
+    if(!contract||contract.status!=="active") return {ok:false,reason:"sponsor-contract-not-active"};
+    if(now<Number(contract.ends_at)) return {ok:false,reason:"sponsor-contract-not-ended"};
+    const unpaid=await this.db.prepare("SELECT COUNT(*) AS count FROM p27_sponsor_installments WHERE contract_id=? AND status<>'paid'").bind(contractId).first();
+    const pending=await this.db.prepare("SELECT COUNT(*) AS count FROM p27_sponsor_bonus_claims WHERE contract_id=? AND status<>'paid'").bind(contractId).first();
+    if(Number(unpaid?.count)!==0||Number(pending?.count)!==0) return {ok:false,reason:"sponsor-settlements-pending"};
+    const release=Number(contract.bonus_remaining);
+    const results=await this.db.batch([
+      this.db.prepare("UPDATE p27_sponsor_contracts SET bonus_remaining=0,status='completed',revision=revision+1,updated_at=? WHERE contract_id=? AND status='active' AND bonus_remaining=?")
+        .bind(iso(now),contractId,release),
+      this.db.prepare("UPDATE p27_sponsor_program_pools SET reserved=reserved-?,available=available+?,revision=revision+1,updated_at=? WHERE pool_id=? AND reserved>=? AND changes()=1")
+        .bind(release,release,iso(now),contract.pool_id,release)
+    ]);
+    if(Number(results?.[0]?.meta?.changes)!==1||Number(results?.[1]?.meta?.changes)!==1)
+      return {ok:false,reason:"sponsor-contract-close-conflict"};
+    return {ok:true,released:release,status:"completed"};
+  }
+
 }
