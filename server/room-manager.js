@@ -119,7 +119,7 @@ export class RoomManager {
         stoppageLedger: snapshot.stoppageLedger || createPeriodStoppageLedger(),
         goalPauseStartedAt: Number(snapshot.goalPauseMs) > 0 ? now - Math.max(0, (Number(snapshot.replay?.durationMs) || 1_800) - Number(snapshot.goalPauseMs)) : null,
         replay: snapshot.replay?.status === 'playing' ? { ...snapshot.replay, startedAt: now - Math.max(0, (Number(snapshot.replay.durationMs) || 1_800) - Number(snapshot.goalPauseMs)), endsAt: now + Math.max(0, Number(snapshot.goalPauseMs) || 0) } : snapshot.replay,
-        pendingReplayOpportunity: snapshot.pendingReplayOpportunity ? { ...snapshot.pendingReplayOpportunity, startedAt: now } : null,
+        pendingReplayOpportunity: snapshot.pendingReplayOpportunity ? { ...snapshot.pendingReplayOpportunity, startedAt: now, lastEventAt: now } : null,
         // Preserve elapsed match time, halftime recovery and any pending kickoff countdown.
         startedAt: snapshot.phase === 'lobby' ? null : now - snapshot.elapsedMs - elapsedHalftimeBeforeRecovery + restoredKickoffRemainingMs,
         lastTickAt: now, updatedAt: now,
