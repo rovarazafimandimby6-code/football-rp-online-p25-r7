@@ -89,7 +89,61 @@ export class P27SponsorshipService {
             !Array.isArray(contract.bonuses) || !['active', 'completed'].includes(contract.status)) {
           throw new Error('bad contract');
         }
+        const sponsor = getP27Sponsor(contract.sponsorId);
+        const expectedPool = poolFor(contract.contractType);
+        const milestones = calculateP27SponsorMilestones(contract.fixedAmount);
+        if (contract.pool !== expectedPool || contract.sponsorName !== sponsor.name ||
+            contract.sponsorTier !== sponsor.tier || !milestones.ok ||
+            contract.payments.length !== milestones.payments.length) {
+          throw new Error('bad contract accounting');
+        }
+        const paymentIds = new Set();
+        for (let index = 0; index < milestones.payments.length; index++) {
+          const payment = contract.payments[index];
+          const expected = milestones.payments[index];
+          const expectedDueAt = expected.milestone === 'activation' ? contract.signedAt
+            : expected.milestone === 'mid-season' ? contract.midSeasonAt : contract.endsAt;
+          if (!payment || payment.milestone !== expected.milestone ||
+              paymentIds.has(payment.milestone) || payment.amount !== expected.amount ||
+              !Number.isSafeInteger(payment.amount) || payment.amount < 0 ||
+              payment.dueAt !== expectedDueAt || !['pending', 'paid'].includes(payment.status) ||
+              (payment.status === 'paid' && (!Number.isSafeInteger(payment.paidAt) || payment.paidAt < 0)) ||
+              (payment.status === 'pending' && Object.hasOwn(payment, 'paidAt'))) {
+            throw new Error('bad contract payment');
+          }
+          paymentIds.add(payment.milestone);
+        }
+        const bonusIds = new Set();
+        let reservedBonuses = 0;
+        for (const bonus of contract.bonuses) {
+          if (!bonus || !safeId(bonus.id, 24) || bonusIds.has(bonus.id) ||
+              positiveAmount(bonus.amount) === null || !Number.isSafeInteger(bonus.validatedAt) ||
+              bonus.validatedAt < 0 || !['pending', 'paid'].includes(bonus.status) ||
+              (bonus.status === 'paid' && (!Number.isSafeInteger(bonus.paidAt) || bonus.paidAt < 0)) ||
+              (bonus.status === 'pending' && Object.hasOwn(bonus, 'paidAt'))) {
+            throw new Error('bad contract bonus');
+          }
+          bonusIds.add(bonus.id);
+          reservedBonuses += bonus.amount;
+          if (!Number.isSafeInteger(reservedBonuses)) throw new Error('bad bonus total');
+        }
+        if (reservedBonuses + contract.remainingBonusBudget !== contract.bonusBudget ||
+            !Number.isSafeInteger(reservedBonuses + contract.remainingBonusBudget) ||
+            (contract.status === 'completed' &&
+              (contract.payments.some(payment => payment.status !== 'paid') || contract.remainingBonusBudget !== 0))) {
+          throw new Error('bad contract bonus accounting');
+        }
         ids.add(contract.id);
+      }
+      const eventPaymentIds = new Set();
+      for (const payment of parsed.eventPayments) {
+        if (!payment || !safeId(payment.id, 96) || eventPaymentIds.has(payment.id) ||
+            !safeId(payment.contractId, 48) || !safeId(payment.eventId, 64) ||
+            !getP27Sponsor(payment.sponsorId) || positiveAmount(payment.amount) === null ||
+            !Number.isSafeInteger(payment.paidAt) || payment.paidAt < 0) {
+          throw new Error('bad event payment');
+        }
+        eventPaymentIds.add(payment.id);
       }
       return { ...parsed, offers, applications };
     } catch (error) {
