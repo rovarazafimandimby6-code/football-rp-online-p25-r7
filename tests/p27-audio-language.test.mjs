@@ -266,3 +266,18 @@ test('P27 successful tackle commentary explicitly reports clean possession recov
   assert.match(director.buildLine('tackle', { team: 'blue', playerName: 'Rova' }, 'fr'), /Récupération propre de Rova/);
   assert.match(director.buildLine('tackle', { team: 'red', playerName: 'Alex' }, 'en'), /Clean ball recovery by Alex/);
 });
+
+
+test('P27 commentary can cancel queued speech without disposing the director', () => {
+  let cancelled = 0;
+  const director = new P27CommentaryDirector(
+    { settings: { enabled: true, commentary: 1, commentaryLanguage: 'fr' } },
+    { speech: { speak() {}, cancel() { cancelled += 1; } }, utteranceFactory: text => ({ text }), now: () => 160000 }
+  );
+  director.cancel();
+  assert.equal(cancelled, 1);
+  assert.equal(director.commentate('goal', { score: { blue: 1, red: 0 } }), true);
+  director.stop();
+  assert.equal(cancelled, 2);
+  assert.equal(director.commentate('goal', { score: { blue: 2, red: 0 } }), false);
+});
