@@ -83,3 +83,7 @@ Migration 0015 strengthens the receipt schema without enabling settlement. Opera
 
 
 Economic receipt integrity is covered by `tests/economic-sync-migrations.test.mjs`, which applies migrations 0001, 0014 and 0015 to in-memory SQLite and verifies valid single/pair entries, pair rejection cases, receipt/entry immutability, foreign-key enforcement and duplicate operation IDs. This test validates schema constraints only; it does not simulate authenticated Worker settlement or balance application.
+
+- `0016_bank_savings_accounts.sql`: player and club savings accounts with atomic transfers.
+- `0017_sponsorship_settlement.sql`: sponsor program pools, contracts, 30/40/30 installments, bonus claims and immutable settlement receipts.
+- `0018_sponsor_pool_funding.sql`: immutable administrator-authorized funding receipts for sponsor pools.
