@@ -152,4 +152,12 @@ test('P27 : affiche le temps additionnel séparément après 45 et 90 minutes', 
   match.period = 2;
   match.elapsedMatchTime = 248;
   assert.equal(match.formatClock(), '90+3:00');
+  match.period = 3;
+  match.elapsedMatchTime = 280;
+  assert.equal(match.formatClock(), '105:00');
+  match.period = 4;
+  match.elapsedMatchTime = 320;
+  assert.equal(match.formatClock(), '120:00');
+  match.elapsedMatchTime = 321.34;
+  assert.equal(match.formatClock(), '120+0:30');
 });
