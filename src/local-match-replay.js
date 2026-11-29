@@ -63,7 +63,8 @@ export class LocalMatchReplay {
 
   begin(game, type, durationMs, now, events = []) {
     if (this.active || !Number.isFinite(now) || !Number.isFinite(durationMs) || durationMs <= 0) return false;
-    this.pending = [];
+    // Goal replays take priority; chance replays preserve other queued shots.
+    if (type === 'goal') this.pending = [];
     this.capture(game, now);
     const startAt = now - durationMs;
     const frames = this.frames.filter(frame => frame.at >= startAt);
@@ -126,7 +127,7 @@ export class LocalMatchReplay {
   finish() {
     const completed = this.active;
     this.active = null;
-    this.pending = [];
+    // Keep queued groups so the next replay can play after this one.
     this.frames = [];
     return completed;
   }
