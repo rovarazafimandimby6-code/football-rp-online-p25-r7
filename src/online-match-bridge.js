@@ -137,6 +137,18 @@ export class OnlineMatchBridge {
     }
   }
 
+  async continueFromHalftime() {
+    if (this.disposed || !this.localServerId || this.lastState?.phase !== 'halftime') return false;
+    try {
+      const result = await this.client.continueFromHalftime();
+      if (result?.state) this.applyState(result.state, []);
+      return result?.ready === true;
+    } catch (error) {
+      this.onError?.(error);
+      throw error;
+    }
+  }
+
   async rotatePlayers(outgoingId, incomingId) {
     if (this.disposed || !this.localServerId || !outgoingId || !incomingId) return false;
     if (!this.lastState?.rotationAvailable) throw new Error('NOT_A_STOPPAGE');
