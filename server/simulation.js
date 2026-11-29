@@ -191,6 +191,17 @@ export function stepRoomSimulation(room, dt) {
       resetBall(room);
       room.goalPauseMs = 1800;
     } else if (Math.abs(ball.x) > FIELD.halfLength + 1 || Math.abs(ball.z) > FIELD.halfWidth + 1) {
+      const shooter = room.players.get(ball.lastShotPlayerId);
+      const shotAge = room.elapsedMs - (Number.isFinite(ball.lastShotAt) ? ball.lastShotAt : -Infinity);
+      const attackDirection = room.attackDirection?.[ball.lastShotTeam] || (ball.lastShotTeam === 'red' ? -1 : 1);
+      const distanceToGoal = shooter ? attackDirection * (FIELD.halfLength - shooter.x) : Infinity;
+      const clearChance = shooter && ['blue', 'red'].includes(ball.lastShotTeam) &&
+        shotAge >= 0 && shotAge <= 8_000 && distanceToGoal >= 0 &&
+        distanceToGoal <= 12 && Math.abs(shooter.z) <= 8;
+      if (clearChance) room.events.push({
+        type: 'one-on-one-miss', shooterId: shooter.id, team: shooter.team,
+        shotAt: ball.lastShotAt, x: ball.x, y: ball.y, z: ball.z, at: room.elapsedMs,
+      });
       resetBall(room);
     } else if (ball.y < 1.5) {
       let nearest = null, nearestDistance = Infinity;
@@ -219,6 +230,15 @@ export function stepRoomSimulation(room, dt) {
           nearest.stats ||= {}; nearest.stats.saves = (nearest.stats.saves || 0) + 1;
           room.events.push({ type: 'save', team: nearest.team, playerId: nearest.id, shooterId: ball.lastShotPlayerId || null, shotAt: ball.lastShotAt, shotSpeed: Math.hypot(ball.vx, ball.vz), exceptional: Math.hypot(ball.vx, ball.vz) >= 9.5, at: room.elapsedMs });
           ball.lastShotPlayerId = null; ball.lastShotTeam = null; ball.lastShotAt = null;
+        }
+        if (opposingShot && nearest.role !== 'GK' &&
+            Math.abs(Math.abs(ball.x) - FIELD.halfLength) <= 4 &&
+            Math.abs(ball.z) <= FIELD.goalHalfWidth + 2.5) {
+          room.events.push({
+            type: 'goal-line-clearance', team: nearest.team,
+            defenderId: nearest.id, shooterId: ball.lastShotPlayerId || null,
+            shotAt: ball.lastShotAt, x: ball.x, y: ball.y, z: ball.z, at: room.elapsedMs,
+          });
         }
         ball.ownerId = nearest.id;
         ball.previousTouchPlayerId = ball.lastTouchPlayerId || null;
