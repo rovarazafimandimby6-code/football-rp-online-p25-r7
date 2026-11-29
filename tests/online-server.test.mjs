@@ -986,3 +986,32 @@ test('P27 coup d’envoi : le compte à rebours est conservé après restauratio
   assert.equal(recovered.ball.ownerId, kickerId);
   assert.equal(recovered.elapsedMs, 0);
 });
+
+
+test('P27 : la célébration après un but est exclue du temps de jeu et ajoutée au compteur de sa mi-temps', () => {
+  let now = 100_000;
+  const manager = new RoomManager({ now: () => now });
+  const room = manager.create();
+  manager.join(room.id, { displayName: 'Joueur test' });
+  const live = manager.rooms.get(room.id);
+  assert.equal(live.phase, 'playing');
+
+  // Simule une pause de but de 1,8 seconde arrivant à son terme.
+  live.startedAt = now - 50_000;
+  live.elapsedMs = 48_200;
+  live.lastTickAt = now - 50;
+  live.goalPauseMs = 50;
+  live.goalPauseStartedAt = now - 1_800;
+  const player = [...live.players.values()].find(item => !item.isBot);
+  const playedBefore = player.matchTimePlayedMs || 0;
+
+  manager.tick(0.05);
+
+  assert.equal(live.goalPauseMs, 0);
+  assert.equal(live.goalPauseStartedAt, null);
+  assert.equal(live.elapsedMs, 48_200);
+  assert.equal(live.stoppageLedger['first-half'].lostRealMs, 1_800);
+  assert.equal(live.stoppageLedger['first-half'].addedDisplayMinutes, 1);
+  assert.equal(player.matchTimePlayedMs || 0, playedBefore);
+  assert.ok(live.events.some(event => event.type === 'stoppage-recorded' && event.reason === 'goal-pause'));
+});
