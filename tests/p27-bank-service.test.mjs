@@ -104,7 +104,7 @@ test('P27 banque : reprend un dépôt interrompu après débit source sans débi
     let calls=0;
     f.service.persist=next=>{
       calls++;
-      if(calls===2)return false;
+      if(calls===3)return false;
       return persist(next);
     };
     const first=f.service.transfer({ownerType:'player',ownerId:'player-deposit-retry',action:'deposit',amount:125,operationId:'deposit-after-source-post'});
