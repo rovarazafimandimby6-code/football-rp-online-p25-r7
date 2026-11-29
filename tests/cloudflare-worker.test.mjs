@@ -350,3 +350,17 @@ test("club treasury API returns only the authenticated owner's D1 clubs and rece
   assert.ok(queries.some(query=>query.sql.includes("c.owner_account_id=?")&&query.values[1]===accountId));
   assert.equal(queries.some(query=>query.values.includes("another-account")),false);
 });
+
+test("economic sync route refuses client-submitted ledger operations until trusted settlement exists", async () => {
+  const response = await worker.fetch(new Request("https://p27.example.test/api/economy/sync", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      operationId: "client-forged-operation-0001",
+      accountId: "attacker-account",
+      entries: [{ ownerType: "player", ownerId: "FRP-123456", direction: "credit", category: "match-reward", amount: 999999, currency: "coins" }]
+    })
+  }), {});
+  assert.equal(response.status, 405);
+  assert.equal((await response.json()).error, "ECONOMIC_SYNC_NOT_AVAILABLE");
+});
