@@ -964,3 +964,24 @@ test('P27 coup d’envoi : le délai de mise en place est exclu du chronomètre'
   assert.equal(internal.elapsedMs, 0);
   assert.ok(internal.events.some(event => event.type === 'kickoff' && event.playerId === kickerId));
 });
+
+
+test('P27 coup d’envoi : le compte à rebours est conservé après restauration serveur', () => {
+  let now = 200_000;
+  const original = new RoomManager({ now: () => now, kickoffDelayMs: 1_200 });
+  const room = original.create();
+  original.join(room.id);
+  const snapshot = original.serializeRoom(original.rooms.get(room.id));
+  const kickerId = snapshot.kickoffPlayerId;
+  now += 500;
+  const restored = new RoomManager({ now: () => now, roomStore: { readAll: () => [snapshot], save: () => true, delete: () => true } });
+  const recovered = restored.rooms.get(room.id);
+  assert.equal(recovered.startedAt, now + 700);
+  now += 699;
+  restored.tick(0.05);
+  assert.equal(recovered.ball.ownerId, null);
+  now += 1;
+  restored.tick(0.05);
+  assert.equal(recovered.ball.ownerId, kickerId);
+  assert.equal(recovered.elapsedMs, 0);
+});
