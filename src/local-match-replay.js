@@ -59,7 +59,8 @@ export class LocalMatchReplay {
     const types = pending.events.map(event => event.type);
     return {
       type: types.includes('exceptional-save') ? 'exceptional-save' :
-        types.some(type => type === 'woodwork') ? 'woodwork' : 'important-chance',
+        types.includes('woodwork') ? 'woodwork' :
+        types.includes('goal-line-clearance') ? 'goal-line-clearance' : 'important-chance',
       events: pending.events.map(event => ({ ...event })),
     };
   }
