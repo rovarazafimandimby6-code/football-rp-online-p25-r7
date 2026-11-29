@@ -16,6 +16,7 @@ SQL migrations are applied in CI against Wrangler's local SQLite-backed D1 emula
 - `0010_player_shop.sql`: player-owned shop purchases, inventory and resale journal.
 - `0011_club_ownership_finance.sql`: canonical club owner references, ownership audit events, collective treasury balances and immutable finance entries.
 - `0012_club_finance_contracts_checkpoints.sql`: sponsor contracts, loans, payroll checkpoints and transfer/player-wage recovery checkpoints.\n- `0013_match_room_registry.sql`: match-room discovery metadata and immutable finalized-result receipts.\n- `0014_economic_sync_receipts.sql`: durable idempotency receipts, monotone server revisions and immutable economic entries for the future offline transaction relay.
+- `0015_economic_receipt_integrity.sql`: immutable operation receipts and database-enforced balancing for paired debit/credit entries.
 
 ## Career write boundary
 
@@ -76,3 +77,6 @@ The repository is now wired to the first Durable Object room adapter and Worker 
 Migration `0014_economic_sync_receipts.sql` creates the durable receipt/entry schema needed by the economic outbox. A unique `operation_id` stores a canonical payload hash and receives a monotonically increasing `server_version`; up to two immutable debit/credit entries can be attached to that receipt. The schema restricts currency to `coins`, validates positive integer amounts and prevents entry updates/deletes.
 
 This migration is storage groundwork only. There is no D1 economic repository, authenticated Worker endpoint, atomic balance application, or production dual-write path in this change. Do not interpret a receipt row as a completed balance posting until the future repository applies the authoritative player/club ledger update and inserts the receipt and entries in the same D1 transaction. The Node JSON stores remain authoritative; migration 0014 is local-CI validated only and has not been applied remotely.
+
+
+Migration 0015 strengthens the receipt schema without enabling settlement. Operation receipts cannot be updated or deleted. If an operation has a second entry, D1 requires entry 0 to exist first and requires the second entry to have the same amount, the opposite direction and a different owner. Single-entry operations remain permitted for explicitly authorized issuance/sink flows. The Worker still has no economic-sync endpoint and no balance application; this constraint layer is not a payment processor.
