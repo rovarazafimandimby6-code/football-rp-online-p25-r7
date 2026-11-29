@@ -18,7 +18,7 @@ test('P27 commentary is restricted to French, English or off in V1', () => {
   assert.equal(normalizeCommentaryLanguage('en'), 'en');
   assert.equal(normalizeCommentaryLanguage('off'), 'off');
   assert.equal(normalizeCommentaryLanguage('mg'), 'fr');
-  assert.match(p27Text('audioHint', 'mg'), /français et anglais/);
+  assert.match(p27Text('audioHint', 'mg'), /frantsay sy anglisy/);
 });
 
 test('P27 language application updates the root language and marked labels', () => {
