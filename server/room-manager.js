@@ -104,11 +104,17 @@ export class RoomManager {
         });
       }
       const { players: _savedPlayers, halftimeRemainingMs = 0, ...state } = snapshot;
+      const restoredHalftimeDurationMs = Math.max(0, Number(snapshot.halftimeDurationMs) || 15_000);
+      const restoredHalftimeRemainingMs = Math.max(0, Math.min(restoredHalftimeDurationMs, Number(halftimeRemainingMs) || 0));
+      const elapsedHalftimeBeforeRecovery = snapshot.phase === 'halftime'
+        ? restoredHalftimeDurationMs - restoredHalftimeRemainingMs
+        : 0;
       const room = {
         ...state, players,
-        startedAt: snapshot.phase === 'lobby' ? null : now - snapshot.elapsedMs,
+        // Preserve the already elapsed part of a halftime break across a server restart.
+        startedAt: snapshot.phase === 'lobby' ? null : now - snapshot.elapsedMs - elapsedHalftimeBeforeRecovery,
         lastTickAt: now, updatedAt: now,
-        halftimeUntil: snapshot.phase === 'halftime' ? now + Math.max(0, Number(halftimeRemainingMs) || 0) : null,
+        halftimeUntil: snapshot.phase === 'halftime' ? now + restoredHalftimeRemainingMs : null,
         halftimeReady: { blue: snapshot.halftimeReady?.blue === true, red: snapshot.halftimeReady?.red === true },
         events: [...(snapshot.events || []), { type: 'server-recovery', at: snapshot.elapsedMs }],
         sequence: (Number(snapshot.sequence) || 0) + 1,
