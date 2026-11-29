@@ -523,7 +523,7 @@ export class Game {
       this.pendingControlledPass = target ? { passer, target, remaining: 4.5 } : null;
     }
     this.match.recordEvent('pass', passer.team, passer.name);
-    this.emitAudioEvent('pass', { team: passer.team, lofted });
+    this.emitAudioEvent('pass', { team: passer.team, playerName: passer.name, lofted });
     this.playTone(230, 0.07);
 
     // Changement automatique vers le coéquipier receveur
@@ -566,7 +566,7 @@ export class Game {
     this.match.stats[shooter.team].shots++;
     if (shooter.isControlled) this.playerMatchStats.shots++;
     this.match.recordEvent('shot', shooter.team, shooter.name);
-    this.emitAudioEvent('shot', { team: shooter.team, power });
+    this.emitAudioEvent('shot', { team: shooter.team, playerName: shooter.name, power });
     if (Math.abs(aimZ) <= PITCH.GOAL_W * 0.48) {
       this.match.stats[shooter.team].onTarget++;
     }
@@ -892,7 +892,7 @@ export class Game {
             attackDirection: this.ai.attackDirection,
             onBounce: () => { this.emitAudioEvent('bounce'); this.playTone(120, 0.04, 0.025); },
             onPostHit: () => { this.ui.setStatus('POTEAU !'); this.emitAudioEvent('post'); this.playTone(520, 0.14); },
-            onSave: (gk) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); this.emitAudioEvent('save', { team: gk.team }); },
+            onSave: (gk) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); this.emitAudioEvent('save', { team: gk.team, playerName: gk.name }); },
             onInterception: (p) => {
               this.match.stats[p.team].interceptions++;
               if (p.isControlled) this.playerMatchStats.interceptions++;
