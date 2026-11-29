@@ -254,6 +254,6 @@ test('P27 save commentary distinguishes a late one-goal lead and close-range ref
 
 test('P27 goalkeeper saves forward the measured distance to their own goal line', () => {
   const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
-  assert.match(game, /onAudioEvent\('save', \{ team: player\.team, playerName: player\.name, distanceToGoal: Math\.abs\(defendedGoalX - this\.ball\.pos\.x\) \}\)/);
-  assert.match(game, /onAudioEvent\('save', \{ team: gk\.team, playerName: gk\.name, distanceToGoal: Math\.abs\(defendedGoalX - this\.ball\.pos\.x\) \}\)/);
+  assert.match(game, /emitAudioEvent\('save', \{ team: player\.team, playerName: player\.name, distanceToGoal: Math\.abs\(defendedGoalX - this\.ball\.pos\.x\) \}\)/);
+  assert.match(game, /emitAudioEvent\('save', \{ team: gk\.team, playerName: gk\.name, distanceToGoal: Math\.abs\(defendedGoalX - this\.ball\.pos\.x\) \}\)/);
 });
