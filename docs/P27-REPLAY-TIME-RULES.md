@@ -48,4 +48,8 @@ Le temps additionnel d'une période ne prolonge jamais le temps réglementaire d
 
 ## Statut d'implémentation
 
-Ce document fixe la spécification produit. Le moteur de replay synchronisé, la collecte serveur des interruptions, les compteurs de temps additionnel et les prolongations doivent être implémentés et testés séparément avant d'être annoncés comme fonctionnels.
+- **Replay de but — première fondation serveur ajoutée :** tampon de positions/ballon sur les derniers ticks, création d'une séquence partagée de quatre secondes, état `playing`/`completed` exposé dans l'état public, commandes de jeu gelées pendant la séquence et durée de replay comptabilisée dans l'interruption de la période.
+- **Limite actuelle :** la lecture visuelle effective de ces images par le client mobile n'est pas encore intégrée. Le replay n'est donc pas encore une fonctionnalité jouable de bout en bout.
+- **Occasions franches :** détection des parades exceptionnelles, poteaux/barres, face-à-face manqués et tirs repoussés sur la ligne encore à développer. Les événements d'une même action devront être regroupés avant déclenchement.
+- **Temps additionnel :** la fondation de conversion et la compensation de la célébration/replay de but sont en cours d'intégration et doivent encore être validées par exécution des tests et par simulation multijoueur.
+- **Prolongations :** règles documentées, moteur et transition de périodes non implémentés.
