@@ -5,10 +5,15 @@ function readFrame(game, at) {
     at,
     ball: {
       x: game.ball.pos.x, y: game.ball.pos.y, z: game.ball.pos.z,
+      vx: Number(game.ball.vel?.x) || 0, vy: Number(game.ball.vel?.y) || 0,
+      vz: Number(game.ball.vel?.z) || 0,
     },
     players: game.players.filter(player => player.isOnPitch !== false).map(player => ({
       id: String(player.id), x: player.pos.x, y: player.pos.y, z: player.pos.z,
       facing: Number(player.facing) || 0,
+      vx: Number(player.vel?.x) || 0, vz: Number(player.vel?.z) || 0,
+      animState: player.animState || 'idle', animTimer: Number(player.animTimer) || 0,
+      stridePhase: Number(player.stridePhase) || 0,
     })),
   };
 }
@@ -68,7 +73,7 @@ export class LocalMatchReplay {
     return true;
   }
 
-  render(game, now) {
+  render(game, now, frameDt = 1 / 30) {
     if (!this.active || !Number.isFinite(now)) return false;
     const replay = this.active;
     const elapsed = clamp(now - replay.startedAt, 0, replay.durationMs);
@@ -91,16 +96,27 @@ export class LocalMatchReplay {
       player.pos.x = playerFrame.x + (next.x - playerFrame.x) * blend;
       player.pos.y = playerFrame.y + (next.y - playerFrame.y) * blend;
       player.pos.z = playerFrame.z + (next.z - playerFrame.z) * blend;
-      player.facing = playerFrame.facing + (next.facing - playerFrame.facing) * blend;
-      player.vel?.set?.(0, 0, 0);
+      const facingDelta = Math.atan2(Math.sin(next.facing - playerFrame.facing), Math.cos(next.facing - playerFrame.facing));
+      player.facing = playerFrame.facing + facingDelta * blend;
+      player.vel?.set?.(
+        playerFrame.vx + (next.vx - playerFrame.vx) * blend, 0,
+        playerFrame.vz + (next.vz - playerFrame.vz) * blend
+      );
+      player.animState = blend < 0.5 ? playerFrame.animState : next.animState;
+      player.animTimer = playerFrame.animTimer + (next.animTimer - playerFrame.animTimer) * blend;
+      player.stridePhase = playerFrame.stridePhase + (next.stridePhase - playerFrame.stridePhase) * blend;
     }
 
     for (const key of ['x', 'y', 'z']) {
       game.ball.pos[key] = left.ball[key] + (right.ball[key] - left.ball[key]) * blend;
     }
-    game.ball.vel?.set?.(0, 0, 0);
+    game.ball.vel?.set?.(
+      left.ball.vx + (right.ball.vx - left.ball.vx) * blend,
+      left.ball.vy + (right.ball.vy - left.ball.vy) * blend,
+      left.ball.vz + (right.ball.vz - left.ball.vz) * blend
+    );
     game.ball.owner = null;
-    game.ball.syncVisual?.(0);
+    game.ball.syncVisual?.(frameDt);
     return elapsed >= replay.durationMs;
   }
 
