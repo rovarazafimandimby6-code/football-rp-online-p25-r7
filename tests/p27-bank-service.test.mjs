@@ -229,3 +229,12 @@ test('P27 banque : refuse un dépôt qui dépasserait le plafond technique du re
   assert.equal(f.progressionStore.coins,500);
  }finally{f.cleanup();}
 });
+
+
+test('P27 banque : consulter un club absent ne crée pas de compte bancaire',()=>{
+  const f=setup();try{
+    assert.equal(f.service.summary('club','club-not-opened'),null);
+    assert.equal(f.service.state.accounts.length,0);
+    assert.equal(f.service.state.operations.length,0);
+  }finally{f.cleanup();}
+});
