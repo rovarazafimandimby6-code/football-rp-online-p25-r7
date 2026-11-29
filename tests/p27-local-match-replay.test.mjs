@@ -98,6 +98,30 @@ test('P27 local replay : restaure le propriétaire du ballon après la lecture',
   assert.equal(ball.owner, player, 'la possession initiale est restaurée à la reprise');
 });
 
+test('P27 local replay : restaure la rotation visuelle du ballon à la reprise', () => {
+  const replay = new LocalMatchReplay();
+  const { game, ball } = fixture();
+  const quaternion = {
+    x: 0, y: 0, z: 0, w: 1,
+    clone() { return { x: this.x, y: this.y, z: this.z, w: this.w }; },
+    copy(value) { this.x = value.x; this.y = value.y; this.z = value.z; this.w = value.w; return this; },
+  };
+  ball.mesh = { quaternion };
+  let syncedWith = null;
+  ball.syncVisual = (dt) => { syncedWith = dt; };
+  replay.capture(game, 0);
+  ball.pos.x = 2;
+  replay.capture(game, 100);
+
+  assert.equal(replay.begin(game, 'important-chance', 100, 100), true);
+  quaternion.x = 0.5;
+  quaternion.y = 0.25;
+  replay.finish();
+
+  assert.deepEqual(quaternion, { x: 0, y: 0, z: 0, w: 1 });
+  assert.equal(syncedWith, 0, 'la position et l’ombre du ballon sont resynchronisées sans rotation supplémentaire');
+});
+
 test('P27 local replay : restaure les animations et poses visuelles après lecture', () => {
   const replay = new LocalMatchReplay();
   const { game, player } = fixture();
