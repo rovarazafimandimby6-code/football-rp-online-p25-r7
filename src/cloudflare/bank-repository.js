@@ -144,7 +144,21 @@ export class D1BankRepository {
         "SELECT ?,1,?,?,?, ?,?,'coins',? WHERE EXISTS (SELECT 1 FROM p27_economic_operations WHERE operation_id=?)"
       ).bind(operationId,ownerType,isDeposit ? savingsOwnerId : owner.ownerId,savingsDirection,category,amount,at,operationId)
     ];
-    const results = await this.db.batch(statements);
+    let results;
+    try {
+      results = await this.db.batch(statements);
+    } catch (error) {
+      // A concurrent retry may win the unique receipt insert. Resolve that race
+      // from the immutable receipt rather than applying the transfer twice.
+      const raced = await this.db.prepare(
+        "SELECT payload_hash FROM p27_economic_operations WHERE operation_id=?"
+      ).bind(operationId).first();
+      if (raced) {
+        if (raced.payload_hash !== payloadHash) return { ok:false, reason:"bank-operation-id-conflict" };
+        return { ...(await this.summary(accountId,ownerType)), duplicate:true };
+      }
+      throw error;
+    }
     if (Number(results?.[0]?.meta?.changes) !== 1 ||
         Number(results?.[1]?.meta?.changes) !== 1)
       return { ok:false, reason:isDeposit ? "insufficient-funds-or-savings-limit" : "insufficient-savings-or-current-limit" };
