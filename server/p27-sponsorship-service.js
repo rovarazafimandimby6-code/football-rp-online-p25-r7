@@ -127,10 +127,12 @@ export class P27SponsorshipService {
           reservedBonuses += bonus.amount;
           if (!Number.isSafeInteger(reservedBonuses)) throw new Error('bad bonus total');
         }
-        if (reservedBonuses + contract.remainingBonusBudget !== contract.bonusBudget ||
-            !Number.isSafeInteger(reservedBonuses + contract.remainingBonusBudget) ||
+        if (!Number.isSafeInteger(reservedBonuses + contract.remainingBonusBudget) ||
+            (contract.status === 'active' &&
+              reservedBonuses + contract.remainingBonusBudget !== contract.bonusBudget) ||
             (contract.status === 'completed' &&
-              (contract.payments.some(payment => payment.status !== 'paid') || contract.remainingBonusBudget !== 0))) {
+              (contract.payments.some(payment => payment.status !== 'paid') ||
+               contract.remainingBonusBudget !== 0 || reservedBonuses > contract.bonusBudget))) {
           throw new Error('bad contract bonus accounting');
         }
         ids.add(contract.id);
