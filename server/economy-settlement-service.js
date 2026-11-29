@@ -192,11 +192,35 @@ export class P27EconomySettlementService {
       const credit = player.coinTransactions.find(entry => entry.id === `club-payment-in-${payment.id}`);
       if (payment.debitPosted !== Boolean(debit)) issues.push({ type: 'payment-debit-checkpoint-mismatch', paymentId: payment.id });
       if (payment.creditPosted !== Boolean(credit)) issues.push({ type: 'payment-credit-checkpoint-mismatch', paymentId: payment.id });
-      if (debit && (debit.amount !== payment.amount || debit.direction !== 'expense' || debit.referenceId !== payment.id))
+      if (debit && (debit.amount !== payment.amount || debit.direction !== 'expense' ||
+          debit.category !== payment.category || debit.referenceId !== payment.id ||
+          debit.createdAt !== payment.createdAt || debit.description !== payment.description))
         issues.push({ type: 'payment-debit-entry-invalid', paymentId: payment.id });
       if (credit && (credit.amount !== payment.amount || credit.direction !== 'credit'))
         issues.push({ type: 'payment-credit-entry-invalid', paymentId: payment.id });
       if (payment.status === 'completed' && (!debit || !credit)) issues.push({ type: 'completed-payment-incomplete', paymentId: payment.id });
+    }
+    // A ledger entry without a durable settlement record cannot be safely
+    // retried or explained; report it instead of silently adopting it.
+    for (const [clubId, account] of this.clubFinanceService.store.accounts) {
+      for (const entry of account.entries || []) {
+        if (!entry.id.startsWith('player-payment-out-')) continue;
+        const paymentId = entry.id.slice('player-payment-out-'.length);
+        const payment = this.state.payments.find(item => item.id === paymentId);
+        if (!payment) issues.push({ type:'orphan-player-payment-debit', clubId, entryId:entry.id });
+        else if (payment.clubId !== clubId)
+          issues.push({ type:'player-payment-debit-account-mismatch', clubId, paymentId, expectedClubId:payment.clubId });
+      }
+    }
+    for (const player of this.progressionStore.state?.players || []) {
+      for (const tx of player.progression?.coinTransactions || []) {
+        if (!tx.id.startsWith('club-payment-in-')) continue;
+        const paymentId = tx.id.slice('club-payment-in-'.length);
+        const payment = this.state.payments.find(item => item.id === paymentId);
+        if (!payment) issues.push({ type:'orphan-player-payment-credit', accountId:player.accountId, transactionId:tx.id });
+        else if (payment.accountId !== player.accountId)
+          issues.push({ type:'player-payment-credit-account-mismatch', accountId:player.accountId, paymentId, expectedAccountId:payment.accountId });
+      }
     }
     return { ok: issues.length === 0, payments: this.state.payments.length, pending: this.state.payments.filter(item => item.status !== 'completed').length, issues };
   }
