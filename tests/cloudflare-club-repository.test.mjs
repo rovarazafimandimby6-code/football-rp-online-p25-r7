@@ -246,7 +246,7 @@ test("D1 settlement pays player bonuses and salaries atomically with balanced im
       ["player-bonus",{amount:350}],
       ["salary",{amount:1000}]
     ]);
-    assert.throws(()=>db.db.prepare("UPDATE p27_economic_entries SET amount=1"),/ECONOMIC_ENTRY_IMMUTABLE/);
+    assert.throws(()=>db.db.prepare("UPDATE p27_economic_entries SET amount=1").run(),/ECONOMIC_ENTRY_IMMUTABLE/);
   } finally {db.close();}
 });
 
