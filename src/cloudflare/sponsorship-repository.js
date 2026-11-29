@@ -105,17 +105,23 @@ export class D1SponsorshipRepository {
         ? this.db.prepare("UPDATE p27_player_progression SET coins=coins+?,revision=revision+1,updated_at=? WHERE account_id=? AND coins+?<=1000000000 AND changes()=1")
             .bind(amount,paidAt,recipient.account_id,amount)
         : this.db.prepare("UPDATE p27_club_finance_accounts SET balance=balance+?,revision=revision+1,updated_at=? WHERE club_id=? AND balance+?<=1000000000000 AND changes()=1")
-            .bind(amount,paidAt,contract.recipient_id,amount),
+            .bind(amount,paidAt,contract.recipient_id,amount)
+    ];
+    if(contract.recipient_type==="club") statements.push(
+      this.db.prepare("INSERT INTO p27_club_finance_entries (club_id,entry_id,category,amount,direction,description,reference_id,balance_after,created_at) SELECT ?,?,'sponsorship',?,'income',?,?,balance,? FROM p27_club_finance_accounts WHERE club_id=? AND changes()=1")
+        .bind(contract.recipient_id,operationId,amount,"Sponsor installment: "+milestone,contractId+":"+milestone,now,contract.recipient_id)
+    );
+    statements.push(
       this.db.prepare("INSERT INTO p27_economic_operations (operation_id,account_id,owner_type,owner_id,operation_type,payload_hash,created_at) SELECT ?,?,?,?,?,?,? WHERE changes()=1")
         .bind(operationId,recipient.account_id,contract.recipient_type,contract.recipient_id,operationType,payloadHash,paidAt),
       this.db.prepare("INSERT INTO p27_economic_entries (operation_id,entry_index,owner_type,owner_id,direction,category,amount,currency,created_at) SELECT ?,0,?,?,'credit','sponsorship',?,'coins',? WHERE EXISTS (SELECT 1 FROM p27_economic_operations WHERE operation_id=?)")
         .bind(operationId,contract.recipient_type,contract.recipient_id,amount,paidAt,operationId),
       this.db.prepare("INSERT INTO p27_sponsor_settlement_receipts (operation_id,contract_id,checkpoint_type,checkpoint_id,payload_hash,amount,recipient_type,recipient_id,paid_at) SELECT ?,?,'installment',?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM p27_economic_operations WHERE operation_id=?)")
         .bind(operationId,contractId,milestone,payloadHash,amount,contract.recipient_type,contract.recipient_id,now,operationId)
-    ];
+    );
     try {
       const results=await this.db.batch(statements);
-      if(results.some((r,i)=>i<5&&Number(r?.meta?.changes)!==1))
+      if(results.some(r=>Number(r?.meta?.changes)!==1))
         return {ok:false,reason:"sponsor-settlement-not-applied"};
       return {ok:true,duplicate:false,operationId,amount,paidAt:now};
     } catch(error) {
@@ -183,14 +189,20 @@ export class D1SponsorshipRepository {
         ? this.db.prepare("UPDATE p27_player_progression SET coins=coins+?,revision=revision+1,updated_at=? WHERE account_id=? AND coins+?<=1000000000 AND changes()=1")
             .bind(amount,paidAt,recipient.account_id,amount)
         : this.db.prepare("UPDATE p27_club_finance_accounts SET balance=balance+?,revision=revision+1,updated_at=? WHERE club_id=? AND balance+?<=1000000000000 AND changes()=1")
-            .bind(amount,paidAt,contract.recipient_id,amount),
+            .bind(amount,paidAt,contract.recipient_id,amount)
+    ];
+    if(contract.recipient_type==="club") statements.push(
+      this.db.prepare("INSERT INTO p27_club_finance_entries (club_id,entry_id,category,amount,direction,description,reference_id,balance_after,created_at) SELECT ?,?,'sponsorship',?,'income',?,?,balance,? FROM p27_club_finance_accounts WHERE club_id=? AND changes()=1")
+        .bind(contract.recipient_id,operationId,amount,"Sponsor bonus: "+bonusId,contractId+":"+bonusId,now,contract.recipient_id)
+    );
+    statements.push(
       this.db.prepare("INSERT INTO p27_economic_operations (operation_id,account_id,owner_type,owner_id,operation_type,payload_hash,created_at) SELECT ?,?,?,?,?,?,? WHERE changes()=1")
         .bind(operationId,recipient.account_id,contract.recipient_type,contract.recipient_id,"sponsor-bonus",payloadHash,paidAt),
       this.db.prepare("INSERT INTO p27_economic_entries (operation_id,entry_index,owner_type,owner_id,direction,category,amount,currency,created_at) SELECT ?,0,?,?,'credit','sponsorship',?,'coins',? WHERE EXISTS (SELECT 1 FROM p27_economic_operations WHERE operation_id=?)")
         .bind(operationId,contract.recipient_type,contract.recipient_id,amount,paidAt,operationId),
       this.db.prepare("INSERT INTO p27_sponsor_settlement_receipts (operation_id,contract_id,checkpoint_type,checkpoint_id,payload_hash,amount,recipient_type,recipient_id,paid_at) SELECT ?,?,'bonus',?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM p27_economic_operations WHERE operation_id=?)")
         .bind(operationId,contractId,bonusId,payloadHash,amount,contract.recipient_type,contract.recipient_id,now,operationId)
-    ];
+    );
     try {
       const results=await this.db.batch(statements);
       if(results.some((r,i)=>i<5&&Number(r?.meta?.changes)!==1)) return {ok:false,reason:"sponsor-bonus-settlement-not-applied"};
