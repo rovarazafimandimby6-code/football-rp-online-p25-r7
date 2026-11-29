@@ -245,7 +245,7 @@ export class P27CommentaryDirector {
       : `${team} break quickly after winning the ball!`;
     if (eventKey === 'pass' && Number(detail.passStreak) >= 3) return language === 'fr' ? `Belle séquence collective de ${team}, le jeu se construit patiemment.` : `A patient passing move from ${team}, building the attack nicely.`;
     if (eventKey === 'pass') return language === 'fr' ? `Le jeu se construit pour ${team}.` : `The move is building for ${team}.`;
-    if (eventKey === 'tackle' && player) return language === 'fr' ? `Belle intervention de ${player}.` : `A good challenge from ${player}.`;
+    if (eventKey === 'tackle' && player) return language === 'fr' ? `Récupération propre de ${player, player}.` : `Clean ball recovery by ${player}.`;
     return baseLine;
   }
 
