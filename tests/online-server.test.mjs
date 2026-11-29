@@ -1202,3 +1202,27 @@ test('P27 replay : un tir repoussé par un défenseur près de la ligne est regr
   assert.equal(room.replay.type, 'important-chance');
   assert.deepEqual(room.replay.actionEvents.map(event => event.type), ['goal-line-clearance']);
 });
+
+
+test('P27 replay : une opportunité en attente reprend sa fenêtre de regroupement après restauration', () => {
+  let now = 4_000_000;
+  const original = new RoomManager({ now: () => now });
+  const created = original.create();
+  original.join(created.id);
+  const room = original.rooms.get(created.id);
+  room.pendingReplayOpportunity = {
+    shotKey: 'shooter-1:1200', shooterId: 'shooter-1',
+    startedAt: now - 600, lastEventAt: now - 250,
+    events: [{ type: 'goalpost', at: 1_200 }],
+  };
+  const snapshot = original.serializeRoom(room);
+  now += 10_000;
+  const restored = new RoomManager({
+    now: () => now,
+    roomStore: { readAll: () => [snapshot], save: () => true, delete: () => true },
+  });
+  const recovered = restored.rooms.get(created.id);
+  assert.equal(recovered.pendingReplayOpportunity.startedAt, now);
+  assert.equal(recovered.pendingReplayOpportunity.lastEventAt, now);
+  assert.equal(recovered.pendingReplayOpportunity.events.length, 1);
+});
