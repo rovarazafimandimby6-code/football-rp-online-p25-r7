@@ -1,5 +1,5 @@
 import { randomBytes, createHash } from 'node:crypto';
-import { applyPlayerAction, stepRoomSimulation, resetRoomBall } from './simulation.js';
+import { applyPlayerAction, stepRoomSimulation, resetRoomBall, prepareRoomKickoff, completeRoomKickoff } from './simulation.js';
 import { resolveMatchClub, cloneMatchTeams } from './club-catalog.js';
 import { averageAiShouldAct, averageAiAim, averageAiMovement } from '../src/average-ai.js';
 import { validateRotation } from '../src/rotation-rules.js';
@@ -143,7 +143,7 @@ export class RoomManager {
       durationMinutes: 4,
       phase: 'lobby', createdAt: this.now(), updatedAt: this.now(),
       startedAt: null, elapsedMs: 0, sequence: 0, players: new Map(),
-      period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, halftimeReady: { blue: false, red: false }, goalPauseMs: 0, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
+      period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, halftimeReady: { blue: false, red: false }, goalPauseMs: 0, kickoffTeam: null, firstKickoffTeam: null, kickoffPlayerId: null, kickoffPending: false, kickoffUntil: 0, kickoffDeadline: 0, nextKickoffTeam: null, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
       teams: { blue: blueClub, red: redClub },
       nextEventId: 1, result: null, rotationRequests: [], score: { blue: 0, red: 0 }, ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0, ownerId: null, lastTouchTeam: null }, events: [],
     };
@@ -345,6 +345,8 @@ export class RoomManager {
     room.startedAt = this.now();
     room.lastTickAt = room.startedAt;
     room.elapsedMs = 0;
+    room.firstKickoffTeam = randomBytes(1)[0] % 2 === 0 ? 'blue' : 'red';
+    prepareRoomKickoff(room, room.firstKickoffTeam);
   }
 
   teamCounts(room) {
@@ -367,6 +369,10 @@ export class RoomManager {
     if (room.phase !== 'playing') throw new Error('MATCH_NOT_PLAYING');
     if (!player.connected) throw new Error('PLAYER_DISCONNECTED');
     if (player.isOnPitch === false) throw new Error('PLAYER_ON_BENCH');
+    const inputAt = this.now();
+    if (room.kickoffPending && (player.id !== room.kickoffPlayerId || inputAt < room.kickoffUntil)) {
+      return { accepted: false, reason: 'KICKOFF_WAITING', state: this.publicState(room) };
+    }
     const sequence = payload.sequence;
     if (!Number.isSafeInteger(sequence) || sequence <= player.lastInputSequence) throw new Error('STALE_INPUT');
     const x = payload.x, z = payload.z;
@@ -375,7 +381,6 @@ export class RoomManager {
     player.input = { x: clamp(x / Math.max(1, magnitude), -1, 1), z: clamp(z / Math.max(1, magnitude), -1, 1), sprint: payload.sprint === true };
     if (magnitude > 0.1) player.facing = Math.atan2(player.input.x, player.input.z);
     player.lastInputSequence = sequence;
-    const inputAt = this.now();
     if (payload.callForPass === true && inputAt - (player.lastCallForPassAt ?? -Infinity) >= 1_200) {
       player.lastCallForPassAt = inputAt;
       player.callForPassUntil = inputAt + 1_600;
@@ -386,6 +391,7 @@ export class RoomManager {
     const action = ['pass', 'shoot', 'tackle'].includes(payload.action) ? payload.action : null;
     const actionAccepted = action ? applyPlayerAction(room, player, action, this.now()) : false;
     if (actionAccepted) {
+      if (room.kickoffPending && player.id === room.kickoffPlayerId && ['pass', 'shoot'].includes(action)) completeRoomKickoff(room, player, inputAt);
       player.stats ||= { passes: 0, shots: 0, tackles: 0, goals: 0 };
       if (action === 'pass') player.stats.passes++;
       if (action === 'shoot') player.stats.shots++;
@@ -444,7 +450,7 @@ export class RoomManager {
           }
           room.attackDirection.blue *= -1;
           room.attackDirection.red *= -1;
-          resetRoomBall(room);
+          prepareRoomKickoff(room, room.firstKickoffTeam === 'blue' ? 'red' : 'blue');
         }
         for (const event of room.events) if (!Number.isSafeInteger(event.id)) event.id = room.nextEventId++;
         room.sequence++;
@@ -452,6 +458,24 @@ export class RoomManager {
         continue;
       }
       if (room.phase !== 'playing') { room.lastTickAt = now; continue; }
+      if (room.kickoffPending) {
+        room.lastTickAt = now;
+        const kicker = room.players.get(room.kickoffPlayerId);
+        if (!kicker || kicker.isOnPitch === false || (!kicker.connected && !kicker.aiControlled)) {
+          prepareRoomKickoff(room, room.kickoffTeam);
+        } else if (now >= room.kickoffUntil && (kicker.isBot || kicker.aiControlled || now >= room.kickoffDeadline)) {
+          const receiver = [...room.players.values()].filter(p => p.team === kicker.team && p.id !== kicker.id && p.isOnPitch !== false)
+            .sort((a, b) => Math.hypot(a.x - kicker.x, a.z - kicker.z) - Math.hypot(b.x - kicker.x, b.z - kicker.z))[0];
+          if (receiver) kicker.facing = Math.atan2(receiver.x - kicker.x, receiver.z - kicker.z);
+          if (applyPlayerAction(room, kicker, 'pass', now)) completeRoomKickoff(room, kicker, now);
+        }
+        if (room.kickoffPending) {
+          for (const event of room.events) if (!Number.isSafeInteger(event.id)) event.id = room.nextEventId++;
+          room.sequence++;
+          if (now - (this.lastCheckpointAt.get(id) ?? 0) >= 1_000) checkpointRooms.push(room);
+          continue;
+        }
+      }
       const elapsedSinceTick = Math.max(0, Math.min(0.25, (now - room.lastTickAt) / 1000));
       room.lastTickAt = now;
       // Temps de jeu individuel : seules les périodes réellement jouées sont comptées.
@@ -496,7 +520,7 @@ export class RoomManager {
           }
           room.attackDirection.blue *= -1;
           room.attackDirection.red *= -1;
-          resetRoomBall(room);
+          prepareRoomKickoff(room, room.firstKickoffTeam === 'blue' ? 'red' : 'blue');
           if (room.elapsedMs >= maxMs) { room.elapsedMs = maxMs; room.phase = 'fulltime'; this.tryFinalizeResult(room); }
         }
       }
@@ -767,7 +791,7 @@ export class RoomManager {
     const players = [...room.players.values()].map(({ token, accountId, careerPlayerId, input, lastInputSequence, lastSeen, disconnectedAt, lastActionAt, ...p }) => ({ ...p, ...(p.isBot && typeof careerPlayerId === 'string' ? { careerPlayerId } : {}) }));
     return {
       id: room.id, name: room.name, durationMinutes: room.durationMinutes,
-      phase: room.phase, period: room.period, halftimeRemainingMs: room.phase === 'halftime' && room.halftimeUntil ? Math.max(0, room.halftimeUntil - this.now()) : 0, halftimeReady: { blue: room.halftimeReady?.blue === true, red: room.halftimeReady?.red === true }, attackDirection: { ...room.attackDirection }, elapsedMs: room.elapsedMs, durationMs: room.durationMinutes * 60_000, sequence: room.sequence,
+      phase: room.phase, period: room.period, kickoffTeam: room.kickoffTeam, kickoffPlayerId: room.kickoffPlayerId, kickoffPending: room.kickoffPending === true, kickoffRemainingMs: room.kickoffPending ? Math.max(0, room.kickoffUntil - this.now()) : 0, halftimeRemainingMs: room.phase === 'halftime' && room.halftimeUntil ? Math.max(0, room.halftimeUntil - this.now()) : 0, halftimeReady: { blue: room.halftimeReady?.blue === true, red: room.halftimeReady?.red === true }, attackDirection: { ...room.attackDirection }, elapsedMs: room.elapsedMs, durationMs: room.durationMinutes * 60_000, sequence: room.sequence,
       virtualClock: `${String(Math.floor(Math.min(5400, room.elapsedMs / (room.durationMinutes * 60_000) * 5400) / 60)).padStart(2,'0')}:${String(Math.floor(Math.min(5400, room.elapsedMs / (room.durationMinutes * 60_000) * 5400) % 60)).padStart(2,'0')}`,
       score: { ...room.score }, teams: cloneMatchTeams(room.teams), counts: this.teamCounts(room), rotationAvailable: room.phase === 'halftime' || (room.phase === 'playing' && room.goalPauseMs > 0),
       players, rotationRequests: (room.rotationRequests || []).map(request => ({ ...request })), benchCounts: { blue: players.filter(p => p.team === 'blue' && p.isOnPitch === false).length, red: players.filter(p => p.team === 'red' && p.isOnPitch === false).length }, ball: { ...room.ball }, result: room.result, events: room.events.slice(-40), eventCursor: room.nextEventId - 1,
