@@ -61,6 +61,11 @@ test("D1 player savings deposits and withdrawals move existing coins atomically"
     assert.equal(progression.coins,820);
     assert.equal(progression.revision,3);
     assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM p27_economic_operations").get().n,2);
+    const history=await bank.history(ownerA,"player",{limit:10});
+    assert.equal(history.ok,true);
+    assert.equal(history.entries.length,2);
+    assert.deepEqual(history.entries.map(item=>item.action).sort(),["deposit","withdraw"]);
+    assert.throws(()=>bank.history(ownerA,"player",{limit:201}),/INVALID_BANK_PAGINATION/);
     const entries=db.db.prepare("SELECT operation_id,entry_index,owner_type,owner_id,direction,category,amount FROM p27_economic_entries ORDER BY operation_id,entry_index").all();
     assert.equal(entries.length,4);
     for(let i=0;i<entries.length;i+=2) {
