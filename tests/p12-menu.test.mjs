@@ -11,10 +11,10 @@ test('P12: le menu principal est affiché avant le conteneur de match', () => {
   assert.match(html, /<main id="game-shell" class="hidden"/);
 });
 
-test('P12: la navigation expose les espaces joueur, clubs et paramètres', () => {
-  for (const page of ['home', 'player', 'clubs', 'competitions', 'mercato', 'rankings', 'community', 'settings']) {
-    assert.match(html, new RegExp(`data-page="${page}"`));
-  }
+test('P12: le hub expose les espaces principaux et les paramètres', () => {
+  assert.match(html, /data-page="settings"/);
+  for (const page of ['player','clubs','competitions','mercato','rankings','results']) assert.match(main, new RegExp('data-page="' + page + '"'));
+  assert.match(main, /data-action="online-menu"/);
 });
 
 test('P12: le moteur de match est chargé seulement après la demande de lancement', () => {
@@ -54,8 +54,9 @@ test('P12.1: la liste des clubs et la pause utilisent le composant d’écusson 
 
 
 test('P27 UI: accueil carrière présente les statistiques réelles et les accès rapides', () => {
-  assert.match(main, /home-dashboard/);
-  assert.match(main, /seasonStats\.snapshot\(\)\.totals/);
+  assert.match(main, /home-hub-grid/);
+  assert.match(main, /data-hub-level/);
+  assert.match(main, /data-hub-coins/);
   assert.match(main, /data-action="choose-match"/);
   assert.match(main, /data-action="online-menu"/);
   assert.match(main, /data-page="mercato"/);
@@ -127,7 +128,7 @@ test('P27 UI: le centre avant-match compare les clubs et leurs meilleurs joueurs
 
 test('P27 UI: bibliothèque joueurs centralise les effectifs avec recherche, filtres, tri et chargement progressif', () => {
   const css = cssText();
-  assert.match(html, /data-page="players"/);
+  assert.match(main, /data-page="players"/);
   assert.match(main, /page === 'players'/);
   assert.match(main, /data-library-card/);
   assert.match(main, /id="library-search"/);
