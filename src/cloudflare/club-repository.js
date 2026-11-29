@@ -2,6 +2,18 @@ const MAX_MONEY = 1_000_000_000_000;
 const CLUB_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/i;
 const ACCOUNT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const safeMoney = value => Number.isSafeInteger(value) && value >= 0 && value <= MAX_MONEY;
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+const ECONOMIC_CATEGORY = Object.freeze({
+  sponsorship: "sponsorship", ticketing: "ticketing", "competition-prize": "competition-prize",
+  wages: "salary", "transfer-income": "transfer-fee", "transfer-expense": "transfer-fee",
+  "shop-purchase": "shop-purchase", "shop-resale": "shop-resale",
+  merchandise: "shop-resale", matchday: "operating-cost", staff: "operating-cost",
+  "stadium-maintenance": "operating-cost", medical: "operating-cost", training: "operating-cost",
+  travel: "operating-cost", loan: "other", other: "other",
+});
 
 function validateClubId(value) {
   if (typeof value !== "string" || !CLUB_ID_RE.test(value)) throw new Error("INVALID_CLUB_ID");
@@ -154,6 +166,28 @@ export class D1ClubRepository {
         "SELECT ?,?,?,?,?,?,?,balance,? FROM p27_club_finance_accounts WHERE club_id=? AND changes()=1"
       ).bind(clubId,id,category,amount,direction,description,referenceId,createdAt,clubId),
     ];
+    if (actorAccountId !== null) {
+      if (amount > 1_000_000_000) return { ok:false, reason:"invalid-entry" };
+      const operationId = "club-" + await sha256Hex(`${clubId}:${id}`);
+      const economicCategory = ECONOMIC_CATEGORY[category] || "other";
+      const economicDirection = direction === "income" ? "credit" : "debit";
+      const payloadHash = await sha256Hex(JSON.stringify({
+        accountId: actorAccountId, ownerType: "club", ownerId: clubId,
+        entryId: id, category: economicCategory, amount, direction: economicDirection,
+        referenceId, createdAt
+      }));
+      statements.push(
+        this.db.prepare(
+          "INSERT INTO p27_economic_operations (operation_id,account_id,owner_type,owner_id,operation_type,payload_hash,created_at) " +
+          "SELECT ?,?,'club',?,'club-finance-entry',?,? WHERE changes()=1"
+        ).bind(operationId,actorAccountId,clubId,payloadHash,at),
+        this.db.prepare(
+          "INSERT INTO p27_economic_entries (operation_id,entry_index,owner_type,owner_id,direction,category,amount,currency,created_at) " +
+          "SELECT ?,0,'club',?,?,?,?,'coins',? WHERE EXISTS " +
+          "(SELECT 1 FROM p27_economic_operations WHERE operation_id=?)"
+        ).bind(operationId,clubId,economicDirection,economicCategory,amount,at,operationId),
+      );
+    }
     const result = await this.db.batch(statements);
     if (Number(result?.[0]?.meta?.changes) !== 1) {
       if (actorAccountId !== null) {

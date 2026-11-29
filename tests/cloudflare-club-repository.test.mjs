@@ -11,12 +11,14 @@ class SqliteD1 {
   constructor() {
     this.db=new DatabaseSync(":memory:");
     this.db.exec("PRAGMA foreign_keys=ON");
-    for(const file of ["migrations/d1/0001_identity.sql","migrations/d1/0011_club_ownership_finance.sql"]) {
+    for(const file of ["migrations/d1/0001_identity.sql","migrations/d1/0011_club_ownership_finance.sql","migrations/d1/0014_economic_sync_receipts.sql","migrations/d1/0015_economic_receipt_integrity.sql"]) {
       this.db.exec(readFileSync(new URL("../"+file,import.meta.url),"utf8"));
     }
-    for(const [id,name] of [[ownerA,"owner-a"],[ownerB,"owner-b"]]) {
-      this.db.prepare("INSERT INTO p27_accounts (id,username,display_name,password_salt,password_hash,passwordless,created_at) VALUES (?,?,?,?,?,1,?)")
-        .run(id,name,name,"salt","hash","2026-11-27T00:00:00.000Z");
+    for(const [id,name,playerId] of [[ownerA,"owner-a","FRP-000001"],[ownerB,"owner-b","FRP-000002"]]) {
+      this.db.prepare("INSERT INTO p27_accounts (id,username,display_name,password_salt,password_hash,passwordless,player_id,created_at) VALUES (?,?,?,?,?,1,?,?)")
+        .run(id,name,name,"salt","hash",playerId,"2026-11-27T00:00:00.000Z");
+      this.db.prepare("INSERT INTO p27_player_identities (account_id,player_id,created_at) VALUES (?,?,?)")
+        .run(id,playerId,"2026-11-27T00:00:00.000Z");
     }
   }
   prepare(sql) {
@@ -129,6 +131,14 @@ test("owner-scoped finance writes and reads reject a non-owner without changing 
     assert.equal(authorized.ok,true);
     assert.equal(authorized.balance,900);
     assert.equal((await repo.listFinanceEntriesForOwner("club-alpha",ownerA)).length,1);
+    const receipts=db.db.prepare("SELECT operation_id,account_id,owner_type,owner_id,operation_type FROM p27_economic_operations").all();
+    assert.equal(receipts.length,1);
+    assert.equal(receipts[0].account_id,ownerA);
+    assert.equal(receipts[0].owner_type,"club");
+    assert.equal(receipts[0].owner_id,"club-alpha");
+    assert.equal(receipts[0].operation_type,"club-finance-entry");
+    const entries=db.db.prepare("SELECT direction,category,amount,currency FROM p27_economic_entries").all();
+    assert.deepEqual(entries,[{direction:"debit",category:"shop-purchase",amount:100,currency:"coins"}]);
   } finally {db.close();}
 });
 
