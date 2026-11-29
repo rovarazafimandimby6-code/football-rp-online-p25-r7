@@ -260,20 +260,29 @@ export class D1ClubRepository {
     const clubEntryId = "player-pay-" + paymentId;
     const financeCategory = category === "salary" ? "wages" : "other";
     const economicCategory = category === "salary" ? "salary" : "player-bonus";
-    const result = await this.db.batch([
+    const statements = [
       this.db.prepare(
         "UPDATE p27_club_finance_accounts SET balance=balance-?,revision=revision+1,updated_at=? " +
         "WHERE club_id=? AND balance>=? AND EXISTS " +
         "(SELECT 1 FROM p27_clubs WHERE club_id=? AND owner_account_id=?) " +
         "AND NOT EXISTS (SELECT 1 FROM p27_club_finance_entries WHERE club_id=? AND entry_id=?) " +
+        "AND (?<>'salary' OR NOT EXISTS (SELECT 1 FROM p27_club_player_wage_checkpoints WHERE event_id=?)) " +
         "AND EXISTS (SELECT 1 FROM p27_player_progression WHERE account_id=? AND coins+?<=1000000000) " +
         "AND EXISTS (SELECT 1 FROM p27_player_identities WHERE account_id=?)"
-      ).bind(amount,at,clubId,amount,clubId,actorAccountId,clubId,clubEntryId,recipientAccountId,amount,recipientAccountId),
+      ).bind(amount,at,clubId,amount,clubId,actorAccountId,clubId,clubEntryId,category,paymentId,recipientAccountId,amount,recipientAccountId),
       this.db.prepare(
         "INSERT INTO p27_club_finance_entries " +
         "(club_id,entry_id,category,amount,direction,description,reference_id,balance_after,created_at) " +
         "SELECT ?,?,?,?,?,?,?,balance,? FROM p27_club_finance_accounts WHERE club_id=? AND changes()=1"
-      ).bind(clubId,clubEntryId,financeCategory,amount,"expense",description,paymentId,createdAt,clubId),
+      ).bind(clubId,clubEntryId,financeCategory,amount,"expense",description,paymentId,createdAt,clubId)
+    ];
+    if (category === "salary") statements.push(
+      this.db.prepare(
+        "INSERT INTO p27_club_player_wage_checkpoints (event_id,club_id,amount,created_at,posted) " +
+        "SELECT ?,?,?,?,1 WHERE changes()=1"
+      ).bind(paymentId,clubId,amount,createdAt)
+    );
+    statements.push(
       this.db.prepare(
         "UPDATE p27_player_progression SET coins=coins+?,revision=revision+1,updated_at=? " +
         "WHERE account_id=? AND coins+?<=1000000000 AND changes()=1"
@@ -293,8 +302,9 @@ export class D1ClubRepository {
         "(operation_id,entry_index,owner_type,owner_id,direction,category,amount,currency,created_at) " +
         "SELECT ? ,1,'player',i.player_id,'credit',?,?,'coins',? " +
         "FROM p27_player_identities i WHERE i.account_id=? AND changes()=1"
-      ).bind(operationId,economicCategory,amount,at,recipientAccountId),
-    ]);
+      ).bind(operationId,economicCategory,amount,at,recipientAccountId)
+    );
+    const result = await this.db.batch(statements);
     if (result.some(item => Number(item?.meta?.changes) !== 1)) {
       const ownership = await this.db.prepare(
         "SELECT 1 AS owned FROM p27_clubs WHERE club_id=? AND owner_account_id=?"
