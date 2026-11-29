@@ -95,9 +95,17 @@ export class MatchState {
 
   formatClock() {
     // Conversion linéaire du temps réel vers 90 minutes virtuelles.
-    const virtualSeconds = Math.min(90 * 60, Math.floor((this.elapsedMatchTime / (this.halfDuration * 2)) * 90 * 60));
-    const m = Math.floor(virtualSeconds / 60);
-    const s = virtualSeconds % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    // Le temps additionnel reste visible après 45:00 et 90:00.
+    const virtualSeconds = Math.max(0, Math.floor((this.elapsedMatchTime / (this.halfDuration * 2)) * 90 * 60));
+    const periodBase = this.period === 1 ? 45 * 60 : 90 * 60;
+    if (virtualSeconds > periodBase) {
+      const addedSeconds = virtualSeconds - periodBase;
+      const addedMinutes = Math.floor(addedSeconds / 60);
+      const seconds = addedSeconds % 60;
+      return String(periodBase / 60) + '+' + addedMinutes + ':' + String(seconds).padStart(2, '0');
+    }
+    const minutes = Math.floor(virtualSeconds / 60);
+    const seconds = virtualSeconds % 60;
+    return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
   }
 }
