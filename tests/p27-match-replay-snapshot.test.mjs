@@ -139,3 +139,19 @@ test("snapshot rejects invalid seed, duplicate player IDs and tampering", () => 
   snapshot.state.players[0].stamina = "not-a-number";
   assert.equal(validateMatchReplaySnapshot(snapshot).valid, false);
 });
+
+
+test("snapshot preserves the shooter and timing metadata of an in-flight shot", () => {
+  const game = makeGame();
+  game.ball.lastShotPlayer = game.players[1];
+  game.ball.lastShotAt = 36.5;
+  game.ball.lastShotSpeed = 28.4;
+  const snapshot = createMatchReplaySnapshot({ seed: 41, game });
+  assert.equal(snapshot.state.ball.lastShotPlayerId, "red-1");
+  assert.equal(snapshot.state.ball.lastShotAt, 36.5);
+  assert.equal(snapshot.state.ball.lastShotSpeed, 28.4);
+  assert.equal(validateMatchReplaySnapshot(snapshot).valid, true);
+
+  snapshot.state.ball.lastShotPlayerId = "missing-player";
+  assert.equal(validateMatchReplaySnapshot(snapshot).reason, "INVALID_SNAPSHOT_PLAYER_REFERENCE");
+});
