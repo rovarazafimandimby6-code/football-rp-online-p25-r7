@@ -1,0 +1,51 @@
+# P27 — Replays et gestion du temps additionnel
+
+## Référentiel de durée
+
+- Temps réglementaire d'un match : 4 minutes réelles de jeu effectif.
+- Deux mi-temps de 2 minutes réelles chacune.
+- Horloge affichée : 90 minutes, soit 45 minutes par mi-temps.
+- Conversion immuable : 1 minute affichée = 4/90 minute réelle (environ 2,6667 secondes).
+- Pause de mi-temps : 15 secondes réelles, hors temps de jeu.
+- Les prolongations, lorsqu'elles sont activées : deux périodes de 15 minutes affichées, soit 40 secondes réelles chacune, séparées par une pause dédiée de 15 secondes.
+
+## Temps additionnel indépendant par période
+
+Chaque période possède son propre compteur de temps perdu :
+1. Première mi-temps.
+2. Deuxième mi-temps.
+3. Première période de prolongation.
+4. Deuxième période de prolongation.
+
+Aucun reliquat n'est transféré à la période suivante. Le temps additionnel d'une période est calculé à partir des interruptions réellement survenues pendant cette période, puis converti avec le même rapport que le temps réglementaire. L'affichage est arrondi à la minute supérieure pour ne jamais sous-compenser une interruption.
+
+Le serveur est l'autorité unique pour mesurer les interruptions, calculer le temps additionnel, annoncer la fin de période et synchroniser tous les clients.
+
+## Interruptions à comptabiliser
+
+- Replays obligatoires partagés par les deux équipes (buts et occasions franches reconnues).
+- Séquences de célébration ou de remise en jeu qui suspendent effectivement le chronomètre.
+- Compte à rebours de coup d'envoi de 1,2 seconde.
+- Interruptions techniques pendant lesquelles le jeu est réellement gelé.
+
+Ne pas comptabiliser deux fois une même interruption. Une pause déjà exclue du temps de jeu ne doit pas être ajoutée une seconde fois. Les événements rapprochés appartenant à la même action sont regroupés dans un seul replay.
+
+## Règles de replay
+
+- Replay obligatoire et synchronisé pour les deux équipes.
+- Pas de vote individuel et pas de bouton Passer.
+- Le chronomètre de jeu est suspendu pendant le replay.
+- Un but est prioritaire sur une occasion simple.
+- Les événements liés à une même action sont regroupés dans une séquence unique.
+- Les tirs ordinaires ne déclenchent pas de replay.
+- Le replay ne doit jamais modifier le score, les positions finales ou l'issue de l'action enregistrée : il rejoue une séquence déjà produite par la simulation.
+
+## Fin de période
+
+À l'atteinte des 45 minutes (ou 15 minutes en prolongation), le serveur clôt la période réglementaire et détermine son temps additionnel à partir des interruptions de cette période. La période se termine après écoulement du temps additionnel. Si une action offensive décisive est déjà engagée à l'instant de fin, l'arbitre laisse cette action se terminer avant le coup de sifflet final.
+
+Le temps additionnel d'une période ne prolonge jamais le temps réglementaire de la période suivante. La mi-temps conserve sa pause fixe de 15 secondes.
+
+## Statut d'implémentation
+
+Ce document fixe la spécification produit. Le moteur de replay synchronisé, la collecte serveur des interruptions, les compteurs de temps additionnel et les prolongations doivent être implémentés et testés séparément avant d'être annoncés comme fonctionnels.
