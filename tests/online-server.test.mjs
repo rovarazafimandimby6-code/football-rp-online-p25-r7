@@ -407,7 +407,7 @@ test('P25 R10 : un bot sous pression cherche un partenaire disponible vers l’a
   manager.join(room.id);
   const internal = manager.rooms.get(room.id);
   internal.kickoffPending = false;
-  internal.attackDirection = { blue: 1, red: -1 };
+  internal.attackDirection = { blue: -1, red: 1 };
   const carrier = [...internal.players.values()].find(p => p.isBot && p.team === 'red' && p.role !== 'GK');
   const mate = [...internal.players.values()].find(p => p.isBot && p.team === 'red' && p.id !== carrier.id && p.role !== 'GK');
   const opponent = [...internal.players.values()].find(p => p.team === 'blue' && p.id !== carrier.id);
@@ -415,13 +415,13 @@ test('P25 R10 : un bot sous pression cherche un partenaire disponible vers l’a
   carrier.role = 'MID'; carrier.isOnPitch = true; carrier.connected = true; carrier.aiControlled = false; carrier.lastActionAt = 0;
   mate.role = 'FWD'; mate.isOnPitch = true;
   carrier.x = 0; carrier.z = 0;
-  mate.x = -8; mate.z = 0;
-  opponent.x = 1.2; opponent.z = 0; opponent.connected = true;
+  mate.x = 8; mate.z = 0;
+  opponent.x = -1.2; opponent.z = 0; opponent.connected = true;
   internal.ball.ownerId = carrier.id;
   internal.ball.x = carrier.x; internal.ball.z = carrier.z;
   manager.updateBots(internal);
   assert.equal(internal.ball.ownerId, null, 'la passe libère le ballon');
-  assert.ok(internal.ball.vx < 0, 'la passe part vers le partenaire situé dans le sens offensif');
+  assert.ok(internal.ball.vx > 0, 'la passe part vers le partenaire situé dans le sens offensif');
   assert.equal(internal.ball.lastTouchTeam, 'red');
 });
 
