@@ -322,3 +322,17 @@ test('P27 ambience releases a failed playback handle so a later start can retry'
   assert.equal(manager.startAmbience('/assets/audio/stadium-ambience.ogg'), true);
   assert.equal(attempts, 2);
 });
+
+
+test('gameplay event sounds are not duplicated by legacy direct tones', () => {
+  const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+  for (const legacyTone of [
+    'this.playTone(230, 0.07)',
+    'this.playTone(170, 0.11, 0.08)',
+    'this.playTone(540, 0.16)',
+    'this.playTone(300, 0.07)',
+    'this.playTone(880, 0.28, 0.08)',
+    "this.emitAudioEvent('bounce'); this.playTone(120, 0.04, 0.025)",
+    "this.emitAudioEvent('post'); this.playTone(520, 0.14)"
+  ]) assert.ok(!game.includes(legacyTone), `duplicate legacy sound remains: ${legacyTone}`);
+});
