@@ -14,6 +14,7 @@ import { D1PlayerShopRepository } from "./player-shop-repository.js";
 import { verifyCareerIngestSignature } from "./career-ingest-auth.js";
 import { D1MatchRoomRepository } from "./match-room-repository.js";
 import { D1ClubRepository } from "./club-repository.js";
+import { D1BankRepository } from "./bank-repository.js";
 export { P27MatchRoomDurableObject } from "./match-room-object.js";
 
 const MAX_BODY_BYTES = 8 * 1024;
@@ -591,6 +592,42 @@ const worker = {
         }
         return response;
       }
+    }
+
+    // CAPITAL ONEIR: current-to-savings movements only; the owner is always derived from the session.
+    if (url.pathname === "/api/bank/me" || url.pathname === "/api/bank/transfer") {
+      if (!["GET","POST"].includes(request.method)) return json(405, { error:"METHOD_NOT_ALLOWED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error:"D1_BINDING_MISSING" });
+      if (request.method === "POST") {
+        const origin = request.headers.get("origin");
+        if (origin) {
+          try { if (!isAllowedOrigin(request, env)) return json(403, { error:"ORIGIN_NOT_ALLOWED" }); }
+          catch { return json(403, { error:"ORIGIN_NOT_ALLOWED" }); }
+        }
+      }
+      const account = await new D1PasswordlessAccountRepository(env.P27_DB)
+        .resolve(sessionTokenFromRequest(request));
+      if (!account) return json(401, { error:"SESSION_EXPIRED" });
+      const bank = new D1BankRepository(env.P27_DB);
+      try {
+        if (request.method === "GET") {
+          const ownerType = url.searchParams.get("ownerType") || "player";
+          if (!["player","club"].includes(ownerType)) return json(400, { error:"INVALID_BANK_OWNER_TYPE" });
+          const result = await bank.summary(account.id, ownerType);
+          return json(result.ok ? 200 : 404, result);
+        }
+        const body = await readJson(request);
+        const result = await bank.transfer(account.id, {
+          ownerType:body.ownerType ?? "player",
+          action:body.action,
+          amount:body.amount,
+          requestId:body.requestId,
+        });
+        const status = result.ok ? 200 :
+          ["player-not-found","club-not-found"].includes(result.reason) ? 404 :
+          result.reason === "invalid-bank-transfer" ? 400 : 409;
+        return json(status, result);
+      } catch (error) { return errorResponse(error); }
     }
 
     // Read-only club treasury view: ownership is resolved from the authenticated D1 session.
