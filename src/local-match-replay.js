@@ -19,7 +19,7 @@ function readFrame(game, at) {
 }
 
 export class LocalMatchReplay {
-  constructor({ maxFrames = 180, groupingWindowMs = 900 } = {}) {
+  constructor({ maxFrames = 300, groupingWindowMs = 900 } = {}) {
     this.maxFrames = maxFrames;
     this.groupingWindowMs = groupingWindowMs;
     this.frames = [];
