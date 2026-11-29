@@ -199,14 +199,14 @@ test('P27 goal commentary distinguishes taking the lead, extending it and reduci
     team: 'blue', score: { blue: 1, red: 0 }
   }, 'fr'), /prend l’avantage/);
   assert.match(director.buildLine('goal', {
-    team: 'blue', score: { blue: 2, red: 1 }
+    team: 'blue', score: { blue: 3, red: 1 }
   }, 'fr'), /creuse son avance/);
   assert.match(director.buildLine('goal', {
-    team: 'red', score: { blue: 1, red: 2 }
+    team: 'red', score: { blue: 2, red: 1 }
   }, 'fr'), /réduit son retard/);
   assert.match(director.buildLine('goal', {
     score: { blue: 3, red: 1 }
-  }, 'fr'), /écart est désormais/);
+  }, 'fr'), /écart se creuse/);
 });
 
 test('P27 goal commentary names the scorer and identifies the second half', () => {
