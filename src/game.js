@@ -375,7 +375,6 @@ export class Game {
       appearance: incoming.appearance || null
     });
     replacement.lastSubstitutedOutAt = incoming.lastSubstitutedOutAt ?? null;
-    replacement.lastSubstitutedOutAt = incoming.lastSubstitutedOutAt ?? null;
     replacement.pos = { ...outgoing.pos };
     replacement.vel = { x: 0, z: 0 };
     replacement.facing = outgoing.facing;
@@ -422,6 +421,7 @@ export class Game {
       attributes: incoming.attributes || { pace: incoming.rating ?? 50, shooting: incoming.rating ?? 50, passing: incoming.rating ?? 50, defense: incoming.rating ?? 50, stamina: incoming.rating ?? 50, control: incoming.rating ?? 50 },
       preferredFoot: incoming.preferredFoot || null, appearance: incoming.appearance || null
     });
+    replacement.lastSubstitutedOutAt = incoming.lastSubstitutedOutAt ?? null;
     replacement.pos = { ...outgoing.pos };
     replacement.vel = { x: 0, z: 0 };
     replacement.facing = outgoing.facing;
