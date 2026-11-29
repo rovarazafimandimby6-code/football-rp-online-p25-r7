@@ -1142,3 +1142,51 @@ test('P27 replay : un but dans la fenêtre de regroupement reste prioritaire sur
   assert.equal(room.replay.type, 'goal');
   assert.equal(room.replay.durationMs, 4_000);
 });
+
+
+test('P27 replay : un face-à-face manqué devient une occasion importante rejouée', () => {
+  let now = 3_000_000;
+  const manager = new RoomManager({ now: () => now });
+  const created = manager.create();
+  manager.join(created.id);
+  const room = manager.rooms.get(created.id);
+  const shooter = [...room.players.values()].find(player => !player.isBot);
+  shooter.x = 20; shooter.z = 0;
+  room.ball = {
+    x: 28.8, y: 0.36, z: 5, vx: 10, vy: 0, vz: 0,
+    ownerId: null, lastTouchPlayerId: shooter.id, lastTouchTeam: shooter.team,
+    lastShotPlayerId: shooter.id, lastShotTeam: shooter.team, lastShotAt: room.elapsedMs,
+  };
+  now += 50;
+  manager.tick(0.05);
+  assert.ok(room.events.some(event => event.type === 'one-on-one-miss'));
+  assert.equal(room.pendingReplayOpportunity?.events[0].type, 'one-on-one-miss');
+  for (let index = 0; index < 18; index++) { now += 50; manager.tick(0.05); }
+  assert.equal(room.replay.type, 'important-chance');
+  assert.deepEqual(room.replay.actionEvents.map(event => event.type), ['one-on-one-miss']);
+});
+
+test('P27 replay : un tir repoussé par un défenseur près de la ligne est regroupé en replay', () => {
+  let now = 3_100_000;
+  const manager = new RoomManager({ now: () => now });
+  const created = manager.create();
+  manager.join(created.id);
+  const room = manager.rooms.get(created.id);
+  const shooter = [...room.players.values()].find(player => !player.isBot);
+  const defender = [...room.players.values()].find(player => player.team !== shooter.team && player.role === 'DEF');
+  for (const player of room.players.values()) { player.x = -20; player.z = 15; player.input = { x: 0, z: 0, sprint: false }; }
+  shooter.x = 20; shooter.z = 0;
+  defender.x = 27; defender.z = 0; defender.aiControlled = true; defender.connected = false;
+  room.ball = {
+    x: 27, y: 0.36, z: 0, vx: 1, vy: 0, vz: 0,
+    ownerId: null, lastTouchPlayerId: shooter.id, lastTouchTeam: shooter.team,
+    lastShotPlayerId: shooter.id, lastShotTeam: shooter.team, lastShotAt: room.elapsedMs,
+  };
+  now += 50;
+  manager.tick(0.05);
+  assert.ok(room.events.some(event => event.type === 'goal-line-clearance'));
+  assert.equal(room.pendingReplayOpportunity?.events[0].type, 'goal-line-clearance');
+  for (let index = 0; index < 18; index++) { now += 50; manager.tick(0.05); }
+  assert.equal(room.replay.type, 'important-chance');
+  assert.deepEqual(room.replay.actionEvents.map(event => event.type), ['goal-line-clearance']);
+});
