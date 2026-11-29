@@ -326,13 +326,18 @@ export class Game {
     this.activePlayer = player;
   }
 
+  getVirtualMatchSeconds() {
+    const duration = Math.max(1, this.match.halfDuration * 2);
+    return Math.max(0, this.match.elapsedMatchTime / duration * 5_400);
+  }
+
   getSubstitutionOptions() {
     if (this.onlineBridge || !['paused', 'halftime'].includes(this.match.phase) || (Number.isFinite(this.substitutionLimit) && this.substitutionsUsed.blue >= this.substitutionLimit)) {
       return { pairs: [], used: this.substitutionsUsed.blue, limit: this.substitutionLimit };
     }
     const outgoing = this.players.filter(player => player.team === 'blue' && !player.isControlled);
     const pairs = outgoing.flatMap(player => this.benchPlayers.blue
-      .filter(candidate => candidate.role === player.role)
+      
       .map(candidate => ({ outgoing: player, incoming: candidate })));
     return { pairs, used: this.substitutionsUsed.blue, limit: this.substitutionLimit };
   }
@@ -348,7 +353,8 @@ export class Game {
       incoming,
       activePlayer: this.activePlayer,
       used: this.substitutionsUsed.blue,
-      limit: this.substitutionLimit
+      limit: this.substitutionLimit,
+      elapsedMatchSeconds: this.getVirtualMatchSeconds()
     });
     if (!validation.ok) return validation;
 
@@ -357,7 +363,7 @@ export class Game {
       team: 'blue',
       number: incoming.number,
       name: incoming.name,
-      role: outgoing.role,
+      role: incoming.role || outgoing.role,
       specialty: incoming.specialty || incoming.archetype || 'balanced',
       slotIndex: outgoing.slotIndex,
       homePos: { ...outgoing.homePos },
@@ -369,6 +375,8 @@ export class Game {
       preferredFoot: incoming.preferredFoot || null,
       appearance: incoming.appearance || null
     });
+    replacement.lastSubstitutedOutAt = Number.isFinite(Number(incoming.lastSubstitutedOutAt)) ? Number(incoming.lastSubstitutedOutAt) : null;
+    replacement.lastSubstitutedOutAt = Number.isFinite(Number(incoming.lastSubstitutedOutAt)) ? Number(incoming.lastSubstitutedOutAt) : null;
     replacement.pos = { ...outgoing.pos };
     replacement.vel = { x: 0, z: 0 };
     replacement.facing = outgoing.facing;
@@ -393,7 +401,7 @@ export class Game {
     this.benchPlayers.blue.push({
       id: outgoing.id, name: outgoing.name, role: outgoing.role, number: outgoing.number,
       attributes, rating: averageRating, specialty: outgoing.specialty,
-      preferredFoot: outgoing.preferredFoot
+      preferredFoot: outgoing.preferredFoot, lastSubstitutedOutAt: this.getVirtualMatchSeconds()
     });
     this.substitutionsUsed.blue += 1;
     this.match.recordEvent('substitution', 'blue', `${outgoing.name} → ${replacement.name}`);
@@ -429,7 +437,7 @@ export class Game {
     const attributes = { ...outgoing.attributes };
     const values = Object.values(attributes);
     const averageRating = Math.round(values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length));
-    bench.push({ id: outgoing.id, name: outgoing.name, role: outgoing.role, number: outgoing.number, attributes, rating: averageRating, specialty: outgoing.specialty, preferredFoot: outgoing.preferredFoot });
+    bench.push({ id: outgoing.id, name: outgoing.name, role: outgoing.role, number: outgoing.number, attributes, rating: averageRating, specialty: outgoing.specialty, preferredFoot: outgoing.preferredFoot, lastSubstitutedOutAt: this.getVirtualMatchSeconds() });
     this.substitutionsUsed[team] += 1;
     this.match.recordEvent('substitution', team, `${outgoing.name} → ${replacement.name} (IA)`);
     return true;
@@ -446,7 +454,7 @@ export class Game {
       const pair = selectAISubstitution({
         team, players: this.players, bench: this.benchPlayers[team],
         used: this.substitutionsUsed[team], limit: this.substitutionLimit,
-        elapsedRatio
+        elapsedMatchSeconds: this.getVirtualMatchSeconds(), elapsedRatio
       });
       if (pair && this.applyAISubstitution(team, pair)) {
         this.ui.setStatus(`REMPLACEMENT IA · ${team === 'blue' ? 'BLEUS' : 'ROUGES'} : ${pair.outgoing.name} → ${pair.incoming.name}`);
