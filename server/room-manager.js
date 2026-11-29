@@ -4,6 +4,7 @@ import { resolveMatchClub, cloneMatchTeams } from './club-catalog.js';
 import { averageAiShouldAct, averageAiAim, averageAiMovement } from '../src/average-ai.js';
 import { validateRotation } from '../src/rotation-rules.js';
 import { buildMatchPerformance } from './player-rating.js';
+import { createPeriodStoppageLedger, recordPeriodStoppage, getPeriodStoppage } from './match-clock.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -115,6 +116,8 @@ export class RoomManager {
         : 0;
       const room = {
         ...state, players,
+        stoppageLedger: snapshot.stoppageLedger || createPeriodStoppageLedger(),
+        goalPauseStartedAt: Number.isFinite(snapshot.goalPauseStartedAt) ? snapshot.goalPauseStartedAt : (Number(snapshot.goalPauseMs) > 0 ? now - Math.max(0, 1_800 - Number(snapshot.goalPauseMs)) : null),
         // Preserve elapsed match time, halftime recovery and any pending kickoff countdown.
         startedAt: snapshot.phase === 'lobby' ? null : now - snapshot.elapsedMs - elapsedHalftimeBeforeRecovery + restoredKickoffRemainingMs,
         lastTickAt: now, updatedAt: now,
@@ -147,7 +150,7 @@ export class RoomManager {
       durationMinutes: 4,
       phase: 'lobby', createdAt: this.now(), updatedAt: this.now(),
       startedAt: null, elapsedMs: 0, sequence: 0, players: new Map(),
-      period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, halftimeReady: { blue: false, red: false }, goalPauseMs: 0, kickoffTeam: null, firstKickoffTeam: null, kickoffPlayerId: null, kickoffPending: false, kickoffUntil: 0, kickoffDeadline: 0, kickoffDelayMs: this.kickoffDelayMs, nextKickoffTeam: null, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
+      period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, halftimeReady: { blue: false, red: false }, stoppageLedger: createPeriodStoppageLedger(), goalPauseStartedAt: null, goalPauseMs: 0, kickoffTeam: null, firstKickoffTeam: null, kickoffPlayerId: null, kickoffPending: false, kickoffUntil: 0, kickoffDeadline: 0, kickoffDelayMs: this.kickoffDelayMs, nextKickoffTeam: null, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
       teams: { blue: blueClub, red: redClub },
       nextEventId: 1, result: null, rotationRequests: [], score: { blue: 0, red: 0 }, ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0, ownerId: null, lastTouchTeam: null }, events: [],
     };
@@ -484,13 +487,13 @@ export class RoomManager {
       room.lastTickAt = now;
       // Temps de jeu individuel : seules les périodes réellement jouées sont comptées.
       // La mi-temps est traitée plus haut et n'entre donc pas dans ce cumul.
-      const playedDeltaMs = elapsedSinceTick * 1000;
+      const playedDeltaMs = room.goalPauseMs > 0 ? 0 : elapsedSinceTick * 1000;
       if (playedDeltaMs > 0) {
         for (const player of room.players.values()) {
           if (player.isOnPitch !== false) player.matchTimePlayedMs = Math.max(0, Number(player.matchTimePlayedMs) || 0) + playedDeltaMs;
         }
       }
-      room.elapsedMs = Math.max(0, now - room.startedAt);
+      room.elapsedMs = Math.max(0, now - room.startedAt - (room.goalPauseMs > 0 && Number.isFinite(room.goalPauseStartedAt) ? Math.max(0, now - room.goalPauseStartedAt) : 0));
       const maxMs = room.durationMinutes * 60_000;
       const halfMs = maxMs / 2;
       if (room.elapsedMs >= maxMs) {
@@ -531,7 +534,21 @@ export class RoomManager {
       if (room.phase === 'playing') {
         room.updatedAt = now;
         if (room.goalPauseMs <= 0) this.updateBots(room);
+        const goalPauseBeforeStep = room.goalPauseMs;
         stepRoomSimulation(room, Math.min(Math.max(dt, elapsedSinceTick), 0.05));
+        if (goalPauseBeforeStep <= 0 && room.goalPauseMs > 0) {
+          room.goalPauseStartedAt = now;
+        } else if (goalPauseBeforeStep > 0 && room.goalPauseMs <= 0 && Number.isFinite(room.goalPauseStartedAt)) {
+          const stoppedMs = Math.max(0, now - room.goalPauseStartedAt);
+          const periodId = room.period === 1 ? 'first-half' : 'second-half';
+          const stoppage = recordPeriodStoppage(room.stoppageLedger || (room.stoppageLedger = createPeriodStoppageLedger()), periodId, stoppedMs);
+          // Exclude the celebration/restart interruption from the fixed four-minute
+          // active-play clock while retaining its separately calculated allowance.
+          room.startedAt += stoppedMs;
+          room.elapsedMs = Math.max(0, now - room.startedAt);
+          room.goalPauseStartedAt = null;
+          room.events.push({ type: 'stoppage-recorded', reason: 'goal-pause', period: periodId, lostRealMs: stoppage.lostRealMs, addedDisplayMinutes: stoppage.addedDisplayMinutes, at: room.elapsedMs });
+        }
       }
       for (const event of room.events) if (!Number.isSafeInteger(event.id)) event.id = room.nextEventId++;
       room.sequence++;
@@ -795,7 +812,7 @@ export class RoomManager {
     const players = [...room.players.values()].map(({ token, accountId, careerPlayerId, input, lastInputSequence, lastSeen, disconnectedAt, lastActionAt, ...p }) => ({ ...p, ...(p.isBot && typeof careerPlayerId === 'string' ? { careerPlayerId } : {}) }));
     return {
       id: room.id, name: room.name, durationMinutes: room.durationMinutes,
-      phase: room.phase, period: room.period, kickoffTeam: room.kickoffTeam, kickoffPlayerId: room.kickoffPlayerId, kickoffPending: room.kickoffPending === true, kickoffRemainingMs: room.kickoffPending ? Math.max(0, room.kickoffUntil - this.now()) : 0, halftimeRemainingMs: room.phase === 'halftime' && room.halftimeUntil ? Math.max(0, room.halftimeUntil - this.now()) : 0, halftimeReady: { blue: room.halftimeReady?.blue === true, red: room.halftimeReady?.red === true }, attackDirection: { ...room.attackDirection }, elapsedMs: room.elapsedMs, durationMs: room.durationMinutes * 60_000, sequence: room.sequence,
+      phase: room.phase, period: room.period, kickoffTeam: room.kickoffTeam, kickoffPlayerId: room.kickoffPlayerId, kickoffPending: room.kickoffPending === true, kickoffRemainingMs: room.kickoffPending ? Math.max(0, room.kickoffUntil - this.now()) : 0, halftimeRemainingMs: room.phase === 'halftime' && room.halftimeUntil ? Math.max(0, room.halftimeUntil - this.now()) : 0, halftimeReady: { blue: room.halftimeReady?.blue === true, red: room.halftimeReady?.red === true }, stoppageTime: Object.fromEntries(['first-half','second-half','extra-time-first','extra-time-second'].map(periodId => [periodId, getPeriodStoppage(room.stoppageLedger || createPeriodStoppageLedger(), periodId)])), attackDirection: { ...room.attackDirection }, elapsedMs: room.elapsedMs, durationMs: room.durationMinutes * 60_000, sequence: room.sequence,
       virtualClock: `${String(Math.floor(Math.min(5400, room.elapsedMs / (room.durationMinutes * 60_000) * 5400) / 60)).padStart(2,'0')}:${String(Math.floor(Math.min(5400, room.elapsedMs / (room.durationMinutes * 60_000) * 5400) % 60)).padStart(2,'0')}`,
       score: { ...room.score }, teams: cloneMatchTeams(room.teams), counts: this.teamCounts(room), rotationAvailable: room.phase === 'halftime' || (room.phase === 'playing' && room.goalPauseMs > 0),
       players, rotationRequests: (room.rotationRequests || []).map(request => ({ ...request })), benchCounts: { blue: players.filter(p => p.team === 'blue' && p.isOnPitch === false).length, red: players.filter(p => p.team === 'red' && p.isOnPitch === false).length }, ball: { ...room.ball }, result: room.result, events: room.events.slice(-40), eventCursor: room.nextEventId - 1,
