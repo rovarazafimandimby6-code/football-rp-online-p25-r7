@@ -1817,3 +1817,10 @@ html, body {
   .pause-menu-button { min-height: 31px; padding: 6px 10px; font-size: 8px; }
   .pause-menu-button.primary { min-height: 34px; }
 }
+
+
+/* P27 — pause de match : retirer le branding du panneau pour privilégier le score et les actions */
+#overlay.pause-active .overlay-kicker { display: none; }
+#overlay.pause-active .overlay-card { text-align: center; }
+#overlay.pause-active .overlay-card h2 { margin-top: 2px; }
+#overlay.pause-active .pause-actions { margin-top: 10px; }
