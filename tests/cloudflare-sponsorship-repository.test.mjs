@@ -1,0 +1,94 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { D1SponsorshipRepository } from "../src/cloudflare/sponsorship-repository.js";
+
+const account="123e4567-e89b-42d3-a456-426614174000";
+const at=Date.parse("2026-11-29T12:00:00.000Z");
+class SqliteD1 {
+  constructor() {
+    this.db=new DatabaseSync(":memory:");
+    this.db.exec("PRAGMA foreign_keys=ON");
+    for(const file of [
+      "migrations/d1/0001_identity.sql","migrations/d1/0005_player_progression.sql",
+      "migrations/d1/0011_club_ownership_finance.sql","migrations/d1/0014_economic_sync_receipts.sql",
+      "migrations/d1/0015_economic_receipt_integrity.sql","migrations/d1/0016_bank_savings_accounts.sql",
+      "migrations/d1/0017_sponsorship_settlement.sql"
+    ]) this.db.exec(readFileSync(new URL("../"+file,import.meta.url),"utf8"));
+    this.db.prepare("INSERT INTO p27_accounts (id,username,display_name,password_salt,password_hash,passwordless,player_id,created_at) VALUES (?,?,?,?,?,1,?,?)")
+      .run(account,"sponsor-test","Sponsor Test","salt","hash","FRP-000001","2026-11-29T00:00:00.000Z");
+    this.db.prepare("INSERT INTO p27_player_identities (account_id,player_id,created_at) VALUES (?,?,?)")
+      .run(account,"FRP-000001","2026-11-29T00:00:00.000Z");
+    this.db.prepare("INSERT INTO p27_player_progression (account_id,coins,attributes_json,updated_at) VALUES (?,100,'{}',?)")
+      .run(account,"2026-11-29T00:00:00.000Z");
+    this.db.prepare("UPDATE p27_sponsor_program_pools SET allocation=10000,available=10000 WHERE pool_id='players'").run();
+  }
+  prepare(sql) {
+    const statement=this.db.prepare(sql);let values=[];
+    return {bind(...args){values=args;return this;},first(){return statement.get(...values)||null;},
+      all(){return {results:statement.all(...values)};},run(){const r=statement.run(...values);return {meta:{changes:Number(r.changes)}};}};
+  }
+  async batch(items){this.db.exec("BEGIN");try{const r=items.map(x=>x.run());this.db.exec("COMMIT");return r;}catch(e){this.db.exec("ROLLBACK");throw e;}}
+  close(){this.db.close();}
+}
+const contract=(overrides={})=>({
+  id:"sponsor-contract-01",sponsorId:"orange",sponsorName:"Orange",sponsorTier:"National",
+  division:"D2",contractType:"player-personal",poolId:"players",recipientType:"player",
+  recipientId:"FRP-000001",fixedAmount:1000,bonusBudget:200,signedAt:at,
+  midSeasonAt:at+1000,endsAt:at+2000,...overrides
+});
+
+test("D1 sponsor reserves pool budget and pays fixed 30/40/30 milestones exactly once",async()=>{
+  const fixture=new SqliteD1();
+  try{
+    const repo=new D1SponsorshipRepository(fixture,{now:()=>at});
+    const reserved=await repo.reserveContract(contract());
+    assert.equal(reserved.ok,true);
+    assert.deepEqual(reserved.installments.map(x=>x.amount),[300,400,300]);
+    const pool=fixture.db.prepare("SELECT available,reserved,spent FROM p27_sponsor_program_pools WHERE pool_id='players'").get();
+    assert.deepEqual({...pool},{available:8800,reserved:1200,spent:0});
+    const early=await repo.settleInstallment("sponsor-contract-01","mid-season",{now:at+999});
+    assert.equal(early.reason,"sponsor-installment-not-due");
+    const paid=await repo.settleInstallment("sponsor-contract-01","activation",{now:at});
+    assert.equal(paid.ok,true);
+    const replay=await repo.settleInstallment("sponsor-contract-01","activation",{now:at});
+    assert.equal(replay.duplicate,true);
+    assert.equal(fixture.db.prepare("SELECT coins FROM p27_player_progression WHERE account_id=?").get(account).coins,400);
+    const after=fixture.db.prepare("SELECT available,reserved,spent FROM p27_sponsor_program_pools WHERE pool_id='players'").get();
+    assert.deepEqual({...after},{available:8800,reserved:900,spent:300});
+    assert.equal(fixture.db.prepare("SELECT COUNT(*) AS n FROM p27_economic_operations WHERE operation_type='sponsor-settlement'").get().n,1);
+    assert.equal(fixture.db.prepare("SELECT COUNT(*) AS n FROM p27_economic_entries WHERE category='sponsorship'").get().n,1);
+  }finally{fixture.close();}
+});
+
+test("D1 sponsor contract cannot reserve unfunded budget or credit a changed recipient",async()=>{
+  const fixture=new SqliteD1();
+  try{
+    const repo=new D1SponsorshipRepository(fixture,{now:()=>at});
+    fixture.db.prepare("UPDATE p27_sponsor_program_pools SET allocation=0,available=0 WHERE pool_id='players'").run();
+    const denied=await repo.reserveContract(contract());
+    assert.equal(denied.ok,false);
+    assert.equal(denied.reason,"sponsor-budget-unavailable-or-contract-exists");
+    fixture.db.prepare("UPDATE p27_sponsor_program_pools SET allocation=10000,available=10000 WHERE pool_id='players'").run();
+    assert.equal((await repo.reserveContract(contract())).ok,true);
+    fixture.db.prepare("DELETE FROM p27_player_identities WHERE account_id=?").run(account);
+    const settlement=await repo.settleInstallment("sponsor-contract-01","activation",{now:at});
+    assert.equal(settlement.reason,"sponsor-recipient-authority-changed");
+    assert.equal(fixture.db.prepare("SELECT coins FROM p27_player_progression WHERE account_id=?").get(account).coins,100);
+  }finally{fixture.close();}
+});
+
+test("D1 sponsor reservation and ledger settlement roll back together on ledger failure",async()=>{
+  const fixture=new SqliteD1();
+  try{
+    const repo=new D1SponsorshipRepository(fixture,{now:()=>at});
+    assert.equal((await repo.reserveContract(contract())).ok,true);
+    fixture.db.exec("CREATE TRIGGER fail_sponsor_ledger BEFORE INSERT ON p27_economic_entries BEGIN SELECT RAISE(ABORT,'FORCED_SPONSOR_LEDGER_FAILURE'); END");
+    await assert.rejects(()=>repo.settleInstallment("sponsor-contract-01","activation",{now:at}),/FORCED_SPONSOR_LEDGER_FAILURE/);
+    assert.equal(fixture.db.prepare("SELECT status FROM p27_sponsor_installments WHERE contract_id=? AND milestone='activation'").get("sponsor-contract-01").status,"pending");
+    assert.equal(fixture.db.prepare("SELECT coins FROM p27_player_progression WHERE account_id=?").get(account).coins,100);
+    assert.equal(fixture.db.prepare("SELECT reserved FROM p27_sponsor_program_pools WHERE pool_id='players'").get().reserved,1200);
+    assert.equal(fixture.db.prepare("SELECT COUNT(*) AS n FROM p27_economic_operations").get().n,0);
+  }finally{fixture.close();}
+});
