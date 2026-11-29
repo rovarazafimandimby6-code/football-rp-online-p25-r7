@@ -101,3 +101,25 @@ test('P27 local replay : a goal clears pending chance replays', () => {
   assert.equal(replay.begin(game, 'goal', 4_000, 1_100), true);
   assert.equal(replay.pending.length, 0);
 });
+
+test('P27 local replay : limite la mémoire des groupes et des événements en rafale', () => {
+  const replay = new LocalMatchReplay({ maxPendingGroups: 2, maxEventsPerGroup: 2 });
+  replay.noteOpportunity('woodwork', 'shot-a', 100);
+  replay.noteOpportunity('exceptional-save', 'shot-a', 120);
+  replay.noteOpportunity('one-on-one-miss', 'shot-a', 130);
+  assert.equal(replay.pending[0].events.length, 2);
+  replay.noteOpportunity('woodwork', 'shot-b', 200);
+  replay.noteOpportunity('one-on-one-miss', 'shot-c', 300);
+  assert.deepEqual(replay.pending.map(group => group.shotKey), ['shot-b', 'shot-c']);
+});
+
+test('P27 local replay : ne sort pas un replay en concurrence pendant la lecture', () => {
+  const replay = new LocalMatchReplay({ groupingWindowMs: 0 });
+  const { game } = fixture();
+  replay.noteOpportunity('woodwork', 'shot-a', 100);
+  const pending = replay.takePending(100);
+  assert.ok(pending);
+  assert.equal(replay.begin(game, pending.type, 300, 100, pending.events), true);
+  replay.noteOpportunity('one-on-one-miss', 'shot-b', 110);
+  assert.equal(replay.takePending(500), null);
+});
