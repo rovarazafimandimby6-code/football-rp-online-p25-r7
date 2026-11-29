@@ -860,3 +860,38 @@ test('P27 mi-temps : sans confirmation adverse, le serveur reprend automatiqueme
   assert.equal(resumed.period, 2);
   assert.deepEqual(resumed.halftimeReady, { blue: false, red: false });
 });
+
+
+test('P27 mi-temps : la restauration serveur conserve le temps de pause déjà écoulé sans avancer le match', () => {
+  let now = 3_000_000;
+  const original = new RoomManager({ now: () => now });
+  const created = original.create();
+  const room = original.rooms.get(created.id);
+  room.phase = 'halftime';
+  room.period = 1;
+  room.elapsedMs = 120_000;
+  room.startedAt = now - 120_000;
+  room.halftimeDurationMs = 15_000;
+  room.halftimeUntil = now + 6_000;
+  const snapshot = original.serializeRoom(room);
+
+  // Le serveur redémarre dix secondes plus tard : il ne reste que six secondes de pause.
+  now += 10_000;
+  const restored = new RoomManager({
+    now: () => now,
+    roomStore: { readAll: () => [snapshot], save: () => true, delete: () => true }
+  });
+  const recovered = restored.rooms.get(created.id);
+  assert.equal(recovered.halftimeUntil, now + 6_000);
+  assert.equal(recovered.elapsedMs, 120_000);
+
+  now += 6_000;
+  restored.tick(0);
+  assert.equal(recovered.phase, 'playing');
+  assert.equal(recovered.period, 2);
+  assert.equal(now - recovered.startedAt, 120_000, 'le redémarrage et la mi-temps ne doivent pas ajouter de temps de jeu');
+
+  now += 1_000;
+  restored.tick(0);
+  assert.equal(recovered.elapsedMs, 121_000);
+});
