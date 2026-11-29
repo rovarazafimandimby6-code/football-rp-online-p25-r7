@@ -117,7 +117,7 @@ export class RoomManager {
       const room = {
         ...state, players,
         stoppageLedger: snapshot.stoppageLedger || createPeriodStoppageLedger(),
-        goalPauseStartedAt: Number(snapshot.goalPauseMs) > 0 ? now - Math.max(0, 1_800 - Number(snapshot.goalPauseMs)) : null,
+        goalPauseStartedAt: Number(snapshot.goalPauseMs) > 0 ? now - Math.max(0, (Number(snapshot.replay?.durationMs) || 1_800) - Number(snapshot.goalPauseMs)) : null,
         // Preserve elapsed match time, halftime recovery and any pending kickoff countdown.
         startedAt: snapshot.phase === 'lobby' ? null : now - snapshot.elapsedMs - elapsedHalftimeBeforeRecovery + restoredKickoffRemainingMs,
         lastTickAt: now, updatedAt: now,
@@ -583,12 +583,14 @@ export class RoomManager {
           room.startedAt += stoppedMs;
           room.elapsedMs = Math.max(0, now - room.startedAt);
           room.goalPauseStartedAt = null;
-          if (room.replay?.status === 'playing') {
+          const completedReplay = room.replay?.status === 'playing';
+          if (completedReplay) {
             room.replay.status = 'completed';
             room.replay.completedAt = now;
+            room.replay.frames = [];
             room.events.push({ type: 'replay-complete', replayId: room.replay.id, at: room.elapsedMs });
           }
-          room.events.push({ type: 'stoppage-recorded', reason: room.replay ? 'goal-replay' : 'goal-pause', period: periodId, lostRealMs: stoppage.lostRealMs, addedDisplayMinutes: stoppage.addedDisplayMinutes, at: room.elapsedMs });
+          room.events.push({ type: 'stoppage-recorded', reason: completedReplay ? 'goal-replay' : 'goal-pause', period: periodId, lostRealMs: stoppage.lostRealMs, addedDisplayMinutes: stoppage.addedDisplayMinutes, at: room.elapsedMs });
         }
       }
       for (const event of room.events) if (!Number.isSafeInteger(event.id)) event.id = room.nextEventId++;
