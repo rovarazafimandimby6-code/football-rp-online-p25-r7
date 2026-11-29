@@ -79,7 +79,8 @@ export class LocalMatchReplay {
     const startAt = Math.min(now - durationMs, eventEndAt - durationMs);
     const frames = this.frames.filter(frame => frame.at >= startAt && frame.at <= now);
     this.active = {
-      type, durationMs, startedAt: now, frames: frames.length ? frames.map(frame => ({
+      type, durationMs, startedAt: now, ball: game.ball, originalBallOwner: game.ball.owner ?? null,
+      frames: frames.length ? frames.map(frame => ({
         ...frame, ball: { ...frame.ball }, players: frame.players.map(player => ({ ...player })),
       })) : [readFrame(game, now)],
       events: events.map(event => ({ ...event })),
@@ -136,6 +137,7 @@ export class LocalMatchReplay {
 
   finish() {
     const completed = this.active;
+    if (completed?.ball) completed.ball.owner = completed.originalBallOwner;
     this.active = null;
     // Keep queued groups so the next replay can play after this one.
     if (this.pending.length === 0) this.frames = [];
