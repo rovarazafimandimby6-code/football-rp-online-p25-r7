@@ -182,26 +182,30 @@ export class P27CommentaryDirector {
     this.lastSpokenAt = 0;
     this.lastEventAt = new Map();
     this.lastLineByEvent = new Map();
-    this.lastTeamByEvent = new Map();
-    this.lastScore = '';
     this.disposed = false;
   }
 
   buildLine(eventKey, detail = {}, language = 'fr') {
     const choices = COMMENTARY_LINES[language]?.[eventKey];
     if (!choices?.length) return '';
-    const team = detail.teamName || (detail.team === 'red' ? (language === 'fr' ? 'l’équipe adverse' : 'the opposition') : (language === 'fr' ? 'son équipe' : 'his team'));
+    const previousLine = this.lastLineByEvent.get(eventKey);
+    const baseLine = choices.length > 1 && previousLine === choices[0] ? choices[1] : choices[0];
     const player = detail.playerName ? String(detail.playerName).slice(0, 22) : '';
+    const team = detail.teamName || (detail.team === 'red'
+      ? (language === 'fr' ? 'l’équipe adverse' : 'the opposition')
+      : (language === 'fr' ? 'son équipe' : 'his team'));
+
     if (eventKey === 'goal') {
       const score = detail.score ? `${detail.score.blue}-${detail.score.red}` : '';
       return `${baseLine} ${score ? (language === 'fr' ? 'Le score est de ' : 'The score is ') + score + '.' : ''}`;
     }
-    if (eventKey === 'save' && player) return language === 'fr' ? `${choices[0]} ${player} ! ` : `${baseLine} ${player}!`;
+    if (eventKey === 'save' && player) return language === 'fr' ? `${baseLine} ${player} !` : `${baseLine} ${player}!`;
     if (eventKey === 'foul' && player) return language === 'fr' ? `${baseLine} Faute de ${player}.` : `${baseLine} Foul by ${player}.`;
     if (eventKey === 'shot' && player && Number(detail.power) >= 0.75) return language === 'fr' ? `${player} déclenche une frappe puissante !` : `${player} unleashes a powerful shot!`;
     if (eventKey === 'pass' && detail.lofted) return language === 'fr' ? 'Une longue balle aérienne pour renverser le jeu.' : 'A long ball over the top to switch play.';
+    if (eventKey === 'pass') return language === 'fr' ? `Le jeu se construit pour ${team}.` : `The move is building for ${team}.`;
     if (eventKey === 'tackle' && player) return language === 'fr' ? `Belle intervention de ${player}.` : `A good challenge from ${player}.`;
-    return choices[0];
+    return baseLine;
   }
 
   commentate(eventKey, detail = {}) {
@@ -217,10 +221,12 @@ export class P27CommentaryDirector {
     const minGap = eventKey === 'goal' ? 0 : priority >= 70 ? 2200 : 4200;
     if (now - this.lastSpokenAt < minGap) return false;
     if (eventKey === 'pass' && !detail.lofted && now - this.lastSpokenAt < 9000) return false;
-    const line = this.buildLine(eventKey, detail, language);
+    let line = this.buildLine(eventKey, detail, language);
     if (!line) return false;
-    const lastLine = this.lastLineByEvent.get(eventKey);
-    if (lastLine === line && now - previousEvent < eventCooldown * 2) return false;
+    if (Number.isFinite(detail.minute) && detail.minute > 0 && !['goal', 'kickoff'].includes(eventKey)) {
+      line = language === 'fr' ? `${detail.minute}e minute. ${line}` : `${detail.minute} minutes. ${line}`;
+    }
+    if (this.lastLineByEvent.get(eventKey) === line && now - previousEvent < eventCooldown * 2) return false;
     if (!this.speech || !this.utteranceFactory || typeof this.speech.speak !== 'function') return false;
     try {
       const utterance = this.utteranceFactory(line);
@@ -233,7 +239,6 @@ export class P27CommentaryDirector {
       this.lastSpokenAt = now;
       this.lastEventAt.set(eventKey, now);
       this.lastLineByEvent.set(eventKey, line);
-      this.lastTeamByEvent.set(eventKey, detail.team || null);
       return true;
     } catch (_) {
       return false;
