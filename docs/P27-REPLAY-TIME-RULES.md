@@ -25,10 +25,10 @@ Le serveur est l'autorité unique pour mesurer les interruptions, calculer le te
 
 - Replays obligatoires partagés par les deux équipes (buts et occasions franches reconnues).
 - Séquences de célébration ou de remise en jeu qui suspendent effectivement le chronomètre.
-- Compte à rebours de coup d'envoi de 1,2 seconde.
+- Toute séquence de remise en jeu qui suspend le chronomètre après le début de la période.
 - Interruptions techniques pendant lesquelles le jeu est réellement gelé.
 
-Ne pas comptabiliser deux fois une même interruption. Une pause déjà exclue du temps de jeu ne doit pas être ajoutée une seconde fois. Les événements rapprochés appartenant à la même action sont regroupés dans un seul replay.
+Le compte à rebours initial de coup d'envoi de 1,2 seconde précède le lancement du chronomètre et ne constitue donc pas du temps additionnel. Ne pas comptabiliser deux fois une même interruption. Une pause déjà exclue du temps de jeu ne doit pas être ajoutée une seconde fois. Les événements rapprochés appartenant à la même action sont regroupés dans un seul replay.
 
 ## Règles de replay
 
