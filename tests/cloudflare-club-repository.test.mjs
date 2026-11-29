@@ -219,7 +219,7 @@ test("D1 settlement pays player bonuses and salaries atomically with balanced im
     assert.equal(salary.playerBalance,1600);
     const entries=db.db.prepare("SELECT operation_id,entry_index,owner_type,owner_id,direction,category,amount FROM p27_economic_entries ORDER BY operation_id,entry_index").all();
     assert.equal(entries.length,4);
-    assert.deepEqual(entries.map(row=>({...row})).sort((a,b)=>a.entry_index-b.entry_index),[
+    assert.deepEqual(entries.map(row=>({...row})).sort((a,b)=>a.category.localeCompare(b.category)||a.entry_index-b.entry_index),[
       {operation_id:entries[0].operation_id,entry_index:0,owner_type:"club",owner_id:"club-alpha",direction:"debit",category:"player-bonus",amount:350},
       {operation_id:entries[0].operation_id,entry_index:1,owner_type:"player",owner_id:"FRP-000002",direction:"credit",category:"player-bonus",amount:350},
       {operation_id:entries[2].operation_id,entry_index:0,owner_type:"club",owner_id:"club-alpha",direction:"debit",category:"salary",amount:1000},
