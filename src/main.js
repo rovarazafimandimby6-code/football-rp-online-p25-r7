@@ -1116,6 +1116,50 @@ async function submitAccountForm(action) {
   }
 }
 
+async function performServerMercatoAction(action, target) {
+  const status = document.getElementById('menu-page-subtitle');
+  if (status) status.textContent = 'Transmission de l’opération au serveur…';
+  try {
+    let result;
+    const offerId = target?.closest('[data-offer]')?.dataset.offer;
+    if (action === 'server-sign-contract') {
+      result = await accountClient.signContract({ clubId: document.getElementById('server-contract-club')?.value, salary: Number(document.getElementById('server-contract-salary')?.value || 0), durationDays: 180 });
+    } else if (action === 'server-renew-contract') {
+      result = await accountClient.renewContract({ salary: Number(document.getElementById('server-renew-salary')?.value), durationDays: 180 });
+    } else if (action === 'server-terminate-contract') {
+      result = await accountClient.terminateContract();
+    } else if (action === 'server-request-transfer') {
+      result = await accountClient.requestTransferOffer({ toClubId: document.getElementById('server-transfer-club')?.value });
+    } else if (action === 'server-accept-transfer') {
+      result = await accountClient.acceptTransferOffer(offerId);
+    } else if (action === 'server-reject-transfer') {
+      result = await accountClient.rejectTransferOffer(offerId);
+    } else if (action === 'server-request-loan') {
+      result = await accountClient.requestLoanOffer({ toClubId: document.getElementById('server-loan-club')?.value, durationDays: Number(document.getElementById('server-loan-days')?.value || 30) });
+    } else if (action === 'server-accept-loan') {
+      result = await accountClient.acceptLoanOffer(offerId);
+    } else if (action === 'server-reject-loan') {
+      result = await accountClient.rejectLoanOffer(offerId);
+    } else return;
+    if (result?.ok === false) throw new Error(result.reason || 'SERVER_ACTION_REJECTED');
+    const messages = {
+      'server-sign-contract': 'Contrat signé et enregistré sur le serveur.',
+      'server-renew-contract': 'Contrat renouvelé sur le serveur.',
+      'server-terminate-contract': 'Contrat résilié sur le serveur.',
+      'server-request-transfer': 'Demande envoyée : la réponse du club apparaîtra dans les offres.',
+      'server-accept-transfer': 'Transfert accepté et synchronisation des effectifs lancée.',
+      'server-reject-transfer': 'Offre refusée.',
+      'server-request-loan': 'Demande de prêt enregistrée sur le serveur.',
+      'server-accept-loan': 'Prêt accepté et synchronisation des effectifs lancée.',
+      'server-reject-loan': 'Proposition de prêt refusée.'
+    };
+    await loadServerMercato(messages[action] || 'Opération terminée.');
+    if (status) status.textContent = messages[action] || 'Opération terminée.';
+  } catch (error) {
+    if (status) status.textContent = 'Opération refusée : ' + String(error?.message || error).slice(0, 110);
+  }
+}
+
 menu.addEventListener('click', event => {
   const pageButton = event.target.closest('[data-page]');
   if (pageButton) { renderPage(pageButton.dataset.page); return; }
