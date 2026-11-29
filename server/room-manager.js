@@ -9,10 +9,11 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 /** Authoritative in-memory 5v5 room manager. One input stream controls one avatar. */
 export class RoomManager {
-  constructor({ now = () => Date.now(), roomTtlMs = 30 * 60_000, disconnectGraceMs = 20_000, resultStore = null, roomStore = null, careerStore = null, careerSyncQueue = null, progressionStore = null, competitionStore = null } = {}) {
+  constructor({ now = () => Date.now(), roomTtlMs = 30 * 60_000, disconnectGraceMs = 20_000, kickoffDelayMs = 0, resultStore = null, roomStore = null, careerStore = null, careerSyncQueue = null, progressionStore = null, competitionStore = null } = {}) {
     this.now = now;
     this.roomTtlMs = roomTtlMs;
     this.disconnectGraceMs = disconnectGraceMs;
+    this.kickoffDelayMs = clamp(Number(kickoffDelayMs) || 0, 0, 3_000);
     this.resultStore = resultStore;
     this.roomStore = roomStore;
     this.careerStore = careerStore;
@@ -143,7 +144,7 @@ export class RoomManager {
       durationMinutes: 4,
       phase: 'lobby', createdAt: this.now(), updatedAt: this.now(),
       startedAt: null, elapsedMs: 0, sequence: 0, players: new Map(),
-      period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, halftimeReady: { blue: false, red: false }, goalPauseMs: 0, kickoffTeam: null, firstKickoffTeam: null, kickoffPlayerId: null, kickoffPending: false, kickoffUntil: 0, kickoffDeadline: 0, nextKickoffTeam: null, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
+      period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, halftimeReady: { blue: false, red: false }, goalPauseMs: 0, kickoffTeam: null, firstKickoffTeam: null, kickoffPlayerId: null, kickoffPending: false, kickoffUntil: 0, kickoffDeadline: 0, kickoffDelayMs: this.kickoffDelayMs, nextKickoffTeam: null, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
       teams: { blue: blueClub, red: redClub },
       nextEventId: 1, result: null, rotationRequests: [], score: { blue: 0, red: 0 }, ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0, ownerId: null, lastTouchTeam: null }, events: [],
     };
@@ -454,6 +455,27 @@ export class RoomManager {
         continue;
       }
       if (room.phase !== 'playing') { room.lastTickAt = now; continue; }
+      if (room.kickoffPending) {
+        if (now < room.kickoffUntil) {
+          room.lastTickAt = now;
+          room.updatedAt = now;
+          for (const player of room.players.values()) player.input = { x: 0, z: 0, sprint: false };
+          room.sequence++;
+          if (now - (this.lastCheckpointAt.get(id) ?? 0) >= 1_000) checkpointRooms.push(room);
+          continue;
+        }
+        if (!room.ball.ownerId) {
+          const kicker = room.players.get(room.kickoffPlayerId);
+          if (kicker && kicker.isOnPitch !== false) {
+            room.ball.ownerId = kicker.id;
+            room.ball.lastTouchTeam = null;
+            room.events.push({ type: 'kickoff', team: kicker.team, playerId: kicker.id, at: room.elapsedMs });
+          }
+        }
+        room.kickoffPending = false;
+        room.kickoffUntil = 0;
+        room.kickoffDeadline = 0;
+      }
       const elapsedSinceTick = Math.max(0, Math.min(0.25, (now - room.lastTickAt) / 1000));
       room.lastTickAt = now;
       // Temps de jeu individuel : seules les périodes réellement jouées sont comptées.
@@ -503,19 +525,6 @@ export class RoomManager {
         }
       }
       if (room.phase === 'playing') {
-        if (room.kickoffPending) {
-          if (!room.ball.ownerId) {
-            const kicker = room.players.get(room.kickoffPlayerId);
-            if (kicker && kicker.isOnPitch !== false) {
-              room.ball.ownerId = kicker.id;
-              room.ball.lastTouchTeam = null;
-              room.events.push({ type: 'kickoff', team: kicker.team, playerId: kicker.id, at: room.elapsedMs });
-            }
-          }
-          room.kickoffPending = false;
-          room.kickoffUntil = 0;
-          room.kickoffDeadline = 0;
-        }
         room.updatedAt = now;
         if (room.goalPauseMs <= 0) this.updateBots(room);
         stepRoomSimulation(room, Math.min(Math.max(dt, elapsedSinceTick), 0.05));
