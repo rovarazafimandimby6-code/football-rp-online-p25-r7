@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DEFAULT_CLUBS } from '../src/club-manager.js';
@@ -341,4 +341,61 @@ test('P27 sponsoring : conserve la date du bonus événementiel après reprise d
     assert.equal(f.service.state.eventPayments[0].paidAt, start + 1234);
     assert.equal(f.service.audit().ok, true, JSON.stringify(f.service.audit().issues));
   } finally { f.cleanup(); }
+});
+
+
+test('P27 sponsoring : refuse au redémarrage les journaux de paiements ou bonus corrompus', () => {
+  const f = setup();
+  try {
+    const start = Date.UTC(2027, 0, 1);
+    const clubId = DEFAULT_CLUBS[0].id;
+    const signed = f.service.signContract({
+      id: 'strict-persisted-sponsor', sponsorId: 'orange', division: 'D5',
+      contractType: 'club-main', recipientId: clubId, fixedAmount: 10000,
+      bonusBudget: 1000, signedAt: start,
+      midSeasonAt: start + 7 * 86400000, endsAt: start + 14 * 86400000
+    });
+    assert.equal(signed.ok, true);
+    const valid = structuredClone(f.service.state);
+    const cases = [
+      ['missing milestone', state => { state.contracts[0].payments.pop(); }],
+      ['wrong milestone amount', state => { state.contracts[0].payments[0].amount++; }],
+      ['wrong milestone date', state => { state.contracts[0].payments[1].dueAt++; }],
+      ['unknown milestone status', state => { state.contracts[0].payments[0].status = 'settled'; }],
+      ['paid milestone without timestamp', state => {
+        state.contracts[0].payments[0].status = 'paid';
+      }],
+      ['bonus reservation mismatch', state => {
+        state.contracts[0].bonuses.push({
+          id: 'bonus-corrupt', amount: 200, validatedAt: start, status: 'pending'
+        });
+      }],
+      ['pending bonus with paid timestamp', state => {
+        state.contracts[0].bonuses.push({
+          id: 'bonus-corrupt', amount: 200, validatedAt: start,
+          status: 'pending', paidAt: start
+        });
+        state.contracts[0].remainingBonusBudget -= 200;
+      }],
+      ['duplicate event payment', state => {
+        const payment = {
+          id: 'sp-event-1', contractId: 'strict-persisted-sponsor',
+          eventId: 'event-1', sponsorId: 'orange', amount: 100, paidAt: start
+        };
+        state.eventPayments.push(payment, structuredClone(payment));
+      }]
+    ];
+    for (const [name, corrupt] of cases) {
+      const state = structuredClone(valid);
+      corrupt(state);
+      writeFileSync(f.service.file, JSON.stringify(state));
+      assert.throws(() => new P27SponsorshipService(path.join(f.directory, 'sponsorship'), {
+        clubFinanceService: f.clubFinanceService,
+        progressionStore: f.progressionStore,
+        programBudget: 100000
+      }), /P27_SPONSORSHIP_STORE_CORRUPT/, name);
+    }
+  } finally {
+    f.cleanup();
+  }
 });
