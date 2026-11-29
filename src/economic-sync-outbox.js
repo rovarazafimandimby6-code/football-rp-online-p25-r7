@@ -22,6 +22,7 @@ function validateOperation(row) {
     || !validId(row.type, 48) || !Number.isSafeInteger(row.sequence) || row.sequence < 1
     || typeof row.createdAt !== 'string' || !Number.isFinite(Date.parse(row.createdAt))
     || !Array.isArray(row.entries) || row.entries.length < 1 || row.entries.length > 2
+    || !row.metadata || typeof row.metadata !== 'object' || Array.isArray(row.metadata)
     || !Number.isSafeInteger(row.attempts) || row.attempts < 0) throw invalidState();
 
   for (const entry of row.entries) {
