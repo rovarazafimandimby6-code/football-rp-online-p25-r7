@@ -182,3 +182,33 @@ La revue du code de synchronisation confirme plusieurs protections déjà prése
 6. Ajouter un audit de rapprochement qui compare les écritures et signale les écarts ; ne jamais corriger silencieusement un écart en modifiant le solde.
 
 **État de cette étape :** revue statique des modules et tests existants uniquement. Aucun nouveau protocole de transaction économique multi-appareils n'est déclaré implémenté ici ; les points ci-dessus restent des travaux requis avant d'activer cette promesse en production.
+
+
+## File dédiée de synchronisation économique hors ligne — première brique (29/11/2026)
+
+Le module `src/economic-sync-outbox.js` ajoute une file locale dédiée aux **faits économiques**, distincte de `PlayerSyncOutbox` et de ses instantanés de profil/carrière. Une opération contient un identifiant idempotent, le compte Google propriétaire, le type de propriétaire (joueur/club), le bénéficiaire, une séquence locale, un horodatage, des métadonnées et une ou deux écritures en pièces. Une opération à deux écritures doit être équilibrée en montant, avec un débit et un crédit sur deux comptes distincts.
+
+Protections présentes dans cette première brique :
+- stockage durable local et validation stricte à la relecture ;
+- identifiants d'opération uniques, séquences ordonnées, limite de capacité et taille maximale ;
+- devise unique `coins`, montants entiers positifs et catégories économiques autorisées ;
+- blocage de l'envoi si le compte connecté ne correspond pas au compte qui a créé l'opération ;
+- envoi séquentiel, accusé de réception lié à l'identifiant exact et à une révision serveur strictement croissante ;
+- refus des accusés hors ordre, des révisions périmées et des instantanés distants lorsque des opérations locales restent en attente ;
+- conservation de l'identifiant après une coupure réseau afin de permettre une reprise idempotente ;
+- verrou local contre deux appels simultanés à `flush()`.
+
+Le transport est injecté via la fonction `send(operation, { serverVersion })`. **Cette brique n'est pas encore raccordée à une route serveur de règlement économique** : aucun endpoint D1/API n'est déclaré opérationnel pour accepter atomiquement ces opérations, enregistrer leur reçu idempotent et retourner la révision canonique. Les services de portefeuille, banque, transferts, salaires et sponsoring ne remplissent pas encore automatiquement cette file. Elle ne doit donc pas être présentée comme une synchronisation multi-appareils activée.
+
+### Contrat serveur requis avant activation
+
+Le futur endpoint devra, dans une transaction atomique :
+1. authentifier le compte et vérifier son association au joueur ou au club géré ;
+2. valider l'identifiant, la devise, les comptes, la catégorie, les montants et l'équilibre débit/crédit ;
+3. imposer une contrainte d'unicité sur `operationId` et renvoyer le reçu original en cas de répétition identique ;
+4. refuser un même identifiant réutilisé avec un contenu différent ;
+5. appliquer les écritures au grand livre autoritaire, sans accepter un solde client comme source de vérité ;
+6. incrémenter une révision économique monotone et retourner `{ ok, operationId, serverVersion }` ;
+7. conserver un reçu d'idempotence durable même si la réponse réseau au client est perdue.
+
+Il faudra ensuite raccorder chaque producteur d'événement économique à la file, migrer l'épargne locale vers le registre bancaire serveur avec les mêmes garanties, puis tester deux appareils hors ligne, les changements de compte, les reprises après redémarrage, les doubles envois et les réponses perdues. Tant que ces étapes ne sont pas terminées, les soldes locaux et distants ne doivent pas être fusionnés automatiquement.
