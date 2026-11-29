@@ -931,7 +931,8 @@ export class Game {
         }
       } else if (this.localReplay?.active) {
         const completed = this.localReplay.render(this, now, dt);
-        for (const player of this.players) player.updateVisual(dt);
+        const replayDt = this.localReplay.playbackDelta(dt);
+        for (const player of this.players) player.updateVisual(replayDt);
         if (completed) {
           const replay = this.localReplay.finish();
           this.controls.setReplayMode(false);
