@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyP27Language, normalizeCommentaryLanguage, normalizeGameLanguage, p27Text } from '../src/p27-language.js';
-import { normalizeP27AudioSettings, P27AudioManager } from '../src/p27-audio.js';
+import { normalizeP27AudioSettings, P27AudioManager, P27CommentaryDirector } from '../src/p27-audio.js';
 
 test('P27 language settings accept Malagasy and French with English as an optional locale', () => {
   assert.equal(normalizeGameLanguage('mg'), 'mg');
