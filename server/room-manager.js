@@ -118,7 +118,7 @@ export class RoomManager {
     return this.rooms.size;
   }
 
-  create({ name = 'Match rapide', durationMinutes = 5, blueClubId = null, redClubId = null, competitionFixtureId = null } = {}) {
+  create({ name = 'Match rapide', durationMinutes: _requestedDuration = 4, blueClubId = null, redClubId = null, competitionFixtureId = null } = {}) {
     const blueClub = resolveMatchClub(blueClubId, this.competitionStore?.clubs);
     const redClub = resolveMatchClub(redClubId, this.competitionStore?.clubs);
     if (Boolean(blueClub) !== Boolean(redClub)) throw new Error('INVALID_CLUB_MATCHUP');
@@ -133,10 +133,10 @@ export class RoomManager {
     const roomId = randomBytes(6).toString('hex');
     const room = {
       id: roomId, name: String(name).trim().slice(0, 36) || 'Match rapide', competitionFixtureId: competitionFixture?.id || null,
-      durationMinutes: durationMinutes === 3 ? 3 : 5,
+      durationMinutes: 4,
       phase: 'lobby', createdAt: this.now(), updatedAt: this.now(),
       startedAt: null, elapsedMs: 0, sequence: 0, players: new Map(),
-      period: 1, halftimeUntil: null, halftimeDurationMs: 5_000, goalPauseMs: 0, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
+      period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, goalPauseMs: 0, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
       teams: { blue: blueClub, red: redClub },
       nextEventId: 1, result: null, rotationRequests: [], score: { blue: 0, red: 0 }, ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0, ownerId: null, lastTouchTeam: null }, events: [],
     };
