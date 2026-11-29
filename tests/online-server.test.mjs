@@ -1065,6 +1065,8 @@ test('P27 replay : la restauration conserve le temps déjà écoulé et la duré
   assert.equal(recovered.goalPauseStartedAt, now - 1_000);
   assert.equal(recovered.replay.status, 'playing');
   assert.equal(recovered.replay.durationMs, 4_000);
+  assert.equal(recovered.replay.startedAt, now - 1_000);
+  assert.equal(recovered.replay.endsAt, now + 3_000);
 });
 
 
