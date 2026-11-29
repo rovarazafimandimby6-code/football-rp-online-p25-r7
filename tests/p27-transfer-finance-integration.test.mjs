@@ -71,6 +71,7 @@ test('P27 mercato-finances : deux transferts successifs du même joueur sont com
   assert.equal(transferStore.acceptOffer('sequence-account',secondOffer.offer.id).ok,true);
   const transferEvents=transferStore.state.events.filter(event=>event.type==='transfer');
   assert.equal(transferEvents.length,2);
+  const initialTransferBudgets=new Map(DEFAULT_CLUBS.map(club=>[club.id,transferStore.state.clubs.find(item=>item.id===club.id).budget]));
   const finance=new JsonClubFinanceService(financeDirectory,{clubs:DEFAULT_CLUBS,transferStore,now:()=>now});
   const initialBalances=new Map(DEFAULT_CLUBS.map(club=>[club.id,finance.store.balance(club.id)]));
   const firstSettlement=finance.syncRecordedTransferFees();
@@ -80,6 +81,19 @@ test('P27 mercato-finances : deux transferts successifs du même joueur sont com
   assert.equal(finance.store.balance(clubA.id),initialBalances.get(clubA.id)+transferEvents[0].fee);
   assert.equal(finance.store.balance(clubB.id),initialBalances.get(clubB.id)-transferEvents[0].fee+transferEvents[1].fee);
   assert.equal(finance.store.balance(clubC.id),initialBalances.get(clubC.id)-transferEvents[1].fee);
+  // The transfer-store budget and finance ledger are separate records; their
+  // transfer-only deltas must nevertheless agree for every club.
+  const expectedTransferBudgets=new Map([
+   [clubA.id,initialTransferBudgets.get(clubA.id)+transferEvents[0].fee],
+   [clubB.id,initialTransferBudgets.get(clubB.id)-transferEvents[0].fee+transferEvents[1].fee],
+   [clubC.id,initialTransferBudgets.get(clubC.id)-transferEvents[1].fee]
+  ]);
+  for(const [clubId,expected] of expectedTransferBudgets){
+   const transferBudget=transferStore.state.clubs.find(item=>item.id===clubId).budget;
+   assert.equal(transferBudget,expected);
+   assert.equal(transferBudget-initialTransferBudgets.get(clubId),
+    finance.store.balance(clubId)-initialBalances.get(clubId));
+  }
   assert.equal(finance.transferJournal.transfers.length,2);
   assert.equal(finance.transferJournal.transfers.reduce((sum,item)=>sum+item.fee,0),expectedFees);
   assert.equal(finance.syncRecordedTransferFees().posted,0);
