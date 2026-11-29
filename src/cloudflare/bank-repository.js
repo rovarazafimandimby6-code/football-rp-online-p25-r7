@@ -100,22 +100,24 @@ export class D1BankRepository {
       sourceUpdate = isDeposit
         ? this.db.prepare(
           "UPDATE p27_player_progression SET coins=coins-?,revision=revision+1,updated_at=? " +
-          "WHERE account_id=? AND coins>=?"
-        ).bind(amount,at,accountId,amount)
+          "WHERE account_id=? AND coins>=? AND EXISTS (SELECT 1 FROM p27_bank_savings_accounts WHERE owner_type='player' AND owner_id=? AND balance+?<=?)"
+        ).bind(amount,at,accountId,amount,owner.ownerId,amount,MAX_SAVINGS)
         : this.db.prepare(
           "UPDATE p27_player_progression SET coins=coins+?,revision=revision+1,updated_at=? " +
-          "WHERE account_id=? AND coins+?<=1000000000"
-        ).bind(amount,at,accountId,amount);
+          "WHERE account_id=? AND coins+?<=1000000000 AND EXISTS (SELECT 1 FROM p27_bank_savings_accounts WHERE owner_type='player' AND owner_id=? AND balance>=?)"
+        ).bind(amount,at,accountId,amount,owner.ownerId,amount);
     } else {
       sourceUpdate = isDeposit
         ? this.db.prepare(
           "UPDATE p27_club_finance_accounts SET balance=balance-?,revision=revision+1,updated_at=? " +
-          "WHERE club_id=? AND balance>=? AND EXISTS (SELECT 1 FROM p27_clubs WHERE club_id=? AND owner_account_id=?)"
-        ).bind(amount,at,owner.ownerId,amount,owner.ownerId,accountId)
+          "WHERE club_id=? AND balance>=? AND EXISTS (SELECT 1 FROM p27_clubs WHERE club_id=? AND owner_account_id=?) " +
+          "AND EXISTS (SELECT 1 FROM p27_bank_savings_accounts WHERE owner_type='club' AND owner_id=? AND balance+?<=?)"
+        ).bind(amount,at,owner.ownerId,amount,owner.ownerId,accountId,owner.ownerId,amount,MAX_SAVINGS)
         : this.db.prepare(
           "UPDATE p27_club_finance_accounts SET balance=balance+?,revision=revision+1,updated_at=? " +
-          "WHERE club_id=? AND balance+?<=1000000000000 AND EXISTS (SELECT 1 FROM p27_clubs WHERE club_id=? AND owner_account_id=?)"
-        ).bind(amount,at,owner.ownerId,amount,owner.ownerId,accountId);
+          "WHERE club_id=? AND balance+?<=1000000000000 AND EXISTS (SELECT 1 FROM p27_clubs WHERE club_id=? AND owner_account_id=?) " +
+          "AND EXISTS (SELECT 1 FROM p27_bank_savings_accounts WHERE owner_type='club' AND owner_id=? AND balance>=?)"
+        ).bind(amount,at,owner.ownerId,amount,owner.ownerId,accountId,owner.ownerId,amount);
     }
     const savingsUpdate = isDeposit
       ? this.db.prepare(
