@@ -1040,3 +1040,29 @@ test('P27 replay : un but ouvre un replay serveur commun de quatre secondes avec
   assert.ok(state.replay.frames.every(frame => Array.isArray(frame.players) && frame.ball));
   assert.equal(room.goalPauseMs, 4_000);
 });
+
+
+test('P27 replay : la restauration conserve le temps déjà écoulé et la durée restante du replay', () => {
+  let now = 700_000;
+  const original = new RoomManager({ now: () => now });
+  const created = original.create();
+  original.join(created.id);
+  const room = original.rooms.get(created.id);
+  original.captureReplayFrame(room);
+  original.beginGoalReplay(room, now);
+
+  now += 1_000;
+  room.goalPauseMs = 3_000;
+  const snapshot = original.serializeRoom(room);
+  now += 5_000;
+
+  const restored = new RoomManager({
+    now: () => now,
+    roomStore: { readAll: () => [snapshot], save: () => true, delete: () => true }
+  });
+  const recovered = restored.rooms.get(created.id);
+  assert.equal(recovered.goalPauseMs, 3_000);
+  assert.equal(recovered.goalPauseStartedAt, now - 1_000);
+  assert.equal(recovered.replay.status, 'playing');
+  assert.equal(recovered.replay.durationMs, 4_000);
+});
