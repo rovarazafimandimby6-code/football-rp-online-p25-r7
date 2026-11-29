@@ -55,7 +55,7 @@ export class MatchState {
     this.elapsedMatchTime = Math.min(this.halfDuration * 2, this.elapsedMatchTime + safeDt);
     this.timeLeft = Math.max(0, this.timeLeft - safeDt);
     if (this.timeLeft <= 0) {
-      if (this.period === 1) { this.phase = 'halftime'; return 'halftime'; }
+      if (this.period === 1) { this.phase = 'halftime'; this.phaseTimer = this.halftimePauseSeconds; return 'halftime'; }
       this.phase = 'fulltime';
       return 'fulltime';
     }
@@ -67,6 +67,7 @@ export class MatchState {
     this.period = 2;
     this.timeLeft = this.halfDuration;
     this.phase = 'playing';
+    this.phaseTimer = 0;
     this.recordEvent('second-half-start');
     return true;
   }
