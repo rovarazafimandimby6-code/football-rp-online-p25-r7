@@ -110,10 +110,13 @@ export class RoomManager {
       const elapsedHalftimeBeforeRecovery = snapshot.phase === 'halftime'
         ? restoredHalftimeDurationMs - restoredHalftimeRemainingMs
         : 0;
+      const restoredKickoffRemainingMs = snapshot.kickoffPending === true
+        ? Math.max(0, (Number(snapshot.kickoffUntil) || 0) - now)
+        : 0;
       const room = {
         ...state, players,
-        // Preserve the already elapsed part of a halftime break across a server restart.
-        startedAt: snapshot.phase === 'lobby' ? null : now - snapshot.elapsedMs - elapsedHalftimeBeforeRecovery,
+        // Preserve elapsed match time, halftime recovery and any pending kickoff countdown.
+        startedAt: snapshot.phase === 'lobby' ? null : now - snapshot.elapsedMs - elapsedHalftimeBeforeRecovery + restoredKickoffRemainingMs,
         lastTickAt: now, updatedAt: now,
         halftimeUntil: snapshot.phase === 'halftime' ? now + restoredHalftimeRemainingMs : null,
         halftimeReady: { blue: snapshot.halftimeReady?.blue === true, red: snapshot.halftimeReady?.red === true },
