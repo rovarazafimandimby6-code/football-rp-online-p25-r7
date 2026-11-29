@@ -47,3 +47,9 @@ Aucune fusion, aucun déploiement distant et aucune génération d'APK ne sont i
 - Les tirs transmettent la distance au but et le statut cadré calculé avec le même seuil que les statistiques.
 - Les annonces de grosse occasion sont limitées aux tirs cadrés à courte distance ; elles ne sont pas déclenchées pour un tir simplement puissant ou non cadré.
 - Tests ajoutés pour les annonces de contre-attaque, de frappe cadrée de près et les arrêts contextuels. La validation CI précédente de la série contre-attaque/occasion est réussie ; cette nouvelle série doit encore passer sa propre CI.
+
+
+### Fiabilité des réglages audio
+- Lors de l'enregistrement des paramètres, le directeur annule immédiatement toute phrase vocale déjà en attente avant d'appliquer le nouveau volume, la langue ou la coupure générale.
+- Cette annulation ne détruit pas le directeur : les commentaires suivants restent possibles si les réglages le permettent.
+- Test dédié ajouté pour distinguer l'annulation ponctuelle de l'arrêt définitif du commentateur.
