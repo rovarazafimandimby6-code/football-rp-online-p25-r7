@@ -23,6 +23,21 @@ test('P27 rotations serveur : un joueur authentifié fait entrer un réserviste 
   assert.equal([...room.players.values()].filter(player => player.team === joined.team && player.isOnPitch !== false).length, 5);
 });
 
+test('P27 rotations serveur : applique les 10 minutes sur le chronomètre virtuel du match', () => {
+  const manager = new RoomManager();
+  const created = manager.create();
+  const joined = manager.join(created.id, { displayName: 'Capitaine cooldown' });
+  const room = manager.rooms.get(created.id);
+  room.phase = 'halftime';
+  room.elapsedMs = 20_000; // 7 min 30 s virtuelles dans un match de 4 minutes
+  const outgoing = [...room.players.values()].find(player => player.team === joined.team && player.isOnPitch !== false && player.isBot);
+  const incoming = [...room.players.values()].find(player => player.team === joined.team && player.isOnPitch === false && player.isBot);
+  incoming.lastSubstitutedOutAt = 0;
+  assert.throws(() => manager.rotate(created.id, joined.token, { outgoingId: outgoing.id, incomingId: incoming.id }), /RETURN_COOLDOWN/);
+  room.elapsedMs = 27_000; // 10 min 07 s virtuelles
+  assert.equal(manager.rotate(created.id, joined.token, { outgoingId: outgoing.id, incomingId: incoming.id }).rotated, true);
+});
+
 test('P27 rotations serveur : refuse le jeton invalide et les réservistes adverses', () => {
   const manager = new RoomManager();
   const created = manager.create();
