@@ -509,7 +509,8 @@ export class JsonClubFinanceService {
       if (checkpoint && !actual) issues.push({ type: `${kind}-checkpoint-without-entry`, clubId, entryId });
       if (!checkpoint && actual) issues.push({ type: `${kind}-entry-without-checkpoint`, clubId, entryId });
       if (actual && (actual.amount !== expected.amount || actual.direction !== expected.direction ||
-          actual.category !== expected.category || actual.referenceId !== expected.referenceId)) {
+          actual.category !== expected.category || actual.referenceId !== expected.referenceId ||
+          actual.createdAt !== expected.createdAt)) {
         issues.push({ type: `${kind}-entry-conflict`, clubId, entryId });
       }
     };
@@ -567,15 +568,15 @@ export class JsonClubFinanceService {
 
     for (const transfer of this.transferJournal.transfers || []) {
       const outId = `transfer-fee-out-${transfer.id}`, inId = `transfer-fee-in-${transfer.id}`;
-      checkJournalEntry(transfer.fromClubId, outId, { amount: transfer.fee, direction: 'expense', category: 'transfer-expense', referenceId: transfer.id }, transfer.debitPosted, 'transfer-debit');
-      checkJournalEntry(transfer.toClubId, inId, { amount: transfer.fee, direction: 'income', category: 'transfer-income', referenceId: transfer.id }, transfer.creditPosted, 'transfer-credit');
+      checkJournalEntry(transfer.fromClubId, outId, { amount: transfer.fee, direction: 'expense', category: 'transfer-expense', referenceId: transfer.id, createdAt: transfer.createdAt }, transfer.debitPosted, 'transfer-debit');
+      checkJournalEntry(transfer.toClubId, inId, { amount: transfer.fee, direction: 'income', category: 'transfer-income', referenceId: transfer.id, createdAt: transfer.createdAt }, transfer.creditPosted, 'transfer-credit');
       if (transfer.status === 'completed' && (!transfer.debitPosted || !transfer.creditPosted)) {
         issues.push({ type: 'transfer-completion-checkpoint-mismatch', transferId: transfer.id });
       }
     }
     for (const wage of this.transferJournal.playerWages || []) {
       checkJournalEntry(wage.clubId, `player-wage-${wage.id}`,
-        { amount: wage.amount, direction: 'expense', category: 'wages', referenceId: wage.id }, wage.posted, 'player-wage');
+        { amount: wage.amount, direction: 'expense', category: 'wages', referenceId: wage.id, createdAt: wage.createdAt }, wage.posted, 'player-wage');
     }
 
     // Catch deterministic finance entries whose recovery journal was lost.
