@@ -235,3 +235,25 @@ test('P27 game only marks counter-attacks after a successful recovery from an op
   assert.match(game, /onTarget: shotOnTarget/);
   assert.match(game, /distanceToGoal: Math\.abs\(targetX - shooter\.pos\.x\)/);
 });
+
+test('P27 save commentary distinguishes a late one-goal lead and close-range reflex saves', () => {
+  const director = new P27CommentaryDirector(
+    { settings: { enabled: true, commentary: 1, commentaryLanguage: 'fr' } },
+    { speech: { speak() {}, cancel() {} }, utteranceFactory: text => ({ text }), now: () => 140000 }
+  );
+  assert.match(director.buildLine('save', {
+    team: 'blue', playerName: 'Keeper', minute: 82, score: { blue: 2, red: 1 }
+  }, 'fr'), /Arrêt capital.*préserve l’avantage.*Keeper/);
+  assert.match(director.buildLine('save', {
+    team: 'red', playerName: 'Keeper', minute: 41, distanceToGoal: 9, score: { blue: 1, red: 0 }
+  }, 'fr'), /arrêt réflexe.*Keeper/);
+  assert.match(director.buildLine('save', {
+    team: 'blue', playerName: 'Keeper', minute: 50, distanceToGoal: 22
+  }, 'en'), /What a save.*Keeper/);
+});
+
+test('P27 goalkeeper saves forward the measured distance to their own goal line', () => {
+  const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+  assert.match(game, /onAudioEvent\('save', \{ team: player\.team, playerName: player\.name, distanceToGoal: Math\.abs\(defendedGoalX - this\.ball\.pos\.x\) \}\)/);
+  assert.match(game, /onAudioEvent\('save', \{ team: gk\.team, playerName: gk\.name, distanceToGoal: Math\.abs\(defendedGoalX - this\.ball\.pos\.x\) \}\)/);
+});
