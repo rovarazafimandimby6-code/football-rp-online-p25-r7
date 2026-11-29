@@ -217,6 +217,8 @@ export class Game {
       onExitMatch: () => callbacks.onExitMatch?.()
     });
 
+    if (this.onlineBridge?.activeReplay) this.ui.setStatus('REPLAY · ACTION EN COURS');
+
     this.lastTime = 0;
     this.lastFrameAt = 0;
     this.fpsAccum = 0;
