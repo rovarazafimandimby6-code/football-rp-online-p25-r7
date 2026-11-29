@@ -59,6 +59,18 @@ test('P27 local replay : regroupe les événements du même tir et laisse le tem
   assert.equal(replay.takePending(3_500), null);
 });
 
+test('P27 local replay : les doublons et événements au-delà de la limite ne prolongent pas le regroupement', () => {
+  const replay = new LocalMatchReplay({ groupingWindowMs: 900, maxEventsPerGroup: 2 });
+  assert.equal(replay.noteOpportunity('woodwork', 'shot-1', 1_000), true);
+  assert.equal(replay.noteOpportunity('woodwork', 'shot-1', 1_700), false);
+  assert.equal(replay.noteOpportunity('exceptional-save', 'shot-1', 1_800), true);
+  assert.equal(replay.noteOpportunity('goal-line-clearance', 'shot-1', 2_500), false);
+  assert.equal(replay.pending[0].lastEventAt, 1_800);
+  assert.equal(replay.takePending(2_700), null);
+  const ready = replay.takePending(2_701);
+  assert.deepEqual(ready.events.map(event => event.type), ['woodwork', 'exceptional-save']);
+});
+
 test('P27 local replay : une nouvelle frappe ne supprime pas le groupe précédent', () => {
   const replay = new LocalMatchReplay({ groupingWindowMs: 900 });
   replay.noteOpportunity('woodwork', 'shot-1', 1_000);
