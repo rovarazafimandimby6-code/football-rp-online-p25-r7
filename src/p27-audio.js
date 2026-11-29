@@ -194,10 +194,10 @@ export class P27CommentaryDirector {
     const player = detail.playerName ? String(detail.playerName).slice(0, 22) : '';
     if (eventKey === 'goal') {
       const score = detail.score ? `${detail.score.blue}-${detail.score.red}` : '';
-      return `${choices[0]} ${score ? (language === 'fr' ? 'Le score est de ' : 'The score is ') + score + '.' : ''}`;
+      return `${baseLine} ${score ? (language === 'fr' ? 'Le score est de ' : 'The score is ') + score + '.' : ''}`;
     }
-    if (eventKey === 'save' && player) return language === 'fr' ? `${choices[0]} ${player} ! ` : `${choices[0]} ${player}!`;
-    if (eventKey === 'foul' && player) return language === 'fr' ? `${choices[0]} Faute de ${player}.` : `${choices[0]} Foul by ${player}.`;
+    if (eventKey === 'save' && player) return language === 'fr' ? `${choices[0]} ${player} ! ` : `${baseLine} ${player}!`;
+    if (eventKey === 'foul' && player) return language === 'fr' ? `${baseLine} Faute de ${player}.` : `${baseLine} Foul by ${player}.`;
     if (eventKey === 'shot' && player && Number(detail.power) >= 0.75) return language === 'fr' ? `${player} déclenche une frappe puissante !` : `${player} unleashes a powerful shot!`;
     if (eventKey === 'pass' && detail.lofted) return language === 'fr' ? 'Une longue balle aérienne pour renverser le jeu.' : 'A long ball over the top to switch play.';
     if (eventKey === 'tackle' && player) return language === 'fr' ? `Belle intervention de ${player}.` : `A good challenge from ${player}.`;
