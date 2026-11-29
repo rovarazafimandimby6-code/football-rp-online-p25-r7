@@ -1,0 +1,114 @@
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+function readFrame(game, at) {
+  return {
+    at,
+    ball: {
+      x: game.ball.pos.x, y: game.ball.pos.y, z: game.ball.pos.z,
+    },
+    players: game.players.filter(player => player.isOnPitch !== false).map(player => ({
+      id: String(player.id), x: player.pos.x, y: player.pos.y, z: player.pos.z,
+      facing: Number(player.facing) || 0,
+    })),
+  };
+}
+
+export class LocalMatchReplay {
+  constructor({ maxFrames = 180, groupingWindowMs = 900 } = {}) {
+    this.maxFrames = maxFrames;
+    this.groupingWindowMs = groupingWindowMs;
+    this.frames = [];
+    this.active = null;
+    this.pending = null;
+  }
+
+  capture(game, at) {
+    if (this.active || !game?.ball?.pos || !Array.isArray(game.players) || !Number.isFinite(at)) return false;
+    this.frames.push(readFrame(game, at));
+    if (this.frames.length > this.maxFrames) this.frames.splice(0, this.frames.length - this.maxFrames);
+    return true;
+  }
+
+  noteOpportunity(type, shotKey, at) {
+    if (this.active || typeof type !== 'string' || !type || !Number.isFinite(at)) return false;
+    const key = String(shotKey || `unattributed:${Math.floor(at)}`);
+    if (this.pending?.shotKey === key) {
+      this.pending.events.push({ type, at });
+      this.pending.lastEventAt = at;
+    } else {
+      this.pending = { shotKey: key, startedAt: at, lastEventAt: at, events: [{ type, at }] };
+    }
+    return true;
+  }
+
+  takePending(now) {
+    if (!this.pending || !Number.isFinite(now) || now - this.pending.lastEventAt < this.groupingWindowMs) return null;
+    const pending = this.pending;
+    this.pending = null;
+    const types = pending.events.map(event => event.type);
+    return {
+      type: types.includes('exceptional-save') ? 'exceptional-save' :
+        types.some(type => type === 'woodwork') ? 'woodwork' : 'important-chance',
+      events: pending.events.map(event => ({ ...event })),
+    };
+  }
+
+  begin(game, type, durationMs, now, events = []) {
+    if (this.active || !Number.isFinite(now) || !Number.isFinite(durationMs) || durationMs <= 0) return false;
+    this.pending = null;
+    this.capture(game, now);
+    const startAt = now - durationMs;
+    const frames = this.frames.filter(frame => frame.at >= startAt);
+    this.active = {
+      type, durationMs, startedAt: now, frames: frames.length ? frames.map(frame => ({
+        ...frame, ball: { ...frame.ball }, players: frame.players.map(player => ({ ...player })),
+      })) : [readFrame(game, now)],
+      events: events.map(event => ({ ...event })),
+    };
+    return true;
+  }
+
+  render(game, now) {
+    if (!this.active || !Number.isFinite(now)) return false;
+    const replay = this.active;
+    const elapsed = clamp(now - replay.startedAt, 0, replay.durationMs);
+    const frames = replay.frames;
+    const firstAt = frames[0]?.at ?? now;
+    const lastAt = frames[frames.length - 1]?.at ?? firstAt;
+    const targetAt = firstAt + (replay.durationMs > 0 ? elapsed / replay.durationMs : 1) * (lastAt - firstAt);
+    let rightIndex = frames.findIndex(frame => frame.at >= targetAt);
+    if (rightIndex < 0) rightIndex = frames.length - 1;
+    const leftIndex = Math.max(0, rightIndex - (frames[rightIndex]?.at === targetAt ? 0 : 1));
+    const left = frames[leftIndex] || frames[0];
+    const right = frames[rightIndex] || left;
+    const blend = right.at > left.at ? clamp((targetAt - left.at) / (right.at - left.at), 0, 1) : 0;
+    const rightPlayers = new Map(right.players.map(player => [player.id, player]));
+
+    for (const playerFrame of left.players) {
+      const player = game.players.find(candidate => String(candidate.id) === playerFrame.id);
+      if (!player) continue;
+      const next = rightPlayers.get(playerFrame.id) || playerFrame;
+      player.pos.x = playerFrame.x + (next.x - playerFrame.x) * blend;
+      player.pos.y = playerFrame.y + (next.y - playerFrame.y) * blend;
+      player.pos.z = playerFrame.z + (next.z - playerFrame.z) * blend;
+      player.facing = playerFrame.facing + (next.facing - playerFrame.facing) * blend;
+      player.vel?.set?.(0, 0, 0);
+    }
+
+    for (const key of ['x', 'y', 'z']) {
+      game.ball.pos[key] = left.ball[key] + (right.ball[key] - left.ball[key]) * blend;
+    }
+    game.ball.vel?.set?.(0, 0, 0);
+    game.ball.owner = null;
+    game.ball.syncVisual?.(0);
+    return elapsed >= replay.durationMs;
+  }
+
+  finish() {
+    const completed = this.active;
+    this.active = null;
+    this.pending = null;
+    this.frames = [];
+    return completed;
+  }
+}
