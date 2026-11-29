@@ -60,6 +60,34 @@ export class D1BankRepository {
     };
   }
 
+  async history(accountId, ownerType = "player", { limit = 50, before = null } = {}) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200 ||
+        (before !== null && (!Number.isSafeInteger(before) || before < 0)))
+      throw new Error("INVALID_BANK_PAGINATION");
+    const owner = await this.resolveOwner(accountId, ownerType);
+    if (!owner) return { ok:false, reason:ownerType === "club" ? "club-not-found" : "player-not-found" };
+    const savingsOwnerId = "bank:" + owner.ownerId;
+    const sql = before === null
+      ? "SELECT o.operation_id AS id, e0.category, e0.amount, " +
+        "CASE WHEN e1.owner_id=? THEN 'deposit' ELSE 'withdraw' END AS action, o.created_at AS createdAt " +
+        "FROM p27_economic_operations o " +
+        "JOIN p27_economic_entries e0 ON e0.operation_id=o.operation_id AND e0.entry_index=0 " +
+        "JOIN p27_economic_entries e1 ON e1.operation_id=o.operation_id AND e1.entry_index=1 " +
+        "WHERE o.account_id=? AND o.owner_type=? AND o.owner_id=? AND o.operation_type='bank-transfer' " +
+        "ORDER BY o.created_at DESC,o.server_version DESC LIMIT ?"
+      : "SELECT o.operation_id AS id, e0.category, e0.amount, " +
+        "CASE WHEN e1.owner_id=? THEN 'deposit' ELSE 'withdraw' END AS action, o.created_at AS createdAt " +
+        "FROM p27_economic_operations o " +
+        "JOIN p27_economic_entries e0 ON e0.operation_id=o.operation_id AND e0.entry_index=0 " +
+        "JOIN p27_economic_entries e1 ON e1.operation_id=o.operation_id AND e1.entry_index=1 " +
+        "WHERE o.account_id=? AND o.owner_type=? AND o.owner_id=? AND o.operation_type='bank-transfer' AND o.created_at<? " +
+        "ORDER BY o.created_at DESC,o.server_version DESC LIMIT ?";
+    const rows = before === null
+      ? await this.db.prepare(sql).bind(savingsOwnerId,accountId,ownerType,owner.ownerId,limit).all()
+      : await this.db.prepare(sql).bind(savingsOwnerId,accountId,ownerType,owner.ownerId,new Date(before).toISOString(),limit).all();
+    return { ok:true, ownerType, ownerId:owner.ownerId, entries:rows?.results || [] };
+  }
+
   async transfer(accountId, { ownerType = "player", action, amount, requestId } = {}) {
     if (typeof accountId !== "string" || !ACCOUNT_ID_RE.test(accountId))
       throw new Error("INVALID_ACCOUNT_ID");
