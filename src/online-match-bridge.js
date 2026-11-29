@@ -33,6 +33,7 @@ export class OnlineMatchBridge {
     this.inFlight = false;
     this.disposed = false;
     this.lastState = null;
+    this.activeReplay = null;
   }
 
   bindJoin(joinResult) {
@@ -79,6 +80,8 @@ export class OnlineMatchBridge {
   applyState(state, events = []) {
     if (!state || !Number.isSafeInteger(state.sequence) || state.sequence < this.sequence) return false;
     this.sequence = state.sequence;
+    this.activeReplay = state.replay?.status === 'playing' && Array.isArray(state.replay.frames) && state.replay.frames.length > 0 ? state.replay : null;
+    this.controls?.setReplayMode?.(Boolean(this.activeReplay));
     const time = this.now() / 1000;
     const activeIds = new Set();
     for (const player of this.players) player.isControlled = false;
@@ -95,14 +98,16 @@ export class OnlineMatchBridge {
       local.aiControlled = remote.aiControlled === true || remote.controlMode === 'ai';
       local.controlMode = local.aiControlled ? 'ai' : (remote.controlMode || 'human');
       local.stamina = Number.isFinite(remote.stamina) ? clamp(remote.stamina, 0, 1) : local.stamina;
-      this.buffer.push(remote.id, { time, x: remote.x, z: remote.z, facing: remote.facing, sequence: state.sequence });
-      local._onlineVelocity = { x: remote.vx, z: remote.vz };
+      if (!this.activeReplay) {
+        this.buffer.push(remote.id, { time, x: remote.x, z: remote.z, facing: remote.facing, sequence: state.sequence });
+        local._onlineVelocity = { x: remote.vx, z: remote.vz };
+      }
     }
     for (const [id, local] of this.remoteIds) {
       if (!activeIds.has(id)) { this.buffer.remove(id); this.remoteIds.delete(id); local._onlineVelocity = null; }
     }
     const serverBall = state.ball;
-    if (serverBall && [serverBall.x, serverBall.y, serverBall.z, serverBall.vx, serverBall.vy, serverBall.vz].every(Number.isFinite)) {
+    if (!this.activeReplay && serverBall && [serverBall.x, serverBall.y, serverBall.z, serverBall.vx, serverBall.vy, serverBall.vz].every(Number.isFinite)) {
       this.ball.pos.set(serverBall.x, serverBall.y, serverBall.z);
       this.ball.vel.set(serverBall.vx, serverBall.vy, serverBall.vz);
       const owner = serverBall.ownerId ? this.remoteIds.get(serverBall.ownerId) : null;
@@ -124,6 +129,39 @@ export class OnlineMatchBridge {
   }
 
   renderRemotePlayers(renderTime = this.now() / 1000) {
+    if (this.activeReplay) {
+      const replay = this.activeReplay;
+      const frames = replay.frames || [];
+      const duration = Math.max(1, Number(replay.durationMs) || 1);
+      const elapsed = clamp(Date.now() - Number(replay.startedAt), 0, duration);
+      const position = frames.length <= 1 ? 0 : (elapsed / duration) * (frames.length - 1);
+      const leftIndex = Math.floor(position);
+      const rightIndex = Math.min(frames.length - 1, leftIndex + 1);
+      const blend = position - leftIndex;
+      const left = frames[leftIndex] || {};
+      const right = frames[rightIndex] || left;
+      const rightPlayers = new Map((right.players || []).map(player => [player.id, player]));
+      for (const playerFrame of left.players || []) {
+        const local = this.remoteIds.get(playerFrame.id);
+        if (!local) continue;
+        const next = rightPlayers.get(playerFrame.id) || playerFrame;
+        local.pos.x = playerFrame.x + (next.x - playerFrame.x) * blend;
+        local.pos.z = playerFrame.z + (next.z - playerFrame.z) * blend;
+        local.facing = Number.isFinite(playerFrame.facing) && Number.isFinite(next.facing)
+          ? playerFrame.facing + (next.facing - playerFrame.facing) * blend
+          : (playerFrame.facing || 0);
+        local.vel.x = 0; local.vel.z = 0;
+        local.updateVisual?.(1 / 30);
+      }
+      const a = left.ball, b = right.ball || a;
+      if (a && b && [a.x,a.y,a.z,b.x,b.y,b.z].every(Number.isFinite)) {
+        this.ball.pos.set(a.x + (b.x-a.x)*blend, a.y + (b.y-a.y)*blend, a.z + (b.z-a.z)*blend);
+        this.ball.vel.set(0, 0, 0);
+        this.ball.owner = null;
+        this.ball.syncVisual?.(0);
+      }
+      return;
+    }
     for (const [serverId, local] of this.remoteIds) {
       const snapshot = this.buffer.sample(serverId, renderTime);
       if (!snapshot) continue;
@@ -174,6 +212,7 @@ export class OnlineMatchBridge {
   }
 
   async sendControls(at = this.now()) {
+    if (this.activeReplay) { this.controls?.setReplayMode?.(true); this.controls?.consumePass?.(); this.controls?.consumePress?.(); this.controls?.consumeShoot?.(); this.controls?.consumeLob?.(); this.controls?.consumeCallForPass?.(); return false; }
     if (this.disposed || !this.localServerId || !this.controls || !this.localOnPitch || this.lastState?.phase !== 'playing' || at < this.nextReconnectAt || at - this.lastInputAt < this.inputIntervalMs) return false;
     this.lastInputAt = at;
     const move = this.controls.getMoveVector();
