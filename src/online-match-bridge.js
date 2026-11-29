@@ -80,7 +80,13 @@ export class OnlineMatchBridge {
   applyState(state, events = []) {
     if (!state || !Number.isSafeInteger(state.sequence) || state.sequence < this.sequence) return false;
     this.sequence = state.sequence;
-    this.activeReplay = state.replay?.status === 'playing' && Array.isArray(state.replay.frames) && state.replay.frames.length > 0 ? state.replay : null;
+    if (state.replay?.status === 'playing' && Array.isArray(state.replay.frames) && state.replay.frames.length > 0) {
+      const durationMs = Math.max(1, Number(state.replay.durationMs) || 1);
+      const elapsedMs = Number.isFinite(state.replayRemainingMs)
+        ? clamp(durationMs - state.replayRemainingMs, 0, durationMs)
+        : clamp(Date.now() - Number(state.replay.startedAt), 0, durationMs);
+      this.activeReplay = { ...state.replay, clientStartedAt: this.now() - elapsedMs };
+    } else this.activeReplay = null;
     this.controls?.setReplayMode?.(Boolean(this.activeReplay));
     const time = this.now() / 1000;
     const activeIds = new Set();
@@ -133,7 +139,7 @@ export class OnlineMatchBridge {
       const replay = this.activeReplay;
       const frames = replay.frames || [];
       const duration = Math.max(1, Number(replay.durationMs) || 1);
-      const elapsed = clamp(Date.now() - Number(replay.startedAt), 0, duration);
+      const elapsed = clamp(this.now() - Number(replay.clientStartedAt), 0, duration);
       const position = frames.length <= 1 ? 0 : (elapsed / duration) * (frames.length - 1);
       const leftIndex = Math.floor(position);
       const rightIndex = Math.min(frames.length - 1, leftIndex + 1);
