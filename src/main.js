@@ -15,6 +15,7 @@ import { renderSystemPlayerPortrait } from './p27-system-player-portrait.js';
 import { createMatchSquad } from './match-squad.js';
 import { OnlineMatchClient } from './online-client.js';
 import { OnlineAccountClient } from './online-account-client.js';
+import { OnlineBankClient } from './online-bank-client.js';
 import { PlayerSyncOutbox } from './player-sync-outbox.js';
 import { ProfileSyncCoordinator } from './profile-sync-coordinator.js';
 import { createAccountRecoveryAdapters, hasAccountRecoveryData } from './account-recovery-adapters.js';
@@ -136,6 +137,7 @@ function buildTransferWindows() {
 const localEconomy = new P27LocalEconomy({ storage:profileStore.storage, clubs:clubs.listClubs(), playerWallet:profileStore });
 const localBank = new P27LocalBank({ storage:profileStore.storage, playerWallet:profileStore, clubFinanceStore:localEconomy.store });
 let bankActionNotice = '';
+let bankViewRequestSequence = 0;
 const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTransferWindows(), walletStore:profileStore, salarySettlement:payment => localEconomy.payPlayerSalary(payment), transferSettlement:payment => localEconomy.settleTransferFee(payment) });
 const careerRewardRecovery = reconcileCareerProfileRewards({ career, profileStore });
 const careerWalletMigration = career.migrateLegacyWallet();
@@ -144,6 +146,7 @@ syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
 let game = null;
 let pendingOnlineMatch = null;
 const accountClient = new OnlineAccountClient({ baseUrl: P27_API_BASE_URL });
+const onlineBankClient = new OnlineBankClient({ baseUrl: P27_API_BASE_URL, accountClient });
 let pendingAccountRecoveryPreview = null;
 if (!P27_OFFLINE_TEST) accountClient.restoreSession();
 const profileSyncOutbox = new PlayerSyncOutbox();
@@ -715,6 +718,43 @@ async function performRpClubAction(action, button) {
   } catch (error) { setRpClubStatus(rpClubErrorMessage(error), true); }
 }
 
+async function refreshOnlineBankPage() {
+  const sequence = ++bankViewRequestSequence;
+  const status = document.getElementById('bank-player-status');
+  if (!accountClient.hasSession || !status) return;
+  try {
+    const results = await Promise.all([onlineBankClient.getSummary('player'), onlineBankClient.getHistory('player', { limit:12 })]);
+    if (sequence !== bankViewRequestSequence || !document.getElementById('bank-player-status')) return;
+    const summary = results[0], history = results[1];
+    if (!summary.ok || !Number.isSafeInteger(summary.currentBalance) || !Number.isSafeInteger(summary.savingsBalance)) throw new Error('INVALID_BANK_SUMMARY');
+    const format = value => Number(value).toLocaleString('fr-FR');
+    const current = document.getElementById('bank-player-current');
+    const savings = document.getElementById('bank-player-savings');
+    if (current) current.textContent = format(summary.currentBalance);
+    if (savings) savings.textContent = format(summary.savingsBalance);
+    const topCoins = document.getElementById('p27-top-player-coins');
+    if (topCoins) topCoins.textContent = format(summary.currentBalance);
+    const historyNode = document.querySelector('.history-list');
+    const rows = Array.isArray(history.entries) ? history.entries : [];
+    if (historyNode) historyNode.innerHTML = rows.length ? rows.map(tx => '<div><b>' + (tx.action === 'deposit' ? 'Dépôt' : 'Retrait') + ' · ' + format(tx.amount) + ' pièces</b><span>Compte joueur</span><small>' + new Date(tx.createdAt).toLocaleString('fr-FR') + '</small></div>').join('') : '<p class="notice">Aucune opération enregistrée.</p>';
+    const clubPanel = document.querySelector('[data-bank-club-panel]');
+    if (clubPanel) {
+      try {
+        const club = await onlineBankClient.getSummary('club');
+        if (sequence !== bankViewRequestSequence) return;
+        if (!club.ok) throw new Error('CLUB_BANK_UNAVAILABLE');
+        const clubCurrent = document.getElementById('bank-club-current');
+        const clubSavings = document.getElementById('bank-club-savings');
+        if (clubCurrent) clubCurrent.textContent = format(club.currentBalance);
+        if (clubSavings) clubSavings.textContent = format(club.savingsBalance);
+      } catch { clubPanel.remove(); }
+    }
+    status.textContent = 'Compte synchronisé avec CAPITAL ONEIR.';
+  } catch (error) {
+    if (sequence !== bankViewRequestSequence || !document.getElementById('bank-player-status')) return;
+    status.textContent = 'Compte en ligne indisponible : aucune opération locale ne sera substituée. ' + String(error?.message || 'Erreur réseau');
+  }
+}
 function renderPage(page = 'home') {
   stopRpClubChatPolling();
   syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
@@ -835,22 +875,25 @@ function renderPage(page = 'home') {
         </button>
       </section>`;
   } else if (page === 'bank') {
-    const playerBank = localBank.summary('player','local-player');
+    const cloudMode = accountClient.hasSession;
+    const playerBank = cloudMode ? { currentBalance:null, savingsBalance:null } : localBank.summary('player','local-player');
     const activeClub = career.clubId ? clubs.getClub(career.clubId) : null;
     const clubBank = activeClub && localEconomy.store.getAccount(activeClub.id)
-      ? localBank.summary('club',activeClub.id) : null;
-    const transactions = localBank.state.history.slice(-12).reverse();
+      ? (cloudMode ? { currentBalance:null, savingsBalance:null } : localBank.summary('club',activeClub.id)) : null;
+    const transactions = cloudMode ? [] : localBank.state.history.slice(-12).reverse();
+    const bankAmount = value => Number.isSafeInteger(value) ? value.toLocaleString('fr-FR') : '…';
     title.textContent = 'CAPITAL ONEIR';
     subtitle.textContent = 'BANQUE CENTRALE · COMPTES ET ÉPARGNE';
     content.innerHTML = `<section class="competition-panel p27-bank-panel">
-      <div class="panel-heading"><div><span class="eyebrow">VOTRE COMPTE</span><h2>Mon compte</h2></div><strong class="bank-balance">${Number(playerBank.currentBalance||0).toLocaleString('fr-FR')} <small>PIÈCES</small></strong></div>
-      <div class="quick-grid"><div class="quick-card"><b>${Number(playerBank.savingsBalance||0).toLocaleString('fr-FR')}</b><small>Épargne disponible</small></div><div class="quick-card"><b>0 %</b><small>Frais de dépôt et retrait</small></div><div class="quick-card"><b>0 %</b><small>Intérêt actuellement activé</small></div></div>
-      <div class="bank-action-row"><label>Montant en pièces<input id="player-bank-amount" type="number" min="1" max="${Math.max(1,Number(playerBank.currentBalance||0))}" step="1" value="100"></label><button class="primary-cta" data-action="bank-player-deposit">DÉPOSER</button><button class="small-action" data-action="bank-player-withdraw">RETIRER</button></div>
-      <p class="notice" id="bank-player-status" role="status" aria-live="polite">${escapeHTML(bankActionNotice || 'Votre argent reste disponible dans votre compte courant ou votre épargne.')}</p>
+      <div class="panel-heading"><div><span class="eyebrow">VOTRE COMPTE</span><h2>Mon compte</h2></div><strong class="bank-balance"><span id="bank-player-current">${bankAmount(playerBank.currentBalance)}</span> <small>PIÈCES</small></strong></div>
+      <div class="quick-grid"><div class="quick-card"><b><span id="bank-player-savings">${bankAmount(playerBank.savingsBalance)}</span></b><small>Épargne disponible</small></div><div class="quick-card"><b>0 %</b><small>Frais de dépôt et retrait</small></div><div class="quick-card"><b>0 %</b><small>Intérêt actuellement activé</small></div></div>
+      <div class="bank-action-row"><label>Montant en pièces<input id="player-bank-amount" type="number" min="1" max="${cloudMode ? 1000000000 : Math.max(1,Number(playerBank.currentBalance||0))}" step="1" value="100"></label><button class="primary-cta" data-action="bank-player-deposit">DÉPOSER</button><button class="small-action" data-action="bank-player-withdraw">RETIRER</button></div>
+      <p class="notice" id="bank-player-status" role="status" aria-live="polite">${escapeHTML(bankActionNotice || (cloudMode ? 'Synchronisation du compte sécurisé…' : 'Votre argent reste disponible dans votre compte courant ou votre épargne.'))}</p>
     </section>
-    ${clubBank ? `<section class="competition-panel p27-bank-panel"><div class="panel-heading"><div><span class="eyebrow">COMPTE DU CLUB</span><h2>${escapeHTML(activeClub.name)}</h2></div><strong class="bank-balance">${Number(clubBank.currentBalance||0).toLocaleString('fr-FR')} <small>PIÈCES</small></strong></div><div class="quick-grid"><div class="quick-card"><b>${Number(clubBank.savingsBalance||0).toLocaleString('fr-FR')}</b><small>Épargne du club</small></div><div class="quick-card"><b>${Number(clubBank.currentBalance||0).toLocaleString('fr-FR')}</b><small>Trésorerie disponible</small></div></div><div class="bank-action-row"><label>Montant en pièces<input id="club-bank-amount" type="number" min="1" max="${Math.max(1,Number(clubBank.currentBalance||0))}" step="1" value="100"></label><button class="primary-cta" data-action="bank-club-deposit">DÉPOSER</button><button class="small-action" data-action="bank-club-withdraw">RETIRER</button></div><p class="notice">Les fonds épargnés restent séparés de la trésorerie opérationnelle du club.</p></section>` : ''}
+    ${clubBank ? `<section class="competition-panel p27-bank-panel"><div class="panel-heading"><div><span class="eyebrow">COMPTE DU CLUB</span><h2>${escapeHTML(activeClub.name)}</h2></div><strong class="bank-balance"><span id="bank-club-current">${bankAmount(clubBank.currentBalance)}</span> <small>PIÈCES</small></strong></div><div class="quick-grid"><div class="quick-card"><b><span id="bank-club-savings">${bankAmount(clubBank.savingsBalance)}</span></b><small>Épargne du club</small></div><div class="quick-card"><b>${Number(clubBank.currentBalance||0).toLocaleString('fr-FR')}</b><small>Trésorerie disponible</small></div></div><div class="bank-action-row"><label>Montant en pièces<input id="club-bank-amount" type="number" min="1" max="${cloudMode ? 1000000000 : Math.max(1,Number(clubBank.currentBalance||0))}" step="1" value="100"></label><button class="primary-cta" data-action="bank-club-deposit">DÉPOSER</button><button class="small-action" data-action="bank-club-withdraw">RETIRER</button></div><p class="notice">Les fonds épargnés restent séparés de la trésorerie opérationnelle du club.</p></section>` : ''}
     <section class="competition-panel p27-bank-panel"><div class="panel-heading"><div><span class="eyebrow">SERVICES BANCAIRES</span><h2>Épargne et crédits</h2></div></div><div class="quick-grid"><div class="quick-card"><b>Épargne</b><small>Dépôts et retraits sans frais</small></div><div class="quick-card"><b>Crédit</b><small>Indisponible avant validation des taux et critères</small></div><div class="quick-card"><b>Intérêts</b><small>Non activés pour éviter un rendement non calibré</small></div></div><p class="notice">Les taux, plafonds et échéances seront activés après simulation de l'économie des 156 clubs. Aucun prêt ni intérêt automatique n'est appliqué pour le moment.</p></section>
     <section class="competition-panel p27-bank-panel"><div class="panel-heading"><div><span class="eyebrow">MOUVEMENTS</span><h2>Historique bancaire</h2></div></div>${transactions.length ? `<div class="history-list">${transactions.map(tx=>`<div><b>${tx.action==='deposit'?'Dépôt':'Retrait'} · ${Number(tx.amount).toLocaleString('fr-FR')} pièces</b><span>${tx.ownerType==='club'?'Compte club':'Compte joueur'}</span><small>${new Date(tx.createdAt).toLocaleString('fr-FR')}</small></div>`).join('')}</div>` : '<p class="notice">Aucune opération enregistrée.</p>'}</section>`;
+    if (cloudMode) void refreshOnlineBankPage();
   } else if (page === 'boutique') {
     title.textContent = 'Boutique joueur'; subtitle.textContent = 'Articles personnels · pièces · inventaire';
     content.innerHTML = '<div id="p27-player-shop-mount"></div>';
@@ -1638,7 +1681,7 @@ menu.addEventListener('click', event => {
     return;
   }
 });
-menu.addEventListener('click', event => {
+menu.addEventListener('click', async event => {
   const pageButton = event.target.closest('[data-page]');
   const isLibraryPagination = pageButton && ['players-page', 'club-page'].includes(pageButton.dataset.action);
   if (pageButton && !isLibraryPagination) { renderPage(pageButton.dataset.view || pageButton.dataset.page); return; }
@@ -1675,15 +1718,21 @@ menu.addEventListener('click', event => {
     const isDeposit = action.endsWith('deposit');
     const amountInput = document.getElementById(isClub ? 'club-bank-amount' : 'player-bank-amount');
     const amount = Number(amountInput?.value);
-    const ownerId = isClub ? career.clubId : 'local-player';
-    const operationId = 'local-bank-' + (globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
-    const result = localBank.transfer({
-      ownerType:isClub ? 'club' : 'player', ownerId,
-      action:isDeposit ? 'deposit' : 'withdraw', amount, operationId
-    });
-    bankActionNotice = result.ok
-      ? (isDeposit ? 'Dépôt effectué.' : 'Retrait effectué.')
-      : 'Opération non effectuée : ' + String(result.reason || 'erreur bancaire');
+    const ownerType = isClub ? 'club' : 'player';
+    const operation = isDeposit ? 'deposit' : 'withdraw';
+    if (accountClient.hasSession) {
+      try {
+        const requestId = 'bank-' + (globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
+        const result = await onlineBankClient.transfer({ ownerType, action:operation, amount, requestId });
+        if (!result.ok) throw new Error(result.reason || 'BANK_TRANSFER_REJECTED');
+        bankActionNotice = isDeposit ? 'Dépôt effectué sur le compte en ligne.' : 'Retrait effectué depuis le compte en ligne.';
+      } catch (error) { bankActionNotice = 'Opération non effectuée : ' + String(error?.message || 'erreur bancaire'); }
+    } else {
+      const ownerId = isClub ? career.clubId : 'local-player';
+      const operationId = 'local-bank-' + (globalThis.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
+      const result = localBank.transfer({ ownerType, ownerId, action:operation, amount, operationId });
+      bankActionNotice = result.ok ? (isDeposit ? 'Dépôt effectué.' : 'Retrait effectué.') : 'Opération non effectuée : ' + String(result.reason || 'erreur bancaire');
+    }
     renderPage('bank');
     return;
   }
