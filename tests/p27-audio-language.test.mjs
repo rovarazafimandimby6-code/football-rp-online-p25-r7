@@ -106,3 +106,21 @@ test('P27 game forwards only confirmed gameplay events to the audio manager', ()
     assert.match(game, new RegExp(`emitAudioEvent\\('${event}'`));
   }
 });
+
+test('P27 stadium ambience assets loop and stop independently', () => {
+  const created = [];
+  const manager = new P27AudioManager({ ambience: 0.35 }, {
+    audioFactory: source => {
+      const audio = { source, volume: 1, loop: false, currentTime: 0, paused: false, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } };
+      created.push(audio);
+      return audio;
+    },
+    contextFactory: () => null
+  });
+  assert.equal(manager.startAmbience('/assets/audio/stadium-ambience.ogg'), true);
+  assert.equal(created[0].loop, true);
+  assert.equal(created[0].volume, 0.35);
+  manager.stopAmbience();
+  assert.equal(created[0].paused, true);
+  assert.equal(created[0].currentTime, 0);
+});
