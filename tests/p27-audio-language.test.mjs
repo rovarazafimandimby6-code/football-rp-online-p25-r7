@@ -124,3 +124,44 @@ test('P27 stadium ambience assets loop and stop independently', () => {
   assert.equal(created[0].paused, true);
   assert.equal(created[0].currentTime, 0);
 });
+
+
+test('P27 contextual commentator speaks in the selected language and includes match context', () => {
+  const { P27CommentaryDirector } = await import('../src/p27-audio.js');
+  const spoken = [];
+  const speech = { speak: utterance => spoken.push(utterance), cancel() {} };
+  let clock = 20000;
+  const director = new P27CommentaryDirector(
+    { settings: { enabled: true, commentary: 0.8, commentaryLanguage: 'fr' } },
+    { speech, utteranceFactory: text => ({ text }), now: () => clock }
+  );
+  assert.equal(director.commentate('shot', { minute: 27, team: 'blue', playerName: 'Rova', power: 0.9 }), true);
+  assert.equal(spoken[0].lang, 'fr-FR');
+  assert.match(spoken[0].text, /27e minute/);
+  assert.match(spoken[0].text, /Rova/);
+  clock += 1000;
+  assert.equal(director.commentate('pass', { minute: 28, team: 'blue' }), false);
+  clock += 4000;
+  assert.equal(director.commentate('goal', { minute: 32, score: { blue: 1, red: 0 } }), true);
+  assert.match(spoken[1].text, /1-0/);
+  assert.equal(spoken[1].lang, 'fr-FR');
+});
+
+test('P27 commentator respects English selection, mute and event cooldowns', async () => {
+  const { P27CommentaryDirector } = await import('../src/p27-audio.js');
+  const spoken = [];
+  const speech = { speak: utterance => spoken.push(utterance), cancel() {} };
+  let clock = 50000;
+  const audio = { settings: { enabled: true, commentary: 0.7, commentaryLanguage: 'en' } };
+  const director = new P27CommentaryDirector(audio, {
+    speech, utteranceFactory: text => ({ text }), now: () => clock
+  });
+  assert.equal(director.commentate('save', { playerName: 'Keeper', minute: 64 }), true);
+  assert.equal(spoken[0].lang, 'en-GB');
+  assert.match(spoken[0].text, /Keeper/);
+  assert.equal(director.commentate('save', { playerName: 'Keeper', minute: 64 }), false);
+  audio.settings.commentaryLanguage = 'off';
+  clock += 10000;
+  assert.equal(director.commentate('goal', { score: { blue: 2, red: 1 } }), false);
+  director.stop();
+});
