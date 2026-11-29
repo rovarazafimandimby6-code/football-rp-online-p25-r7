@@ -205,6 +205,8 @@ test("D1 sponsor close releases unused bonus reserve after all fixed checkpoints
       assert.equal((await repo.settleInstallment("sponsor-contract-01",milestone,{now:at+3000})).ok,true);
     const closed=await repo.closeContract("sponsor-contract-01",{now:at+3000});
     assert.deepEqual(closed,{ok:true,released:200,status:"completed"});
+    const closeReplay=await repo.closeContract("sponsor-contract-01",{now:at+3001});
+    assert.deepEqual(closeReplay,{ok:true,duplicate:true,status:"completed"});
     assert.equal(fixture.db.prepare("SELECT reserved FROM p27_sponsor_program_pools WHERE pool_id='players'").get().reserved,0);
     assert.equal(fixture.db.prepare("SELECT status FROM p27_sponsor_contracts WHERE contract_id=?").get("sponsor-contract-01").status,"completed");
     const replay=await repo.settleInstallment("sponsor-contract-01","activation",{now:at+3000});
