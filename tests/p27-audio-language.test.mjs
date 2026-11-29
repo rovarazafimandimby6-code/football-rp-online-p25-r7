@@ -188,3 +188,31 @@ test('P27 goal commentary adapts to equalizers and a growing lead', () => {
   assert.match(director.buildLine('goal', { teamName: 'FC Horizon', score: { blue: 3, red: 1 } }, 'fr'), /écart se creuse/);
   assert.match(director.buildLine('goal', { teamName: 'FC Horizon', score: { blue: 2, red: 1 } }, 'en'), /move in front/);
 });
+
+
+test('P27 goal commentary names the scorer and identifies the second half', () => {
+  const director = new P27CommentaryDirector(
+    { settings: { enabled: true, commentary: 1, commentaryLanguage: 'en' } },
+    { speech: { speak() {}, cancel() {} }, utteranceFactory: text => ({ text }), now: () => 110000 }
+  );
+  const line = director.buildLine('goal', {
+    minute: 72, period: 2, playerName: 'Rova', teamName: 'FC Horizon',
+    score: { blue: 2, red: 1 }
+  }, 'en');
+  assert.match(line, /second half/);
+  assert.match(line, /72nd minute/);
+  assert.match(line, /Scored by Rova/);
+  assert.match(line, /FC Horizon/);
+});
+
+test('P27 commentator selects an installed voice matching the chosen language', () => {
+  const spoken = [];
+  const frenchVoice = { name: 'French voice', lang: 'fr-FR' };
+  const speech = { getVoices: () => [frenchVoice, { name: 'English voice', lang: 'en-GB' }], speak: utterance => spoken.push(utterance), cancel() {} };
+  const director = new P27CommentaryDirector(
+    { settings: { enabled: true, commentary: 0.8, commentaryLanguage: 'fr' } },
+    { speech, utteranceFactory: text => ({ text }), now: () => 120000 }
+  );
+  assert.equal(director.commentate('goal', { score: { blue: 1, red: 0 } }), true);
+  assert.equal(spoken[0].voice, frenchVoice);
+});
