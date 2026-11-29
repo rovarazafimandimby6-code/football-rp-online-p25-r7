@@ -38,8 +38,10 @@ export function prepareRoomKickoff(room, team) {
   room.kickoffTeam = team;
   room.kickoffPlayerId = kicker.id;
   room.kickoffPending = true;
-  room.kickoffUntil = 0;
-  room.kickoffDeadline = 0;
+  const delayMs = clamp(Number(room.kickoffDelayMs) || 0, 0, 3_000);
+  room.kickoffUntil = (Number(room.lastTickAt) || Date.now()) + delayMs;
+  room.kickoffDeadline = room.kickoffUntil;
+  if (Number.isFinite(room.startedAt)) room.startedAt += delayMs;
   room.nextKickoffTeam = null;
   return true;
 }
