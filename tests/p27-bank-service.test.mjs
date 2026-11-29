@@ -34,6 +34,17 @@ function setup(){
   return {directory,progressionStore,store,service,cleanup:()=>rmSync(directory,{recursive:true,force:true})};
 }
 
+
+test('P27 banque : refuse un club sans compte courant avant de créer un compte bancaire',()=>{
+  const f=setup();try{
+    const result=f.service.transfer({ownerType:'club',ownerId:'club-missing',action:'withdraw',amount:10,operationId:'missing-source'});
+    assert.deepEqual(result,{ok:false,reason:'source-account-not-found'});
+    assert.equal(f.service.state.accounts.some(account=>account.ownerType==='club'&&account.ownerId==='club-missing'),false);
+    assert.equal(f.service.state.operations.length,0);
+    assert.equal(f.service.audit().ok,true);
+  }finally{f.cleanup();}
+});
+
 test('P27 banque : dépôt joueur débite le portefeuille une seule fois',()=>{
   const f=setup();try{
     const result=f.service.transfer({ownerType:'player',ownerId:'player-1',action:'deposit',amount:100,operationId:'player-deposit-1'});
