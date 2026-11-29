@@ -216,7 +216,7 @@ export class P27CommentaryDirector {
         ? (language === 'fr' ? 'Égalisation !' : 'That is the equaliser!')
         : scoringScore === null
           ? (margin > 1
-            ? (language === 'fr' ? 'L’écart est désormais de plusieurs buts !' : 'There is now a multi-goal gap!')
+            ? (language === 'fr' ? 'L’écart se creuse !' : 'There is now a multi-goal gap!')
             : (language === 'fr' ? 'Le score évolue !' : 'The score changes!'))
           : scoringScore > opponentScore
             ? (scoringScore - 1 <= opponentScore
