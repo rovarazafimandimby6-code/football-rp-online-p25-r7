@@ -7,32 +7,22 @@ function createLocalMatchId() {
 }
 
 export class MatchState {
-  constructor(durationMinutes = 5) {
-    this.durationMinutes = durationMinutes === 3 ? 3 : 5;
-    this.halfDuration = this.durationMinutes * 30; // temps réel : 90 s ou 150 s par période
-    this.pendingDurationMinutes = null;
+  constructor() {
+    // P27 : quatre minutes de jeu au total, réparties en deux périodes de 120 s.
+    // Les pauses réelles ne sont jamais ajoutées au chronomètre des 90 minutes.
+    this.durationMinutes = 4;
+    this.halfDuration = 120;
+    this.halftimePauseSeconds = 15;
     this.reset();
   }
 
-  setDurationMinutes(minutes) {
-    if (minutes !== 3 && minutes !== 5) return false;
-    if (this.elapsedMatchTime > 0 || this.phase !== 'playing') {
-      this.pendingDurationMinutes = minutes;
-      return 'next-match';
-    }
-    this.durationMinutes = minutes;
-    this.halfDuration = minutes * 30;
-    this.reset();
-    return 'current-match';
+  setDurationMinutes() {
+    // La durée réglementaire est fixe : aucun choix 3/5 minutes ne doit la modifier.
+    return false;
   }
 
   reset() {
     this.matchId = createLocalMatchId();
-    if (this.pendingDurationMinutes === 3 || this.pendingDurationMinutes === 5) {
-      this.durationMinutes = this.pendingDurationMinutes;
-      this.halfDuration = this.durationMinutes * 30;
-      this.pendingDurationMinutes = null;
-    }
     this.blueScore = 0;
     this.redScore = 0;
     this.period = 1;
