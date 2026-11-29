@@ -217,7 +217,15 @@ export class Game {
   }
 
   emitAudioEvent(eventKey, detail = {}) {
-    try { this.onAudioEvent?.(eventKey, detail); } catch (_) {}
+    const virtualSeconds = toVirtualMatchSeconds(this.match.elapsedMatchTime, this.match.halfDuration);
+    const context = {
+      minute: Math.max(0, Math.min(90, Math.floor(virtualSeconds / 60))),
+      period: this.match.period,
+      score: { blue: this.match.blueScore, red: this.match.redScore },
+      teamName: this.commentaryTeamNames[detail.team] || '',
+      ...detail
+    };
+    try { this.onAudioEvent?.(eventKey, context); } catch (_) {}
   }
 
   playTone(freq, duration = 0.08, gainVal = 0.05) {
@@ -620,7 +628,7 @@ export class Game {
       this.ball.lastTouchPlayer = player;
       this.ball.vel.x = 0; this.ball.vel.y = 0; this.ball.vel.z = 0;
       this.ui.setStatus('ARRÊT DU GARDIEN');
-      this.emitAudioEvent('save', { team: player.team });
+      this.emitAudioEvent('save', { team: player.team, playerName: player.name });
       this.playTone(420, 0.09);
     }
     return true;
@@ -644,7 +652,7 @@ export class Game {
       this.match.stats[player.team].fouls++;
       this.match.recordEvent('foul', player.team, player.name);
       this.ui.setStatus(`FAUTE — COUP FRANC ${victim.team === 'blue' ? 'BLEU' : 'ROUGE'}`);
-      this.emitAudioEvent('foul', { team: player.team });
+      this.emitAudioEvent('foul', { team: player.team, playerName: player.name });
       this.playTone(540, 0.16);
       this.handleBallEvent({ type: 'freekick', team: victim.team, foulingTeam: player.team, x: victim.pos.x, z: victim.pos.z });
       return;
@@ -673,7 +681,7 @@ export class Game {
       if (player.isControlled) this.playerMatchStats.tackles++;
       this.match.recordEvent('tackle', player.team, player.name);
       this.ui.setStatus(`TACLE RÉUSSI (${player.name})`);
-      this.emitAudioEvent('tackle', { team: player.team });
+      this.emitAudioEvent('tackle', { team: player.team, playerName: player.name });
       this.playTone(300, 0.07);
     } else if (opponentCarrier && distBall < 2.15) {
       // Un tacle manqué peut dévier le ballon, sans attribuer automatiquement la possession.
@@ -762,7 +770,7 @@ export class Game {
       if (ev.scoringTeam === 'blue' && this.ball.lastTouchPlayer === this.activePlayer) this.playerMatchStats.goals++;
       const label = ev.scoringTeam === 'blue' ? 'BUT POUR LES BLEUS !' : 'BUT POUR LES ROUGES !';
       this.ui.setStatus(label);
-      this.emitAudioEvent('goal', { team: ev.scoringTeam, score: { blue: this.match.blueScore, red: this.match.redScore } });
+      this.emitAudioEvent('goal', { team: ev.scoringTeam, teamName: this.commentaryTeamNames[ev.scoringTeam], score: { blue: this.match.blueScore, red: this.match.redScore }, playerName: this.ball.lastTouchPlayer?.name || '' });
       this.playTone(880, 0.28, 0.08);
       for (const p of this.players) {
         if (p.team === ev.scoringTeam) p.triggerAnim('celebrate', 2.0);
