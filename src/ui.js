@@ -237,7 +237,6 @@ export class UIManager {
     this.blueScoreEl.textContent = String(match.blueScore);
     this.redScoreEl.textContent = String(match.redScore);
     this.periodEl.textContent = match.period === 1 ? '1RE MI-TEMPS' : '2E MI-TEMPS';
-    if (this.durationSelect) { this.durationSelect.value = String(match.pendingDurationMinutes || match.durationMinutes); this.durationSelect.disabled = false; }
     this.clockEl.textContent = match.formatClock();
 
     if (activePlayer) {
@@ -374,23 +373,29 @@ export class UIManager {
     this.pauseMenuOpen = true;
     this.pauseMatch = match;
     this.pausePlayer = activePlayer;
-    this.overlayTitle.textContent = 'Match en pause';
-    this.overlayText.textContent = 'La rencontre est suspendue sur cet appareil. Consultez les informations ou reprenez la partie.';
+    this.overlayTitle.textContent = match?.phase === 'halftime' ? 'Mi-temps' : 'Match en pause';
+    this.overlayText.textContent = match?.phase === 'halftime' ? `Reprise automatique dans 00:${String(Math.ceil(match.phaseTimer || 15)).padStart(2, '0')}` : 'La rencontre est suspendue sur cet appareil. Consultez les informations ou reprenez la partie.';
     this.overlayAction.style.display = 'none';
     this.overlayStats.style.display = 'none';
     this.renderPauseActions('home');
     this.overlay.classList.remove('hidden');
   }
 
+  updatePauseCountdown(seconds) {
+    if (!this.pauseMenuOpen || this.pauseMatch?.phase !== 'halftime') return;
+    const remaining = Math.max(0, Math.ceil(Number(seconds) || 0));
+    this.overlayText.textContent = `Reprise automatique dans 00:${String(remaining).padStart(2, '0')}`;
+  }
+
   renderPauseActions(section) {
     const button = (action, label, cls = '') => `<button type="button" class="pause-menu-button ${cls}" data-pause-action="${action}">${label}</button>`;
     if (section === 'home') {
-      this.overlayTitle.textContent = 'Match en pause';
+      this.overlayTitle.textContent = this.pauseMatch?.phase === 'halftime' ? 'Mi-temps' : 'Match en pause';
       const score = this.pauseMatch ? `${this.pauseMatch.blueScore} – ${this.pauseMatch.redScore}` : '0 – 0';
       const homeName = document.getElementById('blue-name')?.textContent || 'Antananarivo FC';
       const awayName = document.getElementById('red-name')?.textContent || 'Toamasina United';
-      this.pauseActionsEl.innerHTML = `<div class="pause-score"><div>${renderClubCrest({id:'antananarivo-fc',name:homeName,size:44,compact:true})}<b>${homeName}</b></div><strong>${score}</strong><div>${renderClubCrest({id:'toamasina-united',name:awayName,size:44,compact:true})}<b>${awayName}</b></div></div><div class="pause-menu-grid">${button('resume','▶  REPRENDRE','primary')}${button('stats','▥  STATISTIQUES')}${button('player','◉  MON JOUEUR')}${button('substitutions','⇄  REMPLACEMENTS')}${button('events','☷  ÉVÉNEMENTS')}${button('settings','⚙  PARAMÈTRES')}${button('quit','↩  QUITTER LE MATCH','danger')}</div>`;
-      this.overlayText.textContent = 'Score, performances et réglages de la rencontre.';
+      this.pauseActionsEl.innerHTML = `<div class="pause-score"><div>${renderClubCrest({id:'antananarivo-fc',name:homeName,size:44,compact:true})}<b>${homeName}</b></div><strong>${score}</strong><div>${renderClubCrest({id:'toamasina-united',name:awayName,size:44,compact:true})}<b>${awayName}</b></div></div><div class="pause-menu-grid">${this.pauseMatch?.phase === 'halftime' ? '' : button('resume','▶  REPRENDRE','primary')}${button('stats','▥  STATISTIQUES')}${button('player','◉  MON JOUEUR')}${button('substitutions','⇄  REMPLACEMENTS')}${button('events','☷  ÉVÉNEMENTS')}${button('settings','⚙  PARAMÈTRES')}${button('quit','↩  QUITTER LE MATCH','danger')}</div>`;
+      this.overlayText.textContent = this.pauseMatch?.phase === 'halftime' ? `Reprise automatique dans 00:${String(Math.ceil(this.pauseMatch.phaseTimer || 15)).padStart(2, '0')}` : 'Score, performances et réglages de la rencontre.';
       return;
     }
     const back = button('back','←  RETOUR AU MENU PAUSE','back');
@@ -414,7 +419,7 @@ Cette fiche décrit uniquement le footballeur contrôlé par vous.`;
       const events = (this.pauseMatch?.events || []).slice().reverse().slice(0, 8);
       const names = { goal:'BUT', 'second-half-start':'COUP D’ENVOI', foul:'FAUTE', yellow_card:'CARTON JAUNE', red_card:'CARTON ROUGE', substitution:'REMPLACEMENT' };
       const lines = events.length ? events.map(ev => {
-        const half = this.pauseMatch.halfDuration || 150;
+        const half = this.pauseMatch.halfDuration || 120;
         const elapsed = (ev.period === 2 ? half : 0) + Math.max(0, half - (ev.timeLeft || 0));
         const virtual = Math.floor((elapsed / (half * 2)) * 5400);
         const minute = Math.floor(virtual / 60);
@@ -425,16 +430,14 @@ Cette fiche décrit uniquement le footballeur contrôlé par vous.`;
       this.pauseActionsEl.innerHTML = back;
     } else if (section === 'settings') {
       this.overlayTitle.textContent = 'Paramètres du match';
-      this.overlayText.textContent = 'Réglez la qualité graphique. La durée choisie s’appliquera au prochain match si la rencontre a déjà commencé.';
-      this.pauseActionsEl.innerHTML = `<div class="pause-setting"><label for="pause-camera">Caméra</label><select id="pause-camera"><option value="player">Immersion joueur · adaptée au poste</option><option value="touchline">Ligne de touche</option><option value="broadcast">Diffusion TV · P27</option><option value="close">Rapprochée</option><option value="tactical">Tactique</option><option value="spectator">Spectateur · panoramique</option></select></div><div class="pause-setting"><label for="pause-zoom">Zoom caméra · référence 55 %</label><input id="pause-zoom" type="range" min="0" max="100" value="${this.callbacks.getCameraZoom?.() ?? 55}"></div><div class="pause-setting"><label for="pause-quality">Qualité graphique</label><select id="pause-quality"><option value="auto" selected>Automatique</option><option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option></select></div><div class="pause-setting"><label for="pause-duration">Durée du prochain match</label><select id="pause-duration"><option value="3">3 minutes</option><option value="5" selected>5 minutes</option></select></div>${button('apply-settings','APPLIQUER','primary')}${back}`;
+      this.overlayText.textContent = 'Réglez la qualité graphique et les paramètres de caméra.';
+      this.pauseActionsEl.innerHTML = `<div class="pause-setting"><label for="pause-camera">Caméra</label><select id="pause-camera"><option value="player">Immersion joueur · adaptée au poste</option><option value="touchline">Ligne de touche</option><option value="broadcast">Diffusion TV · P27</option><option value="close">Rapprochée</option><option value="tactical">Tactique</option><option value="spectator">Spectateur · panoramique</option></select></div><div class="pause-setting"><label for="pause-zoom">Zoom caméra · référence 55 %</label><input id="pause-zoom" type="range" min="0" max="100" value="${this.callbacks.getCameraZoom?.() ?? 55}"></div><div class="pause-setting"><label for="pause-quality">Qualité graphique</label><select id="pause-quality"><option value="auto" selected>Automatique</option><option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option></select></div>${button('apply-settings','APPLIQUER','primary')}${back}`;
       const q = document.getElementById('quality');
-      const d = document.getElementById('match-duration');
       if (q) document.getElementById('pause-quality').value = q.value;
       const cameraSelect = document.getElementById('pause-camera');
       if (cameraSelect) cameraSelect.value = this.callbacks.getCameraMode?.() || 'player';
       const zoomInput = document.getElementById('pause-zoom');
       if (zoomInput) zoomInput.value = String(this.callbacks.getCameraZoom?.() ?? 55);
-      if (d) document.getElementById('pause-duration').value = d.value;
     } else if (section === 'quit') {
       this.overlayTitle.textContent = 'Quitter le match ?';
       this.overlayText.textContent = 'Vous allez quitter cette rencontre locale. Votre progression de carrière n’est pas enregistrée par ce prototype.';
@@ -461,11 +464,9 @@ Cette fiche décrit uniquement le footballeur contrôlé par vous.`;
     if (['player','events','settings','quit'].includes(action)) { this.renderPauseActions(action); return; }
     if (action === 'apply-settings') {
       const quality = document.getElementById('pause-quality')?.value || 'auto';
-      const duration = Number(document.getElementById('pause-duration')?.value || 5);
       this.callbacks.onQuality?.(quality);
       this.callbacks.onCameraMode?.(document.getElementById('pause-camera')?.value || 'broadcast');
       this.callbacks.onCameraZoom?.(Number(document.getElementById('pause-zoom')?.value ?? 55));
-      this.callbacks.onDuration?.(duration);
       this.renderPauseActions('home');
       this.setStatus('PARAMÈTRES APPLIQUÉS');
       return;
