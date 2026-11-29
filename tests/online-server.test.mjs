@@ -1066,3 +1066,22 @@ test('P27 replay : la restauration conserve le temps déjà écoulé et la duré
   assert.equal(recovered.replay.status, 'playing');
   assert.equal(recovered.replay.durationMs, 4_000);
 });
+
+
+test('P27 replay : une parade exceptionnelle déclenche une séquence commune plus courte', () => {
+  let now = 900_000;
+  const manager = new RoomManager({ now: () => now });
+  const created = manager.create();
+  manager.join(created.id);
+  const room = manager.rooms.get(created.id);
+  manager.captureReplayFrame(room);
+  manager.beginReplay(room, now, 'exceptional-save', 3_500);
+
+  const state = manager.get(created.id);
+  assert.equal(state.replay.type, 'exceptional-save');
+  assert.equal(state.replay.status, 'playing');
+  assert.equal(state.replay.durationMs, 3_500);
+  assert.equal(state.replay.score.blue, room.score.blue);
+  assert.equal(state.replay.score.red, room.score.red);
+  assert.equal(room.goalPauseMs, 3_500);
+});
