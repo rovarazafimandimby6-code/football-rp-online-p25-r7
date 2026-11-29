@@ -168,3 +168,30 @@ test('P27 local replay : les autres tirs en attente survivent au début et à la
   assert.equal(queued.type, 'important-chance');
   assert.deepEqual(queued.events.map(event => event.type), ['one-on-one-miss']);
 });
+
+test('P27 local replay : conserve des limites mémoire sûres si les options sont invalides', () => {
+  const replay = new LocalMatchReplay({
+    maxFrames: Number.NaN,
+    groupingWindowMs: Number.POSITIVE_INFINITY,
+    maxPendingGroups: Number.NaN,
+    maxEventsPerGroup: Number.NaN,
+  });
+  const { game } = fixture();
+  for (let tick = 0; tick < 305; tick++) replay.capture(game, tick * 50);
+  assert.equal(replay.maxFrames, 300);
+  assert.equal(replay.frames.length, 300);
+  assert.equal(replay.groupingWindowMs, 900);
+
+  for (let shot = 0; shot < 14; shot++) {
+    replay.noteOpportunity('woodwork', `shot-${shot}`, 20_000 + shot);
+  }
+  assert.equal(replay.maxPendingGroups, 12);
+  assert.equal(replay.pending.length, 12);
+
+  const bounded = new LocalMatchReplay({ maxEventsPerGroup: -5 });
+  for (let event = 0; event < 20; event++) {
+    bounded.noteOpportunity(`event-${event}`, 'one-shot', 30_000 + event);
+  }
+  assert.equal(bounded.maxEventsPerGroup, 1);
+  assert.equal(bounded.pending[0].events.length, 1);
+});
