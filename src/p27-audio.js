@@ -277,6 +277,8 @@ export class P27CommentaryDirector {
       const voices = typeof this.speech.getVoices === 'function' ? this.speech.getVoices() : [];
       const languagePrefix = language === 'fr' ? 'fr' : 'en';
       const matchingVoice = voices.find(voice => String(voice.lang || '').toLowerCase().startsWith(languagePrefix));
+      // If the device reports its installed voices, never speak selected-language text with a known mismatched voice.
+      if (voices.length > 0 && !matchingVoice) return false;
       if (matchingVoice) utterance.voice = matchingVoice;
       utterance.volume = Math.max(0, Math.min(1, this.audio.settings.commentary));
       utterance.rate = 1.02;
