@@ -40,6 +40,11 @@ export class Game {
     this.pendingControlledPass = null;
     this.callForPassCooldown = 0;
     this.onMatchEnd = callbacks.onMatchEnd || null;
+    this.onAudioEvent = typeof callbacks.onAudioEvent === 'function' ? callbacks.onAudioEvent : null;
+    this.onAudioTone = typeof callbacks.onAudioTone === 'function' ? callbacks.onAudioTone : null;
+    this.commentaryTeamNames = { blue: String(callbacks.homeClubName || 'Équipe domicile'), red: String(callbacks.awayClubName || 'Équipe extérieure') };
+    this.commentaryBuildUp = { team: null, passes: 0 };
+    this.commentaryTransition = null;
     this.onExitMatch = callbacks.onExitMatch || null;
 
     const rosterConfigs = [
@@ -215,7 +220,41 @@ export class Game {
     this.resetPositions();
   }
 
+  emitAudioEvent(eventKey, detail = {}) {
+    if (eventKey === 'pass') {
+      this.commentaryBuildUp.passes = this.commentaryBuildUp.team === detail.team ? this.commentaryBuildUp.passes + 1 : 1;
+      this.commentaryBuildUp.team = detail.team || null;
+    }
+    const virtualSeconds = toVirtualMatchSeconds(this.match.elapsedMatchTime, this.match.halfDuration);
+    const context = {
+      minute: Math.max(0, Math.min(90, Math.floor(virtualSeconds / 60))),
+      period: this.match.period,
+      score: { blue: this.match.blueScore, red: this.match.redScore },
+      teamName: this.commentaryTeamNames[detail.team] || '',
+      passStreak: this.commentaryBuildUp.passes,
+      buildupPasses: this.commentaryBuildUp.passes,
+      counterAttack: Boolean(this.commentaryTransition
+        && this.commentaryTransition.team === detail.team
+        && this.match.elapsedMatchTime - this.commentaryTransition.startedAt <= 12
+        && this.match.elapsedMatchTime >= this.commentaryTransition.startedAt),
+      counterAttackSeconds: this.commentaryTransition
+        ? Math.max(0, this.match.elapsedMatchTime - this.commentaryTransition.startedAt) : null,
+      ...detail
+    };
+    try { this.onAudioEvent?.(eventKey, context); } catch (_) {}
+    if (detail.team && this.commentaryTransition && detail.team !== this.commentaryTransition.team) this.commentaryTransition = null;
+    if (['shot', 'goal', 'foul', 'kickoff'].includes(eventKey)) {
+      this.commentaryBuildUp = { team: null, passes: 0 };
+      this.commentaryTransition = null;
+    }
+  }
+
   playTone(freq, duration = 0.08, gainVal = 0.05) {
+    if (this.onAudioTone) {
+      try { this.onAudioTone({ frequency: freq, duration, gain: gainVal, type: 'triangle' }); } catch (_) {}
+      return;
+    }
+    // Fallback uniquement pour les intégrations qui n'injectent pas le gestionnaire P27.
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -436,7 +475,7 @@ export class Game {
       this.resetPositions();
       this.ui.hideOverlay();
       this.ui.setStatus('2E PÉRIODE — COUP D\'ENVOI');
-      this.playTone(760, 0.22);
+      this.emitAudioEvent('kickoff');
     } else if (this.match.phase === 'fulltime') {
       this.match.reset();
       this.playerMatchStats = this.createPlayerMatchStats();
@@ -517,7 +556,7 @@ export class Game {
       this.pendingControlledPass = target ? { passer, target, remaining: 4.5 } : null;
     }
     this.match.recordEvent('pass', passer.team, passer.name);
-    this.playTone(230, 0.07);
+    this.emitAudioEvent('pass', { team: passer.team, playerName: passer.name, lofted });
 
     // Changement automatique vers le coéquipier receveur
     // Football RP : une passe ne transfère jamais le contrôle humain au receveur.
@@ -559,10 +598,15 @@ export class Game {
     this.match.stats[shooter.team].shots++;
     if (shooter.isControlled) this.playerMatchStats.shots++;
     this.match.recordEvent('shot', shooter.team, shooter.name);
-    if (Math.abs(aimZ) <= PITCH.GOAL_W * 0.48) {
+    const shotOnTarget = Math.abs(aimZ) <= PITCH.GOAL_W * 0.48;
+    this.emitAudioEvent('shot', {
+      team: shooter.team, playerName: shooter.name, power,
+      onTarget: shotOnTarget,
+      distanceToGoal: Math.abs(targetX - shooter.pos.x)
+    });
+    if (shotOnTarget) {
       this.match.stats[shooter.team].onTarget++;
     }
-    this.playTone(170, 0.11, 0.08);
     return true;
   }
 
@@ -612,7 +656,8 @@ export class Game {
       this.ball.lastTouchPlayer = player;
       this.ball.vel.x = 0; this.ball.vel.y = 0; this.ball.vel.z = 0;
       this.ui.setStatus('ARRÊT DU GARDIEN');
-      this.playTone(420, 0.09);
+      const defendedGoalX = (this.ai.attackDirection[player.team] || (player.team === 'blue' ? 1 : -1)) > 0 ? -PITCH.HALF_L : PITCH.HALF_L;
+      this.emitAudioEvent('save', { team: player.team, playerName: player.name, distanceToGoal: Math.abs(defendedGoalX - this.ball.pos.x) });
     }
     return true;
   }
@@ -635,7 +680,7 @@ export class Game {
       this.match.stats[player.team].fouls++;
       this.match.recordEvent('foul', player.team, player.name);
       this.ui.setStatus(`FAUTE — COUP FRANC ${victim.team === 'blue' ? 'BLEU' : 'ROUGE'}`);
-      this.playTone(540, 0.16);
+      this.emitAudioEvent('foul', { team: player.team, playerName: player.name });
       this.handleBallEvent({ type: 'freekick', team: victim.team, foulingTeam: player.team, x: victim.pos.x, z: victim.pos.z });
       return;
     }
@@ -658,12 +703,18 @@ export class Game {
       this.ball.owner = player;
       this.ball.lastTouchTeam = player.team;
       this.ball.lastTouchPlayer = player;
+      if (opponentCarrier) {
+        this.commentaryTransition = {
+          team: player.team,
+          startedAt: this.match.elapsedMatchTime
+        };
+      }
       this.ball.vel.set(player.vel.x * 0.22, 0, player.vel.z * 0.22);
       this.match.stats[player.team].tackles++;
       if (player.isControlled) this.playerMatchStats.tackles++;
       this.match.recordEvent('tackle', player.team, player.name);
       this.ui.setStatus(`TACLE RÉUSSI (${player.name})`);
-      this.playTone(300, 0.07);
+      this.emitAudioEvent('tackle', { team: player.team, playerName: player.name });
     } else if (opponentCarrier && distBall < 2.15) {
       // Un tacle manqué peut dévier le ballon, sans attribuer automatiquement la possession.
       const dx = this.ball.pos.x - player.pos.x;
@@ -751,7 +802,7 @@ export class Game {
       if (ev.scoringTeam === 'blue' && this.ball.lastTouchPlayer === this.activePlayer) this.playerMatchStats.goals++;
       const label = ev.scoringTeam === 'blue' ? 'BUT POUR LES BLEUS !' : 'BUT POUR LES ROUGES !';
       this.ui.setStatus(label);
-      this.playTone(880, 0.28, 0.08);
+      this.emitAudioEvent('goal', { team: ev.scoringTeam, teamName: this.commentaryTeamNames[ev.scoringTeam], score: { blue: this.match.blueScore, red: this.match.redScore }, playerName: this.ball.lastTouchPlayer?.name || '' });
       for (const p of this.players) {
         if (p.team === ev.scoringTeam) p.triggerAnim('celebrate', 2.0);
       }
@@ -820,13 +871,16 @@ export class Game {
         for (const p of this.players) p.updateVisual(dt);
         if (this.match.phase === 'halftime' && !this.onlineHalftimeShown) {
           this.onlineHalftimeShown = true;
+          this.emitAudioEvent('halftime');
           this.ui.showOverlay('Mi-temps', `Score : BLEU ${this.match.blueScore} – ${this.match.redScore} ROUGE\nReprise automatique dans quelques secondes.`, 'CONTINUER');
         } else if (this.match.phase === 'playing' && this.onlineHalftimeShown) {
           this.onlineHalftimeShown = false;
+          this.emitAudioEvent('kickoff');
           this.ui.hideOverlay();
           this.ui.setStatus('2E PÉRIODE — COUP D’ENVOI');
         }
         if (this.match.phase === 'fulltime' && !this.matchResultReported) {
+          this.emitAudioEvent('fulltime');
           this.reportMatchEnd();
           this.ui.showOverlay('Fin du match', `Score final : ${this.match.blueScore} – ${this.match.redScore}`, 'RETOUR');
         }
@@ -836,6 +890,7 @@ export class Game {
         for (const p of this.players) p.updateVisual(dt);
         const goalPeriodEnd = this.match.stepClock(clockDt, this.ball.owner?.team || this.ball.lastTouchTeam);
         if (goalPeriodEnd === 'halftime') {
+          this.emitAudioEvent('halftime');
           this.playTone(700, 0.25);
           this.ui.showOverlay(
             'Mi-temps',
@@ -843,6 +898,7 @@ export class Game {
             '2E PÉRIODE'
           );
         } else if (goalPeriodEnd === 'fulltime') {
+          this.emitAudioEvent('fulltime');
           this.reportMatchEnd();
           this.playTone(620, 0.35);
           const pos = this.match.getPossessionPercent();
@@ -878,9 +934,9 @@ export class Game {
           this.weather.rainFrictionFactor,
           {
             attackDirection: this.ai.attackDirection,
-            onBounce: () => this.playTone(120, 0.04, 0.025),
-            onPostHit: () => { this.ui.setStatus('POTEAU !'); this.playTone(520, 0.14); },
-            onSave: (gk) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); },
+            onBounce: () => { this.emitAudioEvent('bounce'); },
+            onPostHit: () => { this.ui.setStatus('POTEAU !'); this.emitAudioEvent('post'); },
+            onSave: (gk) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); const defendedGoalX = (this.ai.attackDirection[gk.team] || (gk.team === 'blue' ? 1 : -1)) > 0 ? -PITCH.HALF_L : PITCH.HALF_L; this.emitAudioEvent('save', { team: gk.team, playerName: gk.name, distanceToGoal: Math.abs(defendedGoalX - this.ball.pos.x) }); },
             onInterception: (p) => {
               this.match.stats[p.team].interceptions++;
               if (p.isControlled) this.playerMatchStats.interceptions++;
@@ -908,6 +964,7 @@ export class Game {
         const posTeam = this.ball.owner ? this.ball.owner.team : this.ball.lastTouchTeam;
         const endEvt = this.match.stepClock(clockDt, posTeam);
         if (endEvt === 'halftime') {
+          this.emitAudioEvent('halftime');
           this.playTone(700, 0.25);
           this.ui.showOverlay(
             'Mi-temps',
@@ -915,6 +972,7 @@ export class Game {
             '2E PÉRIODE'
           );
         } else if (endEvt === 'fulltime') {
+          this.emitAudioEvent('fulltime');
           this.reportMatchEnd();
           this.playTone(620, 0.35);
           const pos = this.match.getPossessionPercent();

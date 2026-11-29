@@ -25,10 +25,12 @@ test('Google association stays optional and the linked recovery actions are wire
   assert.match(accountPage, /L'association est un choix, pas une condition d'accès au jeu/);
   assert.match(accountPage, /Tant que Google n'est pas associé, les données restent sur cet appareil/);
 });
-test('Google protection stays on the player/account path while Settings remains a simple entry point', () => {
+test('Google protection stays on the player/account path while Settings contains only V1 language and audio controls', () => {
   assert.match(source, /renderGoogleProtectionCard\(\{ compact: true \}\)/);
   assert.match(source, /page === 'settings'/);
-  assert.match(source, /Les options détaillées seront ajoutées après la finalisation des écrans principaux/);
+  assert.match(source, /id="pref-language"/);
+  assert.match(source, /id="pref-audio-effects"/);
+  assert.match(source, /id="pref-commentary-language"/);
   assert.match(source, /page === 'account'/);
 });
 
