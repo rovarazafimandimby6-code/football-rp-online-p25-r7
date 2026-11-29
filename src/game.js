@@ -41,6 +41,7 @@ export class Game {
     this.callForPassCooldown = 0;
     this.onMatchEnd = callbacks.onMatchEnd || null;
     this.onAudioEvent = typeof callbacks.onAudioEvent === 'function' ? callbacks.onAudioEvent : null;
+    this.onAudioTone = typeof callbacks.onAudioTone === 'function' ? callbacks.onAudioTone : null;
     this.commentaryTeamNames = { blue: String(callbacks.homeClubName || 'Équipe domicile'), red: String(callbacks.awayClubName || 'Équipe extérieure') };
     this.commentaryBuildUp = { team: null, passes: 0 };
     this.commentaryTransition = null;
@@ -249,6 +250,11 @@ export class Game {
   }
 
   playTone(freq, duration = 0.08, gainVal = 0.05) {
+    if (this.onAudioTone) {
+      try { this.onAudioTone({ frequency: freq, duration, gain: gainVal, type: 'triangle' }); } catch (_) {}
+      return;
+    }
+    // Fallback uniquement pour les intégrations qui n'injectent pas le gestionnaire P27.
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
