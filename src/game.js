@@ -40,6 +40,7 @@ export class Game {
     this.pendingControlledPass = null;
     this.callForPassCooldown = 0;
     this.onMatchEnd = callbacks.onMatchEnd || null;
+    this.onAudioEvent = typeof callbacks.onAudioEvent === 'function' ? callbacks.onAudioEvent : null;
     this.onExitMatch = callbacks.onExitMatch || null;
 
     const rosterConfigs = [
@@ -213,6 +214,10 @@ export class Game {
     document.addEventListener('visibilitychange', this._onVisibilityChange);
 
     this.resetPositions();
+  }
+
+  emitAudioEvent(eventKey, detail = {}) {
+    try { this.onAudioEvent?.(eventKey, detail); } catch (_) {}
   }
 
   playTone(freq, duration = 0.08, gainVal = 0.05) {
@@ -436,6 +441,7 @@ export class Game {
       this.resetPositions();
       this.ui.hideOverlay();
       this.ui.setStatus('2E PÉRIODE — COUP D\'ENVOI');
+      this.emitAudioEvent('kickoff');
       this.playTone(760, 0.22);
     } else if (this.match.phase === 'fulltime') {
       this.match.reset();
@@ -517,6 +523,7 @@ export class Game {
       this.pendingControlledPass = target ? { passer, target, remaining: 4.5 } : null;
     }
     this.match.recordEvent('pass', passer.team, passer.name);
+    this.emitAudioEvent('pass', { team: passer.team, lofted });
     this.playTone(230, 0.07);
 
     // Changement automatique vers le coéquipier receveur
@@ -559,6 +566,7 @@ export class Game {
     this.match.stats[shooter.team].shots++;
     if (shooter.isControlled) this.playerMatchStats.shots++;
     this.match.recordEvent('shot', shooter.team, shooter.name);
+    this.emitAudioEvent('shot', { team: shooter.team, power });
     if (Math.abs(aimZ) <= PITCH.GOAL_W * 0.48) {
       this.match.stats[shooter.team].onTarget++;
     }
@@ -612,6 +620,7 @@ export class Game {
       this.ball.lastTouchPlayer = player;
       this.ball.vel.x = 0; this.ball.vel.y = 0; this.ball.vel.z = 0;
       this.ui.setStatus('ARRÊT DU GARDIEN');
+      this.emitAudioEvent('save', { team: player.team });
       this.playTone(420, 0.09);
     }
     return true;
@@ -635,6 +644,7 @@ export class Game {
       this.match.stats[player.team].fouls++;
       this.match.recordEvent('foul', player.team, player.name);
       this.ui.setStatus(`FAUTE — COUP FRANC ${victim.team === 'blue' ? 'BLEU' : 'ROUGE'}`);
+      this.emitAudioEvent('foul', { team: player.team });
       this.playTone(540, 0.16);
       this.handleBallEvent({ type: 'freekick', team: victim.team, foulingTeam: player.team, x: victim.pos.x, z: victim.pos.z });
       return;
@@ -663,6 +673,7 @@ export class Game {
       if (player.isControlled) this.playerMatchStats.tackles++;
       this.match.recordEvent('tackle', player.team, player.name);
       this.ui.setStatus(`TACLE RÉUSSI (${player.name})`);
+      this.emitAudioEvent('tackle', { team: player.team });
       this.playTone(300, 0.07);
     } else if (opponentCarrier && distBall < 2.15) {
       // Un tacle manqué peut dévier le ballon, sans attribuer automatiquement la possession.
@@ -751,6 +762,7 @@ export class Game {
       if (ev.scoringTeam === 'blue' && this.ball.lastTouchPlayer === this.activePlayer) this.playerMatchStats.goals++;
       const label = ev.scoringTeam === 'blue' ? 'BUT POUR LES BLEUS !' : 'BUT POUR LES ROUGES !';
       this.ui.setStatus(label);
+      this.emitAudioEvent('goal', { team: ev.scoringTeam, score: { blue: this.match.blueScore, red: this.match.redScore } });
       this.playTone(880, 0.28, 0.08);
       for (const p of this.players) {
         if (p.team === ev.scoringTeam) p.triggerAnim('celebrate', 2.0);
@@ -878,9 +890,9 @@ export class Game {
           this.weather.rainFrictionFactor,
           {
             attackDirection: this.ai.attackDirection,
-            onBounce: () => this.playTone(120, 0.04, 0.025),
-            onPostHit: () => { this.ui.setStatus('POTEAU !'); this.playTone(520, 0.14); },
-            onSave: (gk) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); },
+            onBounce: () => { this.emitAudioEvent('bounce'); this.playTone(120, 0.04, 0.025); },
+            onPostHit: () => { this.ui.setStatus('POTEAU !'); this.emitAudioEvent('post'); this.playTone(520, 0.14); },
+            onSave: (gk) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); this.emitAudioEvent('save', { team: gk.team }); },
             onInterception: (p) => {
               this.match.stats[p.team].interceptions++;
               if (p.isControlled) this.playerMatchStats.interceptions++;
