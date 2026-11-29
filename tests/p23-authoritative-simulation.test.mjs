@@ -68,14 +68,14 @@ test('simulation autoritaire : les limites du terrain empêchent les joueurs de 
   assert.ok(p.x <= 27.2 && p.z <= 16.2);
 });
 
-test('horloge serveur : changement de période et inversion des côtés à mi-match', () => {
+test('P27 : le serveur ouvre une pause de 15 secondes puis inverse les côtés', () => {
   const ctx = startedRoom(1_000);
   const room = ctx.manager.rooms.get(ctx.room.id);
   const before = room.players.get(ctx.players[0].playerId).x;
-  ctx.advance(150_000);
+  ctx.advance(120_000);
   assert.equal(room.phase, 'halftime');
   assert.equal(room.period, 1);
-  ctx.advance(5_001);
+  ctx.advance(15_001);
   assert.equal(room.phase, 'playing');
   assert.equal(room.period, 2);
   assert.equal(room.attackDirection.blue, -1);
@@ -100,12 +100,15 @@ test('actions : un joueur sans possession ne peut pas déclencher un tir', () =>
   assert.equal(ctx.manager.get(ctx.room.id).ball.ownerId, null);
 });
 
-test('horloge serveur : la durée de cinq minutes se termine exactement au plafond', () => {
+test('P27 : les quatre minutes de jeu se terminent exactement au plafond, hors pause', () => {
   const ctx = startedRoom(5_000);
-  ctx.advance(299_999);
+  ctx.advance(120_000);
+  assert.equal(ctx.manager.get(ctx.room.id).phase, 'halftime');
+  ctx.advance(15_000);
+  ctx.advance(119_999);
   assert.equal(ctx.manager.get(ctx.room.id).phase, 'playing');
-  assert.equal(ctx.manager.get(ctx.room.id).elapsedMs, 294_999);
-  ctx.advance(5_001);
+  assert.equal(ctx.manager.get(ctx.room.id).elapsedMs, 239_999);
+  ctx.advance(1);
   assert.equal(ctx.manager.get(ctx.room.id).phase, 'fulltime');
-  assert.equal(ctx.manager.get(ctx.room.id).elapsedMs, 300_000);
+  assert.equal(ctx.manager.get(ctx.room.id).elapsedMs, 240_000);
 });
