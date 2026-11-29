@@ -25,7 +25,7 @@
 - Les tirs transmettent leur distance au but et leur statut cadré selon le même seuil que les statistiques du match. Le commentateur peut donc qualifier une frappe cadrée de près de grosse occasion, sans prétendre qu'un tir non cadré l'est.
 - Les buts peuvent nommer le buteur et distinguer la seconde période ; une voix système installée correspondant à la langue choisie est privilégiée lorsqu'elle est exposée par le navigateur.
 - Le commentaire vocal utilise provisoirement la synthèse vocale native Android/navigateur ; le rendu, les voix installées et la prononciation dépendent de l'appareil. Ce n'est pas encore une voix de commentateur enregistrée en studio.
-- La voix système est choisie parmi celles exposées par Android/navigateur ; si aucune voix de la langue demandée n'est installée, la qualité ou la disponibilité du commentaire n'est pas garantie.
+- La voix système est choisie parmi celles exposées par Android/navigateur ; si la liste des voix est disponible mais qu'aucune ne correspond à la langue sélectionnée, le commentaire est bloqué plutôt que prononcé avec une voix connue comme incorrecte. Si le navigateur ne fournit aucune liste, la sélection de langue reste une indication système..
 - Les essais sur appareil Android restent à faire.
 
 ## Ordre de réalisation restant
