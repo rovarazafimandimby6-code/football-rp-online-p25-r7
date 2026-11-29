@@ -198,8 +198,17 @@ export class P27CommentaryDirector {
 
     if (eventKey === 'goal') {
       const score = detail.score ? `${detail.score.blue}-${detail.score.red}` : '';
+      const blue = Number(detail.score?.blue || 0);
+      const red = Number(detail.score?.red || 0);
+      const tied = blue === red;
+      const margin = Math.abs(blue - red);
+      const scoreContext = tied
+        ? (language === 'fr' ? 'Égalisation !' : 'That is the equaliser!')
+        : margin > 1
+          ? (language === 'fr' ? 'L’écart se creuse !' : 'The lead is extended!')
+          : (language === 'fr' ? 'Cette équipe prend l’avantage !' : 'They move in front!');
       const teamSuffix = detail.teamName ? (language === 'fr' ? ` But pour ${detail.teamName}.` : ` Goal for ${detail.teamName}.`) : '';
-      return `${baseLine}${teamSuffix} ${score ? (language === 'fr' ? 'Le score est de ' : 'The score is ') + score + '.' : ''}`;
+      return `${baseLine}${teamSuffix} ${scoreContext} ${score ? (language === 'fr' ? 'Le score est de ' : 'The score is ') + score + '.' : ''}`;
     }
     if (eventKey === 'save' && player) return language === 'fr' ? `${baseLine} ${player} !` : `${baseLine} ${player}!`;
     if (eventKey === 'foul' && player) return language === 'fr' ? `${baseLine} Faute de ${player}.` : `${baseLine} Foul by ${player}.`;
