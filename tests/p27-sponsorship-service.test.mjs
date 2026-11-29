@@ -390,7 +390,9 @@ test('P27 sponsoring : refuse au redémarrage les journaux de paiements ou bonus
           eventId: 'event-1', sponsorId: 'orange', amount: 100, paidAt: start
         };
         state.eventPayments.push(payment, structuredClone(payment));
-      }]
+      }],
+      ['altered global budget', state => { state.totalBudget++; }],
+      ['altered remaining pool', state => { state.remainingBudget.clubs++; }]
     ];
     for (const [name, corrupt] of cases) {
       const state = structuredClone(valid);
