@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import worker from "../src/cloudflare/worker.js";
 
 const request = (path, init) => new Request("https://p27-cloudflare.test" + path, init);
@@ -301,4 +302,50 @@ test("club treasury API is read-only and requires an authenticated D1 account",a
   }),{P27_DB:db});
   assert.equal(writeAttempt.status,405);
   assert.equal((await writeAttempt.json()).error,"METHOD_NOT_ALLOWED");
+});
+
+
+test("club treasury API returns only the authenticated owner's D1 clubs and recent entries",async()=>{
+  const token="authenticated-session-token-000000000000000000";
+  const tokenHash=createHash("sha256").update(token).digest("hex");
+  const accountId="11111111-1111-4111-8111-111111111111";
+  const queries=[];
+  const db={
+    prepare(sql){
+      let values=[];
+      const statement={
+        bind(...args){values=args;return statement;},
+        async first(){
+          queries.push({sql,values});
+          if(sql.includes("FROM p27_account_sessions")) return {
+            id:accountId,username:"player-one",display_name:"Player One",passwordless:1,player_id:"FRP-000001",created_at:1
+          };
+          return null;
+        },
+        async all(){
+          queries.push({sql,values});
+          if(sql.includes("FROM p27_clubs c JOIN p27_club_finance_accounts")) return {
+            results:[{clubId:"club-owned",ownershipRevision:2,balance:900,financeRevision:4}]
+          };
+          if(sql.includes("FROM p27_club_finance_entries e JOIN p27_clubs")) return {
+            results:[{id:"entry-1",category:"ticketing",amount:100,direction:"income",description:"Matchday",referenceId:null,balanceAfter:900,createdAt:10}]
+          };
+          return {results:[]};
+        }
+      };
+      return statement;
+    },
+    batch:async()=>[]
+  };
+  const response=await worker.fetch(request("/api/clubs/me/finance",{
+    headers:{authorization:"Bearer "+token}
+  }),{P27_DB:db});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{clubs:[{
+    clubId:"club-owned",balance:900,financeRevision:4,
+    recentEntries:[{id:"entry-1",category:"ticketing",amount:100,direction:"income",description:"Matchday",referenceId:null,balanceAfter:900,createdAt:10}]
+  }]});
+  assert.ok(queries.some(query=>query.sql.includes("c.owner_account_id=?")&&query.values[0]===accountId));
+  assert.ok(queries.some(query=>query.sql.includes("c.owner_account_id=?")&&query.values[1]===accountId));
+  assert.equal(queries.some(query=>query.values.includes("another-account")),false);
 });
