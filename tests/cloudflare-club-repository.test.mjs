@@ -220,7 +220,7 @@ test("D1 settlement pays player bonuses and salaries atomically with balanced im
     const payrollCheckpoint=db.db.prepare(
       "SELECT event_id,club_id,amount,created_at,posted FROM p27_club_player_wage_checkpoints WHERE event_id='weekly-salary-01'"
     ).get();
-    assert.deepEqual(payrollCheckpoint,{
+    assert.deepEqual({...payrollCheckpoint},{
       event_id:"weekly-salary-01",club_id:"club-alpha",amount:1000,created_at:now(),posted:1
     });
     assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM p27_club_player_wage_checkpoints").get().n,1);
