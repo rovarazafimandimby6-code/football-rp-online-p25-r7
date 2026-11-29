@@ -303,7 +303,7 @@ export class D1ClubRepository {
       if (!club) return { ok:false, reason:"club-not-found" };
       if (club.balance < amount) return { ok:false, reason:"insufficient-funds" };
       const player = await this.db.prepare(
-        "SELECT coins FROM p27_player_progression WHERE account_id=?"
+        "SELECT p.coins FROM p27_player_progression p JOIN p27_player_identities i ON i.account_id=p.account_id WHERE p.account_id=?"
       ).bind(recipientAccountId).first();
       return { ok:false, reason:player ? "player-balance-limit" : "player-not-found" };
     }
