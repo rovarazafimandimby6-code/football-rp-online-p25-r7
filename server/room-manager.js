@@ -771,12 +771,17 @@ export class RoomManager {
       return true;
     } catch (error) {
       room.finalizationError = String(error?.message || 'RESULT_FINALIZATION_FAILED').slice(0, 160);
+      if (room.phase === 'fulltime' && this.roomStore) this.persistRoom(room);
       return false;
     }
   }
 
   finalizeResult(room) {
     if (room.result) return room.result;
+    if (!Number.isFinite(room.finalizedAt)) {
+      room.finalizedAt = this.now();
+      if (this.roomStore && !this.persistRoom(room)) throw new Error('RESULT_CHECKPOINT_FAILED');
+    }
     const players = [...room.players.values()].map(player => ({
       playerId: player.id, careerPlayerId: player.careerPlayerId || (player.accountId ? `human-${createHash('sha256').update(player.accountId).digest('hex').slice(0,32)}` : null), name: player.name, team: player.team, role: player.role,
       isBot: player.isBot === true, minutesPlayedMs: Math.round(Number(player.matchTimePlayedMs) || 0),
@@ -790,7 +795,7 @@ export class RoomManager {
       outcome: blue === red ? 'draw' : blue > red ? 'blue' : 'red',
       durationMs: room.elapsedMs, durationMinutes: room.durationMinutes,
       awards: Object.freeze(performance.awards),
-      finalizedAt: this.now(), players: Object.freeze(performance.players.map(player => Object.freeze({ ...player, stats: Object.freeze({ ...player.stats }) }))),
+      finalizedAt: room.finalizedAt, players: Object.freeze(performance.players.map(player => Object.freeze({ ...player, stats: Object.freeze({ ...player.stats }) }))),
       teamStats: Object.freeze({
         blue: Object.freeze({ passes: players.filter(p => p.team === 'blue').reduce((n,p) => n+p.stats.passes,0), completedPasses: players.filter(p => p.team === 'blue').reduce((n,p) => n+p.stats.completedPasses,0), shots: players.filter(p => p.team === 'blue').reduce((n,p) => n+p.stats.shots,0), tackles: players.filter(p => p.team === 'blue').reduce((n,p) => n+p.stats.tackles,0), goals: players.filter(p => p.team === 'blue').reduce((n,p) => n+p.stats.goals,0), assists: players.filter(p => p.team === 'blue').reduce((n,p) => n+p.stats.assists,0), saves: players.filter(p => p.team === 'blue').reduce((n,p) => n+p.stats.saves,0), interceptions: players.filter(p => p.team === 'blue').reduce((n,p) => n+p.stats.interceptions,0) }),
         red: Object.freeze({ passes: players.filter(p => p.team === 'red').reduce((n,p) => n+p.stats.passes,0), completedPasses: players.filter(p => p.team === 'red').reduce((n,p) => n+p.stats.completedPasses,0), shots: players.filter(p => p.team === 'red').reduce((n,p) => n+p.stats.shots,0), tackles: players.filter(p => p.team === 'red').reduce((n,p) => n+p.stats.tackles,0), goals: players.filter(p => p.team === 'red').reduce((n,p) => n+p.stats.goals,0), assists: players.filter(p => p.team === 'red').reduce((n,p) => n+p.stats.assists,0), saves: players.filter(p => p.team === 'red').reduce((n,p) => n+p.stats.saves,0), interceptions: players.filter(p => p.team === 'red').reduce((n,p) => n+p.stats.interceptions,0) }),
