@@ -109,6 +109,7 @@ export class RoomManager {
         startedAt: snapshot.phase === 'lobby' ? null : now - snapshot.elapsedMs,
         lastTickAt: now, updatedAt: now,
         halftimeUntil: snapshot.phase === 'halftime' ? now + Math.max(0, Number(halftimeRemainingMs) || 0) : null,
+        halftimeReady: { blue: snapshot.halftimeReady?.blue === true, red: snapshot.halftimeReady?.red === true },
         events: [...(snapshot.events || []), { type: 'server-recovery', at: snapshot.elapsedMs }],
         sequence: (Number(snapshot.sequence) || 0) + 1,
       };
@@ -136,7 +137,7 @@ export class RoomManager {
       durationMinutes: 4,
       phase: 'lobby', createdAt: this.now(), updatedAt: this.now(),
       startedAt: null, elapsedMs: 0, sequence: 0, players: new Map(),
-      period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, goalPauseMs: 0, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
+      period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, halftimeReady: { blue: false, red: false }, goalPauseMs: 0, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
       teams: { blue: blueClub, red: redClub },
       nextEventId: 1, result: null, rotationRequests: [], score: { blue: 0, red: 0 }, ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0, ownerId: null, lastTouchTeam: null }, events: [],
     };
@@ -419,13 +420,14 @@ export class RoomManager {
       this.processRotationRequests(room);
       if (room.phase === 'halftime') {
         room.lastTickAt = now;
-        if (room.halftimeUntil !== null && now >= room.halftimeUntil) {
+        if (room.halftimeUntil !== null && (now >= room.halftimeUntil || (room.halftimeReady?.blue === true && room.halftimeReady?.red === true))) {
           const pauseMs = room.halftimeDurationMs;
           room.startedAt += pauseMs;
           room.elapsedMs = room.durationMinutes * 30_000;
           room.period = 2;
           room.phase = 'playing';
           room.halftimeUntil = null;
+          room.halftimeReady = { blue: false, red: false };
           room.events.push({ type: 'second-half', at: room.elapsedMs });
           for (const p of room.players.values()) {
             if (p.isOnPitch !== false) p.x *= -1;
@@ -464,6 +466,7 @@ export class RoomManager {
         room.elapsedMs = halfMs;
         room.phase = 'halftime';
         room.halftimeUntil = now + room.halftimeDurationMs;
+        room.halftimeReady = { blue: false, red: false };
         room.events.push({ type: 'halftime', at: room.elapsedMs });
         for (const p of room.players.values()) {
           p.input = { x: 0, z: 0, sprint: false };
@@ -477,6 +480,7 @@ export class RoomManager {
           room.period = 2;
           room.phase = 'playing';
           room.halftimeUntil = null;
+          room.halftimeReady = { blue: false, red: false };
           room.events.push({ type: 'second-half', at: room.elapsedMs });
           for (const p of room.players.values()) {
             p.x *= -1; p.input = { x: 0, z: 0, sprint: false };
@@ -591,6 +595,25 @@ export class RoomManager {
     if (this.resultStore?.page) return this.resultStore.page(options);
     const results = this.listResults(options);
     return { results, pagination: { limit: results.length, offset: 0, total: results.length, hasMore: false, nextOffset: null } };
+  }
+
+  continueFromHalftime(roomId, token) {
+    const { room, player } = this.authenticate(roomId, token);
+    if (room.phase !== 'halftime') throw new Error('NOT_HALFTIME');
+    if (player.isBot || !player.connected) throw new Error('PLAYER_NOT_CONNECTED');
+    room.halftimeReady ||= { blue: false, red: false };
+    if (!room.halftimeReady[player.team]) {
+      room.halftimeReady[player.team] = true;
+      room.events.push({ type: 'halftime-ready', team: player.team, at: room.elapsedMs });
+      room.updatedAt = this.now();
+      room.sequence++;
+      this.persistRoom(room);
+    }
+    if (room.halftimeReady.blue && room.halftimeReady.red) {
+      room.halftimeUntil = this.now();
+      this.tick(0);
+    }
+    return { ready: true, resumed: room.phase === 'playing', state: this.publicState(room) };
   }
 
   requestEntry(roomId, token) {
@@ -740,7 +763,7 @@ export class RoomManager {
     const players = [...room.players.values()].map(({ token, accountId, careerPlayerId, input, lastInputSequence, lastSeen, disconnectedAt, lastActionAt, ...p }) => ({ ...p, ...(p.isBot && typeof careerPlayerId === 'string' ? { careerPlayerId } : {}) }));
     return {
       id: room.id, name: room.name, durationMinutes: room.durationMinutes,
-      phase: room.phase, period: room.period, halftimeRemainingMs: room.phase === 'halftime' && room.halftimeUntil ? Math.max(0, room.halftimeUntil - this.now()) : 0, attackDirection: { ...room.attackDirection }, elapsedMs: room.elapsedMs, durationMs: room.durationMinutes * 60_000, sequence: room.sequence,
+      phase: room.phase, period: room.period, halftimeRemainingMs: room.phase === 'halftime' && room.halftimeUntil ? Math.max(0, room.halftimeUntil - this.now()) : 0, halftimeReady: { blue: room.halftimeReady?.blue === true, red: room.halftimeReady?.red === true }, attackDirection: { ...room.attackDirection }, elapsedMs: room.elapsedMs, durationMs: room.durationMinutes * 60_000, sequence: room.sequence,
       virtualClock: `${String(Math.floor(Math.min(5400, room.elapsedMs / (room.durationMinutes * 60_000) * 5400) / 60)).padStart(2,'0')}:${String(Math.floor(Math.min(5400, room.elapsedMs / (room.durationMinutes * 60_000) * 5400) % 60)).padStart(2,'0')}`,
       score: { ...room.score }, teams: cloneMatchTeams(room.teams), counts: this.teamCounts(room), rotationAvailable: room.phase === 'halftime' || (room.phase === 'playing' && room.goalPauseMs > 0),
       players, rotationRequests: (room.rotationRequests || []).map(request => ({ ...request })), benchCounts: { blue: players.filter(p => p.team === 'blue' && p.isOnPitch === false).length, red: players.filter(p => p.team === 'red' && p.isOnPitch === false).length }, ball: { ...room.ball }, result: room.result, events: room.events.slice(-40), eventCursor: room.nextEventId - 1,
