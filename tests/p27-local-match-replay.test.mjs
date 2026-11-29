@@ -34,8 +34,8 @@ test('P27 local replay : interpole les joueurs et le ballon pendant une lecture 
   player.pos.x = 10; player.pos.z = 4; player.facing = 1;
   ball.pos.x = 8; ball.pos.y = 1; ball.pos.z = 2;
   replay.capture(game, 100);
-  assert.equal(replay.begin(game, 'goal', 100, 200), true);
-  const finished = replay.render(game, 250);
+  assert.equal(replay.begin(game, 'goal', 100, 100), true);
+  const finished = replay.render(game, 150);
   assert.equal(finished, false);
   assert.equal(player.pos.x, 5);
   assert.equal(player.pos.z, 2);
@@ -43,7 +43,7 @@ test('P27 local replay : interpole les joueurs et le ballon pendant une lecture 
   assert.equal(ball.pos.y, 0.68);
   assert.equal(ball.owner, null);
   assert.equal(ball.synced, true);
-  assert.equal(replay.render(game, 300), true);
+  assert.equal(replay.render(game, 200), true);
   assert.equal(replay.finish().type, 'goal');
   assert.equal(replay.active, null);
 });
