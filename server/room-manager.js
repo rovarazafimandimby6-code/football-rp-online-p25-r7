@@ -571,13 +571,13 @@ export class RoomManager {
         if (room.goalPauseMs <= 0) this.updateBots(room);
         if (room.goalPauseMs <= 0) this.captureReplayFrame(room);
         const scoreBeforeStep = { ...room.score };
-        const eventCountBeforeStep = room.events.length;
+        const priorSaveEvents = new Set(room.events.filter(event => event.type === 'save'));
         const goalPauseBeforeStep = room.goalPauseMs;
         stepRoomSimulation(room, Math.min(Math.max(dt, elapsedSinceTick), 0.05));
         if (room.score.blue !== scoreBeforeStep.blue || room.score.red !== scoreBeforeStep.red) {
           this.beginGoalReplay(room, now);
         } else {
-          const exceptionalSave = room.events.slice(eventCountBeforeStep).find(event => event.type === 'save' && event.exceptional === true);
+          const exceptionalSave = room.events.find(event => event.type === 'save' && event.exceptional === true && !priorSaveEvents.has(event));
           if (exceptionalSave) this.beginReplay(room, now, 'exceptional-save', 3_500);
         }
         if (goalPauseBeforeStep <= 0 && room.goalPauseMs > 0) {
