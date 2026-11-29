@@ -1269,3 +1269,52 @@ test('P27 temps additionnel : chaque période attend son allowance et laisse fin
   assert.equal(room.phase, 'fulltime');
   assert.equal(room.elapsedMs, fullTimeTarget);
 });
+
+
+test('P27 prolongations : un match nul activé joue deux périodes de 40 secondes séparées par 15 secondes', () => {
+  let now = 5_000_000;
+  const manager = new RoomManager({ now: () => now, kickoffDelayMs: 0 });
+  const created = manager.create({ extraTimeEnabled: true });
+  manager.join(created.id);
+  const room = manager.rooms.get(created.id);
+  const maxMs = room.durationMinutes * 60_000;
+  assert.equal(manager.get(created.id).durationMs, maxMs + 80_000);
+
+  room.phase = 'playing'; room.period = 2;
+  room.kickoffPending = false; room.kickoffUntil = 0;
+  room.ball.ownerId = null; room.pendingReplayOpportunity = null;
+  room.startedAt = now - (maxMs - 1_000); room.lastTickAt = now;
+  now += 1_100;
+  manager.tick(0.05);
+  assert.equal(room.phase, 'halftime');
+  assert.equal(room.period, 3);
+  assert.equal(room.elapsedMs, maxMs);
+  assert.equal(room.halftimeKind, 'extra-time-start');
+
+  now += 15_000;
+  manager.tick(0.05);
+  assert.equal(room.phase, 'playing');
+  assert.equal(room.period, 3);
+  assert.equal(room.elapsedMs, maxMs);
+  room.kickoffPending = false; room.ball.ownerId = null;
+  room.startedAt = now - (maxMs + 39_000); room.lastTickAt = now;
+  now += 1_100;
+  manager.tick(0.05);
+  assert.equal(room.phase, 'halftime');
+  assert.equal(room.period, 4);
+  assert.equal(room.elapsedMs, maxMs + 40_000);
+  assert.equal(room.halftimeKind, 'extra-time-break');
+
+  now += 15_000;
+  manager.tick(0.05);
+  assert.equal(room.phase, 'playing');
+  assert.equal(room.period, 4);
+  assert.equal(room.elapsedMs, maxMs + 40_000);
+  room.kickoffPending = false; room.ball.ownerId = null;
+  room.startedAt = now - (maxMs + 79_000); room.lastTickAt = now;
+  now += 1_100;
+  manager.tick(0.05);
+  assert.equal(room.phase, 'fulltime');
+  assert.equal(room.elapsedMs, maxMs + 80_000);
+  assert.equal(room.result.outcome, 'draw');
+});
