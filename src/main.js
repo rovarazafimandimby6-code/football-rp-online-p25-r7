@@ -1,6 +1,7 @@
 import { ClubManager } from './club-manager.js';
 import { PlayerProfileStore } from './player-profile.js';
 import { listP27Players } from './p27-player-library.js';
+import { buildP27Rankings } from './p27-rankings.js';
 import { LocalPlayerProfile } from './local-player-profile.js';
 import { CareerManager } from './career-manager.js';
 import { syncCareerPlayerRoster } from './career-roster-sync.js';
@@ -575,6 +576,11 @@ ${renderGoogleProtectionCard({ compact: true })}
     title.textContent = 'Résultats des matchs';
     subtitle.textContent = 'Historique officiel des rencontres terminées sur le serveur.';
     renderResultsPage(0);
+  } else if (page === 'rankings') {
+    title.textContent = 'Classements';
+    subtitle.textContent = 'Classements officiels des neuf groupes de championnat.';
+    content.innerHTML = '<section class="competition-panel"><p class="notice" id="rankings-status">Chargement des classements officiels…</p></section>';
+    loadServerRankings();
   } else if (page === 'settings') {
     title.textContent = 'Paramètres'; subtitle.textContent = 'Préparez votre expérience de jeu.';
     content.innerHTML = `<div class="settings-card"><label>Caméra du match<select id="pref-camera"><option value="player" ${preferences.cameraMode==='player'?'selected':''}>Immersion joueur · adaptée au poste</option><option value="touchline" ${preferences.cameraMode==='touchline'?'selected':''}>Ligne de touche · latérale</option><option value="broadcast" ${preferences.cameraMode==='broadcast'?'selected':''}>Retransmission · oblique</option><option value="close" ${preferences.cameraMode==='close'?'selected':''}>Rapprochée · joueurs plus grands</option><option value="tactical" ${preferences.cameraMode==='tactical'?'selected':''}>Tactique · vue large</option><option value="spectator" ${preferences.cameraMode==='spectator'?'selected':''}>Spectateur · panoramique</option></select></label><label>Zoom caméra · référence 55 %<input id="pref-zoom" type="range" min="0" max="100" value="${preferences.cameraZoom}"></label><label>Affichage des noms<select id="pref-names"><option value="standard" selected>Standard · joueur contrôlé + deux proches</option></select></label><label>Qualité graphique<select id="pref-quality"><option value="auto" ${preferences.quality==='auto'?'selected':''}>Automatique · recommandé</option><option value="low" ${preferences.quality==='low'?'selected':''}>Basse · appareils modestes</option><option value="medium" ${preferences.quality==='medium'?'selected':''}>Moyenne · recommandée</option><option value="high" ${preferences.quality==='high'?'selected':''}>Haute</option></select></label><button class="primary-cta" data-action="save-settings">ENREGISTRER</button></div><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">PROFIL & SAUVEGARDE</span><h2>Compte et synchronisation</h2></div></div><p class="notice">L'association Google sera facultative et recommandée. Elle permettra de retrouver la carrière sur un autre appareil.</p><button class="small-action" type="button" data-page="account">GÉRER MON PROFIL JOUEUR</button></section><p class="notice">Les réglages graphiques s'appliquent au prochain lancement du match.</p>`;
@@ -614,6 +620,39 @@ ${renderGoogleProtectionCard({ compact: true })}
     const [t,d] = labels[page] || ['Module','Ce module sera disponible dans une prochaine version.'];
     title.textContent = t; subtitle.textContent = d;
     content.innerHTML = `<div class="coming-soon"><span>EN DÉVELOPPEMENT</span><h2>${escapeHTML(t)}</h2><p>${escapeHTML(d)}</p><button class="secondary-cta" data-page="home">RETOUR À L’ACCUEIL</button></div>`;
+  }
+}
+
+let publicRankingsRequest = 0;
+async function loadServerRankings(division = 'all', conference = 'all') {
+  const requestId = ++publicRankingsRequest;
+  const host = document.getElementById('menu-content');
+  if (!host) return;
+  const current = host.querySelector('[data-rankings-page]');
+  if (!current) {
+    host.innerHTML = '<section class="competition-panel"><p class="notice" id="rankings-status">Chargement des classements officiels…</p></section>';
+  } else {
+    const status = host.querySelector('#rankings-status');
+    if (status) status.textContent = 'Actualisation des classements…';
+  }
+  try {
+    const response = await fetch('/api/competitions', { headers:{ Accept:'application/json' }, cache:'no-store' });
+    if (!response.ok) throw new Error('COMPETITIONS_HTTP_' + response.status);
+    const snapshot = await response.json();
+    const view = buildP27Rankings(snapshot, { division, conference });
+    if (!view.ok) throw new Error('RANKINGS_' + view.reason.toUpperCase().replace(/-/g,'_'));
+    if (requestId !== publicRankingsRequest || !document.getElementById('menu-content')) return;
+    const divisionOptions = ['D1','D2','D3','D4','D5'].map(value => '<option value="' + value + '"' + (division===value?' selected':'') + '>' + value + '</option>').join('');
+    const conferenceOptions = ['A','B','C','D'].map(value => '<option value="' + value + '"' + (conference===value?' selected':'') + '>' + value + '</option>').join('');
+    const groups = view.groups.map(group => {
+      const rows = group.rows.map(row => '<tr><td>' + row.position + '</td><td>' + escapeHTML(row.name) + '</td><td>' + row.played + '</td><td>' + row.wins + '</td><td>' + row.draws + '</td><td>' + row.losses + '</td><td>' + row.goalsFor + '</td><td>' + row.goalsAgainst + '</td><td>' + (row.goalDifference>0?'+':'') + row.goalDifference + '</td><td><b>' + row.points + '</b></td></tr>').join('');
+      const groupName = group.conference ? 'CONFÉRENCE ' + group.conference : 'GROUPE NATIONAL';
+      return '<section class="division-table-block"><div class="division-table-title"><b>' + group.division + '</b><span>' + escapeHTML(group.name) + ' · ' + groupName + '</span><small>' + group.members + ' clubs · ' + group.completedFixtures + ' / ' + group.totalFixtures + ' matchs terminés</small></div><div class="table-scroll"><table class="standings-table"><thead><tr><th>#</th><th>CLUB</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>Diff.</th><th>PTS</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+    }).join('');
+    host.innerHTML = '<div class="competition-layout" data-rankings-page><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">SAISON SERVEUR · ' + escapeHTML(view.seasonId || 'ACTIVE') + '</span><h2>Classements officiels</h2></div><span class="local-tag">VALIDÉ</span></div><div class="server-season-overview"><div><b>' + view.clubCount + '</b><span>CLUBS</span></div><div><b>' + view.groupCount + '</b><span>GROUPES AFFICHÉS</span></div><div><b>' + view.completedFixtures + '</b><span>MATCHS TERMINÉS</span></div></div><div class="player-library-toolbar ranking-filters"><label><span>DIVISION</span><select id="ranking-division"><option value="all"' + (division==='all'?' selected':'') + '>Toutes</option>' + divisionOptions + '</select></label><label><span>CONFÉRENCE</span><select id="ranking-conference"><option value="all"' + (conference==='all'?' selected':'') + '>Toutes</option>' + conferenceOptions + '</select></label></div>' + (groups || '<p class="notice">Aucun groupe ne correspond à ces filtres.</p>') + '</section></div><p class="notice">Les points et positions proviennent exclusivement des résultats validés par le serveur. Les groupes ne sont pas comparés entre divisions, car leur nombre de rencontres diffère.</p>';
+  } catch (error) {
+    if (requestId !== publicRankingsRequest) return;
+    host.innerHTML = '<section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">CLASSEMENTS SERVEUR</span><h2>Données indisponibles</h2></div></div><p class="notice">Impossible de charger un classement officiel : ' + escapeHTML(String(error?.message || error).slice(0,100)) + '.</p><button class="small-action" data-action="retry-rankings">RÉESSAYER</button></section>';
   }
 }
 
@@ -1032,7 +1071,8 @@ menu.addEventListener('click', event => {
   if (playerCard && event.target.closest('.player-card-details')) return;
   if (playerCard) { const index = Number(playerCard.dataset.playerProfile); selectedPlayerProfile = Number.isInteger(index) ? playerLibraryProfiles[index] || null : null; playerProfileReturnPage = playerCard.dataset.profileOrigin || 'players'; renderPage('player-detail'); return; }
   const action = event.target.closest('[data-action]')?.dataset.action;
-  if (action === 'players-load-more') { playerLibraryLimit += 24; filterPlayerLibrary(); }
+  if (action === 'retry-rankings') { loadServerRankings(document.getElementById('ranking-division')?.value || 'all', document.getElementById('ranking-conference')?.value || 'all'); }
+  else if (action === 'players-load-more') { playerLibraryLimit += 24; filterPlayerLibrary(); }
   else if (action === 'open-player-profile') { const index = Number(event.target.closest('[data-player-profile]')?.dataset.playerProfile); selectedPlayerProfile = Number.isInteger(index) ? playerLibraryProfiles[index] || null : null; renderPage('player-detail'); }
   else if (action === 'back-player-library') { selectedPlayerProfile = null; renderPage(playerProfileReturnPage); }
   else if (action === 'view-roster') { selectedClubId = event.target.closest('[data-club]')?.dataset.club || null; renderPage('clubs'); }
@@ -1321,6 +1361,14 @@ const onPlayerLibraryFilter = event => {
 };
 menu.addEventListener('input',onPlayerLibraryFilter);
 menu.addEventListener('change',onPlayerLibraryFilter);
+
+menu.addEventListener('change', event => {
+  if (event.target.id === 'ranking-division') {
+    loadServerRankings(event.target.value, document.getElementById('ranking-conference')?.value || 'all');
+  } else if (event.target.id === 'ranking-conference') {
+    loadServerRankings(document.getElementById('ranking-division')?.value || 'all', event.target.value);
+  }
+});
 
 const filterClubDiscovery = event => {
   if (!['club-search','club-division-filter','club-conference-filter','club-country-filter','club-sort'].includes(event.target.id)) return;
