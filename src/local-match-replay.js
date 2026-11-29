@@ -69,8 +69,9 @@ export class LocalMatchReplay {
     // Goal replays take priority; chance replays preserve other queued shots.
     if (type === 'goal') this.pending = [];
     this.capture(game, now);
-    const startAt = now - durationMs;
-    const frames = this.frames.filter(frame => frame.at >= startAt);
+    const eventEndAt = events.reduce((latest, event) => Number.isFinite(event?.at) ? Math.max(latest, event.at) : latest, now);
+    const startAt = Math.min(now - durationMs, eventEndAt - durationMs);
+    const frames = this.frames.filter(frame => frame.at >= startAt && frame.at <= now);
     this.active = {
       type, durationMs, startedAt: now, frames: frames.length ? frames.map(frame => ({
         ...frame, ball: { ...frame.ball }, players: frame.players.map(player => ({ ...player })),
