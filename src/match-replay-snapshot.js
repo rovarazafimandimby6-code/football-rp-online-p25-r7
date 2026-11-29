@@ -135,7 +135,10 @@ export function createMatchReplaySnapshot({ seed, tick = 0, game } = {}) {
       spin: Number(game.ball.spin) || 0,
       ownerId: game.ball.owner?.id === undefined ? null : String(game.ball.owner.id),
       lastTouchTeam: game.ball.lastTouchTeam ?? null,
-      lastTouchPlayerId: game.ball.lastTouchPlayer?.id === undefined ? null : String(game.ball.lastTouchPlayer.id)
+      lastTouchPlayerId: game.ball.lastTouchPlayer?.id === undefined ? null : String(game.ball.lastTouchPlayer.id),
+      lastShotPlayerId: game.ball.lastShotPlayer?.id === undefined ? null : String(game.ball.lastShotPlayer.id),
+      lastShotAt: Number.isFinite(game.ball.lastShotAt) ? game.ball.lastShotAt : null,
+      lastShotSpeed: Number.isFinite(game.ball.lastShotSpeed) ? game.ball.lastShotSpeed : 0
     },
     match: {
       matchId: game.match.matchId ?? null,
@@ -214,11 +217,14 @@ export function validateMatchReplaySnapshot(snapshot) {
         !snapshot.state.match || !snapshot.state.ai || !snapshot.state.physics ||
         !snapshot.state.weather || !Array.isArray(snapshot.state.benchPlayers?.blue) ||
         !Array.isArray(snapshot.state.benchPlayers?.red)) fail("INVALID_SNAPSHOT_STATE");
+    if ((snapshot.state.ball.lastShotAt !== null && snapshot.state.ball.lastShotAt !== undefined &&
+         !Number.isFinite(snapshot.state.ball.lastShotAt)) ||
+        !Number.isFinite(snapshot.state.ball.lastShotSpeed ?? 0)) fail("INVALID_SNAPSHOT_BALL_SHOT");
     if (snapshot.state.match.matchId !== null && snapshot.state.match.matchId !== undefined &&
         typeof snapshot.state.match.matchId !== "string") fail("INVALID_SNAPSHOT_MATCH_ID");
     const playerIdSet = new Set(snapshot.state.players.map(player => player.id));
     for (const id of [snapshot.state.activePlayerId, snapshot.state.ball.ownerId,
-      snapshot.state.ball.lastTouchPlayerId]) {
+      snapshot.state.ball.lastTouchPlayerId, snapshot.state.ball.lastShotPlayerId]) {
       if (id !== null && id !== undefined && !playerIdSet.has(id)) fail("INVALID_SNAPSHOT_PLAYER_REFERENCE");
     }
     if (snapshot.state.pendingControlledPass !== null && snapshot.state.pendingControlledPass !== undefined) {
