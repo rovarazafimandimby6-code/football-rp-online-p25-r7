@@ -14,7 +14,8 @@ class SqliteD1 {
       "migrations/d1/0001_identity.sql","migrations/d1/0005_player_progression.sql",
       "migrations/d1/0011_club_ownership_finance.sql","migrations/d1/0014_economic_sync_receipts.sql",
       "migrations/d1/0015_economic_receipt_integrity.sql","migrations/d1/0016_bank_savings_accounts.sql",
-      "migrations/d1/0017_sponsorship_settlement.sql"
+      "migrations/d1/0017_sponsorship_settlement.sql",
+      "migrations/d1/0018_sponsor_pool_funding.sql"
     ]) this.db.exec(readFileSync(new URL("../"+file,import.meta.url),"utf8"));
     this.db.prepare("INSERT INTO p27_accounts (id,username,display_name,password_salt,password_hash,passwordless,player_id,created_at) VALUES (?,?,?,?,?,1,?,?)")
       .run(account,"sponsor-test","Sponsor Test","salt","hash","FRP-000001","2026-11-29T00:00:00.000Z");
@@ -37,6 +38,23 @@ const contract=(overrides={})=>({
   division:"D2",contractType:"player-personal",poolId:"players",recipientType:"player",
   recipientId:"FRP-000001",fixedAmount:1000,bonusBudget:200,signedAt:at,
   midSeasonAt:at+1000,endsAt:at+2000,...overrides
+});
+
+test("D1 sponsor pool funding is authorized by its caller, immutable and idempotent",async()=>{
+  const fixture=new SqliteD1();
+  try{
+    const repo=new D1SponsorshipRepository(fixture,{now:()=>at});
+    const funding={allocationId:"sponsor-fund-001",poolId:"players",sponsorId:"orange",amount:5000,fundedBy:"platform-admin",fundedAt:at};
+    assert.deepEqual(await repo.fundPool(funding),{
+      ok:true,duplicate:false,allocationId:"sponsor-fund-001",poolId:"players",amount:5000
+    });
+    assert.equal((await repo.fundPool(funding)).duplicate,true);
+    assert.equal((await repo.fundPool({...funding,amount:6000})).reason,"sponsor-pool-funding-id-conflict");
+    const pool=fixture.db.prepare("SELECT allocation,available,reserved,spent FROM p27_sponsor_program_pools WHERE pool_id='players'").get();
+    assert.deepEqual({...pool},{allocation:15000,available:15000,reserved:0,spent:0});
+    assert.equal(fixture.db.prepare("SELECT COUNT(*) AS n FROM p27_sponsor_pool_funding").get().n,1);
+    assert.throws(()=>fixture.db.prepare("UPDATE p27_sponsor_pool_funding SET amount=1").run(),/SPONSOR_POOL_FUNDING_IMMUTABLE/);
+  }finally{fixture.close();}
 });
 
 test("D1 sponsor reserves pool budget and pays fixed 30/40/30 milestones exactly once",async()=>{
