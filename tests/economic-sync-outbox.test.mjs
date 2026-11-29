@@ -87,7 +87,8 @@ test('P27 economic outbox: rejects invalid currency, amounts, duplicate IDs and 
   assert.throws(()=>outbox.enqueue({...salary,entries:[{...salary.entries[0],currency:'USD'}]}),/ECONOMIC_OUTBOX_OPERATION_INVALID/);
   assert.throws(()=>outbox.enqueue({...salary,entries:[{...salary.entries[0],amount:0}]}),/ECONOMIC_OUTBOX_OPERATION_INVALID/);
   const valid=outbox.enqueue(salary);
-  const duplicateIds=new EconomicSyncOutbox({storage:new MemoryStorage(),operationIdFactory:()=> 'fixed-economic-operation-id'});\n  duplicateIds.enqueue(salary);\n  assert.throws(()=>duplicateIds.enqueue(salary),/ECONOMIC_OUTBOX_OPERATION_ID_INVALID/);
+  const duplicateIds=new EconomicSyncOutbox({storage:new MemoryStorage(),operationIdFactory:()=> 'fixed-economic-operation-id'});
+  duplicateIds.enqueue(salary);\n  assert.throws(()=>duplicateIds.enqueue(salary),/ECONOMIC_OUTBOX_OPERATION_ID_INVALID/);
   storage.setItem('fpro.economic-sync-outbox.v1','{broken');
   assert.throws(()=>outbox.status(),/ECONOMIC_OUTBOX_STATE_CORRUPT/);
   assert.ok(valid.operationId);
