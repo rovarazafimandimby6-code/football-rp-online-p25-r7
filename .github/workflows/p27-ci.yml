@@ -2,9 +2,9 @@ name: P27 CI
 
 on:
   push:
-    branches: [p27-dev, p27-apk-build, p27-dls-inspired-redesign, p27-home-navigation-refit, p27-dls26-global-adaptation, p27-finance-sponsorship-integration]
+    branches: [p27-dev, p27-apk-build, p27-dls-inspired-redesign, p27-home-navigation-refit, p27-dls26-global-adaptation, p27-finance-sponsorship-integration, p27-audio-language-v1]
   pull_request:
-    branches: [p27-dev, p27-dls-inspired-redesign, p27-dls26-global-adaptation]
+    branches: [p27-dev, p27-dls-inspired-redesign, p27-dls26-global-adaptation, p27-finance-sponsorship-integration]
   workflow_dispatch:
 
 permissions:
