@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RoomManager } from '../server/room-manager.js';
 import { OnlineMatchClient } from '../src/online-client.js';
+import { recordPeriodStoppage } from '../server/match-clock.js';
 
 function fillTeams(manager, roomId) {
   const joined = [];
@@ -1225,4 +1226,44 @@ test('P27 replay : une opportunité en attente reprend sa fenêtre de regroupeme
   assert.equal(recovered.pendingReplayOpportunity.startedAt, now);
   assert.equal(recovered.pendingReplayOpportunity.lastEventAt, now);
   assert.equal(recovered.pendingReplayOpportunity.events.length, 1);
+});
+
+
+test('P27 temps additionnel : chaque période attend son allowance et laisse finir une attaque décisive', () => {
+  let now = 4_000_000;
+  const manager = new RoomManager({ now: () => now });
+  const created = manager.create();
+  manager.join(created.id);
+  const room = manager.rooms.get(created.id);
+  room.kickoffPending = false; room.kickoffUntil = 0;
+  const maxMs = room.durationMinutes * 60_000;
+  const halfMs = maxMs / 2;
+  const first = recordPeriodStoppage(room.stoppageLedger, 'first-half', 12_000);
+  room.startedAt = now - (halfMs + first.allowanceRealMs - 1_000);
+  room.lastTickAt = now;
+  now += 1_100;
+  manager.tick(0.05);
+  assert.equal(room.phase, 'halftime');
+  assert.equal(room.elapsedMs, halfMs + first.allowanceRealMs);
+
+  room.phase = 'playing'; room.period = 2; room.halftimeUntil = null;
+  room.kickoffPending = false; room.periodEndPendingSince = null;
+  const second = recordPeriodStoppage(room.stoppageLedger, 'second-half', 6_000);
+  const fullTimeTarget = maxMs + first.allowanceRealMs + second.allowanceRealMs;
+  const attacker = [...room.players.values()].find(player => player.team === 'blue' && player.isOnPitch !== false);
+  attacker.x = 25; attacker.z = 0;
+  room.ball.ownerId = attacker.id;
+  room.startedAt = now - (fullTimeTarget + 100);
+  room.lastTickAt = now;
+  now += 50;
+  manager.tick(0.05);
+  assert.equal(room.phase, 'playing');
+  assert.ok(Number.isFinite(room.periodEndPendingSince));
+
+  room.ball.ownerId = null;
+  room.ball.x = 0; room.ball.z = 0; room.ball.vx = 0; room.ball.vz = 0;
+  now += 50;
+  manager.tick(0.05);
+  assert.equal(room.phase, 'fulltime');
+  assert.equal(room.elapsedMs, fullTimeTarget);
 });
