@@ -39,11 +39,13 @@ test('P20 : les filets animés utilisent un buffer dynamique sans recalcul de no
   assert.match(fieldSource, /attr\.array\.set\(panel\.base\)/);
 });
 
-test('P20 : les fanions de corner sont légers et les réglages avancés restent différés', () => {
+test('P20 : les fanions de corner restent légers et les réglages P27 audio sont isolés dans Paramètres', () => {
   assert.match(fieldSource, /this\.cornerFlags/);
   assert.match(fieldSource, /Math\.sin\(this\.elapsed \* 2\.2/);
   assert.match(sceneSource, /resolveRenderProfile\(level/);
-  assert.match(mainSource, /Les options détaillées seront ajoutées après la finalisation des écrans principaux/);
+  assert.match(mainSource, /id="pref-audio-effects"/);
+  assert.match(mainSource, /id="pref-audio-ambience"/);
+  assert.match(mainSource, /id="pref-commentary-language"/);
 });
 
 
