@@ -362,19 +362,23 @@ export class RoomManager {
     if (room.replayBuffer.length > 90) room.replayBuffer.splice(0, room.replayBuffer.length - 90);
   }
 
-  beginGoalReplay(room, now) {
-    const frames = (room.replayBuffer || []).slice(-80);
+  beginReplay(room, now, type, durationMs) {
+    const frames = (room.replayBuffer || []).slice(-Math.ceil(durationMs / 50));
     this.captureReplayFrame(room);
     const replayFrames = [...frames, ...(room.replayBuffer || []).slice(-1)];
     room.replay = {
-      id: `goal-${room.sequence + 1}-${room.score.blue}-${room.score.red}`,
-      type: 'goal', status: 'playing', durationMs: 4_000,
-      startedAt: now, endsAt: now + 4_000, frames: replayFrames,
+      id: `${type}-${room.sequence + 1}-${room.score.blue}-${room.score.red}`,
+      type, status: 'playing', durationMs,
+      startedAt: now, endsAt: now + durationMs, frames: replayFrames,
       score: { ...room.score },
     };
-    room.goalPauseMs = 4_000;
+    room.goalPauseMs = durationMs;
     room.goalPauseStartedAt = now;
-    room.events.push({ type: 'replay-start', replayId: room.replay.id, replayType: 'goal', at: room.elapsedMs });
+    room.events.push({ type: 'replay-start', replayId: room.replay.id, replayType: type, at: room.elapsedMs });
+  }
+
+  beginGoalReplay(room, now) {
+    this.beginReplay(room, now, 'goal', 4_000);
   }
 
   start(room) {
@@ -567,10 +571,14 @@ export class RoomManager {
         if (room.goalPauseMs <= 0) this.updateBots(room);
         if (room.goalPauseMs <= 0) this.captureReplayFrame(room);
         const scoreBeforeStep = { ...room.score };
+        const eventCountBeforeStep = room.events.length;
         const goalPauseBeforeStep = room.goalPauseMs;
         stepRoomSimulation(room, Math.min(Math.max(dt, elapsedSinceTick), 0.05));
         if (room.score.blue !== scoreBeforeStep.blue || room.score.red !== scoreBeforeStep.red) {
           this.beginGoalReplay(room, now);
+        } else {
+          const exceptionalSave = room.events.slice(eventCountBeforeStep).find(event => event.type === 'save' && event.exceptional === true);
+          if (exceptionalSave) this.beginReplay(room, now, 'exceptional-save', 3_500);
         }
         if (goalPauseBeforeStep <= 0 && room.goalPauseMs > 0) {
           room.goalPauseStartedAt = now;
@@ -590,7 +598,7 @@ export class RoomManager {
             room.replay.frames = [];
             room.events.push({ type: 'replay-complete', replayId: room.replay.id, at: room.elapsedMs });
           }
-          room.events.push({ type: 'stoppage-recorded', reason: completedReplay ? 'goal-replay' : 'goal-pause', period: periodId, lostRealMs: stoppage.lostRealMs, addedDisplayMinutes: stoppage.addedDisplayMinutes, at: room.elapsedMs });
+          room.events.push({ type: 'stoppage-recorded', reason: completedReplay ? `${room.replay.type}-replay` : 'goal-pause', period: periodId, lostRealMs: stoppage.lostRealMs, addedDisplayMinutes: stoppage.addedDisplayMinutes, at: room.elapsedMs });
         }
       }
       for (const event of room.events) if (!Number.isSafeInteger(event.id)) event.id = room.nextEventId++;
