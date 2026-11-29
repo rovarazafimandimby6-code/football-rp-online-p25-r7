@@ -261,30 +261,30 @@ test('P27 finances : réconcilie les indemnités de transfert dans les deux gran
   const fromBefore=f.service.store.balance(from.id),toBefore=f.service.store.balance(to.id);
   const first=f.service.syncRecordedTransferFees();
   assert.equal(first.ok,true);assert.equal(first.posted,2);assert.equal(first.unpaid,0);
-  assert.equal(f.service.store.balance(from.id),fromBefore-2500);
-  assert.equal(f.service.store.balance(to.id),toBefore+2500);
+  assert.equal(f.service.store.balance(from.id),fromBefore+2500);
+  assert.equal(f.service.store.balance(to.id),toBefore-2500);
   const second=f.service.syncRecordedTransferFees();
   assert.equal(second.ok,true);assert.equal(second.posted,0);
-  assert.equal(f.service.store.balance(from.id),fromBefore-2500);
-  assert.equal(f.service.store.balance(to.id),toBefore+2500);
-  assert.equal(f.service.store.getAccount(from.id).totalExpenses,2500);
-  assert.equal(f.service.store.getAccount(to.id).totalIncome,2500);
+  assert.equal(f.service.store.balance(from.id),fromBefore+2500);
+  assert.equal(f.service.store.balance(to.id),toBefore-2500);
+  assert.equal(f.service.store.getAccount(from.id).totalIncome,2500);
+  assert.equal(f.service.store.getAccount(to.id).totalExpenses,2500);
  } finally {f.cleanup();}
 });
 
 test('P27 finances : conserve une indemnité de transfert à réconcilier si le débit échoue',()=>{
- const from={...DEFAULT_CLUBS[0],budget:0},to=DEFAULT_CLUBS[1];
+ const from=DEFAULT_CLUBS[0],to={...DEFAULT_CLUBS[1],budget:0};
  const event={id:'transfer-ledger-event-retry',type:'transfer',fromClubId:from.id,toClubId:to.id,fee:100,at:1000};
  const f=setup({events:[event],clubs:[from,to]});
  try {
   const first=f.service.syncRecordedTransferFees();
   assert.equal(first.ok,false);assert.equal(first.unpaid,1);
-  assert.equal(f.service.store.getAccount(to.id).totalIncome,0);
-  f.service.store.post(from.id,{id:'transfer-retry-funds',category:'other',amount:100,direction:'income'});
+  assert.equal(f.service.store.getAccount(from.id).totalIncome,0);
+  f.service.store.post(to.id,{id:'transfer-retry-funds',category:'other',amount:100,direction:'income'});
   const retry=f.service.syncRecordedTransferFees();
   assert.equal(retry.ok,true);assert.equal(retry.posted,2);
-  assert.equal(f.service.store.getAccount(from.id).totalExpenses,100);
-  assert.equal(f.service.store.getAccount(to.id).totalIncome,100);
+  assert.equal(f.service.store.getAccount(to.id).totalExpenses,100);
+  assert.equal(f.service.store.getAccount(from.id).totalIncome,100);
  } finally {f.cleanup();}
 });
 
@@ -303,8 +303,8 @@ test('P27 journal financier : reprend une indemnité après redémarrage sans do
   const restarted=new JsonClubFinanceService(f.directory,{clubs:DEFAULT_CLUBS,transferStore:f.transferStore});
   const retry=restarted.syncRecordedTransferFees();
   assert.equal(retry.ok,true);assert.equal(retry.posted,0);
-  assert.equal(restarted.store.getAccount(from.id).totalExpenses,1800);
-  assert.equal(restarted.store.getAccount(to.id).totalIncome,1800);
+  assert.equal(restarted.store.getAccount(to.id).totalExpenses,1800);
+  assert.equal(restarted.store.getAccount(from.id).totalIncome,1800);
  } finally {f.cleanup();}
 });
 
@@ -317,13 +317,13 @@ test('P27 journal financier : reprend après une panne du checkpoint du débit s
   f.service.persistTransferJournal=next=>next.transfers.some(item=>item.debitPosted&&!item.creditPosted)?false:persist(next);
   const failed=f.service.syncRecordedTransferFees();
   assert.equal(failed.ok,false);assert.equal(failed.transfers[0].stage,'debit-checkpoint');
-  assert.equal(f.service.store.getAccount(from.id).totalExpenses,900);
-  assert.equal(f.service.store.getAccount(to.id).totalIncome,0);
+  assert.equal(f.service.store.getAccount(to.id).totalExpenses,900);
+  assert.equal(f.service.store.getAccount(from.id).totalIncome,0);
   f.service.persistTransferJournal=persist;
   const retry=f.service.syncRecordedTransferFees();
   assert.equal(retry.ok,true);assert.equal(retry.posted,1);
-  assert.equal(f.service.store.getAccount(from.id).totalExpenses,900);
-  assert.equal(f.service.store.getAccount(to.id).totalIncome,900);
+  assert.equal(f.service.store.getAccount(to.id).totalExpenses,900);
+  assert.equal(f.service.store.getAccount(from.id).totalIncome,900);
  } finally {f.cleanup();}
 });
 
@@ -394,7 +394,7 @@ test('P27 réconciliation : détecte un checkpoint de transfert sans écriture c
  const f=setup({events:[event]});
  try {
   assert.equal(f.service.syncRecordedTransferFees().ok,true);
-  const account=f.service.store.accounts.get(from.id);
+  const account=f.service.store.accounts.get(to.id);
   account.entries=account.entries.filter(entry=>entry.id!=='transfer-fee-out-audit-transfer-checkpoint');
   const audit=f.service.auditReconciliation();
   assert.equal(audit.ok,false);
