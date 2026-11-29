@@ -368,7 +368,8 @@ test("economic sync route refuses client-submitted ledger operations until trust
 
 test("CAPITAL ONEIR bank routes require a session and reject cross-origin transfers",async()=>{
   const wrongMethod=await worker.fetch(request("/api/bank/transfer",{method:"GET"}),{});
-  assert.equal(wrongMethod.status,200); // GET is deliberately the read-only bank summary route.
+  assert.equal(wrongMethod.status,405);
+  assert.equal((await wrongMethod.json()).error,"METHOD_NOT_ALLOWED");
   const missingDb=await worker.fetch(request("/api/bank/me"),{});
   assert.equal(missingDb.status,503);
   assert.equal((await missingDb.json()).error,"D1_BINDING_MISSING");
