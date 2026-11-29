@@ -114,13 +114,14 @@ export class D1SponsorshipRepository {
       !["activation","mid-season","end-season"].includes(milestone)||
       !isTimestamp(now)) return {ok:false,reason:"invalid-sponsor-settlement"};
     const contract=await this.db.prepare("SELECT * FROM p27_sponsor_contracts WHERE contract_id=?").bind(contractId).first();
-    if(!contract||contract.status!=="active") return {ok:false,reason:"sponsor-contract-not-active"};
+    if(!contract) return {ok:false,reason:"sponsor-contract-not-found"};
     const checkpoint=await this.db.prepare("SELECT * FROM p27_sponsor_installments WHERE contract_id=? AND milestone=?").bind(contractId,milestone).first();
     if(!checkpoint) return {ok:false,reason:"sponsor-installment-not-found"};
     const operationId="sponsor-"+await sha256(contractId+":"+milestone);
     const payloadHash=await sha256(JSON.stringify({contractId,milestone,amount:Number(checkpoint.amount),recipientType:contract.recipient_type,recipientId:contract.recipient_id}));
     const prior=await this.db.prepare("SELECT payload_hash FROM p27_economic_operations WHERE operation_id=?").bind(operationId).first();
     if(prior) return prior.payload_hash===payloadHash?{ok:true,duplicate:true,operationId}:{ok:false,reason:"sponsor-operation-conflict"};
+    if(contract.status!=="active") return {ok:false,reason:"sponsor-contract-not-active"};
     if(checkpoint.status==="paid") return {ok:false,reason:"sponsor-checkpoint-already-paid"};
     if(now<Number(checkpoint.due_at)) return {ok:false,reason:"sponsor-installment-not-due"};
     const amount=Number(checkpoint.amount);
@@ -204,11 +205,12 @@ export class D1SponsorshipRepository {
       !ID_RE.test(bonusId)||!isTimestamp(now)) return {ok:false,reason:"invalid-sponsor-bonus-settlement"};
     const contract=await this.db.prepare("SELECT * FROM p27_sponsor_contracts WHERE contract_id=?").bind(contractId).first();
     const claim=await this.db.prepare("SELECT * FROM p27_sponsor_bonus_claims WHERE contract_id=? AND bonus_id=?").bind(contractId,bonusId).first();
-    if(!contract||contract.status!=="active"||!claim) return {ok:false,reason:"sponsor-bonus-not-found"};
+    if(!contract||!claim) return {ok:false,reason:"sponsor-bonus-not-found"};
     const operationId="sbonus-"+await sha256(contractId+":"+bonusId);
     const payloadHash=await sha256(JSON.stringify({contractId,bonusId,eventId:claim.event_id,amount:Number(claim.amount),evidenceHash:claim.evidence_hash}));
     const prior=await this.db.prepare("SELECT payload_hash FROM p27_economic_operations WHERE operation_id=?").bind(operationId).first();
     if(prior) return prior.payload_hash===payloadHash?{ok:true,duplicate:true,operationId}:{ok:false,reason:"sponsor-operation-conflict"};
+    if(contract.status!=="active") return {ok:false,reason:"sponsor-contract-not-active"};
     if(claim.status!=="validated") return {ok:false,reason:"sponsor-bonus-not-payable"};
     const recipient=contract.recipient_type==="player"
       ? await this.db.prepare("SELECT account_id FROM p27_player_identities WHERE player_id=? AND account_id=?").bind(contract.recipient_id,contract.recipient_account_id).first()
