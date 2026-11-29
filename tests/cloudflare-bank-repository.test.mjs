@@ -141,6 +141,19 @@ test("D1 savings limit is checked before changing the current account",async()=>
   } finally {db.close();}
 });
 
+test("D1 bank settlement rolls back source and savings if ledger receipt insertion fails",async()=>{
+  const db=new SqliteD1();
+  try {
+    db.db.exec("CREATE TRIGGER fail_bank_receipt BEFORE INSERT ON p27_economic_entries BEGIN SELECT RAISE(ABORT,'FORCED_LEDGER_FAILURE'); END");
+    const bank=new D1BankRepository(db,{now:clock});
+    await assert.rejects(()=>bank.transfer(ownerA,{action:"deposit",amount:200,requestId:"atomic-rollback-01"}),/FORCED_LEDGER_FAILURE/);
+    assert.equal(db.db.prepare("SELECT coins FROM p27_player_progression WHERE account_id=?").get(ownerA).coins,1000);
+    assert.equal(db.db.prepare("SELECT balance FROM p27_bank_savings_accounts WHERE owner_type='player' AND owner_id='FRP-000001'").get().balance,0);
+    assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM p27_economic_operations").get().n,0);
+    assert.equal(db.db.prepare("SELECT COUNT(*) AS n FROM p27_economic_entries").get().n,0);
+  } finally {db.close();}
+});
+
 test("D1 savings and economic receipts are immutable after settlement",async()=>{
   const db=new SqliteD1();
   try {
