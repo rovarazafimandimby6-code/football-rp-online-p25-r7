@@ -260,8 +260,9 @@ export class D1ClubRepository {
         "UPDATE p27_club_finance_accounts SET balance=balance-?,revision=revision+1,updated_at=? " +
         "WHERE club_id=? AND balance>=? AND EXISTS " +
         "(SELECT 1 FROM p27_clubs WHERE club_id=? AND owner_account_id=?) " +
-        "AND NOT EXISTS (SELECT 1 FROM p27_club_finance_entries WHERE club_id=? AND entry_id=?)"
-      ).bind(amount,at,clubId,amount,clubId,actorAccountId,clubId,clubEntryId),
+        "AND NOT EXISTS (SELECT 1 FROM p27_club_finance_entries WHERE club_id=? AND entry_id=?) " +
+        "AND EXISTS (SELECT 1 FROM p27_player_progression WHERE account_id=? AND coins+?<=1000000000)"
+      ).bind(amount,at,clubId,amount,clubId,actorAccountId,clubId,clubEntryId,recipientAccountId,amount),
       this.db.prepare(
         "INSERT INTO p27_club_finance_entries " +
         "(club_id,entry_id,category,amount,direction,description,reference_id,balance_after,created_at) " +

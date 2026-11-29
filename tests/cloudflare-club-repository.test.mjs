@@ -11,7 +11,7 @@ class SqliteD1 {
   constructor() {
     this.db=new DatabaseSync(":memory:");
     this.db.exec("PRAGMA foreign_keys=ON");
-    for(const file of ["migrations/d1/0001_identity.sql","migrations/d1/0011_club_ownership_finance.sql","migrations/d1/0014_economic_sync_receipts.sql","migrations/d1/0015_economic_receipt_integrity.sql"]) {
+    for(const file of ["migrations/d1/0001_identity.sql","migrations/d1/0005_player_progression.sql","migrations/d1/0011_club_ownership_finance.sql","migrations/d1/0014_economic_sync_receipts.sql","migrations/d1/0015_economic_receipt_integrity.sql"]) {
       this.db.exec(readFileSync(new URL("../"+file,import.meta.url),"utf8"));
     }
     for(const [id,name,playerId] of [[ownerA,"owner-a","FRP-000001"],[ownerB,"owner-b","FRP-000002"]]) {
