@@ -223,11 +223,11 @@ export class P27CommentaryDirector {
       const minute = Number(detail.minute || 0);
       const suffix = player ? (language === 'fr' ? ` ${player} !` : ` ${player}!`) : '';
       if (keeperLeads === 1 && minute >= 75) return language === 'fr'
-        ? `Arrêt capital dans cette fin de match ! Le gardien préserve l’avantage.${suffix}`
-        : `A vital late save! The goalkeeper protects the one-goal lead.${suffix}`;
+        ? `Arrêt capital${player ? ` de ${player}` : ''} dans cette fin de match ! Le gardien préserve l’avantage.`
+        : `A vital late save${player ? ` from ${player}` : ''}! The goalkeeper protects the one-goal lead.`;
       if (Number(detail.distanceToGoal) <= 14) return language === 'fr'
-        ? `Quel arrêt réflexe à proximité du but !${suffix}`
-        : `A sharp close-range save!${suffix}`;
+        ? `Quel arrêt réflexe${player ? ` de ${player}` : ''} à proximité du but !`
+        : `A sharp close-range save${player ? ` from ${player}` : ''}!`;
       return `${baseLine}${suffix}`;
     }
     if (eventKey === 'foul' && player) return language === 'fr' ? `${baseLine} Faute de ${player}.` : `${baseLine} Foul by ${player}.`;
