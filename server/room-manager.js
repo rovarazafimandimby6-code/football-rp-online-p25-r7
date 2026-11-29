@@ -253,6 +253,7 @@ export class RoomManager {
     }
     const ball = room.ball;
     for (const bot of bots) {
+      if (room.kickoffPending && bot.id !== room.kickoffPlayerId) continue;
       const teammates = playersByTeam[bot.team].filter(p => p.id !== bot.id);
       const opponents = opponentsByTeam[bot.team];
       const owner = ball.ownerId ? room.players.get(ball.ownerId) : null;
