@@ -107,7 +107,7 @@ export class D1PlayerProgressionRepository {
       "SELECT player_id FROM p27_player_identities WHERE account_id = ?"
     ).bind(accountId).first();
     if (!identity?.player_id) throw new Error("PLAYER_IDENTITY_NOT_FOUND");
-    const operationId = `match-${id}`;
+    const operationId = `match-${identity.player_id}-${id}`;
     const payloadHash = await sha256Hex(JSON.stringify({
       accountId, matchId: id, experience, coins, direction: "credit",
       ownerType: "player", ownerId: identity.player_id, category: "match-reward"
