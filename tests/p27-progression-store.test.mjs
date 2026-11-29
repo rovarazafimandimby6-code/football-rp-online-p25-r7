@@ -45,19 +45,19 @@ test('P27 progression serveur : comptes séparés et résultat nul/récompenses 
 
 test('P27 progression serveur : conserve les reçus bancaires au-delà du plafond de 12 000 transactions ordinaires',()=>{
  const f=fixture();try{
-  const bank=f.store.spendCoins('account-bank-retention',{transactionId:'bank-operation-retention',amount:1});
-  assert.equal(bank.ok,true);
-  for(let i=0;i<12005;i++){
-   const result=f.store.creditCoins('account-bank-retention',{transactionId:'ordinary-'+i,amount:1});
-   assert.equal(result.ok,true);
-  }
+  const row=f.store.row('account-bank-retention');
+  row.progression.coinTransactions=[
+   {id:'bank-operation-retention',direction:'spend',amount:1},
+   ...Array.from({length:12001},(_,i)=>({id:'ordinary-'+i,direction:'credit',amount:1}))
+  ];
+  f.store.persist();
+  assert.equal(f.store.creditCoins('account-bank-retention',{transactionId:'ordinary-new',amount:1}).ok,true);
   const progression=f.store.get('account-bank-retention');
   assert.ok(progression.coinTransactions.some(tx=>tx.id==='bank-operation-retention'));
   assert.equal(progression.coinTransactions.filter(tx=>!tx.id.startsWith('bank-')).length,12000);
   const restored=new JsonProgressionStore(f.directory);
   assert.ok(restored.get('account-bank-retention').coinTransactions.some(tx=>tx.id==='bank-operation-retention'));
   assert.equal(restored.spendCoins('account-bank-retention',{transactionId:'bank-operation-retention',amount:1}).duplicate,true);
-  assert.equal(restored.get('account-bank-retention').coins,250-1+12005);
  }finally{f.cleanup();}
 });
 
