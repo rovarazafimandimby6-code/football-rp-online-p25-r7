@@ -806,3 +806,53 @@ test('P27 rapport de match : finalizeResult inclut notes, homme du match et meil
   assert.equal(result.awards.playerOfMatch.playerId,joined.playerId);
   assert.equal(result.awards.teamStandouts.blue.playerId,joined.playerId);
 });
+
+test('P27 mi-temps : chaque équipe confirme via Reprendre et la reprise est immédiate après les deux confirmations', () => {
+  let now = 1_000_000;
+  const manager = new RoomManager({ now: () => now, disconnectGraceMs: 300_000 });
+  const room = manager.create();
+  const blue = manager.join(room.id, { displayName: 'Bleu', preferredTeam: 'blue' });
+  const red = manager.join(room.id, { displayName: 'Rouge', preferredTeam: 'red' });
+  const internal = manager.rooms.get(room.id);
+  internal.phase = 'halftime';
+  internal.period = 1;
+  internal.elapsedMs = 120_000;
+  internal.halftimeUntil = now + 15_000;
+  const first = manager.continueFromHalftime(room.id, blue.token);
+  assert.equal(first.ready, true);
+  assert.equal(first.resumed, false);
+  assert.deepEqual(first.state.halftimeReady, { blue: true, red: false });
+  assert.equal(first.state.phase, 'halftime');
+  assert.equal(first.state.halftimeRemainingMs, 15_000);
+  now += 6_000;
+  const second = manager.continueFromHalftime(room.id, red.token);
+  assert.equal(second.ready, true);
+  assert.equal(second.resumed, true);
+  assert.equal(second.state.phase, 'playing');
+  assert.equal(second.state.period, 2);
+  assert.equal(second.state.halftimeRemainingMs, 0);
+  assert.deepEqual(second.state.halftimeReady, { blue: false, red: false });
+});
+
+test('P27 mi-temps : sans confirmation adverse, le serveur reprend automatiquement à zéro', () => {
+  let now = 2_000_000;
+  const manager = new RoomManager({ now: () => now, disconnectGraceMs: 300_000 });
+  const room = manager.create();
+  const blue = manager.join(room.id, { displayName: 'Bleu', preferredTeam: 'blue' });
+  const internal = manager.rooms.get(room.id);
+  internal.phase = 'halftime';
+  internal.period = 1;
+  internal.elapsedMs = 120_000;
+  internal.halftimeUntil = now + 15_000;
+  const waiting = manager.continueFromHalftime(room.id, blue.token);
+  assert.equal(waiting.resumed, false);
+  now += 14_999;
+  manager.tick(0);
+  assert.equal(manager.get(room.id).phase, 'halftime');
+  now += 1;
+  manager.tick(0);
+  const resumed = manager.get(room.id);
+  assert.equal(resumed.phase, 'playing');
+  assert.equal(resumed.period, 2);
+  assert.deepEqual(resumed.halftimeReady, { blue: false, red: false });
+});
