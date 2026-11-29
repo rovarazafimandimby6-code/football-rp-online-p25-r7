@@ -156,9 +156,10 @@ export class P27BankService {
   }
   summary(type,id){
     if(!['player','club'].includes(type)||!idOf(id,64))return null;
-    const account=this.account(type,id);
-    if(!account)return null;
-    return {bank:'CAPITAL ONEIR',ownerType:type,ownerId:id,currentBalance:this.sourceBalance(type,id),savingsBalance:account.savings,savingsRateBps:this.savingsRateBps,creditAvailable:this.creditEnabled,loans:[],recentTransactions:this.state.history.filter(x=>x.ownerType===type&&x.ownerId===id).slice(-30).reverse()};
+    const currentBalance=this.sourceBalance(type,id);
+    if(!Number.isSafeInteger(currentBalance)||currentBalance<0)return null;
+    const account=this.account(type,id,{create:false});
+    return {bank:'CAPITAL ONEIR',ownerType:type,ownerId:id,currentBalance,savingsBalance:account?.savings??0,savingsRateBps:this.savingsRateBps,creditAvailable:this.creditEnabled,loans:[],recentTransactions:this.state.history.filter(x=>x.ownerType===type&&x.ownerId===id).slice(-30).reverse()};
   }
   audit(){
     const issues=[],historyCounts=new Map(),expectedBalances=new Map();
