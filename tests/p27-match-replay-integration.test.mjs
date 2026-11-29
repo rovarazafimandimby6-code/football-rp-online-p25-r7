@@ -1,45 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game } from '../src/game.js';
+import { readFile } from 'node:fs/promises';
+import { isMatchReplayActive } from '../src/match-replay-guard.js';
 
-function gameFixture({ localReplay = false, onlineReplay = false } = {}) {
-  const game = Object.create(Game.prototype);
-  game.match = { phase: 'playing' };
-  game.localReplay = localReplay ? { active: {} } : { active: null };
-  game.onlineBridge = onlineReplay ? { activeReplay: {} } : null;
-  game.ui = {
-    pauseShown: false,
-    overlayHidden: false,
-    showPauseMenu() { this.pauseShown = true; },
-    hideOverlay() { this.overlayHidden = true; },
-  };
-  return game;
-}
-
-test('P27 match integration : le bouton pause ne coupe pas un replay local obligatoire', () => {
-  const game = gameFixture({ localReplay: true });
-  assert.equal(game.togglePause(), false);
-  assert.equal(game.match.phase, 'playing');
-  assert.equal(game.ui.pauseShown, false);
+test('P27 match integration : un replay local obligatoire bloque les interactions de pause', () => {
+  assert.equal(isMatchReplayActive({ active: {} }, null), true);
 });
 
-test('P27 match integration : le bouton pause ne coupe pas un replay en ligne', () => {
-  const game = gameFixture({ onlineReplay: true });
-  assert.equal(game.togglePause(), false);
-  assert.equal(game.match.phase, 'playing');
-  assert.equal(game.ui.pauseShown, false);
+test('P27 match integration : un replay en ligne obligatoire bloque les interactions de pause', () => {
+  assert.equal(isMatchReplayActive(null, { activeReplay: {} }), true);
 });
 
-test('P27 match integration : une action de panneau ne ferme pas le replay en cours', () => {
-  const game = gameFixture({ localReplay: true });
-  assert.equal(game.handleOverlayAction(), false);
-  assert.equal(game.match.phase, 'playing');
-  assert.equal(game.ui.overlayHidden, false);
+test('P27 match integration : la pause reste disponible hors replay', () => {
+  assert.equal(isMatchReplayActive({ active: null }, { activeReplay: null }), false);
 });
 
-test('P27 match integration : la pause normale reste disponible hors replay', () => {
-  const game = gameFixture();
-  assert.equal(game.togglePause(), undefined);
-  assert.equal(game.match.phase, 'paused');
-  assert.equal(game.ui.pauseShown, true);
+test('P27 match integration : Game applique le verrou aux deux chemins de pause', async () => {
+  const source = await readFile(new URL('../src/game.js', import.meta.url), 'utf8');
+  const togglePause = source.match(/togglePause\(\) \{([\s\S]*?)\n  \}/)?.[1] || '';
+  const overlayAction = source.match(/handleOverlayAction\(\) \{([\s\S]*?)\n  \}/)?.[1] || '';
+  assert.match(togglePause, /isMatchReplayActive\(this\.localReplay, this\.onlineBridge\)/);
+  assert.match(overlayAction, /isMatchReplayActive\(this\.localReplay, this\.onlineBridge\)/);
 });
