@@ -179,6 +179,73 @@ export class OnlineAccountClient {
     return result;
   }
 
+  async getContract() {
+    if (!this.hasSession) throw new Error('NOT_AUTHENTICATED');
+    const result = await this.request('/api/contract', { auth: true });
+    const career = result?.career;
+    if (!career || typeof career !== 'object' || !Array.isArray(career.offers)
+      || !Array.isArray(career.history) || !Array.isArray(career.loanOffers)
+      || !Array.isArray(career.loanHistory)) throw new Error('INVALID_CONTRACT_RESPONSE');
+    return result;
+  }
+
+  async signContract({ clubId, salary = 0, durationDays = 180 } = {}) {
+    if (!this.hasSession) throw new Error('NOT_AUTHENTICATED');
+    if (typeof clubId !== 'string' || !clubId.trim()
+      || !Number.isFinite(salary) || salary < 0
+      || !Number.isInteger(durationDays) || durationDays < 1 || durationDays > 3650) {
+      throw new Error('INVALID_CONTRACT_REQUEST');
+    }
+    return this.request('/api/contract/sign', { method: 'POST', auth: true, body: { clubId, salary, durationDays } });
+  }
+
+  async renewContract({ salary, durationDays = 180 } = {}) {
+    if (!this.hasSession) throw new Error('NOT_AUTHENTICATED');
+    if ((salary !== undefined && (!Number.isFinite(salary) || salary < 0))
+      || !Number.isInteger(durationDays) || durationDays < 1 || durationDays > 3650) {
+      throw new Error('INVALID_CONTRACT_REQUEST');
+    }
+    return this.request('/api/contract/renew', { method: 'POST', auth: true, body: { ...(salary === undefined ? {} : { salary }), durationDays } });
+  }
+
+  async terminateContract() {
+    if (!this.hasSession) throw new Error('NOT_AUTHENTICATED');
+    return this.request('/api/contract/terminate', { method: 'POST', auth: true, body: {} });
+  }
+
+  async requestTransferOffer({ toClubId } = {}) {
+    if (!this.hasSession) throw new Error('NOT_AUTHENTICATED');
+    if (typeof toClubId !== 'string' || !toClubId.trim()) throw new Error('INVALID_TRANSFER_REQUEST');
+    return this.request('/api/transfer/offers', { method: 'POST', auth: true, body: { toClubId } });
+  }
+
+  async acceptTransferOffer(offerId) { return this.transferOfferAction(offerId, 'accept'); }
+  async rejectTransferOffer(offerId) { return this.transferOfferAction(offerId, 'reject'); }
+
+  async transferOfferAction(offerId, action) {
+    if (!this.hasSession) throw new Error('NOT_AUTHENTICATED');
+    if (typeof offerId !== 'string' || !/^[a-z0-9-]{8,96}$/i.test(offerId)) throw new Error('INVALID_TRANSFER_OFFER_ID');
+    return this.request('/api/transfer/offers/' + encodeURIComponent(offerId) + '/' + action, { method: 'POST', auth: true, body: {} });
+  }
+
+  async requestLoanOffer({ toClubId, durationDays = 30 } = {}) {
+    if (!this.hasSession) throw new Error('NOT_AUTHENTICATED');
+    if (typeof toClubId !== 'string' || !toClubId.trim()
+      || !Number.isInteger(durationDays) || durationDays < 7 || durationDays > 365) {
+      throw new Error('INVALID_LOAN_REQUEST');
+    }
+    return this.request('/api/loan/offers', { method: 'POST', auth: true, body: { toClubId, durationDays } });
+  }
+
+  async acceptLoanOffer(offerId) { return this.loanOfferAction(offerId, 'accept'); }
+  async rejectLoanOffer(offerId) { return this.loanOfferAction(offerId, 'reject'); }
+
+  async loanOfferAction(offerId, action) {
+    if (!this.hasSession) throw new Error('NOT_AUTHENTICATED');
+    if (typeof offerId !== 'string' || !/^[a-z0-9-]{8,96}$/i.test(offerId)) throw new Error('INVALID_LOAN_OFFER_ID');
+    return this.request('/api/loan/offers/' + encodeURIComponent(offerId) + '/' + action, { method: 'POST', auth: true, body: {} });
+  }
+
   async getAccountSnapshot() {
     if (!this.hasSession) throw new Error('NOT_AUTHENTICATED');
     const result = await this.request('/api/account/snapshot', { auth: true });
