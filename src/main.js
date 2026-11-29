@@ -1384,8 +1384,10 @@ async function startMatch(online = null) {
       cameraZoom: preferences.cameraZoom,
       onCameraMode: (mode) => { preferences.cameraMode = mode; try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {} },
       onCameraZoom: (zoom) => { preferences.cameraZoom = zoom; try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {} },
-      onExitMatch: showMainMenu,
+      onExitMatch: () => { p27Audio.stopAmbience(); showMainMenu(); },
+      onAudioEvent: (eventKey) => { p27Audio.playMatchEffect(eventKey); },
       onMatchEnd: (result) => {
+        p27Audio.stopAmbience();
         if (online) {
           // Online career rewards and season statistics must come from the authoritative
           // server report, never from the local presentation simulation.
