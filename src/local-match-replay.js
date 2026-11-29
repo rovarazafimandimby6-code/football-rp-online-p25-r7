@@ -41,7 +41,9 @@ export class LocalMatchReplay {
     const key = String(shotKey || `unattributed:${Math.floor(at)}`);
     let group = this.pending.find(candidate => candidate.shotKey === key);
     if (group) {
-      if (group.events.length < this.maxEventsPerGroup) group.events.push({ type, at });
+      // Duplicate callbacks and overflow must not keep an old shot group alive forever.
+      if (group.events.some(event => event.type === type) || group.events.length >= this.maxEventsPerGroup) return false;
+      group.events.push({ type, at });
       group.lastEventAt = at;
     } else {
       this.pending.push({ shotKey: key, startedAt: at, lastEventAt: at, events: [{ type, at }] });
