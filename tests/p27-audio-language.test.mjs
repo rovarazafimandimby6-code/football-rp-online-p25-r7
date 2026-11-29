@@ -190,6 +190,25 @@ test('P27 goal commentary adapts to equalizers and a growing lead', () => {
 });
 
 
+test('P27 goal commentary distinguishes taking the lead, extending it and reducing a deficit', () => {
+  const director = new P27CommentaryDirector(
+    { settings: { enabled: true, commentary: 1, commentaryLanguage: 'fr' } },
+    { speech: { speak() {}, cancel() {} }, utteranceFactory: text => ({ text }), now: () => 105000 }
+  );
+  assert.match(director.buildLine('goal', {
+    team: 'blue', score: { blue: 1, red: 0 }
+  }, 'fr'), /prend l’avantage/);
+  assert.match(director.buildLine('goal', {
+    team: 'blue', score: { blue: 2, red: 1 }
+  }, 'fr'), /creuse son avance/);
+  assert.match(director.buildLine('goal', {
+    team: 'red', score: { blue: 1, red: 2 }
+  }, 'fr'), /réduit son retard/);
+  assert.match(director.buildLine('goal', {
+    score: { blue: 3, red: 1 }
+  }, 'fr'), /écart est désormais/);
+});
+
 test('P27 goal commentary names the scorer and identifies the second half', () => {
   const director = new P27CommentaryDirector(
     { settings: { enabled: true, commentary: 1, commentaryLanguage: 'en' } },
