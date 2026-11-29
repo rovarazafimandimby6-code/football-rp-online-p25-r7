@@ -798,6 +798,51 @@ const worker = {
       } catch (error) { return errorResponse(error); }
     }
 
+    // Trusted payroll producer: resolves the club owner and player account
+    // from D1; caller-supplied account IDs are never used as authority.
+    if (url.pathname === "/internal/payroll/settlement") {
+      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
+      if (typeof env.P27_PAYROLL_INGEST_SECRET !== "string" || env.P27_PAYROLL_INGEST_SECRET.length < 32)
+        return json(503, { error: "PAYROLL_INGEST_NOT_CONFIGURED" });
+      let rawBody;
+      try {
+        rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) return json(413, { error: "BODY_TOO_LARGE" });
+      } catch { return json(400, { error: "INVALID_BODY" }); }
+      const validSignature = await verifyCareerIngestSignature(
+        env.P27_PAYROLL_INGEST_SECRET, rawBody, request.headers.get("x-p27-signature"),
+      );
+      if (!validSignature) return json(401, { error: "PAYROLL_INGEST_UNAUTHORIZED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error: "D1_BINDING_MISSING" });
+      let body;
+      try {
+        body = JSON.parse(rawBody);
+        if (!body || typeof body !== "object" || Array.isArray(body) ||
+            typeof body.clubId !== "string" || typeof body.recipientPlayerId !== "string" ||
+            !/^FRP-[0-9]{6}$/.test(body.recipientPlayerId) ||
+            !["salary", "player-bonus"].includes(body.category))
+          throw new Error();
+      } catch { return json(400, { error: "INVALID_PAYROLL_EVENT" }); }
+      try {
+        const clubs = new D1ClubRepository(env.P27_DB);
+        const club = await clubs.getClub(body.clubId);
+        if (!club || !club.ownerAccountId) return json(409, { error: "CLUB_PAYROLL_OWNER_REQUIRED" });
+        const recipient = await env.P27_DB.prepare(
+          "SELECT account_id FROM p27_player_identities WHERE player_id=?"
+        ).bind(body.recipientPlayerId).first();
+        if (!recipient?.account_id) return json(404, { error: "PLAYER_IDENTITY_NOT_FOUND" });
+        const result = await clubs.payPlayerFromClub(club.clubId, club.ownerAccountId, {
+          paymentId: body.paymentId,
+          recipientAccountId: recipient.account_id,
+          amount: body.amount,
+          category: body.category,
+          description: body.description,
+          createdAt: body.createdAt,
+        });
+        return json(result.ok ? 200 : 409, result);
+      } catch (error) { return errorResponse(error); }
+    }
+
     // Trusted match authority only: reward inputs are accepted only with the
     // timestamped HMAC used by the career-result ingestion boundary.
     if (url.pathname === "/internal/matches/reward") {
