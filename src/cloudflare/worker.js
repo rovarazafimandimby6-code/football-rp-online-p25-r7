@@ -458,6 +458,13 @@ const worker = {
   async fetch(request, env = {}) {
     const url = new URL(request.url);
 
+    // Economic outbox rows are client-controlled proposals, not proof of a valid
+    // transaction. Keep client settlement closed until trusted event producers
+    // and an atomic D1 settlement repository are deployed.
+    if (url.pathname === "/api/economy/sync") {
+      return json(405, { error: "ECONOMIC_SYNC_NOT_AVAILABLE" });
+    }
+
     if (request.method === "GET" && url.pathname === "/health") {
       return json(200, {
         ok: true,
