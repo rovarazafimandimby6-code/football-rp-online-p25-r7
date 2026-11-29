@@ -44,6 +44,13 @@ test('P27 sponsoring : réserve les budgets 60/25/15 et paie le contrat club en 
     assert.equal(f.service.getContracts({ recipientId: clubId })[0].status, 'completed');
     assert.equal(f.service.audit().ok, true, JSON.stringify(f.service.audit().issues));
     assert.equal(f.service.state.remainingBudget.clubs, 50000);
+    const restarted = new P27SponsorshipService(path.join(f.directory, 'sponsorship'), {
+      clubFinanceService: f.clubFinanceService,
+      progressionStore: f.progressionStore,
+      programBudget: 100000
+    });
+    assert.equal(restarted.getContracts({ recipientId: clubId })[0].status, 'completed');
+    assert.equal(restarted.audit().ok, true, JSON.stringify(restarted.audit().issues));
   } finally { f.cleanup(); }
 });
 
