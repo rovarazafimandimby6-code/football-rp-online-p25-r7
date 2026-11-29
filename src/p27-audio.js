@@ -182,6 +182,7 @@ export class P27CommentaryDirector {
     this.lastSpokenAt = 0;
     this.lastEventAt = new Map();
     this.lastLineByEvent = new Map();
+    this.lastPhraseByEvent = new Map();
     this.disposed = false;
   }
 
@@ -224,7 +225,8 @@ export class P27CommentaryDirector {
     const minGap = eventKey === 'goal' ? 0 : priority >= 70 ? 2200 : 4200;
     if (now - this.lastSpokenAt < minGap) return false;
     if (eventKey === 'pass' && !detail.lofted && now - this.lastSpokenAt < 9000) return false;
-    let line = this.buildLine(eventKey, detail, language);
+    const phrase = this.buildLine(eventKey, detail, language);
+    let line = phrase;
     if (!line) return false;
     if (Number.isFinite(detail.minute) && detail.minute > 0 && !['goal', 'kickoff'].includes(eventKey)) {
       line = language === 'fr' ? `${detail.minute}e minute. ${line}` : `${detail.minute} minutes. ${line}`;
@@ -242,6 +244,7 @@ export class P27CommentaryDirector {
       this.lastSpokenAt = now;
       this.lastEventAt.set(eventKey, now);
       this.lastLineByEvent.set(eventKey, line);
+      this.lastPhraseByEvent.set(eventKey, phrase);
       return true;
     } catch (_) {
       return false;
