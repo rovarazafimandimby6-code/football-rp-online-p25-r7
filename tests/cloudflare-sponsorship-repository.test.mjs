@@ -92,3 +92,42 @@ test("D1 sponsor reservation and ledger settlement roll back together on ledger 
     assert.equal(fixture.db.prepare("SELECT COUNT(*) AS n FROM p27_economic_operations").get().n,0);
   }finally{fixture.close();}
 });
+
+test("D1 sponsor bonus requires trusted evidence, pays once and preserves reserved budget",async()=>{
+  const fixture=new SqliteD1();
+  try{
+    const repo=new D1SponsorshipRepository(fixture,{now:()=>at});
+    assert.equal((await repo.reserveContract(contract())).ok,true);
+    const evidence="a".repeat(64);
+    const validated=await repo.validateBonus("sponsor-contract-01",{
+      bonusId:"clean-sheet-01",eventId:"match-proof-0001",amount:150,
+      evidenceHash:evidence,validatedBy:"match-authority",now:at+500
+    });
+    assert.equal(validated.ok,true);
+    const duplicate=await repo.validateBonus("sponsor-contract-01",{
+      bonusId:"clean-sheet-01",eventId:"match-proof-0001",amount:150,
+      evidenceHash:evidence,validatedBy:"match-authority",now:at+500
+    });
+    assert.equal(duplicate.duplicate,true);
+    const paid=await repo.settleBonus("sponsor-contract-01","clean-sheet-01",{now:at+501});
+    assert.equal(paid.ok,true);
+    assert.equal((await repo.settleBonus("sponsor-contract-01","clean-sheet-01",{now:at+501})).duplicate,true);
+    assert.equal(fixture.db.prepare("SELECT coins FROM p27_player_progression WHERE account_id=?").get(account).coins,250);
+    const pool=fixture.db.prepare("SELECT available,reserved,spent FROM p27_sponsor_program_pools WHERE pool_id='players'").get();
+    assert.deepEqual({...pool},{available:8800,reserved:1050,spent:150});
+  }finally{fixture.close();}
+});
+
+test("D1 sponsor close releases unused bonus reserve after all fixed checkpoints are paid",async()=>{
+  const fixture=new SqliteD1();
+  try{
+    const repo=new D1SponsorshipRepository(fixture,{now:()=>at});
+    assert.equal((await repo.reserveContract(contract())).ok,true);
+    for(const milestone of ["activation","mid-season","end-season"])
+      assert.equal((await repo.settleInstallment("sponsor-contract-01",milestone,{now:at+3000})).ok,true);
+    const closed=await repo.closeContract("sponsor-contract-01",{now:at+3000});
+    assert.deepEqual(closed,{ok:true,released:200,status:"completed"});
+    assert.equal(fixture.db.prepare("SELECT reserved FROM p27_sponsor_program_pools WHERE pool_id='players'").get().reserved,0);
+    assert.equal(fixture.db.prepare("SELECT status FROM p27_sponsor_contracts WHERE contract_id=?").get("sponsor-contract-01").status,"completed");
+  }finally{fixture.close();}
+});
