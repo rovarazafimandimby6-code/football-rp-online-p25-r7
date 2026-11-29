@@ -1087,3 +1087,58 @@ test('P27 replay : une parade exceptionnelle déclenche une séquence commune pl
   assert.equal(state.replay.score.red, room.score.red);
   assert.equal(room.goalPauseMs, 3_500);
 });
+
+
+test('P27 replay : un poteau déclenche un replay différé après la fenêtre de regroupement', () => {
+  let now = 1_000_000;
+  const manager = new RoomManager({ now: () => now });
+  const created = manager.create();
+  manager.join(created.id);
+  const room = manager.rooms.get(created.id);
+  const shooter = [...room.players.values()].find(player => !player.isBot);
+  room.ball.x = 27.5; room.ball.y = 0.36; room.ball.z = 3.1;
+  room.ball.vx = 10; room.ball.vy = 0; room.ball.vz = 0;
+  room.ball.lastShotPlayerId = shooter.id;
+  room.ball.lastShotTeam = shooter.team;
+  room.ball.lastShotAt = room.elapsedMs;
+
+  now += 50;
+  manager.tick(0.05);
+  assert.ok(room.events.some(event => event.type === 'goalpost'));
+  assert.equal(room.replay?.status, undefined);
+  assert.equal(room.pendingReplayOpportunity?.events[0].type, 'goalpost');
+
+  for (let index = 0; index < 18; index++) {
+    now += 50;
+    manager.tick(0.05);
+  }
+  assert.equal(room.pendingReplayOpportunity, null);
+  assert.equal(room.replay.type, 'woodwork');
+  assert.equal(room.replay.status, 'playing');
+  assert.equal(room.replay.durationMs, 3_500);
+});
+
+test('P27 replay : un but dans la fenêtre de regroupement reste prioritaire sur le montant', () => {
+  let now = 2_000_000;
+  const manager = new RoomManager({ now: () => now });
+  const created = manager.create();
+  manager.join(created.id);
+  const room = manager.rooms.get(created.id);
+  const shooter = [...room.players.values()].find(player => !player.isBot);
+  room.ball.x = 27.5; room.ball.y = 0.36; room.ball.z = 3.1;
+  room.ball.vx = 10; room.ball.vy = 0; room.ball.vz = 0;
+  room.ball.lastShotPlayerId = shooter.id;
+  room.ball.lastShotTeam = shooter.team;
+  room.ball.lastShotAt = room.elapsedMs;
+  now += 50;
+  manager.tick(0.05);
+  assert.ok(room.pendingReplayOpportunity);
+
+  room.ball.x = 27.5; room.ball.y = 0.36; room.ball.z = 0;
+  room.ball.vx = 10; room.ball.vy = 0; room.ball.vz = 0;
+  now += 50;
+  manager.tick(0.05);
+  assert.equal(room.pendingReplayOpportunity, null);
+  assert.equal(room.replay.type, 'goal');
+  assert.equal(room.replay.durationMs, 4_000);
+});
