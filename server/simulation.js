@@ -38,23 +38,12 @@ export function prepareRoomKickoff(room, team) {
   room.kickoffTeam = team;
   room.kickoffPlayerId = kicker.id;
   room.kickoffPending = true;
-  room.kickoffUntil = (Number(room.lastTickAt) || Date.now()) + 1_200;
-  if (Number.isFinite(room.startedAt)) room.startedAt += 1_200;
-  room.kickoffDeadline = room.kickoffUntil + 5_000;
+  room.kickoffUntil = 0;
+  room.kickoffDeadline = 0;
   room.nextKickoffTeam = null;
   return true;
 }
 
-export function completeRoomKickoff(room, player, now) {
-  if (!room.kickoffPending || !player || player.id !== room.kickoffPlayerId) return false;
-  const extraWait = Math.max(0, Number(now) - Number(room.kickoffUntil || now));
-  if (Number.isFinite(room.startedAt)) room.startedAt += extraWait;
-  room.kickoffPending = false;
-  room.kickoffUntil = 0;
-  room.kickoffDeadline = 0;
-  room.events.push({ type: 'kickoff', team: player.team, playerId: player.id, at: room.elapsedMs });
-  return true;
-}
 
 function kick(room, player, action) {
   const b = room.ball;
@@ -103,6 +92,17 @@ export function applyPlayerAction(room, player, action, now) {
 
 export function stepRoomSimulation(room, dt) {
   const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.05);
+  if (room.kickoffPending) {
+    const kicker = room.players.get(room.kickoffPlayerId);
+    if (kicker && kicker.isOnPitch !== false) {
+      room.ball.ownerId = kicker.id;
+      room.ball.lastTouchTeam = null;
+      room.events.push({ type: 'kickoff', team: kicker.team, playerId: kicker.id, at: room.elapsedMs });
+    }
+    room.kickoffPending = false;
+    room.kickoffUntil = 0;
+    room.kickoffDeadline = 0;
+  }
   // Après un but, conserver un court arrêt de jeu : les joueurs et le ballon
   // restent figés pendant la célébration avant la reprise automatique.
   if (room.goalPauseMs > 0) {
