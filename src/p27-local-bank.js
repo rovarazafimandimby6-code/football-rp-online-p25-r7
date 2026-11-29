@@ -21,10 +21,22 @@ export class P27LocalBank {
       accountKeys.add(this.key(row.ownerType,row.ownerId));
     }
     for(const op of value.operations){
-      if(!op||!validId(op.id,75)||!['player','club'].includes(op.ownerType)||!validId(op.ownerId,64)||!['deposit','withdraw'].includes(op.action)||!validAmount(op.amount)||!['prepared','source-posted','completed'].includes(op.status)||operationIds.has(op.id))throw new Error('LOCAL_BANK_STORE_CORRUPT');
+      if(!op||!validId(op.id,75)||!['player','club'].includes(op.ownerType)||!validId(op.ownerId,64)||!['deposit','withdraw'].includes(op.action)||!validAmount(op.amount)||!['prepared','source-posted','completed'].includes(op.status)||!Number.isSafeInteger(op.createdAt)||op.createdAt<0||operationIds.has(op.id)||!accountKeys.has(this.key(op.ownerType,op.ownerId)))throw new Error('LOCAL_BANK_STORE_CORRUPT');
       operationIds.add(op.id);
     }
-    return {version:1,accounts:value.accounts,operations:value.operations,history:value.history.slice(-10000)};
+    const operationsById=new Map(value.operations.map(op=>[op.id,op]));
+    const historyIds=new Set();
+    for(const item of value.history){
+      const op=item&&operationsById.get(item.id);
+      if(!item||!validId(item.id,75)||historyIds.has(item.id)||!op||op.status!=='completed'||
+          item.ownerType!==op.ownerType||item.ownerId!==op.ownerId||item.action!==op.action||
+          item.amount!==op.amount||item.createdAt!==op.createdAt)throw new Error('LOCAL_BANK_STORE_CORRUPT');
+      historyIds.add(item.id);
+    }
+    for(const op of value.operations){
+      if((op.status==='completed')!==historyIds.has(op.id))throw new Error('LOCAL_BANK_STORE_CORRUPT');
+    }
+    return {version:1,accounts:value.accounts,operations:value.operations,history:value.history};
   }
   persist(next){try{this.storage.setItem(this.storageKey,JSON.stringify(next));this.state=next;return true;}catch{return false;}}
   key(type,id){return type+':'+id;}
