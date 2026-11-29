@@ -138,7 +138,7 @@ test("owner-scoped finance writes and reads reject a non-owner without changing 
     assert.equal(receipts[0].owner_id,"club-alpha");
     assert.equal(receipts[0].operation_type,"club-finance-entry");
     const entries=db.db.prepare("SELECT direction,category,amount,currency FROM p27_economic_entries").all();
-    assert.deepEqual(entries,[{direction:"debit",category:"shop-purchase",amount:100,currency:"coins"}]);
+    assert.deepEqual(entries.map(row=>({...row})),[{direction:"debit",category:"shop-purchase",amount:100,currency:"coins"}]);
   } finally {db.close();}
 });
 

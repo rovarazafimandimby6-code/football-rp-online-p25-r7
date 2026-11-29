@@ -183,7 +183,7 @@ export class D1ClubRepository {
         ).bind(operationId,actorAccountId,clubId,payloadHash,at),
         this.db.prepare(
           "INSERT INTO p27_economic_entries (operation_id,entry_index,owner_type,owner_id,direction,category,amount,currency,created_at) " +
-          "SELECT ?,0,'club',?,?,?,?,'coins',? WHERE EXISTS " +
+          "SELECT ?,0,'club',?,?,?,?,'coins',? WHERE changes()=1 AND EXISTS " +
           "(SELECT 1 FROM p27_economic_operations WHERE operation_id=?)"
         ).bind(operationId,clubId,economicDirection,economicCategory,amount,at,operationId),
       );
