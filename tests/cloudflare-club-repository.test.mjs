@@ -219,11 +219,32 @@ test("D1 settlement pays player bonuses and salaries atomically with balanced im
     assert.equal(salary.playerBalance,1600);
     const entries=db.db.prepare("SELECT operation_id,entry_index,owner_type,owner_id,direction,category,amount FROM p27_economic_entries ORDER BY operation_id,entry_index").all();
     assert.equal(entries.length,4);
-    assert.deepEqual(entries.map(row=>({...row})).sort((a,b)=>a.category.localeCompare(b.category)||a.entry_index-b.entry_index),[
-      {operation_id:entries[0].operation_id,entry_index:0,owner_type:"club",owner_id:"club-alpha",direction:"debit",category:"player-bonus",amount:350},
-      {operation_id:entries[0].operation_id,entry_index:1,owner_type:"player",owner_id:"FRP-000002",direction:"credit",category:"player-bonus",amount:350},
-      {operation_id:entries[2].operation_id,entry_index:0,owner_type:"club",owner_id:"club-alpha",direction:"debit",category:"salary",amount:1000},
-      {operation_id:entries[2].operation_id,entry_index:1,owner_type:"player",owner_id:"FRP-000002",direction:"credit",category:"salary",amount:1000}
+    const payments = new Map();
+    for (const entry of entries) {
+      const pair = payments.get(entry.operation_id) || [];
+      pair.push({...entry});
+      payments.set(entry.operation_id,pair);
+    }
+    assert.equal(payments.size,2);
+    const byCategory = new Map();
+    for (const pair of payments.values()) {
+      assert.equal(pair.length,2);
+      const [debit,credit] = pair.sort((a,b)=>a.entry_index-b.entry_index);
+      assert.equal(debit.entry_index,0);
+      assert.equal(debit.owner_type,"club");
+      assert.equal(debit.owner_id,"club-alpha");
+      assert.equal(debit.direction,"debit");
+      assert.equal(credit.entry_index,1);
+      assert.equal(credit.owner_type,"player");
+      assert.equal(credit.owner_id,"FRP-000002");
+      assert.equal(credit.direction,"credit");
+      assert.equal(debit.category,credit.category);
+      assert.equal(debit.amount,credit.amount);
+      byCategory.set(debit.category,{amount:debit.amount});
+    }
+    assert.deepEqual([...byCategory.entries()].sort(),[
+      ["player-bonus",{amount:350}],
+      ["salary",{amount:1000}]
     ]);
     assert.throws(()=>db.db.prepare("UPDATE p27_economic_entries SET amount=1"),/ECONOMIC_ENTRY_IMMUTABLE/);
   } finally {db.close();}
