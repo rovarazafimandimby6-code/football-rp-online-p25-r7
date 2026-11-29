@@ -31,7 +31,7 @@ export class EconomicSyncOutbox {
     const state=this.read();if(state.operations.length>=this.maxEntries)throw Error('ECONOMIC_OUTBOX_FULL');
     const operationId=this.operationIdFactory();if(!validId(operationId)||state.operations.some(row=>row.operationId===operationId))throw Error('ECONOMIC_OUTBOX_OPERATION_ID_INVALID');
     const operation={operationId,accountId,ownerType,ownerId,type,sequence:state.nextSequence,entries:clone(entries),metadata:clone(metadata),createdAt:this.now(),attempts:0};
-    validateOperation(operation);if(new TextEncoder().encode(JSON.stringify(operation)).length>MAX_TRANSACTION_BYTES)throw Error('ECONOMIC_OUTBOX_OPERATION_TOO_LARGE');
+    try { validateOperation(operation); } catch { throw Error('ECONOMIC_OUTBOX_OPERATION_INVALID'); }\n    if(new TextEncoder().encode(JSON.stringify(operation)).length>MAX_TRANSACTION_BYTES)throw Error('ECONOMIC_OUTBOX_OPERATION_TOO_LARGE');
     state.operations.push(operation);state.nextSequence++;this.write(state);return clone(operation);
   }
   pending(limit=50){return clone(this.read().operations.slice(0,Math.max(1,Math.min(200,Number(limit)||50))));}
