@@ -117,7 +117,7 @@ export class RoomManager {
       const room = {
         ...state, players,
         stoppageLedger: snapshot.stoppageLedger || createPeriodStoppageLedger(),
-        goalPauseStartedAt: Number.isFinite(snapshot.goalPauseStartedAt) ? snapshot.goalPauseStartedAt : (Number(snapshot.goalPauseMs) > 0 ? now - Math.max(0, 1_800 - Number(snapshot.goalPauseMs)) : null),
+        goalPauseStartedAt: Number(snapshot.goalPauseMs) > 0 ? now - Math.max(0, 1_800 - Number(snapshot.goalPauseMs)) : null,
         // Preserve elapsed match time, halftime recovery and any pending kickoff countdown.
         startedAt: snapshot.phase === 'lobby' ? null : now - snapshot.elapsedMs - elapsedHalftimeBeforeRecovery + restoredKickoffRemainingMs,
         lastTickAt: now, updatedAt: now,
