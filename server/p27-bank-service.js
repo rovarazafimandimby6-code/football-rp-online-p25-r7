@@ -176,6 +176,47 @@ export class P27BankService {
       if(count!==1)issues.push({type:'duplicate-bank-history-entry',operationId:id,count});
       if(!this.state.operations.some(op=>op.id===id))issues.push({type:'orphan-bank-history-entry',operationId:id});
     }
+    // Verify that every completed bank operation is reflected in the
+    // authoritative current-account ledger, not only in the savings journal.
+    for(const op of this.state.operations){
+      if(op.status!=='completed') continue;
+      const expectedDirection=op.action==='deposit'?'spend':'credit';
+      if(op.ownerType==='player'){
+        const progression=this.progressionStore.get(op.ownerId);
+        if(Array.isArray(progression.coinTransactions)){
+          const tx=progression.coinTransactions.find(item=>item.id===`bank-${op.id}`);
+          if(!tx) issues.push({type:'bank-player-source-entry-missing',operationId:op.id});
+          else if(tx.direction!==expectedDirection||tx.amount!==op.amount)
+            issues.push({type:'bank-player-source-entry-conflict',operationId:op.id});
+        }
+      }else{
+        const account=this.clubFinanceService.store.getAccount(op.ownerId);
+        const entry=account?.entries.find(item=>item.id===`bank-${op.id}`);
+        const direction=op.action==='deposit'?'expense':'income';
+        if(!entry) issues.push({type:'bank-club-source-entry-missing',operationId:op.id});
+        else if(entry.direction!==direction||entry.amount!==op.amount||entry.referenceId!==op.id||entry.createdAt!==op.createdAt)
+          issues.push({type:'bank-club-source-entry-conflict',operationId:op.id});
+      }
+    }
+    // Detect source-ledger entries whose bank operation was lost.
+    for(const account of this.clubFinanceService.store.accounts.values()){
+      for(const entry of account.entries||[]){
+        if(!entry.id.startsWith('bank-')) continue;
+        const operationId=entry.referenceId;
+        const op=this.state.operations.find(item=>item.id===operationId);
+        if(!op||op.ownerType!=='club'||op.ownerId!==account.clubId)
+          issues.push({type:'bank-orphan-club-source-entry',clubId:account.clubId,entryId:entry.id});
+      }
+    }
+    for(const player of this.progressionStore.state?.players||[]){
+      for(const tx of player.progression?.coinTransactions||[]){
+        if(!tx.id.startsWith('bank-')) continue;
+        const operationId=tx.id.slice('bank-'.length);
+        const op=this.state.operations.find(item=>item.id===operationId);
+        if(!op||op.ownerType!=='player'||op.ownerId!==player.accountId)
+          issues.push({type:'bank-orphan-player-source-entry',accountId:player.accountId,entryId:tx.id});
+      }
+    }
     for(const account of this.state.accounts){
       const key=this.key(account.ownerType,account.ownerId),expected=expectedBalances.get(key)||0;
       if(!Number.isSafeInteger(account.savings)||account.savings<0)issues.push({type:'invalid-savings-balance',ownerType:account.ownerType,ownerId:account.ownerId});
