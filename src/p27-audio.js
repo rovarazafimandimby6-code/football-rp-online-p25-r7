@@ -202,8 +202,10 @@ export class P27CommentaryDirector {
     }
     if (eventKey === 'save' && player) return language === 'fr' ? `${baseLine} ${player} !` : `${baseLine} ${player}!`;
     if (eventKey === 'foul' && player) return language === 'fr' ? `${baseLine} Faute de ${player}.` : `${baseLine} Foul by ${player}.`;
+    if (eventKey === 'shot' && Number(detail.buildupPasses) >= 3) return language === 'fr' ? `Belle combinaison collective, ${player || 'un joueur'} conclut l’action par une frappe !` : `A great team move, finished with a shot by ${player || 'a player'}!`;
     if (eventKey === 'shot' && player && Number(detail.power) >= 0.75) return language === 'fr' ? `${player} déclenche une frappe puissante !` : `${player} unleashes a powerful shot!`;
     if (eventKey === 'pass' && detail.lofted) return language === 'fr' ? 'Une longue balle aérienne pour renverser le jeu.' : 'A long ball over the top to switch play.';
+    if (eventKey === 'pass' && Number(detail.passStreak) >= 3) return language === 'fr' ? `Belle séquence collective de ${team}, le jeu se construit patiemment.` : `A patient passing move from ${team}, building the attack nicely.`;
     if (eventKey === 'pass') return language === 'fr' ? `Le jeu se construit pour ${team}.` : `The move is building for ${team}.`;
     if (eventKey === 'tackle' && player) return language === 'fr' ? `Belle intervention de ${player}.` : `A good challenge from ${player}.`;
     return baseLine;
