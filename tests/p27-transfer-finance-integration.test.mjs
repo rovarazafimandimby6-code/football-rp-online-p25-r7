@@ -42,8 +42,8 @@ test('P27 mercato-finances : un transfert accepté est réconcilié et audité a
   assert.equal(replay.posted,0);
   const fromAccount=restarted.store.getAccount(from.id);
   const toAccount=restarted.store.getAccount(to.id);
-  assert.equal(fromAccount.totalExpenses,event.fee);
-  assert.equal(toAccount.totalIncome,event.fee);
+  assert.equal(fromAccount.totalIncome,event.fee);
+  assert.equal(toAccount.totalExpenses,event.fee);
   const restoredAudit=auditP27World({
    clubs,transferState:transferStore.state,financeAccounts:restarted.store.listAccounts(),
    financeJournal:restarted.transferJournal,expectedClubCount:156
