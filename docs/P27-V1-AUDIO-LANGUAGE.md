@@ -11,7 +11,7 @@
 ## Implémentation commencée
 
 - `src/p27-language.js` : normalisation des langues, dictionnaire de base et application des libellés marqués.
-- `src/p27-audio.js` : gestionnaire audio léger, effets procéduraux et directeur de commentaire contextuel FR/EN utilisant la synthèse vocale native du navigateur lorsqu'une voix système est disponible.
+- `src/p27-audio.js` : gestionnaire audio léger, volumes centralisés, effets procéduraux et directeur de commentaire contextuel FR/EN utilisant la synthèse vocale native du navigateur lorsqu'une voix système est disponible.\n- Les sons de gameplay passent par ce gestionnaire : le volume des effets et la coupure générale s'appliquent aussi aux tonalités historiques du moteur.
 - `src/main.js` : écran Paramètres connecté aux préférences persistantes ; retour au menu sans réinitialiser la carrière.
 - `p27-game-ui.css` : présentation compacte adaptée au hub mobile.
 - `tests/p27-audio-language.test.mjs` : tests unitaires et intégration des réglages.
@@ -19,7 +19,7 @@
 ## Limites explicites — non validé comme terminé
 
 - Le dictionnaire actuel couvre les libellés des paramètres, pas encore l'ensemble des écrans du jeu.
-- Aucun fichier audio réaliste de ballon, filet, public, ambiance de stade ou de voix de commentateur n'a encore été ajouté au dépôt. Les effets actuels sont des signaux synthétisés légers, pas des enregistrements réalistes.
+- Aucun fichier audio réaliste de ballon, filet, public, ambiance de stade ou de voix de commentateur n'a encore été ajouté au dépôt. Les effets actuels sont des signaux synthétisés légers, pas des enregistrements réalistes.\n- Le gestionnaire possède les fonctions de lecture/bouclage/arrêt d'une piste d'ambiance, mais aucune ressource d'ambiance n'est encore fournie ni démarrée en match : le curseur d'ambiance ne produit donc pas encore de son réel.
 - Les événements réels du moteur transmettent minute virtuelle, score, période, nom du club, équipe et joueur lorsque ces informations sont disponibles. Le directeur priorise les buts, arrêts et poteaux, limite les interventions et alterne les formulations.
 - Les séquences de trois passes ou plus sont reconnues comme construction collective. Une récupération réussie sur un porteur adverse ouvre une fenêtre de 12 secondes réelles pour identifier une contre-attaque ; elle est refermée après le tir, une faute, un but, un coup d'envoi ou un changement d'équipe.
 - Les tirs transmettent leur distance au but et leur statut cadré selon le même seuil que les statistiques du match. Le commentateur peut donc qualifier une frappe cadrée de près de grosse occasion, sans prétendre qu'un tir non cadré l'est.
@@ -31,9 +31,9 @@
 ## Ordre de réalisation restant
 
 1. Étendre le dictionnaire à tous les écrans V1 et vérifier les textes malagasy/français.
-2. Ajouter des ressources courtes sous licence compatible : ballon, tirs, poteaux, filet, sifflet, UI.
+2. Vérifier les licences et intégrer des ressources courtes : ballon, tirs, poteaux, filet, sifflet et interface.
 3. Ajouter et intégrer les ressources audio réelles sous licence compatible, sans remplacer les effets provisoires avant vérification.
-4. Ajouter une boucle d'ambiance de stade légère, activée uniquement pendant un match.
+4. Fournir puis raccorder une boucle d'ambiance de stade légère, activée uniquement pendant un match et arrêtée à la sortie/fin du match.
 5. Tester la synthèse vocale sur Android, puis remplacer/compléter par des voix FR/EN enregistrées de qualité si les ressources et licences sont validées.
 6. Vérifier la mise en cache, la reprise après interruption, les volumes et la consommation mémoire sur Android.
 7. Exécuter la suite complète et tester sur téléphone.
