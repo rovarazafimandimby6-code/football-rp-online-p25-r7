@@ -301,6 +301,6 @@ test('P27 gameplay tones are delegated to the audio manager instead of bypassing
   assert.ok(game.includes("this.onAudioTone = typeof callbacks.onAudioTone === 'function'"));
   assert.ok(game.includes('if (this.onAudioTone) {'));
   assert.ok(main.includes('onAudioTone: (tone) => { p27Audio.playTone(tone); }'));
-  assert.ok(main.includes('onAudioEvent: (eventKey, detail) => { p27Commentary.commentate(eventKey, detail); }'));
-  assert.ok(!main.includes('p27Audio.playMatchEffect(eventKey)'));
+  assert.ok(main.includes("onAudioEvent: (eventKey, detail) => { if (eventKey === 'save') p27Audio.playMatchEffect(eventKey); p27Commentary.commentate(eventKey, detail); }"));
+  assert.ok(!game.includes('this.playTone(420, 0.09)'));
 });
