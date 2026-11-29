@@ -92,17 +92,6 @@ export function applyPlayerAction(room, player, action, now) {
 
 export function stepRoomSimulation(room, dt) {
   const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.05);
-  if (room.kickoffPending) {
-    const kicker = room.players.get(room.kickoffPlayerId);
-    if (kicker && kicker.isOnPitch !== false) {
-      room.ball.ownerId = kicker.id;
-      room.ball.lastTouchTeam = null;
-      room.events.push({ type: 'kickoff', team: kicker.team, playerId: kicker.id, at: room.elapsedMs });
-    }
-    room.kickoffPending = false;
-    room.kickoffUntil = 0;
-    room.kickoffDeadline = 0;
-  }
   // Après un but, conserver un court arrêt de jeu : les joueurs et le ballon
   // restent figés pendant la célébration avant la reprise automatique.
   if (room.goalPauseMs > 0) {
