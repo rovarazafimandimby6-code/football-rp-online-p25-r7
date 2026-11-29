@@ -476,7 +476,6 @@ export class Game {
       this.ui.hideOverlay();
       this.ui.setStatus('2E PÉRIODE — COUP D\'ENVOI');
       this.emitAudioEvent('kickoff');
-      this.playTone(760, 0.22);
     } else if (this.match.phase === 'fulltime') {
       this.match.reset();
       this.playerMatchStats = this.createPlayerMatchStats();
@@ -558,7 +557,6 @@ export class Game {
     }
     this.match.recordEvent('pass', passer.team, passer.name);
     this.emitAudioEvent('pass', { team: passer.team, playerName: passer.name, lofted });
-    this.playTone(230, 0.07);
 
     // Changement automatique vers le coéquipier receveur
     // Football RP : une passe ne transfère jamais le contrôle humain au receveur.
@@ -609,7 +607,6 @@ export class Game {
     if (shotOnTarget) {
       this.match.stats[shooter.team].onTarget++;
     }
-    this.playTone(170, 0.11, 0.08);
     return true;
   }
 
@@ -684,7 +681,6 @@ export class Game {
       this.match.recordEvent('foul', player.team, player.name);
       this.ui.setStatus(`FAUTE — COUP FRANC ${victim.team === 'blue' ? 'BLEU' : 'ROUGE'}`);
       this.emitAudioEvent('foul', { team: player.team, playerName: player.name });
-      this.playTone(540, 0.16);
       this.handleBallEvent({ type: 'freekick', team: victim.team, foulingTeam: player.team, x: victim.pos.x, z: victim.pos.z });
       return;
     }
@@ -719,7 +715,6 @@ export class Game {
       this.match.recordEvent('tackle', player.team, player.name);
       this.ui.setStatus(`TACLE RÉUSSI (${player.name})`);
       this.emitAudioEvent('tackle', { team: player.team, playerName: player.name });
-      this.playTone(300, 0.07);
     } else if (opponentCarrier && distBall < 2.15) {
       // Un tacle manqué peut dévier le ballon, sans attribuer automatiquement la possession.
       const dx = this.ball.pos.x - player.pos.x;
@@ -808,7 +803,6 @@ export class Game {
       const label = ev.scoringTeam === 'blue' ? 'BUT POUR LES BLEUS !' : 'BUT POUR LES ROUGES !';
       this.ui.setStatus(label);
       this.emitAudioEvent('goal', { team: ev.scoringTeam, teamName: this.commentaryTeamNames[ev.scoringTeam], score: { blue: this.match.blueScore, red: this.match.redScore }, playerName: this.ball.lastTouchPlayer?.name || '' });
-      this.playTone(880, 0.28, 0.08);
       for (const p of this.players) {
         if (p.team === ev.scoringTeam) p.triggerAnim('celebrate', 2.0);
       }
@@ -935,8 +929,8 @@ export class Game {
           this.weather.rainFrictionFactor,
           {
             attackDirection: this.ai.attackDirection,
-            onBounce: () => { this.emitAudioEvent('bounce'); this.playTone(120, 0.04, 0.025); },
-            onPostHit: () => { this.ui.setStatus('POTEAU !'); this.emitAudioEvent('post'); this.playTone(520, 0.14); },
+            onBounce: () => { this.emitAudioEvent('bounce'); },
+            onPostHit: () => { this.ui.setStatus('POTEAU !'); this.emitAudioEvent('post'); },
             onSave: (gk) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); const defendedGoalX = (this.ai.attackDirection[gk.team] || (gk.team === 'blue' ? 1 : -1)) > 0 ? -PITCH.HALF_L : PITCH.HALF_L; this.emitAudioEvent('save', { team: gk.team, playerName: gk.name, distanceToGoal: Math.abs(defendedGoalX - this.ball.pos.x) }); },
             onInterception: (p) => {
               this.match.stats[p.team].interceptions++;
