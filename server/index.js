@@ -622,8 +622,9 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
     if (req.method === 'GET' && stateMatch) {
       const since = Number(url.searchParams.get('sinceSequence'));
       const afterEventId = Number(url.searchParams.get('afterEventId') || 0);
+      const afterReplayId = url.searchParams.get('afterReplayId') || null;
       if (Number.isSafeInteger(since) && since >= -1) {
-        const delta = manager.getDelta(stateMatch[1], { afterSequence: since, afterEventId: Number.isSafeInteger(afterEventId) ? afterEventId : 0 });
+        const delta = manager.getDelta(stateMatch[1], { afterSequence: since, afterEventId: Number.isSafeInteger(afterEventId) ? afterEventId : 0, afterReplayId });
         if (!delta.changed) { res.writeHead(204, { 'cache-control': 'no-store', 'x-room-sequence': String(delta.state.sequence) }); return res.end(); }
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-room-sequence': String(delta.state.sequence) });
         return res.end(JSON.stringify(delta));
