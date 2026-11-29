@@ -14,7 +14,7 @@ test('P27 remplacements IA : attend la seconde partie du match', () => {
   assert.equal(result, null);
 });
 
-test('P27 remplacements IA : choisit le joueur fatigué et le meilleur remplaçant réel du même poste', () => {
+test('P27 remplacements IA : choisit le joueur fatigué et le meilleur remplaçant réel, quel que soit son poste', () => {
   const tired = player('tired','red','MID',0.2,72);
   const result = selectAISubstitution({
     team: 'red', players: [player('fit','red','DEF',0.9), tired],
@@ -37,9 +37,14 @@ test('P27 remplacements IA : protège le footballeur contrôlé et permet les ro
   })?.incoming.id, 'reserve');
 });
 
-test('P27 remplacements IA : aucun changement si le banc réel ne propose pas le même poste', () => {
+test('P27 remplacements IA : bloque le retour avant dix minutes de temps de match', () => {
   assert.equal(selectAISubstitution({
     team: 'red', players: [player('tired','red','GK',0.1)],
-    bench: [player('reserve','red','DEF',1)], elapsedRatio: 0.8
+    bench: [{ ...player('reserve','red','DEF',1), lastSubstitutedOutAt: 900 }], elapsedRatio: 0.8, elapsedMatchSeconds: 1499
   }), null);
+  const eligible = selectAISubstitution({
+    team: 'red', players: [player('tired','red','GK',0.1)],
+    bench: [{ ...player('reserve','red','DEF',1), lastSubstitutedOutAt: 900 }], elapsedRatio: 0.8, elapsedMatchSeconds: 1500
+  });
+  assert.equal(eligible?.incoming.id, 'reserve');
 });
