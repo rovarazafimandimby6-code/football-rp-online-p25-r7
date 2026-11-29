@@ -293,3 +293,14 @@ test('P27 commentator does not use a known mismatched installed voice', () => {
   assert.equal(director.commentate('goal', { score: { blue: 1, red: 0 } }), false);
   assert.equal(spoken.length, 0);
 });
+
+
+test('P27 gameplay tones are delegated to the audio manager instead of bypassing master settings', () => {
+  const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.ok(game.includes("this.onAudioTone = typeof callbacks.onAudioTone === 'function'"));
+  assert.ok(game.includes('if (this.onAudioTone) {'));
+  assert.ok(main.includes('onAudioTone: (tone) => { p27Audio.playTone(tone); }'));
+  assert.ok(main.includes('onAudioEvent: (eventKey, detail) => { p27Commentary.commentate(eventKey, detail); }'));
+  assert.ok(!main.includes('p27Audio.playMatchEffect(eventKey)'));
+});
