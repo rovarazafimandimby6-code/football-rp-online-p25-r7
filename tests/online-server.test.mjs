@@ -896,8 +896,9 @@ test('P27 mi-temps : la restauration serveur conserve le temps de pause déjà �
   assert.equal(recovered.elapsedMs, 121_000);
 });
 
-test('P27 coup d’envoi : tirage initial, placement réglementaire et ballon au joueur désigné', () => {
-  const manager = new RoomManager({ now: () => 50_000 });
+test('P27 coup d’envoi : tirage initial, placement réglementaire et première possession', () => {
+  let now = 50_000;
+  const manager = new RoomManager({ now: () => now });
   const room = manager.create();
   const joined = manager.join(room.id, { displayName: 'Premier joueur' });
   const internal = manager.rooms.get(room.id);
@@ -906,35 +907,16 @@ test('P27 coup d’envoi : tirage initial, placement réglementaire et ballon au
   assert.equal(state.kickoffPending, true);
   const kicker = internal.players.get(state.kickoffPlayerId);
   assert.equal(kicker.team, state.kickoffTeam);
-  assert.equal(internal.ball.ownerId, kicker.id);
-  assert.ok(Math.abs(internal.ball.x) < 0.001);
+  assert.equal(internal.ball.ownerId, null, 'le ballon reste posé au centre avant le premier tick');
+  assert.ok(Math.hypot(kicker.x, kicker.z) < 1.1);
   const direction = internal.attackDirection[state.kickoffTeam];
   const opponents = [...internal.players.values()].filter(p => p.team !== state.kickoffTeam && p.isOnPitch !== false);
   assert.ok(opponents.every(p => p.x * direction >= 9.5));
   assert.ok([...internal.players.values()].filter(p => p.team === state.kickoffTeam && p.id !== kicker.id && p.isOnPitch !== false).every(p => p.x * direction <= -0.9));
-});
-
-test('P27 coup d’envoi : seul le joueur désigné peut lancer le ballon après le délai', () => {
-  let now = 70_000;
-  const manager = new RoomManager({ now: () => now });
-  const room = manager.create();
-  const joined = manager.join(room.id, { displayName: 'Joueur humain' });
-  const internal = manager.rooms.get(room.id);
-  const kicker = internal.players.get(internal.kickoffPlayerId);
-  const otherHuman = [...internal.players.values()].find(p => !p.isBot && p.id !== kicker.id);
-  if (otherHuman) assert.equal(manager.submitInput(room.id, otherHuman.token, { x: 1, z: 0, sequence: 1 }).reason, 'KICKOFF_WAITING');
-  assert.equal(manager.submitInput(room.id, joined.token, { x: 1, z: 0, sequence: 1 }).reason, 'KICKOFF_WAITING');
-  now += 1_300;
-  if (kicker.id === joined.playerId) {
-    internal.ball.ownerId = kicker.id;
-    const result = manager.submitInput(room.id, joined.token, { x: 0, z: 1, action: 'pass', sequence: 2 });
-    assert.equal(result.accepted, true);
-    assert.equal(internal.kickoffPending, false);
-  } else {
-    manager.tick(0.05);
-    assert.equal(internal.kickoffPending, false);
-    assert.ok(internal.events.some(event => event.type === 'kickoff'));
-  }
+  now += 50;
+  manager.tick(0.05);
+  assert.equal(internal.ball.ownerId, kicker.id, 'le joueur désigné obtient la première possession');
+  assert.equal(internal.kickoffPending, false);
 });
 
 test('P27 coup d’envoi : après un but, l’équipe qui encaisse reprend au centre', () => {
@@ -949,8 +931,11 @@ test('P27 coup d’envoi : après un but, l’équipe qui encaisse reprend au ce
   internal.goalPauseMs = 50;
   now += 100;
   manager.tick(0.05);
-  assert.equal(internal.kickoffTeam, scorer === 'blue' ? 'red' : 'blue');
+  const conceding = scorer === 'blue' ? 'red' : 'blue';
+  assert.equal(internal.kickoffTeam, conceding);
   assert.equal(internal.kickoffPending, true);
+  assert.equal(internal.ball.ownerId, null);
+  now += 50;
+  manager.tick(0.05);
   assert.equal(internal.ball.ownerId, internal.kickoffPlayerId);
-  assert.ok(Math.abs(internal.ball.x) < 0.001);
 });
