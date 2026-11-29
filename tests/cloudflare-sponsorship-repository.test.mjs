@@ -137,6 +137,35 @@ test("D1 sponsor bonus requires trusted evidence, pays once and preserves reserv
   }finally{fixture.close();}
 });
 
+test("D1 club sponsorship updates both treasury balance and immutable club finance history",async()=>{
+  const fixture=new SqliteD1();
+  try{
+    fixture.db.prepare("UPDATE p27_sponsor_program_pools SET allocation=10000,available=10000 WHERE pool_id='clubs'").run();
+    fixture.db.prepare("INSERT INTO p27_clubs (club_id,owner_account_id,ownership_revision,created_at,updated_at) VALUES ('club-001',?,0,?,?)")
+      .run(account,"2026-11-29T00:00:00.000Z","2026-11-29T00:00:00.000Z");
+    fixture.db.prepare("INSERT INTO p27_club_finance_accounts (club_id,opening_balance,balance,revision,created_at,updated_at) VALUES ('club-001',500,500,0,?,?)")
+      .run("2026-11-29T00:00:00.000Z","2026-11-29T00:00:00.000Z");
+    const repo=new D1SponsorshipRepository(fixture,{now:()=>at});
+    const clubContract=contract({id:"club-sponsor-01",contractType:"club-main",poolId:"clubs",recipientType:"club",recipientId:"club-001"});
+    assert.equal((await repo.reserveContract(clubContract)).ok,true);
+    assert.equal((await repo.settleInstallment("club-sponsor-01","activation",{now:at})).ok,true);
+    const claim=await repo.validateBonus("club-sponsor-01",{
+      bonusId:"club-clean-sheet",eventId:"club-match-proof",amount:100,
+      evidenceHash:"b".repeat(64),validatedBy:"match-authority",now:at+500
+    });
+    assert.equal(claim.ok,true);
+    assert.equal((await repo.settleBonus("club-sponsor-01","club-clean-sheet",{now:at+501})).ok,true);
+    const treasury=fixture.db.prepare("SELECT balance FROM p27_club_finance_accounts WHERE club_id='club-001'").get();
+    assert.equal(treasury.balance,900);
+    const history=fixture.db.prepare("SELECT category,amount,direction FROM p27_club_finance_entries WHERE club_id='club-001' ORDER BY created_at,entry_id").all();
+    assert.equal(history.length,2);
+    assert.deepEqual(history.map(x=>[x.category,x.amount,x.direction]),[
+      ["sponsorship",300,"income"],["sponsorship",100,"income"]
+    ]);
+    assert.equal(fixture.db.prepare("SELECT COUNT(*) AS n FROM p27_economic_entries WHERE owner_type='club' AND owner_id='club-001'").get().n,2);
+  }finally{fixture.close();}
+});
+
 test("D1 sponsor close releases unused bonus reserve after all fixed checkpoints are paid",async()=>{
   const fixture=new SqliteD1();
   try{
