@@ -1,5 +1,5 @@
 import { ClubManager } from './club-manager.js';
-import { P27AudioManager } from './p27-audio.js';
+import { P27AudioManager, P27CommentaryDirector } from './p27-audio.js';
 import { normalizeGameLanguage, normalizeCommentaryLanguage, p27Text } from './p27-language.js';
 import { P27LocalEconomy } from './p27-local-economy.js';
 import { P27LocalBank } from './p27-local-bank.js';
@@ -361,7 +361,7 @@ selectedFormation = preferences.formation || '2-2';
 selectedBenchSize = preferences.benchSize || 5;
 selectedHomeStarterClubId = preferences.homeStarterClubId;
 selectedHomeStarterIds = preferences.homeStarterIds;
-const p27Audio = new P27AudioManager(preferences.audio);
+const p27Audio = new P27AudioManager(preferences.audio);\nconst p27Commentary = new P27CommentaryDirector(p27Audio);
 if (typeof document !== 'undefined') {
   document.addEventListener('click', event => {
     if (event.target?.closest?.('button,[role="button"]')) p27Audio.playUiClick();
@@ -1384,8 +1384,8 @@ async function startMatch(online = null) {
       cameraZoom: preferences.cameraZoom,
       onCameraMode: (mode) => { preferences.cameraMode = mode; try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {} },
       onCameraZoom: (zoom) => { preferences.cameraZoom = zoom; try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {} },
-      onExitMatch: () => { p27Audio.stopAmbience(); showMainMenu(); },
-      onAudioEvent: (eventKey) => { p27Audio.playMatchEffect(eventKey); },
+      onExitMatch: () => { p27Audio.stopAmbience(); p27Commentary.speech?.cancel?.(); showMainMenu(); },
+      onAudioEvent: (eventKey, detail) => { p27Audio.playMatchEffect(eventKey); p27Commentary.commentate(eventKey, detail); },
       onMatchEnd: (result) => {
         p27Audio.stopAmbience();
         if (online) {
