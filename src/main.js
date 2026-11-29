@@ -2,6 +2,7 @@ import { ClubManager } from './club-manager.js';
 import { PlayerProfileStore } from './player-profile.js';
 import { listP27Players } from './p27-player-library.js';
 import { buildP27Rankings } from './p27-rankings.js';
+import { buildP27ServerMercatoView } from './p27-server-mercato.js';
 import { LocalPlayerProfile } from './local-player-profile.js';
 import { CareerManager } from './career-manager.js';
 import { syncCareerPlayerRoster } from './career-roster-sync.js';
@@ -85,6 +86,8 @@ const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTra
 syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
 let game = null;
 let pendingOnlineMatch = null;
+let activeMenuPage = 'home';
+let serverMercatoRequestSequence = 0;
 const accountClient = new OnlineAccountClient({ baseUrl: location.origin });
 let pendingAccountRecoveryPreview = null;
 accountClient.restoreSession();
@@ -109,6 +112,7 @@ void accountClient.resumeCookieSession().then(async () => {
     }
   }
   void profileSyncCoordinator.flush();
+  if (activeMenuPage === 'mercato') renderPage('mercato');
   const button = document.querySelector('[data-action="account-recovery-preview"]');
   if (button) button.disabled = false;
 }).catch(() => {});
@@ -409,6 +413,7 @@ async function loadServerCompetitionOverview() {
 }
 
 function renderPage(page = 'home') {
+  activeMenuPage = page;
   syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
   if (page !== 'results') resultsRequestSequence++;
   disposeAvatarPreview();
@@ -599,6 +604,12 @@ ${renderGoogleProtectionCard({ compact: true })}
       <button class="small-action" data-action="account-recovery-restore" disabled>RESTAURER MA CARRIÈRE</button>
       <p class="notice" id="account-recovery-status" aria-live="polite">${accountClient.hasSession ? 'Compte connecté : vérification disponible.' : 'Connectez le compte associé à votre joueur pour vérifier sa sauvegarde.'}</p></section>`;
   } else if (page === 'mercato') {
+    if (accountClient.hasSession) {
+      title.textContent = 'Mercato & contrats';
+      subtitle.textContent = 'Votre carrière professionnelle synchronisée sur le serveur.';
+      content.innerHTML = '<section class="competition-panel"><p class="notice">Chargement de votre carrière serveur…</p></section>';
+      void loadServerMercato();
+    } else {
     career.refreshContractStatus();
     career.refreshOfferStatuses();
     const clubsList = clubs.listClubs();
@@ -615,6 +626,7 @@ ${renderGoogleProtectionCard({ compact: true })}
       <section class="competition-panel contract-panel"><div class="panel-heading"><div><span class="eyebrow">SITUATION PROFESSIONNELLE</span><h2>Mon contrat</h2></div><span class="local-tag">CARRIÈRE LOCALE</span></div>${hasActiveContract?`<div class="contract-details"><b>${escapeHTML(currentClub?.name || career.contract.clubId)}</b><span>Salaire : ${career.contract.salary.toLocaleString('fr-FR')} crédits / semaine</span><span>Signé le ${dateLabel(career.contract.signedAt)} · Expire le ${dateLabel(career.contract.expiresAt)}</span><small>${salaryStatus?.paymentBeforeExpiry ? 'Prochain versement estimé : ' + dateLabel(salaryStatus.nextPaymentAt) + ' · ' + (salaryStatus.daysUntilPayment === 0 ? 'échéance atteinte' : 'dans ' + salaryStatus.daysUntilPayment + ' jour(s)') : 'Aucun versement hebdomadaire prévu avant la fin du contrat.'}</small><small>Statut : ${escapeHTML(career.getContractStatus()?.status || career.contract.status)} · ${career.getContractStatus()?.daysRemaining || 0} jour(s) restant(s)</small><div class="contract-actions"><label>Nouveau salaire / semaine<input id="renew-contract-salary" type="number" min="0" max="100000" value="${career.contract.salary}"></label><button class="small-action" data-action="renew-contract">RENOUVELER · 180 JOURS</button><button class="text-cta" data-action="terminate-contract">RÉSILIER LE CONTRAT</button></div></div>`:`<p class="notice">Vous n'avez pas encore de contrat. Choisissez un club pour commencer votre carrière.</p><div class="sign-contract-row"><label>Club<select id="contract-club">${clubsList.map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)} · niveau ${c.rating}</option>`).join('')}</select></label><label>Salaire / semaine<input id="contract-salary" type="number" min="0" max="100000" value="120"></label><button class="primary-cta" data-action="sign-contract">SIGNER MON PREMIER CONTRAT</button></div>`}</section>
       <section class="competition-panel market-panel"><div class="panel-heading"><div><span class="eyebrow">OFFRES DES CLUBS</span><h2>Table des négociations</h2></div><button class="small-action" data-page="players">BIBLIOTHÈQUE DES JOUEURS</button><button class="small-action" data-action="generate-offers" ${hasActiveContract?'':'disabled'}>SOLLICITER DES OFFRES</button></div>${pending.length?`<div class="offer-list">${pending.map(offer=>{const club=clubs.getClub(offer.fromClubId);return `<article class="offer-card"><div class="offer-heading"><b>${escapeHTML(club?.name||offer.fromClubId)}</b><span>OFFRE EN ATTENTE</span></div><div class="offer-terms"><label>Salaire / semaine<input type="number" min="0" max="100000" id="salary-${escapeHTML(offer.id)}" value="${offer.salary}"></label><label>Indemnité de transfert<input type="number" min="0" max="1000000" id="fee-${escapeHTML(offer.id)}" value="${offer.fee}"></label></div><div class="offer-actions"><button class="small-action" data-action="negotiate-offer" data-offer="${escapeHTML(offer.id)}">NÉGOCIER</button><button class="small-action accept-action" data-action="accept-offer" data-offer="${escapeHTML(offer.id)}" ${open?'':'disabled'}>ACCEPTER</button><button class="text-cta" data-action="reject-offer" data-offer="${escapeHTML(offer.id)}">REFUSER</button></div></article>`;}).join('')}</div>`:`<div class="empty-fixtures"><b>Aucune offre en attente</b><p>${hasActiveContract?'Sollicitez les clubs pour recevoir des propositions de démonstration.':'Signez d’abord un contrat pour accéder au marché.'}</p></div>`}</section>
       <section class="competition-panel market-history"><div class="panel-heading"><div><span class="eyebrow">JOURNAL DE CARRIÈRE</span><h2>Historique</h2></div></div>${history.length?`<div class="history-list">${history.map(item=>`<div><b>${item.type==='signing'?'Signature':item.type==='transfer'?'Transfert':item.type==='renewal'?'Renouvellement':item.type==='termination'?'Résiliation':item.type==='contract-expired'?'Fin de contrat':item.type==='salary'?'Salaire':'Match'}</b><span>${item.type==='signing'?`Contrat avec ${escapeHTML(clubs.getClub(item.clubId)?.name||item.clubId)}`:item.type==='transfer'?`${escapeHTML(clubs.getClub(item.from)?.name||item.from||'Sans club')} → ${escapeHTML(clubs.getClub(item.to)?.name||item.to)}`:item.type==='renewal'?`Contrat renouvelé avec ${escapeHTML(clubs.getClub(item.clubId)?.name||item.clubId)} · ${item.salary} crédits / semaine`:item.type==='termination'?`Contrat résilié · ${escapeHTML(clubs.getClub(item.clubId)?.name||item.clubId)}`:item.type==='contract-expired'?`Contrat arrivé à échéance · ${escapeHTML(clubs.getClub(item.clubId)?.name||item.clubId)}`:item.type==='salary'?`${item.periods} semaine(s) payée(s) · +${item.amount.toLocaleString('fr-FR')} crédits`:`${item.result==='win'?'Victoire':item.result==='draw'?'Match nul':'Défaite'} · ${item.goals||0} but(s)`}</span><small>${dateLabel(item.date)}</small></div>`).join('')}</div>`:`<p class="notice">Votre historique apparaîtra ici après vos signatures et transferts.</p>`}</section><p class="notice">Mode prototype hors ligne : les offres sont générées localement à partir des niveaux des clubs. Aucun joueur réel, club réel ou serveur de transfert n'est connecté.</p>`;
+    }
   } else {
     const labels = {rankings:['Classements','Les classements seront alimentés par les résultats officiels une fois le système de compétition connecté.'],community:['Communauté','Les profils en ligne, invitations et interactions sociales nécessitent le serveur multijoueur.']};
     const [t,d] = labels[page] || ['Module','Ce module sera disponible dans une prochaine version.'];
@@ -1071,7 +1083,9 @@ menu.addEventListener('click', event => {
   if (playerCard && event.target.closest('.player-card-details')) return;
   if (playerCard) { const index = Number(playerCard.dataset.playerProfile); selectedPlayerProfile = Number.isInteger(index) ? playerLibraryProfiles[index] || null : null; playerProfileReturnPage = playerCard.dataset.profileOrigin || 'players'; renderPage('player-detail'); return; }
   const action = event.target.closest('[data-action]')?.dataset.action;
-  if (action === 'retry-rankings') { loadServerRankings(document.getElementById('ranking-division')?.value || 'all', document.getElementById('ranking-conference')?.value || 'all'); }
+  if (action === 'retry-server-mercato') { void loadServerMercato(); }
+  else if (action?.startsWith('server-')) { void performServerMercatoAction(action, event.target); }
+  else if (action === 'retry-rankings') { loadServerRankings(document.getElementById('ranking-division')?.value || 'all', document.getElementById('ranking-conference')?.value || 'all'); }
   else if (action === 'players-load-more') { playerLibraryLimit += 24; filterPlayerLibrary(); }
   else if (action === 'open-player-profile') { const index = Number(event.target.closest('[data-player-profile]')?.dataset.playerProfile); selectedPlayerProfile = Number.isInteger(index) ? playerLibraryProfiles[index] || null : null; renderPage('player-detail'); }
   else if (action === 'back-player-library') { selectedPlayerProfile = null; renderPage(playerProfileReturnPage); }
