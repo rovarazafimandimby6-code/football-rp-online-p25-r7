@@ -485,7 +485,7 @@ export class Game {
   }
 
   handleOverlayAction() {
-    if (this.localReplay?.active || this.onlineBridge?.activeReplay) return false;
+    if (isMatchReplayActive(this.localReplay, this.onlineBridge)) return false;
     if (this.onlineBridge && this.match.phase === 'fulltime') { this.onExitMatch?.(); return; }
     if (this.onlineBridge && this.match.phase === 'halftime') { this.ui.hideOverlay(); return; }
     if (this.match.phase === 'paused') {
