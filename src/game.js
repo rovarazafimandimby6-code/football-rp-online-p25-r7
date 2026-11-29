@@ -109,7 +109,7 @@ export class Game {
           const replay = state.replay;
           if (replay?.status === 'playing' && replay.id !== this.onlineReplayId) {
             this.onlineReplayId = replay.id;
-            const replayLabel = replay.type === 'goal' ? 'BUT' : replay.type === 'exceptional-save' ? 'PARADE EXCEPTIONNELLE' : 'ACTION IMPORTANTE';
+            const replayLabel = replay.type === 'goal' ? 'BUT' : replay.type === 'exceptional-save' ? 'PARADE EXCEPTIONNELLE' : replay.type === 'woodwork' ? 'POTEAU / BARRE' : replay.type === 'important-chance' ? 'OCCASION IMPORTANTE' : 'ACTION IMPORTANTE';
             this.ui?.setStatus?.(`REPLAY · ${replayLabel}`);
           } else if (replay?.status === 'completed' && replay.id === this.onlineReplayId) {
             this.ui?.setStatus?.('FIN DU REPLAY · REPRISE DU MATCH');
