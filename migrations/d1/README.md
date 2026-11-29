@@ -80,3 +80,6 @@ This migration is storage groundwork only. There is no D1 economic repository, a
 
 
 Migration 0015 strengthens the receipt schema without enabling settlement. Operation receipts cannot be updated or deleted. If an operation has a second entry, D1 requires entry 0 to exist first and requires the second entry to have the same amount, the opposite direction and a different owner. Single-entry operations remain permitted for explicitly authorized issuance/sink flows. The Worker still has no economic-sync endpoint and no balance application; this constraint layer is not a payment processor.
+
+
+Economic receipt integrity is covered by `tests/economic-sync-migrations.test.mjs`, which applies migrations 0001, 0014 and 0015 to in-memory SQLite and verifies valid single/pair entries, pair rejection cases, receipt/entry immutability, foreign-key enforcement and duplicate operation IDs. This test validates schema constraints only; it does not simulate authenticated Worker settlement or balance application.
