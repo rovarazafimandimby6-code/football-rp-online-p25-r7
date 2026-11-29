@@ -608,14 +608,18 @@ export class RoomManager {
         room.period = 3;
         room.startedAt = now - maxMs;
         room.elapsedMs = maxMs;
-        room.phase = 'halftime';
-        room.halftimeKind = 'extra-time-start';
-        room.halftimeUntil = now + EXTRA_TIME_BREAK_MS;
+        room.phase = 'playing';
+        room.halftimeKind = null;
+        room.halftimeUntil = null;
         room.halftimeReady = { blue: false, red: false };
         room.periodEndPendingSince = null;
         room.events.push({ type: 'extra-time-start', at: room.elapsedMs });
-        for (const player of room.players.values()) player.input = { x: 0, z: 0, sprint: false };
+        for (const player of room.players.values()) {
+          player.input = { x: 0, z: 0, sprint: false };
+          player.vx = 0; player.vz = 0;
+        }
         resetRoomBall(room);
+        prepareRoomKickoff(room, room.firstKickoffTeam || 'blue');
       } else if (endReached && room.period === 3) {
         room.elapsedMs = periodEndMs;
         closePeriodStoppage(room.stoppageLedger || (room.stoppageLedger = createPeriodStoppageLedger()), 'extra-time-first');
@@ -669,6 +673,15 @@ export class RoomManager {
           prepareRoomKickoff(room, room.firstKickoffTeam === 'blue' ? 'red' : 'blue');
           
         }
+      }
+      if (room.phase === 'playing' && room.kickoffPending) {
+        room.lastTickAt = now;
+        room.updatedAt = now;
+        for (const player of room.players.values()) player.input = { x: 0, z: 0, sprint: false };
+        for (const event of room.events) if (!Number.isSafeInteger(event.id)) event.id = room.nextEventId++;
+        room.sequence++;
+        if (now - (this.lastCheckpointAt.get(id) ?? 0) >= 1_000) checkpointRooms.push(room);
+        continue;
       }
       if (room.phase === 'playing') {
         room.updatedAt = now;
