@@ -562,3 +562,27 @@ test('P27 mercato : refuse une fenêtre avec espaces périphériques sans créer
   assert.equal(service.state.transfers.length,0);
  }finally{f.cleanup();}
 });
+
+
+test('P27 finance : refuse un journal de reprise de transferts incohérent ou ambigu au redémarrage',()=>{
+ const validTransfer={id:'journal-transfer-001',fromClubId:'club-b',toClubId:'club-a',fee:900,
+  createdAt:1700000000000,debitPosted:true,creditPosted:true,status:'completed'};
+ const validWage={id:'journal-wage-001',clubId:'club-a',amount:500,createdAt:1700000000000,posted:false};
+ const cases=[
+  {name:'duplicate transfer id',transfers:[validTransfer,validTransfer],playerWages:[]},
+  {name:'credit without debit',transfers:[{...validTransfer,debitPosted:false,creditPosted:true,status:'pending'}],playerWages:[]},
+  {name:'completed without both checkpoints',transfers:[{...validTransfer,creditPosted:false,status:'pending'}],playerWages:[]},
+  {name:'missing transfer timestamp',transfers:[(({createdAt,...rest})=>rest)(validTransfer)],playerWages:[]},
+  {name:'duplicate wage id',transfers:[],playerWages:[validWage,validWage]},
+  {name:'missing wage timestamp',transfers:[],playerWages:[(({createdAt,...rest})=>rest)(validWage)]}
+ ];
+ for(const item of cases){
+  const f=setup();
+  try{
+   writeFileSync(path.join(f.directory,'transfer-finance-journal.json'),
+    JSON.stringify({version:1,transfers:item.transfers,playerWages:item.playerWages}));
+   assert.throws(()=>new JsonClubFinanceService(f.directory,{clubs:[...f.manager.clubs.values()]}),
+    /TRANSFER_FINANCE_JOURNAL_CORRUPT/,item.name);
+  }finally{f.cleanup();}
+ }
+});
