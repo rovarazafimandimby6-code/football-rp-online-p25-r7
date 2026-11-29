@@ -364,7 +364,7 @@ export class RoomManager {
     if (room.replayBuffer.length > 90) room.replayBuffer.splice(0, room.replayBuffer.length - 90);
   }
 
-  beginReplay(room, now, type, durationMs) {
+  beginReplay(room, now, type, durationMs, actionEvents = []) {
     const frames = (room.replayBuffer || []).slice(-Math.ceil(durationMs / 50));
     this.captureReplayFrame(room);
     const replayFrames = [...frames, ...(room.replayBuffer || []).slice(-1)];
@@ -373,6 +373,7 @@ export class RoomManager {
       type, status: 'playing', durationMs,
       startedAt: now, endsAt: now + durationMs, frames: replayFrames,
       score: { ...room.score },
+      actionEvents: actionEvents.map(event => ({ type: event.type, at: event.at })),
     };
     room.goalPauseMs = durationMs;
     room.goalPauseStartedAt = now;
@@ -573,7 +574,7 @@ export class RoomManager {
         if (room.goalPauseMs <= 0) this.updateBots(room);
         if (room.goalPauseMs <= 0) this.captureReplayFrame(room);
         const scoreBeforeStep = { ...room.score };
-        const priorReplayEvents = new Set(room.events.filter(event => ['save', 'goalpost', 'crossbar'].includes(event.type)));
+        const priorReplayEvents = new Set(room.events.filter(event => ['save', 'goalpost', 'crossbar', 'one-on-one-miss', 'goal-line-clearance'].includes(event.type)));
         const goalPauseBeforeStep = room.goalPauseMs;
         stepRoomSimulation(room, Math.min(Math.max(dt, elapsedSinceTick), 0.05));
         if (room.score.blue !== scoreBeforeStep.blue || room.score.red !== scoreBeforeStep.red) {
@@ -583,26 +584,36 @@ export class RoomManager {
         } else {
           const newReplayEvents = room.events.filter(event =>
             !priorReplayEvents.has(event) &&
-            (event.type === 'goalpost' || event.type === 'crossbar' || (event.type === 'save' && event.exceptional === true))
+            (
+              (['goalpost', 'crossbar', 'one-on-one-miss', 'goal-line-clearance'].includes(event.type) &&
+                event.shooterId && Number.isFinite(event.shotAt)) ||
+              (event.type === 'save' && event.exceptional === true && event.shooterId && Number.isFinite(event.shotAt))
+            )
           );
           for (const event of newReplayEvents) {
             const shotKey = `${event.shooterId || 'unknown'}:${Number.isFinite(event.shotAt) ? event.shotAt : event.at}`;
             if (room.pendingReplayOpportunity && room.pendingReplayOpportunity.shotKey === shotKey) {
               room.pendingReplayOpportunity.events.push({ type: event.type, at: event.at });
+              room.pendingReplayOpportunity.lastEventAt = now;
             } else {
               room.pendingReplayOpportunity = {
                 shotKey, shooterId: event.shooterId || null, startedAt: now,
-                events: [{ type: event.type, at: event.at }],
+                events: [{ type: event.type, at: event.at }], lastEventAt: now,
               };
             }
           }
           // Keep the live action running briefly so a rebound goal or a second
           // woodwork contact is folded into one replay rather than split in two.
-          if (room.pendingReplayOpportunity && now - room.pendingReplayOpportunity.startedAt >= 900) {
-            const types = room.pendingReplayOpportunity.events.map(event => event.type);
-            const replayType = types.includes('save') ? 'exceptional-save' : 'woodwork';
+          if (room.pendingReplayOpportunity && now - (room.pendingReplayOpportunity.lastEventAt || room.pendingReplayOpportunity.startedAt) >= 900) {
+            const opportunity = room.pendingReplayOpportunity;
+            const types = opportunity.events.map(event => event.type);
+            const replayType = types.includes('save')
+              ? 'exceptional-save'
+              : types.some(type => type === 'goalpost' || type === 'crossbar')
+                ? 'woodwork'
+                : 'important-chance';
             room.pendingReplayOpportunity = null;
-            this.beginReplay(room, now, replayType, 3_500);
+            this.beginReplay(room, now, replayType, 3_500, opportunity.events);
           }
         }
         if (goalPauseBeforeStep <= 0 && room.goalPauseMs > 0) {
