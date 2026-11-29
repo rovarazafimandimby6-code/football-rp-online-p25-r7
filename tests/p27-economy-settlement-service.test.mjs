@@ -118,3 +118,34 @@ test('P27 économie : billetterie, primes de compétition et bonus validés rejo
     assert.equal(f.clubFinanceService.store.balance(clubId),before + 3000 + 9000 - 400);
   } finally { f.cleanup(); }
 });
+
+test('P27 économie : détecte les débits et crédits orphelins sans journal de règlement',()=>{
+ const f=setup();try{
+  const clubId=DEFAULT_CLUBS[0].id;
+  const paid=f.service.payPlayerFromClub({
+   paymentId:'orphan-audit-payment',clubId,accountId:'orphan-audit-player',
+   amount:275,category:'player-bonus',description:'Prime audit',createdAt:4000
+  });
+  assert.equal(paid.ok,true);
+  f.service.state.payments=[];
+  const audit=f.service.audit();
+  assert.equal(audit.ok,false);
+  assert.ok(audit.issues.some(issue=>issue.type==='orphan-player-payment-debit'));
+  assert.ok(audit.issues.some(issue=>issue.type==='orphan-player-payment-credit'));
+ }finally{f.cleanup();}
+});
+
+test('P27 économie : vérifie les métadonnées exactes du débit du club',()=>{
+ const f=setup();try{
+  const clubId=DEFAULT_CLUBS[0].id;
+  f.service.payPlayerFromClub({
+   paymentId:'metadata-audit-payment',clubId,accountId:'metadata-player',
+   amount:125,category:'player-bonus',description:'Prime metadata',createdAt:5000
+  });
+  const account=f.clubFinanceService.store.accounts.get(clubId);
+  account.entries.find(entry=>entry.id==='player-payment-out-metadata-audit-payment').createdAt++;
+  const audit=f.service.audit();
+  assert.equal(audit.ok,false);
+  assert.ok(audit.issues.some(issue=>issue.type==='payment-debit-entry-invalid'));
+ }finally{f.cleanup();}
+});
