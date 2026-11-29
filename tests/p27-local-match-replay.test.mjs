@@ -123,3 +123,12 @@ test('P27 local replay : ne sort pas un replay en concurrence pendant la lecture
   replay.noteOpportunity('one-on-one-miss', 'shot-b', 110);
   assert.equal(replay.takePending(500), null);
 });
+
+test('P27 local replay : garde le type sauvetage sur la ligne et lui donne la priorité de classification', () => {
+  const replay = new LocalMatchReplay({ groupingWindowMs: 900 });
+  replay.noteOpportunity('one-on-one-miss', 'shot-line', 1_000);
+  replay.noteOpportunity('goal-line-clearance', 'shot-line', 1_200);
+  const pending = replay.takePending(2_100);
+  assert.equal(pending.type, 'goal-line-clearance');
+  assert.deepEqual(pending.events.map(event => event.type), ['one-on-one-miss', 'goal-line-clearance']);
+});
