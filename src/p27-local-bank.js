@@ -56,13 +56,15 @@ export class P27LocalBank {
     const type=ownerType,id=ownerId,opId=operationId;
     if(!['player','club'].includes(type)||!validId(id,64)||!validId(opId,75)||!['deposit','withdraw'].includes(action)||!validAmount(amount))return {ok:false,reason:'invalid-bank-transfer'};
     const at=this.now();if(!Number.isSafeInteger(at)||at<0)return {ok:false,reason:'invalid-time'};
-    let account=this.getAccount(type,id);if(!account)return {ok:false,reason:'bank-persistence-failed'};
     let op=this.state.operations.find(x=>x.id===opId);
     if(op&&(op.ownerType!==type||op.ownerId!==id||op.action!==action||op.amount!==amount))return {ok:false,reason:'transaction-id-conflict'};
+    const currentBalance=this.balance(type,id);
+    if(!Number.isSafeInteger(currentBalance)||currentBalance<0)return {ok:false,reason:'source-account-not-found'};
+    let account=this.getAccount(type,id);if(!account)return {ok:false,reason:'bank-persistence-failed'};
     if(op?.status==='completed')return {ok:true,duplicate:true,account:copy(account)};
     if(!op){
       if(action==='withdraw'&&account.savings<amount)return {ok:false,reason:'insufficient-savings'};
-      if(action==='deposit'&&this.balance(type,id)<amount)return {ok:false,reason:'insufficient-funds'};
+      if(action==='deposit'&&currentBalance<amount)return {ok:false,reason:'insufficient-funds'};
       op={id:opId,ownerType:type,ownerId:id,action,amount,status:'prepared',createdAt:at};
       const next=copy(this.state);next.operations.push(op);if(!this.persist(next))return {ok:false,reason:'bank-persistence-failed'};
     }
