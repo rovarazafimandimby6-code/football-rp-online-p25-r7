@@ -87,7 +87,11 @@ test('P27 local replay : preserves queued opportunities across begin and finish'
   replay.render(game, 5_500);
   replay.finish();
   assert.equal(replay.pending.length, 1);
-  assert.equal(replay.takePending(5_600).events[0].type, 'one-on-one-miss');
+  assert.ok(replay.frames.length > 0, 'frames remain buffered for the queued replay');
+  const second = replay.takePending(5_600);
+  assert.equal(second.events[0].type, 'one-on-one-miss');
+  assert.equal(replay.begin(game, second.type, 3_500, 5_600, second.events), true);
+  assert.ok(replay.active.frames.length > 1, 'the next replay has captured movement frames');
 });
 
 test('P27 local replay : a goal clears pending chance replays', () => {
