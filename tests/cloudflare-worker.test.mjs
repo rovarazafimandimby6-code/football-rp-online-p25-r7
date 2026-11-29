@@ -160,6 +160,15 @@ test("sponsor pool funding requires the separate administrator token", async () 
   }), { P27_ADMIN_TOKEN: "a".repeat(64) });
   assert.equal(invalidToken.status, 401);
   assert.equal((await invalidToken.json()).error, "ADMIN_UNAUTHORIZED");
+
+  const validToken = "a".repeat(64);
+  const authorizedButNoDatabase = await worker.fetch(request("/internal/sponsors/pools/fund", {
+    method: "POST", headers: {
+      "content-type": "application/json", authorization: "Bearer " + validToken,
+    }, body,
+  }), { P27_ADMIN_TOKEN: validToken });
+  assert.equal(authorizedButNoDatabase.status, 503);
+  assert.equal((await authorizedButNoDatabase.json()).error, "D1_BINDING_MISSING");
 });
 
 test("payroll and player bonus settlement requires a separate trusted HMAC authority", async () => {
