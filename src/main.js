@@ -26,7 +26,8 @@ function refreshFullscreenControls() {
   const active = Boolean(document.fullscreenElement);
   for (const button of fullscreenButtons) {
     button.setAttribute('aria-pressed', String(active));
-    button.setAttribute('aria-label', active ? 'Quitter le plein écran' : 'Passer en plein écran');
+    button.hidden = active;
+    button.setAttribute('aria-label', 'Passer en plein écran');
     const label = button.querySelector('span');
     if (label) label.textContent = active ? 'QUITTER PLEIN ÉCRAN' : 'PLEIN ÉCRAN';
   }
