@@ -499,6 +499,30 @@ test('P27 réconciliation : vérifie aussi les horodatages des écritures écono
 });
 
 
+
+test('P27 finance : refuse les identifiants source invalides sans corrompre le journal persistant',()=>{
+ const clubA=DEFAULT_CLUBS[0],clubB=DEFAULT_CLUBS[1];
+ const events=[
+  {id:'  ',type:'transfer',fromClubId:clubA.id,toClubId:clubB.id,fee:500,at:1000},
+  {id:'x'.repeat(129),type:'salary-payment',clubId:clubA.id,amount:200,at:1000}
+ ];
+ const f=setup({events});
+ try {
+  const transfers=f.service.syncRecordedTransferFees();
+  const wages=f.service.syncRecordedPlayerWages();
+  assert.equal(transfers.ok,false);
+  assert.equal(transfers.unpaid,1);
+  assert.equal(transfers.transfers[0].reason,'invalid-transfer-event-id');
+  assert.equal(wages.ok,false);
+  assert.equal(wages.unpaid,1);
+  assert.equal(wages.clubs[0].reason,'invalid-player-wage-event-id');
+  const restarted=new JsonClubFinanceService(f.directory,{clubs:DEFAULT_CLUBS,transferStore:f.transferStore});
+  assert.equal(restarted.transferJournal.transfers.length,0);
+  assert.equal(restarted.transferJournal.playerWages.length,0);
+ } finally {f.cleanup();}
+});
+
+
 test('P27 finance : refuse un checkpoint de paie invalide pour un club existant',()=>{
  const f=setup();
  try {
