@@ -7,6 +7,13 @@ import { buildMatchPerformance } from './player-rating.js';
 import { createPeriodStoppageLedger, recordPeriodStoppage, getPeriodStoppage, closePeriodStoppage } from './match-clock.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const EXTRA_TIME_PERIOD_MS = 40_000;
+const EXTRA_TIME_BREAK_MS = 15_000;
+
+function stoppagePeriodId(period) {
+  return ({ 1: 'first-half', 2: 'second-half', 3: 'extra-time-first', 4: 'extra-time-second' })[period] || 'second-half';
+}
+
 function periodAllowance(room, periodId) {
   return getPeriodStoppage(room.stoppageLedger || createPeriodStoppageLedger(), periodId).allowanceRealMs;
 }
@@ -157,7 +164,7 @@ export class RoomManager {
     return this.rooms.size;
   }
 
-  create({ name = 'Match rapide', durationMinutes: _requestedDuration = 4, blueClubId = null, redClubId = null, competitionFixtureId = null } = {}) {
+  create({ name = 'Match rapide', durationMinutes: _requestedDuration = 4, blueClubId = null, redClubId = null, competitionFixtureId = null, extraTimeEnabled = false } = {}) {
     const blueClub = resolveMatchClub(blueClubId, this.competitionStore?.clubs);
     const redClub = resolveMatchClub(redClubId, this.competitionStore?.clubs);
     if (Boolean(blueClub) !== Boolean(redClub)) throw new Error('INVALID_CLUB_MATCHUP');
@@ -172,10 +179,10 @@ export class RoomManager {
     const roomId = randomBytes(6).toString('hex');
     const room = {
       id: roomId, name: String(name).trim().slice(0, 36) || 'Match rapide', competitionFixtureId: competitionFixture?.id || null,
-      durationMinutes: 4,
+      durationMinutes: 4, extraTimeEnabled: extraTimeEnabled === true || competitionFixture?.extraTimeEnabled === true,
       phase: 'lobby', createdAt: this.now(), updatedAt: this.now(),
       startedAt: null, elapsedMs: 0, sequence: 0, players: new Map(),
-      period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, halftimeReady: { blue: false, red: false }, stoppageLedger: createPeriodStoppageLedger(), goalPauseStartedAt: null, goalPauseMs: 0, kickoffTeam: null, firstKickoffTeam: null, kickoffPlayerId: null, kickoffPending: false, kickoffUntil: 0, kickoffDeadline: 0, kickoffDelayMs: this.kickoffDelayMs, nextKickoffTeam: null, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
+      period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, halftimeKind: null, halftimeReady: { blue: false, red: false }, stoppageLedger: createPeriodStoppageLedger(), goalPauseStartedAt: null, goalPauseMs: 0, kickoffTeam: null, firstKickoffTeam: null, kickoffPlayerId: null, kickoffPending: false, kickoffUntil: 0, kickoffDeadline: 0, kickoffDelayMs: this.kickoffDelayMs, nextKickoffTeam: null, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
       teams: { blue: blueClub, red: redClub },
       nextEventId: 1, result: null, rotationRequests: [], pendingReplayOpportunity: null, periodEndPendingSince: null, score: { blue: 0, red: 0 }, ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0, ownerId: null, lastTouchTeam: null }, events: [],
     };
@@ -559,8 +566,10 @@ export class RoomManager {
       const maxMs = room.durationMinutes * 60_000;
       const halfMs = maxMs / 2;
       const firstHalfEndMs = halfMs + periodAllowance(room, 'first-half');
-      const fullTimeEndMs = maxMs + periodAllowance(room, 'second-half');
-      const periodEndMs = room.period === 1 ? firstHalfEndMs : fullTimeEndMs;
+      const secondHalfEndMs = maxMs + periodAllowance(room, 'second-half');
+      const extraTimeFirstEndMs = maxMs + EXTRA_TIME_PERIOD_MS + periodAllowance(room, 'extra-time-first');
+      const extraTimeSecondEndMs = maxMs + EXTRA_TIME_PERIOD_MS * 2 + periodAllowance(room, 'extra-time-second');
+      const periodEndMs = room.period === 1 ? firstHalfEndMs : room.period === 2 ? secondHalfEndMs : room.period === 3 ? extraTimeFirstEndMs : extraTimeSecondEndMs;
       if (room.elapsedMs < periodEndMs) room.periodEndPendingSince = null;
       const endReached = room.elapsedMs >= periodEndMs;
       const attackStillLive = endReached && hasDecisiveAttack(room) &&
@@ -659,7 +668,7 @@ export class RoomManager {
           room.goalPauseStartedAt = now;
         } else if (goalPauseBeforeStep > 0 && room.goalPauseMs <= 0 && Number.isFinite(room.goalPauseStartedAt)) {
           const stoppedMs = Math.max(0, now - room.goalPauseStartedAt);
-          const periodId = room.period === 1 ? 'first-half' : 'second-half';
+          const periodId = stoppagePeriodId(room.period);
           const stoppage = recordPeriodStoppage(room.stoppageLedger || (room.stoppageLedger = createPeriodStoppageLedger()), periodId, stoppedMs);
           // Exclude the celebration/restart interruption from the fixed four-minute
           // active-play clock while retaining its separately calculated allowance.
