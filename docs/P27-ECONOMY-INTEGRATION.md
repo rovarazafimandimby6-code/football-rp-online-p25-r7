@@ -254,3 +254,13 @@ Le futur dépôt de règlement devra écrire dans une seule transaction D1 : la 
 5. Raccorder les producteurs un par un, puis activer le transport de l'outbox uniquement après validation.
 
 La file locale et les migrations 0014/0015 constituent des fondations de transport et d'intégrité, pas une synchronisation financière opérationnelle. Aucun solde bancaire, de joueur ou de club ne doit être considéré comme migré ou synchronisé globalement sur la seule base de ces reçus.
+
+
+## Contrôle d'accès au registre de trésorerie des clubs
+
+Le dépôt D1 des clubs fournit désormais des méthodes explicitement limitées au propriétaire :
+- \`postFinanceEntryForOwner(clubId, actorAccountId, entry)\` vérifie le propriétaire dans la même instruction atomique que la mise à jour du solde ; un compte non propriétaire ne peut ni débiter ni créditer la trésorerie via cette méthode.
+- \`listFinanceEntriesForOwner(clubId, actorAccountId)\` filtre les écritures par jointure avec le propriétaire canonique du club ; un autre compte reçoit une liste vide.
+- les méthodes historiques sans acteur restent réservées aux appels internes de confiance pour import et orchestration métier ; elles ne doivent jamais être exposées directement à une requête client.
+
+Les tests couvrent le refus d'un propriétaire incorrect sans modification du solde, l'accès du propriétaire légitime, la reprise idempotente et le rejet d'une réutilisation d'identifiant avec un montant différent. Ces méthodes ne sont pas encore branchées à une route Worker : l'authentification de session, le routage et les événements métier restent à intégrer avant toute activation.
