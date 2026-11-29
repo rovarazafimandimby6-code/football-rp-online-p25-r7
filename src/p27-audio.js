@@ -49,7 +49,8 @@ export class P27AudioManager {
 
   configure(settings = {}) {
     this.settings = normalizeP27AudioSettings({ ...this.settings, ...settings });
-    if (!this.settings.enabled) this.stopAmbience();
+    if (!this.settings.enabled || this.settings.ambience <= 0) this.stopAmbience();
+    else if (this.ambienceAudio) this.ambienceAudio.volume = this.settings.ambience;
     return this.settings;
   }
 
@@ -210,8 +211,10 @@ export class P27CommentaryDirector {
       const minute = Number.isFinite(detail.minute) && detail.minute > 0 ? Math.floor(detail.minute) : 0;
       const ordinal = minute % 100 >= 11 && minute % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[minute % 10] || 'th');
       const timePrefix = minute ? (language === 'fr' ? `À la ${minute}e minute, ` : `In the ${minute}${ordinal} minute, `) : '';
-      const teamSuffix = detail.teamName ? (language === 'fr' ? ` But pour ${detail.teamName}.` : ` Goal for ${detail.teamName}.`) : '';
-      return `${timePrefix}${baseLine}${teamSuffix} ${scoreContext} ${score ? (language === 'fr' ? 'Le score est de ' : 'The score is ') + score + '.' : ''}`;
+      const scorerSuffix = player ? (language === 'fr' ? ` But de ${player}.` : ` Scored by ${player}.`) : '';
+      const teamSuffix = detail.teamName ? (language === 'fr' ? ` Pour ${detail.teamName}.` : ` For ${detail.teamName}.`) : '';
+      const periodPrefix = Number(detail.period) === 2 ? (language === 'fr' ? 'En seconde période, ' : 'In the second half, ') : '';
+      return `${periodPrefix}${timePrefix}${baseLine}${scorerSuffix}${teamSuffix} ${scoreContext} ${score ? (language === 'fr' ? 'Le score est de ' : 'The score is ') + score + '.' : ''}`;
     }
     if (eventKey === 'save' && player) return language === 'fr' ? `${baseLine} ${player} !` : `${baseLine} ${player}!`;
     if (eventKey === 'foul' && player) return language === 'fr' ? `${baseLine} Faute de ${player}.` : `${baseLine} Foul by ${player}.`;
@@ -247,7 +250,12 @@ export class P27CommentaryDirector {
     if (!this.speech || !this.utteranceFactory || typeof this.speech.speak !== 'function') return false;
     try {
       const utterance = this.utteranceFactory(line);
-      utterance.lang = language === 'fr' ? 'fr-FR' : 'en-GB';
+      const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
+      utterance.lang = locale;
+      const voices = typeof this.speech.getVoices === 'function' ? this.speech.getVoices() : [];
+      const languagePrefix = language === 'fr' ? 'fr' : 'en';
+      const matchingVoice = voices.find(voice => String(voice.lang || '').toLowerCase().startsWith(languagePrefix));
+      if (matchingVoice) utterance.voice = matchingVoice;
       utterance.volume = Math.max(0, Math.min(1, this.audio.settings.commentary));
       utterance.rate = 1.02;
       utterance.pitch = 1;
