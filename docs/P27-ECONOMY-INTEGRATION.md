@@ -263,4 +263,11 @@ Le dépôt D1 des clubs fournit désormais des méthodes explicitement limitées
 - \`listFinanceEntriesForOwner(clubId, actorAccountId)\` filtre les écritures par jointure avec le propriétaire canonique du club ; un autre compte reçoit une liste vide.
 - les méthodes historiques sans acteur restent réservées aux appels internes de confiance pour import et orchestration métier ; elles ne doivent jamais être exposées directement à une requête client.
 
-Les tests couvrent le refus d'un propriétaire incorrect sans modification du solde, l'accès du propriétaire légitime, la reprise idempotente et le rejet d'une réutilisation d'identifiant avec un montant différent. Ces méthodes ne sont pas encore branchées à une route Worker : l'authentification de session, le routage et les événements métier restent à intégrer avant toute activation.
+Les tests couvrent le refus d'un propriétaire incorrect sans modification du solde, l'accès du propriétaire légitime, la reprise idempotente et le rejet d'une réutilisation d'identifiant avec un montant différent. Les méthodes de lecture sont désormais exposées par une route Worker authentifiée et strictement en lecture seule ; les écritures financières restent non exposées jusqu'à l'intégration des événements métier.
+
+
+### Exposition API — lecture de trésorerie du club
+
+La route \`GET /api/clubs/me/finance\` est maintenant raccordée au Worker Cloudflare. Elle résout le compte depuis la session D1 (cookie HttpOnly ou Bearer), recherche uniquement les clubs dont \`owner_account_id\` correspond à ce compte, puis renvoie le solde, la révision et au maximum 25 écritures récentes par club via la méthode filtrée par propriétaire.
+
+La route est volontairement en lecture seule : toute méthode autre que GET renvoie \`405\`. Aucun montant, propriétaire, catégorie ou événement économique envoyé par le client ne peut donc modifier le solde. Les opérations d'écriture restent bloquées jusqu'au raccordement des producteurs métier et d'un règlement atomique D1. Les tests vérifient l'absence de D1, l'absence de session et le refus des écritures HTTP.
