@@ -21,7 +21,7 @@ test('P27 mi-temps : le bouton de reprise et le compte à rebours restent prése
 
 
 test('P27 mi-temps en ligne : une reprise refusée réactive le bouton', () => {
-  const callback = game.match(/onContinueHalftime: async \(\) => \{([\\s\\S]*?)\\n      \\},/)?.[1] || '';
+  const callback = game.match(/onContinueHalftime: async \(\) => \{([\s\S]*?)\n      \},/)?.[1] || '';
   assert.match(callback, /if \(result\) this\.ui\?\.setStatus\?\.\('REPRISE DEMANDÉE'\);/);
   assert.match(callback, /else this\.ui\?\.setHalftimeReadiness\?\.\(false\);/);
   assert.match(callback, /catch \(error\)/);
