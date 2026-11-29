@@ -384,6 +384,7 @@ export class UIManager {
   updatePauseCountdown(seconds) {
     if (!this.pauseMenuOpen || this.pauseMatch?.phase !== 'halftime') return;
     const remaining = Math.max(0, Math.ceil(Number(seconds) || 0));
+    this.pauseMatch.phaseTimer = Math.max(0, Number(seconds) || 0);
     this.overlayText.textContent = `Reprise automatique dans 00:${String(remaining).padStart(2, '0')}`;
   }
 
