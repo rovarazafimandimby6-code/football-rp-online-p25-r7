@@ -284,7 +284,7 @@ Deux frontières serveur-à-serveur sont ajoutées dans le Worker :
 
 Le dépôt de paiement club exige désormais une identité joueur D1 canonique en plus du compte de progression et vérifie toutes les écritures du lot. Une date hors plage ISO est rejetée avant toute mutation. Les règlements sponsor club écrivent aussi dans l'historique de trésorerie du club, en plus du registre économique.
 
-**Limites maintenues :** ces routes ne sont pas déployées et les secrets ne sont pas configurés. Le producteur de match ou de paie doit encore appeler ces routes avec une preuve HMAC valide ; aucun calendrier de paie automatique D1 ni moteur de contrats salariaux D1 n'est activé ici. Le dépôt sponsor reste une primitive serveur non exposée : le financement des pools, la création autorisée des contrats et l'émission d'événements de bonus doivent être raccordés avant paiement réel. Les événements de compétition et les bénéficiaires de type événement restent non pris en charge par le dépôt sponsor.
+**Limites maintenues :** les routes de match, paie et cycle sponsor sont des frontières serveur-à-serveur signées, mais elles ne sont pas déployées et leurs secrets ne sont pas configurés. Elles n'exécutent pas elles-mêmes un calendrier de paie ni un cron de saison : les producteurs de match, de paie et de saison doivent encore émettre les événements HMAC depuis leurs états métier canoniques. Le dépôt sponsor D1 accepte actuellement les bénéficiaires joueurs et clubs ; les contrats `competition-event` et les règlements vers une trésorerie d'événement ne sont pas encore pris en charge. Les pools ne sont pas financés en production.
 
 
 ### Financement des pools sponsor — migration 0018
