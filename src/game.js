@@ -105,7 +105,8 @@ export class Game {
           this.match.redScore = state.score?.red ?? this.match.redScore;
           this.match.period = state.period || 1;
           this.match.elapsedMatchTime = Math.max(0, (state.elapsedMs || 0) / 1000);
-          this.match.timeLeft = Math.max(0, ((state.durationMs || 300000) - (state.elapsedMs || 0)) / 1000);
+          this.match.timeLeft = Math.max(0, ((state.durationMs || 240000) - (state.elapsedMs || 0)) / 1000);
+          this.match.phaseTimer = Math.max(0, (state.halftimeRemainingMs || 0) / 1000);
           const controlled = this.players.find(player => player.isControlled);
           if (controlled) this.activePlayer = controlled;
           this.ui?.setBenchStatus?.(state.players || [], callbacks.onlineJoinResult.playerId, state.phase, state.rotationRequests || [], state.rotationAvailable === true);
@@ -802,7 +803,9 @@ export class Game {
         for (const p of this.players) p.updateVisual(dt);
         if (this.match.phase === 'halftime' && !this.onlineHalftimeShown) {
           this.onlineHalftimeShown = true;
-          this.ui.showOverlay('Mi-temps', `Score : BLEU ${this.match.blueScore} – ${this.match.redScore} ROUGE\nReprise automatique dans quelques secondes.`, 'CONTINUER');
+          this.ui.showPauseMenu(this.match, this.activePlayer);
+        } else if (this.match.phase === 'halftime' && this.onlineHalftimeShown) {
+          this.ui.updatePauseCountdown(this.match.phaseTimer);
         } else if (this.match.phase === 'playing' && this.onlineHalftimeShown) {
           this.onlineHalftimeShown = false;
           this.ui.hideOverlay();
@@ -812,17 +815,25 @@ export class Game {
           this.reportMatchEnd();
           this.ui.showOverlay('Fin du match', `Score final : ${this.match.blueScore} – ${this.match.redScore}`, 'RETOUR');
         }
+      } else if (this.match.phase === 'halftime') {
+        this.match.phaseTimer = Math.max(0, this.match.phaseTimer - dt);
+        this.ui.updatePauseCountdown(this.match.phaseTimer);
+        if (this.match.phaseTimer <= 0) {
+          this.match.startSecondHalf();
+          this.swapEnds();
+          this.resetPositions();
+          this.ui.hideOverlay();
+          this.ui.setStatus('2E PÉRIODE — COUP D’ENVOI');
+        }
+        for (const p of this.players) p.updateVisual(dt);
       } else if (this.match.phase === 'goal') {
         this.match.phaseTimer -= dt;
         for (const p of this.players) p.updateVisual(dt);
         const goalPeriodEnd = this.match.stepClock(clockDt, this.ball.owner?.team || this.ball.lastTouchTeam);
         if (goalPeriodEnd === 'halftime') {
           this.playTone(700, 0.25);
-          this.ui.showOverlay(
-            'Mi-temps',
-            `Score actuel : BLEU ${this.match.blueScore} – ${this.match.redScore} ROUGE`,
-            '2E PÉRIODE'
-          );
+          this.match.phaseTimer = this.match.halftimePauseSeconds;
+          this.ui.showPauseMenu(this.match, this.activePlayer);
         } else if (goalPeriodEnd === 'fulltime') {
           this.reportMatchEnd();
           this.playTone(620, 0.35);
@@ -892,11 +903,8 @@ export class Game {
         const endEvt = this.match.stepClock(clockDt, posTeam);
         if (endEvt === 'halftime') {
           this.playTone(700, 0.25);
-          this.ui.showOverlay(
-            'Mi-temps',
-            `Score actuel : BLEU ${this.match.blueScore} – ${this.match.redScore} ROUGE`,
-            '2E PÉRIODE'
-          );
+          this.match.phaseTimer = this.match.halftimePauseSeconds;
+          this.ui.showPauseMenu(this.match, this.activePlayer);
         } else if (endEvt === 'fulltime') {
           this.reportMatchEnd();
           this.playTone(620, 0.35);
