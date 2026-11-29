@@ -474,6 +474,31 @@ test('P27 réconciliation : détecte les journaux sans événement source et les
 });
 
 
+
+test('P27 réconciliation : vérifie aussi les horodatages des écritures économiques',()=>{
+ const clubA=DEFAULT_CLUBS[0],clubB=DEFAULT_CLUBS[1],at=Date.UTC(2027,0,12);
+ const events=[
+  {id:'timestamp-transfer-audit',type:'transfer',fromClubId:clubA.id,toClubId:clubB.id,fee:800,at},
+  {id:'timestamp-wage-audit',type:'salary-payment',clubId:clubA.id,amount:400,at}
+ ];
+ const f=setup({events});
+ try {
+  assert.equal(f.service.syncRecordedTransferFees().ok,true);
+  assert.equal(f.service.syncRecordedPlayerWages().ok,true);
+  const accountA=f.service.store.accounts.get(clubA.id);
+  const accountB=f.service.store.accounts.get(clubB.id);
+  accountB.entries.find(entry=>entry.id==='transfer-fee-out-timestamp-transfer-audit').createdAt+=1;
+  accountA.entries.find(entry=>entry.id==='transfer-fee-in-timestamp-transfer-audit').createdAt+=1;
+  accountA.entries.find(entry=>entry.id==='player-wage-timestamp-wage-audit').createdAt+=1;
+  const audit=f.service.auditReconciliation();
+  assert.equal(audit.ok,false);
+  assert.ok(audit.issues.some(issue=>issue.type==='transfer-debit-entry-conflict'));
+  assert.ok(audit.issues.some(issue=>issue.type==='transfer-credit-entry-conflict'));
+  assert.ok(audit.issues.some(issue=>issue.type==='player-wage-entry-conflict'));
+ } finally {f.cleanup();}
+});
+
+
 test('P27 finance : refuse un checkpoint de paie invalide pour un club existant',()=>{
  const f=setup();
  try {
