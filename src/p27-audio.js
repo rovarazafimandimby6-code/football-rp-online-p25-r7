@@ -179,7 +179,7 @@ const COMMENTARY_LINES = Object.freeze({
   }
 });
 
-const COMMENTARY_PRIORITY = Object.freeze({ goal: 100, fulltime: 92, save: 75, post: 72, halftime: 65, foul: 55, shot: 48, tackle: 35, kickoff: 30, pass: 10 });
+const COMMENTARY_PRIORITY = Object.freeze({ goal: 100, fulltime: 92, halftime: 82, save: 75, post: 72, foul: 55, shot: 48, tackle: 35, kickoff: 30, pass: 10 });
 
 export class P27CommentaryDirector {
   constructor(audioManager, { speech = globalThis.speechSynthesis, utteranceFactory = null, now = () => Date.now() } = {}) {
@@ -266,7 +266,7 @@ export class P27CommentaryDirector {
     const previousEvent = this.lastEventAt.get(eventKey) ?? -Infinity;
     const eventCooldown = eventKey === 'pass' ? 12000 : eventKey === 'tackle' ? 6500 : eventKey === 'shot' ? 5000 : 3500;
     if (now - previousEvent < eventCooldown) return false;
-    const minGap = ['goal', 'fulltime'].includes(eventKey) ? 0 : priority >= 60 ? 2200 : 4200;
+    const minGap = ['goal', 'halftime', 'fulltime'].includes(eventKey) ? 0 : priority >= 60 ? 2200 : 4200;
     if (now - this.lastSpokenAt < minGap) return false;
     if (eventKey === 'pass' && !detail.lofted && now - this.lastSpokenAt < 9000) return false;
     const phrase = this.buildLine(eventKey, detail, language);
