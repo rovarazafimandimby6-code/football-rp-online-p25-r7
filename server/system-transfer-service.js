@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync } from '
 import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 
-const safeId = value => typeof value === 'string' ? value.trim() : '';
+const safeId = value => typeof value === 'string' && value === value.trim() ? value : '';
 const validEntityId = value => /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,47}$/.test(value);
 const validFee = value => Number.isSafeInteger(value) && value > 0 && value <= 1_000_000_000;
 
@@ -84,7 +84,7 @@ export class P27SystemTransferService {
   }
 
   transfer({ id, fromClubId, toClubId, playerId, fee, now = this.now() }) {
-    const transferId = String(id || '').trim();
+    const transferId = typeof id === 'string' ? id : '';
     const fromId = safeId(fromClubId), toId = safeId(toClubId), player = safeId(playerId);
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,95}$/.test(transferId) ||
         !validEntityId(fromId) || !validEntityId(toId) || !validEntityId(player) ||
@@ -156,7 +156,7 @@ export class P27SystemTransferService {
   }
 
   simulateMarket({ windowId, maxTransfers = 5, now = this.now() } = {}) {
-    const window = String(windowId || '').trim();
+    const window = typeof windowId === 'string' ? windowId : '';
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,48}$/.test(window) ||
         !Number.isInteger(maxTransfers) || maxTransfers < 1 || maxTransfers > 30 ||
         !Number.isSafeInteger(now) || now < 0) return { ok:false, reason:'invalid-market-window', transfers:[] };
