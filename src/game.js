@@ -181,6 +181,7 @@ export class Game {
         try {
           const result = await this.onlineBridge?.continueFromHalftime();
           if (result) this.ui?.setStatus?.('REPRISE DEMANDÉE');
+          else this.ui?.setHalftimeReadiness?.(false);
           return result;
         } catch (error) {
           this.ui?.setHalftimeReadiness?.(false);
