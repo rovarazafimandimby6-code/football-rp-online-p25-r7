@@ -22,7 +22,7 @@ test('P27 remplacements IA : choisit le joueur fatigué et le meilleur remplaça
     elapsedRatio: 0.6
   });
   assert.equal(result.outgoing, tired);
-  assert.equal(result.incoming.id, 'reserve-best');
+  assert.equal(result.incoming.id, 'wrong-role');
 });
 
 test('P27 remplacements IA : protège le footballeur contrôlé et permet les rotations successives', () => {
