@@ -921,7 +921,7 @@ export class Game {
         } else if (this.match.phase === 'playing' && this.onlineHalftimeShown) {
           this.onlineHalftimeShown = false;
           this.ui.hideOverlay();
-          this.ui.setStatus('2E PÉRIODE — COUP D’ENVOI');
+          this.ui.setStatus(this.match.period === 2 ? '2E PÉRIODE — COUP D’ENVOI' : this.match.period === 3 ? 'PROLONGATION 1 — COUP D’ENVOI' : 'PROLONGATION 2 — COUP D’ENVOI');
         }
         if (this.match.phase === 'fulltime' && !this.matchResultReported) {
           this.reportMatchEnd();
