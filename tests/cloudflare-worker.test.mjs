@@ -284,3 +284,21 @@ test("account recovery snapshot route is read-only and requires a D1-backed sess
   assert.equal(anonymous.status, 401);
   assert.equal((await anonymous.json()).error, "SESSION_EXPIRED");
 });
+
+
+test("club treasury API is read-only and requires an authenticated D1 account",async()=>{
+  const missingDb=await worker.fetch(request("/api/clubs/me/finance"),{});
+  assert.equal(missingDb.status,503);
+  assert.equal((await missingDb.json()).error,"D1_BINDING_MISSING");
+
+  const db={prepare(){return {bind(){return this;},first:async()=>null,all:async()=>({results:[]})};},batch:async()=>[]};
+  const anonymous=await worker.fetch(request("/api/clubs/me/finance"),{P27_DB:db});
+  assert.equal(anonymous.status,401);
+  assert.equal((await anonymous.json()).error,"SESSION_EXPIRED");
+
+  const writeAttempt=await worker.fetch(request("/api/clubs/me/finance",{
+    method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({amount:999999,direction:"income"})
+  }),{P27_DB:db});
+  assert.equal(writeAttempt.status,405);
+  assert.equal((await writeAttempt.json()).error,"METHOD_NOT_ALLOWED");
+});
