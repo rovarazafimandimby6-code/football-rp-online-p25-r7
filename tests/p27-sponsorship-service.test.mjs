@@ -253,5 +253,5 @@ test('P27 sponsoring : audit rapproche les échéances payées avec le compte du
   const audit=f.service.audit();
   assert.equal(audit.ok,false);
   assert.ok(audit.issues.some(issue=>issue.type==='sponsor-recipient-payment-missing'));
- });
-}
+ }finally{f.cleanup();}
+});
