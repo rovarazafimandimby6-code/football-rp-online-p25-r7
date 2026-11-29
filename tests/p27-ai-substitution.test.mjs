@@ -25,7 +25,7 @@ test('P27 remplacements IA : choisit le joueur fatigué et le meilleur remplaça
   assert.equal(result.incoming.id, 'reserve-best');
 });
 
-test('P27 remplacements IA : protège le footballeur contrôlé et respecte la limite', () => {
+test('P27 remplacements IA : protège le footballeur contrôlé et permet les rotations successives', () => {
   const controlled = player('career','blue','FWD',0.1,70,true);
   assert.equal(selectAISubstitution({
     team: 'blue', players: [controlled], bench: [player('reserve','blue','FWD',1)],
@@ -33,8 +33,8 @@ test('P27 remplacements IA : protège le footballeur contrôlé et respecte la l
   }), null);
   assert.equal(selectAISubstitution({
     team: 'blue', players: [player('tired','blue','MID',0.1)],
-    bench: [player('reserve','blue','MID',1)], used: 3, limit: 3, elapsedRatio: 0.8
-  }), null);
+    bench: [player('reserve','blue','MID',1)], used: 12, elapsedRatio: 0.8
+  })?.incoming.id, 'reserve');
 });
 
 test('P27 remplacements IA : aucun changement si le banc réel ne propose pas le même poste', () => {
