@@ -82,3 +82,11 @@ test('P27 banque locale : refuse un club sans compte courant avant toute créati
   assert.equal(f.bank.state.operations.length,0);
   assert.equal(f.bank.audit().ok,true);
 });
+
+
+test('P27 banque locale : consulter un club absent ne crée pas de compte bancaire',()=>{
+  const f=setup();
+  assert.equal(f.bank.summary('club','club-not-opened'),null);
+  assert.equal(f.bank.state.accounts.length,0);
+  assert.equal(f.bank.state.operations.length,0);
+});
