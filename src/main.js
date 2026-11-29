@@ -2104,6 +2104,8 @@ menu.addEventListener('click', async event => {
     career.rejectOffer(event.target.closest('[data-offer]')?.dataset.offer);
     renderPage('mercato');
   } else if (action === 'save-settings') {
+    // Stop any queued line before applying new volume/language/mute preferences.
+    p27Commentary.cancel();
     preferences.language = normalizeGameLanguage(document.getElementById('pref-language')?.value || preferences.language);
     preferences.audio = p27Audio.configure({
       enabled: document.getElementById('pref-audio-enabled')?.checked !== false,
