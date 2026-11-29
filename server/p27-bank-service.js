@@ -30,13 +30,31 @@ export class P27BankService {
       if(value?.version!==1||!Array.isArray(value.accounts)||!Array.isArray(value.operations)||!Array.isArray(value.history))throw new Error('bad schema');
       const accounts=new Map();
       for(const row of value.accounts){
-        if(!row||!['player','club'].includes(row.ownerType)||!idOf(row.ownerId,64)||!Number.isSafeInteger(row.savings)||row.savings<0||row.savings>1_000_000_000_000||accounts.has(this.key(row.ownerType,row.ownerId)))throw new Error('bad account');
-        accounts.set(this.key(row.ownerType,row.ownerId),{ownerType:row.ownerType,ownerId:row.ownerId,savings:row.savings,interestPaid:row.interestPaid||0});
+        if(!row||!['player','club'].includes(row.ownerType)||!idOf(row.ownerId,64)||
+            !Number.isSafeInteger(row.savings)||row.savings<0||row.savings>1_000_000_000_000||
+            !Number.isSafeInteger(row.interestPaid??0)||(row.interestPaid??0)<0||
+            accounts.has(this.key(row.ownerType,row.ownerId)))throw new Error('bad account');
+        accounts.set(this.key(row.ownerType,row.ownerId),{ownerType:row.ownerType,ownerId:row.ownerId,savings:row.savings,interestPaid:row.interestPaid??0});
       }
       const ids=new Set();
       for(const op of value.operations){
-        if(!op||!idOf(op.id,80)||ids.has(op.id)||!['deposit','withdraw'].includes(op.action)||!['player','club'].includes(op.ownerType)||!idOf(op.ownerId,64)||amountOf(op.amount)===null||!['prepared','source-posted','completed'].includes(op.status))throw new Error('bad operation');
+        if(!op||!idOf(op.id,80)||ids.has(op.id)||!['deposit','withdraw'].includes(op.action)||
+            !['player','club'].includes(op.ownerType)||!idOf(op.ownerId,64)||amountOf(op.amount)===null||
+            !['prepared','source-posted','completed'].includes(op.status)||
+            !Number.isSafeInteger(op.createdAt)||op.createdAt<0)throw new Error('bad operation');
         ids.add(op.id);
+      }
+      const operationsById=new Map(value.operations.map(op=>[op.id,op]));
+      const historyIds=new Set();
+      for(const item of value.history){
+        const op=item&&operationsById.get(item.id);
+        if(!item||!idOf(item.id,80)||historyIds.has(item.id)||!op||op.status!=='completed'||
+            item.ownerType!==op.ownerType||item.ownerId!==op.ownerId||item.action!==op.action||
+            item.amount!==op.amount||item.createdAt!==op.createdAt)throw new Error('bad history');
+        historyIds.add(item.id);
+      }
+      for(const op of value.operations){
+        if((op.status==='completed')!==historyIds.has(op.id))throw new Error('operation history mismatch');
       }
       return {version:1,accounts:[...accounts.values()],operations:value.operations,history:value.history};
     }catch(error){
