@@ -414,6 +414,7 @@ function renderPage(page = 'home') {
   const title = document.getElementById('menu-page-title');
   const subtitle = document.getElementById('menu-page-subtitle');
   document.querySelectorAll('[data-page]').forEach(button => button.classList.toggle('active', button.dataset.page === page));
+  document.querySelector('.menu-heading')?.classList.toggle('home-heading-hidden', page === 'home');
   if (page === 'onboarding') {
     title.textContent = 'Créer votre footballeur';
     subtitle.textContent = 'Votre aventure commence par votre identité Football RP.';
@@ -430,55 +431,34 @@ function renderPage(page = 'home') {
     </section>`;
   } else if (page === 'home') {
     const profile = profileStore.profile;
-    const season = seasonStats.snapshot().totals;
-    const latestMatch = seasonStats.snapshot().matches.slice(-1)[0];
-    const careerClub = career.clubId ? clubs.getClub(career.clubId) : null;
-    const contractStatus = career.getContractStatus?.();
-    const contractLabel = contractStatus?.active ? `Contrat actif · ${contractStatus.daysRemaining} j` : 'Agent libre';
-    const clubLabel = careerClub?.name || 'Sans club';
-    title.textContent = 'Tableau de bord';
-    subtitle.textContent = `Bienvenue, ${profile.identity.displayName}. Votre carrière se construit ici.`;
+    const level = profile.progression.level;
+    const experience = profile.progression.experience;
+    const progress = level >= 99 ? 100 : Math.max(0, Math.min(100, experience / Math.max(1, level * 100) * 100));
+    title.textContent = 'Accueil';
+    subtitle.textContent = 'Choisissez votre prochaine étape.';
     content.innerHTML = `
-      <div class="home-dashboard">
-        <section class="home-feature">
-          <div class="feature-copy">
-            <span class="eyebrow">FOOTBALL RP ONLINE · SAISON PERSONNELLE</span>
-            <h2>Écrivez votre<br>histoire.</h2>
-            <p>Entrez sur le terrain, imposez votre style et faites progresser votre footballeur match après match.</p>
-            <div class="home-primary-actions">
-              <button class="primary-cta" data-action="choose-match">JOUER UN MATCH <span>→</span></button>
-              <button class="secondary-cta" data-action="online-menu">MODE EN LIGNE</button>
-            </div>
-          </div>
-          <div class="feature-ball" aria-hidden="true">⚽</div>
-          <div class="feature-foot">5 CONTRE 5 · CONTRÔLE INDIVIDUEL · ÉQUIPE DU SYSTÈME</div>
-        </section>
-        <aside class="home-side-panel">
-          <div class="home-player-heading">
-            <span class="user-avatar">${escapeHTML(profile.identity.number)}</span>
-            <div><small>VOTRE FOOTBALLEUR</small><b>${escapeHTML(profile.identity.displayName)}</b><span>NIVEAU ${profile.progression.level} · ${escapeHTML(profile.identity.role)}</span></div>
-          </div>
-          <div class="home-career-row"><span>CLUB</span><b>${escapeHTML(clubLabel)}</b></div>
-          <div class="home-career-row"><span>CONTRAT</span><b>${escapeHTML(contractLabel)}</b></div>
-          <div class="home-stat-grid">
-            <div><b>${season.matches}</b><span>MATCHS</span></div>
-            <div><b>${season.goals}</b><span>BUTS</span></div>
-            <div><b>${season.shots}</b><span>TIRS</span></div>
-            <div><b>${season.tackles + season.interceptions}</b><span>RÉCUPÉRATIONS</span></div>
-          </div>
-          <div class="home-last-match">
-            <span class="eyebrow">DERNIÈRE PERFORMANCE</span>
-            ${latestMatch ? `<b>${latestMatch.rating.toFixed(1)} <small>/ 10</small></b><span>${latestMatch.result === 'win' ? 'Victoire' : latestMatch.result === 'draw' ? 'Match nul' : 'Défaite'} · ${latestMatch.goals} but(s)</span>` : '<b class="home-no-match">Aucun match joué</b><span>Votre première performance apparaîtra ici.</span>'}
-          </div>
-        </aside>
-        <nav class="quick-grid home-shortcuts" aria-label="Accès rapides">
-          <button class="quick-card" data-page="player"><span>01</span><b>Mon joueur</b><small>Profil et progression</small></button>
-          <button class="quick-card" data-page="clubs"><span>02</span><b>Clubs & effectifs</b><small>Équipes et joueurs</small></button>
-          <button class="quick-card" data-page="players"><span>03</span><b>Bibliothèque joueurs</b><small>Recherche et comparaison</small></button>
-          <button class="quick-card" data-page="competitions"><span>03</span><b>Compétitions</b><small>Calendrier et saison</small></button>
-          <button class="quick-card" data-page="mercato"><span>04</span><b>Carrière & mercato</b><small>Contrats et transferts</small></button>
-        </nav>
-      </div>`;
+      <nav class="home-hub-grid" aria-label="Menu principal du jeu">
+        <button class="hub-tile hub-tile-career hub-tile-primary" data-action="online-menu">
+          <span class="hub-tile-ribbon">CARRIÈRE <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">⚽</span>
+          <b>VOTRE AVENTURE</b><small>Rejoindre le monde multijoueur et jouer votre carrière.</small>
+        </button>
+        <button class="hub-tile hub-tile-friendly hub-tile-primary" data-action="choose-match">
+          <span class="hub-tile-ribbon">MATCH AMICAL <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">🏟</span>
+          <b>ENTRER SUR LE TERRAIN</b><small>Lancer une rencontre amicale et tester votre équipe.</small>
+        </button>
+        <button class="hub-tile hub-tile-player" data-page="player"><span class="hub-tile-ribbon">MON JOUEUR <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">◉</span><b>PROFIL & PROGRESSION</b></button>
+        <button class="hub-tile hub-tile-competitions" data-page="competitions"><span class="hub-tile-ribbon">COMPÉTITIONS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">♜</span><b>CALENDRIER & COUPES</b></button>
+        <button class="hub-tile hub-tile-market" data-page="mercato"><span class="hub-tile-ribbon">MERCATO <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">⇄</span><b>CONTRATS & TRANSFERTS</b></button>
+        <button class="hub-tile hub-tile-rankings" data-page="rankings"><span class="hub-tile-ribbon">CLASSEMENTS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">▤</span><b>HIÉRARCHIE DES CLUBS</b></button>
+        <button class="hub-tile hub-tile-clubs" data-page="clubs"><span class="hub-tile-ribbon">CLUBS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">⬟</span><b>ÉQUIPES & EFFECTIFS</b></button>
+        <button class="hub-tile hub-tile-results" data-page="results"><span class="hub-tile-ribbon">RÉSULTATS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">▣</span><b>RENCONTRES DISPUTÉES</b></button>
+      </nav>`;
+    const hubLevel = document.querySelector('[data-hub-level]');
+    const hubCoins = document.querySelector('[data-hub-coins]');
+    const hubXp = document.querySelector('[data-hub-xp]');
+    if (hubLevel) hubLevel.textContent = `NIVEAU ${level}`;
+    if (hubCoins) hubCoins.textContent = Number(profile.progression.coins || 0).toLocaleString('fr-FR');
+    if (hubXp) hubXp.style.width = `${progress}%`;
   } else if (page === 'player') {
     const p = profileStore.profile;
     const a = p.progression.attributes;
