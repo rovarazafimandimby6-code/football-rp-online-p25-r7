@@ -594,13 +594,13 @@ const worker = {
       }
     }
 
-    // CAPITAL ONEIR: current-to-savings movements only; the owner is always derived from the session.
-    if (url.pathname === "/api/bank/me" || url.pathname === "/api/bank/transfer") {
-      const isSummary = url.pathname === "/api/bank/me";
-      if ((isSummary && request.method !== "GET") || (!isSummary && request.method !== "POST"))
+    // CAPITAL ONEIR: authenticated owner-scoped savings, history and current-to-savings movements.
+    if (["/api/bank/me","/api/bank/history","/api/bank/transfer"].includes(url.pathname)) {
+      const isTransfer = url.pathname === "/api/bank/transfer";
+      if ((isTransfer && request.method !== "POST") || (!isTransfer && request.method !== "GET"))
         return json(405, { error:"METHOD_NOT_ALLOWED" });
       if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error:"D1_BINDING_MISSING" });
-      if (!isSummary) {
+      if (isTransfer) {
         const origin = request.headers.get("origin");
         if (origin) {
           try { if (!isAllowedOrigin(request, env)) return json(403, { error:"ORIGIN_NOT_ALLOWED" }); }
@@ -612,10 +612,16 @@ const worker = {
       if (!account) return json(401, { error:"SESSION_EXPIRED" });
       const bank = new D1BankRepository(env.P27_DB);
       try {
-        if (isSummary) {
+        if (!isTransfer) {
           const ownerType = url.searchParams.get("ownerType") || "player";
           if (!["player","club"].includes(ownerType)) return json(400, { error:"INVALID_BANK_OWNER_TYPE" });
-          const result = await bank.summary(account.id, ownerType);
+          if (url.pathname === "/api/bank/me") {
+            const result = await bank.summary(account.id, ownerType);
+            return json(result.ok ? 200 : 404, result);
+          }
+          const limit = url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : 50;
+          const before = url.searchParams.has("before") ? Number(url.searchParams.get("before")) : null;
+          const result = await bank.history(account.id, ownerType, { limit, before });
           return json(result.ok ? 200 : 404, result);
         }
         const body = await readJson(request);
@@ -629,7 +635,10 @@ const worker = {
           ["player-not-found","club-not-found"].includes(result.reason) ? 404 :
           result.reason === "invalid-bank-transfer" ? 400 : 409;
         return json(status, result);
-      } catch (error) { return errorResponse(error); }
+      } catch (error) {
+        if (error?.message === "INVALID_BANK_PAGINATION") return json(400,{error:error.message});
+        return errorResponse(error);
+      }
     }
 
     // Read-only club treasury view: ownership is resolved from the authenticated D1 session.
