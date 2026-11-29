@@ -58,3 +58,18 @@ test('P27 local replay : regroupe les événements du même tir et laisse le tem
   assert.deepEqual(pending.events.map(event => event.type), ['woodwork', 'exceptional-save']);
   assert.equal(replay.takePending(3_500), null);
 });
+
+test('P27 local replay : une nouvelle frappe ne supprime pas le groupe précédent', () => {
+  const replay = new LocalMatchReplay({ groupingWindowMs: 900 });
+  replay.noteOpportunity('woodwork', 'shot-1', 1_000);
+  replay.noteOpportunity('one-on-one-miss', 'shot-2', 1_700);
+
+  const first = replay.takePending(1_900);
+  assert.equal(first.type, 'woodwork');
+  assert.deepEqual(first.events.map(event => event.type), ['woodwork']);
+
+  const second = replay.takePending(2_600);
+  assert.equal(second.type, 'important-chance');
+  assert.deepEqual(second.events.map(event => event.type), ['one-on-one-miss']);
+  assert.equal(replay.takePending(3_000), null);
+});
