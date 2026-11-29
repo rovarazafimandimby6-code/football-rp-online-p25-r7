@@ -257,3 +257,12 @@ test('P27 goalkeeper saves forward the measured distance to their own goal line'
   assert.match(game, /emitAudioEvent\('save', \{ team: player\.team, playerName: player\.name, distanceToGoal: Math\.abs\(defendedGoalX - this\.ball\.pos\.x\) \}\)/);
   assert.match(game, /emitAudioEvent\('save', \{ team: gk\.team, playerName: gk\.name, distanceToGoal: Math\.abs\(defendedGoalX - this\.ball\.pos\.x\) \}\)/);
 });
+
+test('P27 successful tackle commentary explicitly reports clean possession recovery', () => {
+  const director = new P27CommentaryDirector(
+    { settings: { enabled: true, commentary: 1, commentaryLanguage: 'fr' } },
+    { speech: { speak() {}, cancel() {} }, utteranceFactory: text => ({ text }), now: () => 155000 }
+  );
+  assert.match(director.buildLine('tackle', { team: 'blue', playerName: 'Rova' }, 'fr'), /Récupération propre de Rova/);
+  assert.match(director.buildLine('tackle', { team: 'red', playerName: 'Alex' }, 'en'), /Clean ball recovery by Alex/);
+});
