@@ -219,15 +219,22 @@ export class Game {
   }
 
   emitAudioEvent(eventKey, detail = {}) {
+    if (eventKey === 'pass') {
+      this.commentaryBuildUp.passes = this.commentaryBuildUp.team === detail.team ? this.commentaryBuildUp.passes + 1 : 1;
+      this.commentaryBuildUp.team = detail.team || null;
+    }
     const virtualSeconds = toVirtualMatchSeconds(this.match.elapsedMatchTime, this.match.halfDuration);
     const context = {
       minute: Math.max(0, Math.min(90, Math.floor(virtualSeconds / 60))),
       period: this.match.period,
       score: { blue: this.match.blueScore, red: this.match.redScore },
       teamName: this.commentaryTeamNames[detail.team] || '',
+      passStreak: this.commentaryBuildUp.passes,
+      buildupPasses: this.commentaryBuildUp.passes,
       ...detail
     };
     try { this.onAudioEvent?.(eventKey, context); } catch (_) {}
+    if (['shot', 'goal', 'foul', 'kickoff'].includes(eventKey)) this.commentaryBuildUp = { team: null, passes: 0 };
   }
 
   playTone(freq, duration = 0.08, gainVal = 0.05) {
