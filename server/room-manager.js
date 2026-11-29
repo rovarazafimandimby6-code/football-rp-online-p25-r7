@@ -503,6 +503,19 @@ export class RoomManager {
         }
       }
       if (room.phase === 'playing') {
+        if (room.kickoffPending) {
+          if (!room.ball.ownerId) {
+            const kicker = room.players.get(room.kickoffPlayerId);
+            if (kicker && kicker.isOnPitch !== false) {
+              room.ball.ownerId = kicker.id;
+              room.ball.lastTouchTeam = null;
+              room.events.push({ type: 'kickoff', team: kicker.team, playerId: kicker.id, at: room.elapsedMs });
+            }
+          }
+          room.kickoffPending = false;
+          room.kickoffUntil = 0;
+          room.kickoffDeadline = 0;
+        }
         room.updatedAt = now;
         if (room.goalPauseMs <= 0) this.updateBots(room);
         stepRoomSimulation(room, Math.min(Math.max(dt, elapsedSinceTick), 0.05));
