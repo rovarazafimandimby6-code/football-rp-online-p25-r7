@@ -37,6 +37,8 @@ export class Game {
     this.nextKickoffTeam = this.firstKickoffTeam;
     this.localKickoffTimer = 0;
     this.matchResultReported = false;
+    this.matchResultReportPending = false;
+    this.matchResultRetryAt = 0;
     this.onlineHalftimeShown = false;
     this.onlineKickoffShown = false;
     this.onlineReplayId = null;
@@ -484,12 +486,35 @@ export class Game {
   }
 
   reportMatchEnd() {
-    if (this.matchResultReported || this.match.phase !== 'fulltime') return false;
+    if (this.matchResultReported || this.matchResultReportPending || this.match.phase !== 'fulltime' || Date.now() < this.matchResultRetryAt) return false;
     const result = this.match.getResult();
     if (!result) return false;
-    this.matchResultReported = true;
-    this.onMatchEnd?.({ ...result, stats: structuredClone(this.match.stats), playerStats: { ...this.playerMatchStats, cleanSheet: result.redScore === 0, minutesPlayedMs: Math.round(Math.max(0, this.match.elapsedMatchTime) * 1000) } });
-    return true;
+    const matchId = this.match.matchId;
+    const payload = { ...result, stats: structuredClone(this.match.stats), playerStats: { ...this.playerMatchStats, cleanSheet: result.redScore === 0, minutesPlayedMs: Math.round(Math.max(0, this.match.elapsedMatchTime) * 1000) } };
+    try {
+      const report = this.onMatchEnd?.(payload);
+      if (report && typeof report.then === 'function') {
+        this.matchResultReportPending = true;
+        Promise.resolve(report).then(() => {
+          if (this.match.matchId !== matchId) return;
+          this.matchResultReported = true;
+          this.matchResultReportPending = false;
+          this.matchResultRetryAt = 0;
+        }).catch(error => {
+          if (this.match.matchId !== matchId) return;
+          this.matchResultReportPending = false;
+          this.matchResultRetryAt = Date.now() + 5_000;
+          console.warn('[Football RP Online] Résultat non enregistré, nouvelle tentative programmée :', error);
+        });
+      } else {
+        this.matchResultReported = true;
+      }
+      return true;
+    } catch (error) {
+      this.matchResultRetryAt = Date.now() + 5_000;
+      console.warn('[Football RP Online] Résultat non enregistré, nouvelle tentative programmée :', error);
+      return false;
+    }
   }
 
   handleOverlayAction() {
@@ -514,6 +539,8 @@ export class Game {
       this.playerMatchStats = this.createPlayerMatchStats();
       this.pendingControlledPass = null;
       this.matchResultReported = false;
+      this.matchResultReportPending = false;
+      this.matchResultRetryAt = 0;
       this.resetPositions();
       this.ui.hideOverlay();
       this.ui.setStatus('NOUVEAU MATCH');
