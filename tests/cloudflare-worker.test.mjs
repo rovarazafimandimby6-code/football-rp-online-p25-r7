@@ -345,6 +345,7 @@ test("club treasury API returns only the authenticated owner's D1 clubs and rece
     clubId:"club-owned",balance:900,financeRevision:4,
     recentEntries:[{id:"entry-1",category:"ticketing",amount:100,direction:"income",description:"Matchday",referenceId:null,balanceAfter:900,createdAt:10}]
   }]});
+  assert.ok(queries.some(query=>query.sql.includes("FROM p27_account_sessions")&&query.values[0]===tokenHash));
   assert.ok(queries.some(query=>query.sql.includes("c.owner_account_id=?")&&query.values[0]===accountId));
   assert.ok(queries.some(query=>query.sql.includes("c.owner_account_id=?")&&query.values[1]===accountId));
   assert.equal(queries.some(query=>query.values.includes("another-account")),false);
