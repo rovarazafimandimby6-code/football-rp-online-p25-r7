@@ -1015,3 +1015,28 @@ test('P27 : la célébration après un but est exclue du temps de jeu et ajouté
   assert.equal(player.matchTimePlayedMs || 0, playedBefore);
   assert.ok(live.events.some(event => event.type === 'stoppage-recorded' && event.reason === 'goal-pause'));
 });
+
+
+test('P27 replay : un but ouvre un replay serveur commun de quatre secondes avec des images de jeu', () => {
+  let now = 500_000;
+  const manager = new RoomManager({ now: () => now });
+  const created = manager.create();
+  manager.join(created.id, { displayName: 'Replay test' });
+  const room = manager.rooms.get(created.id);
+
+  manager.captureReplayFrame(room);
+  now += 50;
+  room.elapsedMs += 50;
+  manager.captureReplayFrame(room);
+  room.score.blue = 1;
+  manager.beginGoalReplay(room, now);
+
+  const state = manager.get(created.id);
+  assert.equal(state.replay.type, 'goal');
+  assert.equal(state.replay.status, 'playing');
+  assert.equal(state.replay.durationMs, 4_000);
+  assert.equal(state.replay.score.blue, 1);
+  assert.ok(state.replay.frames.length >= 3);
+  assert.ok(state.replay.frames.every(frame => Array.isArray(frame.players) && frame.ball));
+  assert.equal(room.goalPauseMs, 4_000);
+});
