@@ -273,3 +273,15 @@ Les tests couvrent le refus d'un propriétaire incorrect sans modification du so
 La route \`GET /api/clubs/me/finance\` est maintenant raccordée au Worker Cloudflare. Elle résout le compte depuis la session D1 (cookie HttpOnly ou Bearer), recherche uniquement les clubs dont \`owner_account_id\` correspond à ce compte, puis renvoie le solde, la révision et au maximum 25 écritures récentes par club via la méthode filtrée par propriétaire.
 
 La route est volontairement en lecture seule : toute méthode autre que GET renvoie \`405\`. Aucun montant, propriétaire, catégorie ou événement économique envoyé par le client ne peut donc modifier le solde. Les opérations d'écriture restent bloquées jusqu'au raccordement des producteurs métier et d'un règlement atomique D1. Les tests vérifient l'absence de D1, l'absence de session et le refus des écritures HTTP.
+
+
+## Producteurs D1 signés — récompenses de match, salaires et primes (travail de branche)
+
+Deux frontières serveur-à-serveur sont ajoutées dans le Worker :
+
+- `POST /internal/matches/reward` accepte un résultat de match signé avec `P27_MATCH_INGEST_SECRET`, vérifie la correspondance compte/joueur dans D1, puis appelle `D1PlayerProgressionRepository.grantMatchReward`. Les pièces et l'expérience sont calculées côté dépôt depuis le résultat, le temps joué et la note ; le client ne peut pas soumettre directement une récompense.
+- `POST /internal/payroll/settlement` utilise un secret distinct `P27_PAYROLL_INGEST_SECRET`. Le Worker résout le propriétaire du club et le compte du joueur depuis D1, puis appelle `D1ClubRepository.payPlayerFromClub` pour un salaire ou une prime. Les identifiants de compte fournis par l'appelant ne servent pas à déterminer les propriétaires ou bénéficiaires.
+
+Le dépôt de paiement club exige désormais une identité joueur D1 canonique en plus du compte de progression et vérifie toutes les écritures du lot. Une date hors plage ISO est rejetée avant toute mutation. Les règlements sponsor club écrivent aussi dans l'historique de trésorerie du club, en plus du registre économique.
+
+**Limites maintenues :** ces routes ne sont pas déployées et les secrets ne sont pas configurés. Le producteur de match ou de paie doit encore appeler ces routes avec une preuve HMAC valide ; aucun calendrier de paie automatique D1 ni moteur de contrats salariaux D1 n'est activé ici. Le dépôt sponsor reste une primitive serveur non exposée : le financement des pools, la création autorisée des contrats et l'émission d'événements de bonus doivent être raccordés avant paiement réel. Les événements de compétition et les bénéficiaires de type événement restent non pris en charge par le dépôt sponsor.
