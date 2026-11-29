@@ -1370,7 +1370,7 @@ async function startMatch(online = null) {
       onlineClient: online?.client || null,
       onlineJoinResult: online?.joinResult || null,
       preferredFoot: profileStore.profile.identity.preferredFoot,
-      homeRoster: online ? homeClub?.roster : buildCareerMatchRoster(homeClub),
+      homeRoster: online ? homeClub?.roster : buildCareerMatchRoster(homeClub),\n      homeClubName: homeClub?.name,\n      awayClubName: awayClub?.name,
       homeStarterIds: online ? null : selectedHomeStarterIds,
       awayRoster: awayClub?.roster,
       homeKitColors: homeKitAppearance?.kitColors || null,
