@@ -188,7 +188,7 @@ export class P27CommentaryDirector {
   buildLine(eventKey, detail = {}, language = 'fr') {
     const choices = COMMENTARY_LINES[language]?.[eventKey];
     if (!choices?.length) return '';
-    const previousLine = this.lastLineByEvent.get(eventKey);
+    const previousLine = this.lastPhraseByEvent.get(eventKey);
     const baseLine = choices.length > 1 && previousLine === choices[0] ? choices[1] : choices[0];
     const player = detail.playerName ? String(detail.playerName).slice(0, 22) : '';
     const team = detail.teamName || (detail.team === 'red'
