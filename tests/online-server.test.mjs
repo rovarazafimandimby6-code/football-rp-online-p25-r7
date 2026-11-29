@@ -1286,16 +1286,11 @@ test('P27 prolongations : un match nul activé joue deux périodes de 40 seconde
   room.startedAt = now - (maxMs - 1_000); room.lastTickAt = now;
   now += 1_100;
   manager.tick(0.05);
-  assert.equal(room.phase, 'halftime');
-  assert.equal(room.period, 3);
-  assert.equal(room.elapsedMs, maxMs);
-  assert.equal(room.halftimeKind, 'extra-time-start');
-
-  now += 15_000;
-  manager.tick(0.05);
   assert.equal(room.phase, 'playing');
   assert.equal(room.period, 3);
   assert.equal(room.elapsedMs, maxMs);
+  assert.equal(room.halftimeKind, null);
+  assert.equal(room.kickoffPending, true);
   room.kickoffPending = false; room.ball.ownerId = null;
   room.startedAt = now - (maxMs + 39_000); room.lastTickAt = now;
   now += 1_100;
