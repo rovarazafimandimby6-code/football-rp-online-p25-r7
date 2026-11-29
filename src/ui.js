@@ -371,8 +371,8 @@ export class UIManager {
     this.pauseMenuOpen = true;
     this.pauseMatch = match;
     this.pausePlayer = activePlayer;
-    this.overlayTitle.textContent = match?.phase === 'halftime' ? 'Mi-temps' : 'Match en pause';
-    this.overlayText.textContent = match?.phase === 'halftime' ? `Reprise automatique dans 00:${String(Math.ceil(match.phaseTimer || 15)).padStart(2, '0')}` : 'La rencontre est suspendue sur cet appareil. Consultez les informations ou reprenez la partie.';
+    this.overlayTitle.textContent = 'Match en pause';
+    this.overlayText.textContent = match?.phase === 'halftime' ? `00:${String(Math.ceil(match.phaseTimer || 15)).padStart(2, '0')}` : 'La rencontre est suspendue sur cet appareil. Consultez les informations ou reprenez la partie.';
     this.overlayAction.style.display = 'none';
     this.overlayStats.style.display = 'none';
     this.renderPauseActions('home');
@@ -383,18 +383,18 @@ export class UIManager {
     if (!this.pauseMenuOpen || this.pauseMatch?.phase !== 'halftime') return;
     const remaining = Math.max(0, Math.ceil(Number(seconds) || 0));
     this.pauseMatch.phaseTimer = Math.max(0, Number(seconds) || 0);
-    this.overlayText.textContent = `Reprise automatique dans 00:${String(remaining).padStart(2, '0')}`;
+    this.overlayText.textContent = `00:${String(remaining).padStart(2, '0')}`;
   }
 
   renderPauseActions(section) {
     const button = (action, label, cls = '') => `<button type="button" class="pause-menu-button ${cls}" data-pause-action="${action}">${label}</button>`;
     if (section === 'home') {
-      this.overlayTitle.textContent = this.pauseMatch?.phase === 'halftime' ? 'Mi-temps' : 'Match en pause';
+      this.overlayTitle.textContent = 'Match en pause';
       const score = this.pauseMatch ? `${this.pauseMatch.blueScore} – ${this.pauseMatch.redScore}` : '0 – 0';
       const homeName = document.getElementById('blue-name')?.textContent || 'Antananarivo FC';
       const awayName = document.getElementById('red-name')?.textContent || 'Toamasina United';
       this.pauseActionsEl.innerHTML = `<div class="pause-score"><div>${renderClubCrest({id:'antananarivo-fc',name:homeName,size:44,compact:true})}<b>${homeName}</b></div><strong>${score}</strong><div>${renderClubCrest({id:'toamasina-united',name:awayName,size:44,compact:true})}<b>${awayName}</b></div></div><div class="pause-menu-grid">${this.pauseMatch?.phase === 'halftime' ? '' : button('resume','▶  REPRENDRE','primary')}${button('stats','▥  STATISTIQUES')}${button('player','◉  MON JOUEUR')}${button('substitutions','⇄  REMPLACEMENTS')}${button('events','☷  ÉVÉNEMENTS')}${button('settings','⚙  PARAMÈTRES')}${button('quit','↩  QUITTER LE MATCH','danger')}</div>`;
-      this.overlayText.textContent = this.pauseMatch?.phase === 'halftime' ? `Reprise automatique dans 00:${String(Math.ceil(this.pauseMatch.phaseTimer || 15)).padStart(2, '0')}` : 'Score, performances et réglages de la rencontre.';
+      this.overlayText.textContent = this.pauseMatch?.phase === 'halftime' ? `00:${String(Math.ceil(this.pauseMatch.phaseTimer || 15)).padStart(2, '0')}` : 'Score, performances et réglages de la rencontre.';
       return;
     }
     const back = button('back','←  RETOUR AU MENU PAUSE','back');
