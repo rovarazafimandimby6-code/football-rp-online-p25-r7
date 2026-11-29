@@ -92,7 +92,13 @@ export class P27LocalBank {
     return {ok:true,duplicate:false,account:copy(this.getAccount(type,id)),currentBalance:this.balance(type,id)};
   }
   retryPending(){const pending=this.state.operations.filter(x=>x.status!=='completed');const results=pending.map(x=>this.transfer({ownerType:x.ownerType,ownerId:x.ownerId,action:x.action,amount:x.amount,operationId:x.id}));return {ok:results.every(x=>x.ok),pending:results.filter(x=>!x.ok).length,processed:results.length};}
-  summary(type,id){const account=this.getAccount(type,id);return account?{bank:'CAPITAL ONEIR',ownerType:type,ownerId:id,currentBalance:this.balance(type,id),savingsBalance:account.savings,savingsRateBps:0,creditAvailable:false,recentTransactions:this.state.history.filter(x=>x.ownerType===type&&x.ownerId===id).slice(-20).reverse()}:null;}
+  summary(type,id){
+    if(!['player','club'].includes(type)||!validId(id,64))return null;
+    const currentBalance=this.balance(type,id);
+    if(!Number.isSafeInteger(currentBalance)||currentBalance<0)return null;
+    const account=this.getAccount(type,id,false);
+    return {bank:'CAPITAL ONEIR',ownerType:type,ownerId:id,currentBalance,savingsBalance:account?.savings??0,savingsRateBps:0,creditAvailable:false,recentTransactions:this.state.history.filter(x=>x.ownerType===type&&x.ownerId===id).slice(-20).reverse()};
+  }
   audit(){
     const issues=[],counts=new Map(),expected=new Map();
     for(const item of this.state.history){
