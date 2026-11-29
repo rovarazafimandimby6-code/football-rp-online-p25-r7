@@ -379,6 +379,12 @@ test("CAPITAL ONEIR bank routes require a session and reject cross-origin transf
   assert.equal(anonymous.status,401);
   assert.equal((await anonymous.json()).error,"SESSION_EXPIRED");
 
+  const anonymousHistory=await worker.fetch(request("/api/bank/history"),{P27_DB:db});
+  assert.equal(anonymousHistory.status,401);
+  assert.equal((await anonymousHistory.json()).error,"SESSION_EXPIRED");
+  const wrongSummaryMethod=await worker.fetch(request("/api/bank/me",{method:"POST"}),{P27_DB:db});
+  assert.equal(wrongSummaryMethod.status,405);
+
   const crossOrigin=await worker.fetch(request("/api/bank/transfer",{
     method:"POST",headers:{origin:"https://attacker.example","content-type":"application/json"},
     body:JSON.stringify({action:"deposit",amount:999999999,requestId:"forged-bank-request"})
