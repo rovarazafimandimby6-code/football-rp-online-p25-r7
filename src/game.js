@@ -107,6 +107,7 @@ export class Game {
           this.match.elapsedMatchTime = Math.max(0, (state.elapsedMs || 0) / 1000);
           this.match.timeLeft = Math.max(0, ((state.durationMs || 240000) - (state.elapsedMs || 0)) / 1000);
           this.match.phaseTimer = Math.max(0, (state.halftimeRemainingMs || 0) / 1000);
+          if (state.kickoffPending && state.kickoffRemainingMs > 0) this.ui?.setStatus?.(`COUP D’ENVOI · ${Math.ceil(state.kickoffRemainingMs / 1000)}`);
           const controlled = this.players.find(player => player.isControlled);
           if (controlled) this.activePlayer = controlled;
           this.ui?.setBenchStatus?.(state.players || [], callbacks.onlineJoinResult.playerId, state.phase, state.rotationRequests || [], state.rotationAvailable === true);
