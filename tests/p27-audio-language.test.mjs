@@ -127,7 +127,7 @@ test('P27 stadium ambience assets loop and stop independently', () => {
 
 
 test('P27 contextual commentator speaks in the selected language and includes match context', () => {
-  const { P27CommentaryDirector } = await import('../src/p27-audio.js');
+
   const spoken = [];
   const speech = { speak: utterance => spoken.push(utterance), cancel() {} };
   let clock = 20000;
@@ -148,7 +148,7 @@ test('P27 contextual commentator speaks in the selected language and includes ma
 });
 
 test('P27 commentator respects English selection, mute and event cooldowns', () => {
-  const { P27CommentaryDirector } = await import('../src/p27-audio.js');
+
   const spoken = [];
   const speech = { speak: utterance => spoken.push(utterance), cancel() {} };
   let clock = 50000;
