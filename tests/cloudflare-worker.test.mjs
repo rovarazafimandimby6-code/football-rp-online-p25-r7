@@ -142,6 +142,26 @@ test("Cloudflare API rejects unconfigured browser origins", async () => {
   assert.equal((await response.json()).error, "ORIGIN_NOT_ALLOWED");
 });
 
+test("payroll and player bonus settlement requires a separate trusted HMAC authority", async () => {
+  const body = JSON.stringify({
+    clubId: "club-alpha", recipientPlayerId: "FRP-000002",
+    paymentId: "salary-week-0001", amount: 250, category: "salary",
+  });
+  const missingSecret = await worker.fetch(request("/internal/payroll/settlement", {
+    method: "POST", headers: { "content-type": "application/json" }, body,
+  }), {});
+  assert.equal(missingSecret.status, 503);
+  assert.equal((await missingSecret.json()).error, "PAYROLL_INGEST_NOT_CONFIGURED");
+
+  const invalidSignature = await worker.fetch(request("/internal/payroll/settlement", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-p27-signature": "t=1795950000,v1=" + "0".repeat(64) },
+    body,
+  }), { P27_PAYROLL_INGEST_SECRET: "p".repeat(64) });
+  assert.equal(invalidSignature.status, 401);
+  assert.equal((await invalidSignature.json()).error, "PAYROLL_INGEST_UNAUTHORIZED");
+});
+
 test("match reward settlement is server-to-server only and requires the HMAC secret", async () => {
   const body = JSON.stringify({
     accountId: "123e4567-e89b-42d3-a456-426614174000",
