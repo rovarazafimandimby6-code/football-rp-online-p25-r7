@@ -42,6 +42,7 @@ export class P27BankService {
             !['player','club'].includes(op.ownerType)||!idOf(op.ownerId,64)||amountOf(op.amount)===null||
             !['prepared','source-posted','completed'].includes(op.status)||
             !Number.isSafeInteger(op.createdAt)||op.createdAt<0)throw new Error('bad operation');
+        if(!accounts.has(this.key(op.ownerType,op.ownerId)))throw new Error('operation account missing');
         ids.add(op.id);
       }
       const operationsById=new Map(value.operations.map(op=>[op.id,op]));
@@ -106,6 +107,7 @@ export class P27BankService {
     if(operation&&(operation.ownerType!==type||operation.ownerId!==id||operation.action!==action||operation.amount!==value))return {ok:false,reason:'transaction-id-conflict'};
     if(operation?.status==='completed')return {ok:true,duplicate:true,account:clone(account)};
     if(!operation){
+      if(action==='deposit'&&account.savings>1_000_000_000_000-value)return {ok:false,reason:'savings-limit-exceeded'};
       if(action==='withdraw'&&account.savings<value)return {ok:false,reason:'insufficient-savings'};
       if(action==='deposit'&&this.sourceBalance(type,id)<value)return {ok:false,reason:'insufficient-funds'};
       operation={id:opId,ownerType:type,ownerId:id,action,amount:value,status:'prepared',createdAt:this.now()};
@@ -170,7 +172,11 @@ export class P27BankService {
       if(op.status==='completed'&&count!==1)issues.push({type:'bank-operation-history-mismatch',operationId:op.id,count});
       if(op.status!=='completed'&&count!==0)issues.push({type:'pending-bank-operation-has-history',operationId:op.id});
       const key=this.key(op.ownerType,op.ownerId);
-      if(op.status==='completed')expectedBalances.set(key,(expectedBalances.get(key)||0)+(op.action==='deposit'?op.amount:-op.amount));
+      if(op.status==='completed'){
+        const nextExpected=(expectedBalances.get(key)||0)+(op.action==='deposit'?op.amount:-op.amount);
+        if(!Number.isSafeInteger(nextExpected)||nextExpected<0)issues.push({type:'bank-savings-ledger-overflow',operationId:op.id});
+        expectedBalances.set(key,nextExpected);
+      }
     }
     for(const [id,count] of historyCounts){
       if(count!==1)issues.push({type:'duplicate-bank-history-entry',operationId:id,count});
