@@ -51,6 +51,12 @@ Aucune fusion, aucun déploiement distant et aucune génération d'APK ne sont i
 - Tests ajoutés pour les annonces de contre-attaque, de frappe cadrée de près et les arrêts contextuels. La CI complète du head `d60b6b9fa1054feae569190b224e1f66c8be834c` est réussie (push et pull request).
 
 
+### Précision du commentaire de but
+- Le commentaire tient compte de l'équipe qui vient réellement de marquer et du score après le but.
+- Il distingue désormais la prise de l'avantage, l'augmentation d'une avance déjà acquise et la réduction d'un retard.
+- Si l'équipe qui marque n'est pas identifiable dans les données de l'événement, le texte reste neutre au lieu d'attribuer une avance à la mauvaise équipe.
+- Tests de non-régression ajoutés pour les trois situations et le cas où l'équipe n'est pas fournie.
+
 ### Fiabilité des réglages audio
 - Lors de l'enregistrement des paramètres, le directeur annule immédiatement toute phrase vocale déjà en attente avant d'appliquer le nouveau volume, la langue ou la coupure générale.
 - Cette annulation ne détruit pas le directeur : les commentaires suivants restent possibles si les réglages le permettent.
