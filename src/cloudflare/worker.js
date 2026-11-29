@@ -836,6 +836,51 @@ const worker = {
       } catch (error) { return errorResponse(error); }
     }
 
+    // Sponsor lifecycle producer. Contract signatures, milestone schedules and
+    // verified event evidence must originate from a trusted backend using this HMAC.
+    if (url.pathname === "/internal/sponsors/lifecycle") {
+      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
+      if (typeof env.P27_SPONSOR_INGEST_SECRET !== "string" || env.P27_SPONSOR_INGEST_SECRET.length < 32)
+        return json(503, { error: "SPONSOR_INGEST_NOT_CONFIGURED" });
+      let rawBody;
+      try {
+        rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) return json(413, { error: "BODY_TOO_LARGE" });
+      } catch { return json(400, { error: "INVALID_BODY" }); }
+      if (!await verifyCareerIngestSignature(
+        env.P27_SPONSOR_INGEST_SECRET, rawBody, request.headers.get("x-p27-signature"),
+      )) return json(401, { error: "SPONSOR_INGEST_UNAUTHORIZED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error: "D1_BINDING_MISSING" });
+      let body;
+      try {
+        body = JSON.parse(rawBody);
+        if (!body || typeof body !== "object" || Array.isArray(body) ||
+            typeof body.action !== "string") throw new Error();
+      } catch { return json(400, { error: "INVALID_SPONSOR_EVENT" }); }
+      try {
+        const sponsors = new D1SponsorshipRepository(env.P27_DB);
+        let result;
+        if (body.action === "create-contract") {
+          result = await sponsors.reserveContract(body.contract || {});
+        } else if (body.action === "settle-installment") {
+          result = await sponsors.settleInstallment(body.contractId, body.milestone, { now: body.occurredAt });
+        } else if (body.action === "validate-bonus") {
+          result = await sponsors.validateBonus(body.contractId, {
+            bonusId: body.bonusId, eventId: body.eventId, amount: body.amount,
+            evidenceHash: body.evidenceHash, validatedBy: "trusted-sponsor-event-authority",
+            now: body.occurredAt,
+          });
+        } else if (body.action === "settle-bonus") {
+          result = await sponsors.settleBonus(body.contractId, body.bonusId, { now: body.occurredAt });
+        } else if (body.action === "close-contract") {
+          result = await sponsors.closeContract(body.contractId, { now: body.occurredAt });
+        } else {
+          return json(400, { error: "UNSUPPORTED_SPONSOR_ACTION" });
+        }
+        return json(result.ok ? 200 : 409, result);
+      } catch (error) { return errorResponse(error); }
+    }
+
     // Trusted payroll producer: resolves the club owner and player account
     // from D1; caller-supplied account IDs are never used as authority.
     if (url.pathname === "/internal/payroll/settlement") {
