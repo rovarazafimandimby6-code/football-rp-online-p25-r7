@@ -338,6 +338,11 @@ test('gameplay event sounds are not duplicated by legacy direct tones', () => {
 });
 
 
+test('P27 game emits halftime, fulltime and second-half kickoff events', () => {
+  const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+  for (const event of ['halftime', 'fulltime', 'kickoff']) assert.ok(game.includes(`emitAudioEvent('${event}')`));
+});
+
 test('P27 commentator announces halftime and fulltime in French and English', () => {
   const manager = new P27AudioManager({ commentaryLanguage: 'fr' });
   const director = new P27CommentaryDirector(manager, { speech: null, utteranceFactory: null });
