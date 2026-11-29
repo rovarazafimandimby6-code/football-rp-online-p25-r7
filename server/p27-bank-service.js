@@ -101,6 +101,9 @@ export class P27BankService {
     const type=ownerType,id=idOf(ownerId,64),opId=idOf(operationId,75),value=amountOf(amount);
     if(!['player','club'].includes(type)||!id||!opId||!['deposit','withdraw'].includes(action)||value===null)return {ok:false,reason:'invalid-bank-transfer'};
     if(!Number.isSafeInteger(this.now())||this.now()<0)return {ok:false,reason:'invalid-time'};
+    const currentBalance=this.sourceBalance(type,id);
+    if(!Number.isSafeInteger(currentBalance)||currentBalance<0)
+      return {ok:false,reason:'source-account-not-found'};
     let account=this.account(type,id);
     if(!account)return {ok:false,reason:'bank-persistence-failed'};
     let operation=this.state.operations.find(x=>x.id===opId);
