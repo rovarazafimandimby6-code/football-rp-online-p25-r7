@@ -62,3 +62,23 @@ test('P27 banque locale : refuse les journaux incomplets ou contradictoires au r
   write({...valid,accounts:[]});
   assert.throws(()=>new P27LocalBank({storage:f.localStorage,playerWallet:f.profile,clubFinanceStore:f.economy.store}),/LOCAL_BANK_STORE_CORRUPT/);
 });
+
+
+test('P27 banque locale : conflit d’identifiant entre propriétaires sans création de compte parasite',()=>{
+  const f=setup();
+  const input={ownerType:'player',ownerId:'player-local',action:'deposit',amount:50,operationId:'shared-local-id'};
+  assert.equal(f.bank.transfer(input).ok,true);
+  const conflict=f.bank.transfer({...input,ownerId:'player-other'});
+  assert.deepEqual(conflict,{ok:false,reason:'transaction-id-conflict'});
+  assert.equal(f.bank.state.accounts.some(row=>row.ownerType==='player'&&row.ownerId==='player-other'),false);
+  assert.equal(f.bank.audit().ok,true);
+});
+
+test('P27 banque locale : refuse un club sans compte courant avant toute création bancaire',()=>{
+  const f=setup();
+  const result=f.bank.transfer({ownerType:'club',ownerId:'club-not-opened',action:'deposit',amount:10,operationId:'missing-local-source'});
+  assert.deepEqual(result,{ok:false,reason:'source-account-not-found'});
+  assert.equal(f.bank.state.accounts.some(row=>row.ownerType==='club'&&row.ownerId==='club-not-opened'),false);
+  assert.equal(f.bank.state.operations.length,0);
+  assert.equal(f.bank.audit().ok,true);
+});
