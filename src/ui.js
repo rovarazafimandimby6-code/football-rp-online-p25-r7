@@ -409,7 +409,9 @@ export class UIManager {
   renderPauseActions(section) {
     const button = (action, label, cls = '') => `<button type="button" class="pause-menu-button ${cls}" data-pause-action="${action}">${label}</button>`;
     if (section === 'home') {
-      this.overlayTitle.textContent = 'Match en pause';
+      this.overlayTitle.textContent = this.pauseMatch?.phase === 'halftime'
+        ? this.pauseMatch.period === 4 ? 'Mi-temps des prolongations' : 'Mi-temps'
+        : 'Match en pause';
       const score = this.pauseMatch ? `${this.pauseMatch.blueScore} – ${this.pauseMatch.redScore}` : '0 – 0';
       const homeName = document.getElementById('blue-name')?.textContent || 'Antananarivo FC';
       const awayName = document.getElementById('red-name')?.textContent || 'Toamasina United';
