@@ -45,3 +45,20 @@ test('P27 banque locale : identifiants idempotents et refus des montants non fin
   assert.equal(f.bank.transfer({...input,amount:99}).reason,'transaction-id-conflict');
   assert.equal(f.bank.transfer({ownerType:'player',ownerId:'player-local',action:'withdraw',amount:500,operationId:'local-too-large'}).reason,'insufficient-savings');
 });
+
+
+test('P27 banque locale : refuse les journaux incomplets ou contradictoires au redémarrage',()=>{
+  const f=setup();
+  const operation={id:'persisted-local',ownerType:'player',ownerId:'player-local',action:'deposit',amount:10,status:'completed',createdAt:1700000000000};
+  const history=[{id:operation.id,ownerType:operation.ownerType,ownerId:operation.ownerId,action:operation.action,amount:operation.amount,createdAt:operation.createdAt}];
+  const write=value=>f.localStorage.setItem('p27-local-bank.v1',JSON.stringify(value));
+  const valid={version:1,accounts:[{ownerType:'player',ownerId:'player-local',savings:10}],operations:[operation],history};
+  write({...valid,history:[]});
+  assert.throws(()=>new P27LocalBank({storage:f.localStorage,playerWallet:f.profile,clubFinanceStore:f.economy.store}),/LOCAL_BANK_STORE_CORRUPT/);
+  write({...valid,history:[{...history[0],amount:9}]});
+  assert.throws(()=>new P27LocalBank({storage:f.localStorage,playerWallet:f.profile,clubFinanceStore:f.economy.store}),/LOCAL_BANK_STORE_CORRUPT/);
+  write({...valid,operations:[{...operation,createdAt:-1}]});
+  assert.throws(()=>new P27LocalBank({storage:f.localStorage,playerWallet:f.profile,clubFinanceStore:f.economy.store}),/LOCAL_BANK_STORE_CORRUPT/);
+  write({...valid,accounts:[]});
+  assert.throws(()=>new P27LocalBank({storage:f.localStorage,playerWallet:f.profile,clubFinanceStore:f.economy.store}),/LOCAL_BANK_STORE_CORRUPT/);
+});
