@@ -99,8 +99,11 @@ test('P27 rotations serveur : traite une demande de retour dès un arrêt sur so
   const result = manager.requestEntry(created.id, joined.token);
   assert.equal(result.queued, false);
   assert.equal(incoming.isOnPitch, true);
+  const completed = room.events.find(event => event.type === 'rotation-request-completed' && event.playerId === incoming.id);
+  assert.ok(completed);
+  assert.equal(room.players.get(completed.outgoingId)?.isOnPitch, false);
   assert.equal(outgoing.isOnPitch, false);
-  assert.equal(room.events.some(event => event.type === 'rotation-request-completed'), true);
+
 });
 
 test('P27 rotations serveur : traite une demande déjà en attente dès le prochain arrêt de jeu', () => {
@@ -122,6 +125,9 @@ test('P27 rotations serveur : traite une demande déjà en attente dès le proch
   room.stoppageRestart = { type: 'throw-in', team: joined.team, at: room.elapsedMs, x: 0, z: 17 };
   manager.tick(0);
   assert.equal(incoming.isOnPitch, true);
+  const completed = room.events.find(event => event.type === 'rotation-request-completed' && event.playerId === incoming.id);
+  assert.ok(completed);
+  assert.equal(room.players.get(completed.outgoingId)?.isOnPitch, false);
   assert.equal(outgoing.isOnPitch, false);
   assert.equal(room.rotationRequests.length, 0);
 });
