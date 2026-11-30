@@ -496,3 +496,34 @@ test('P27 finances : signale les événements de salaire invalides sans écritur
   assert.equal(f.service.store.getAccount(club.id).totalExpenses,0);
  } finally {f.cleanup();}
 });
+
+test('P27 intégration financière : cycle sponsor 30/40/30 traverse le service global sans doublon',()=>{
+ const start=Date.UTC(2027,0,1);let now=start;
+ const club={id:'sponsor-season-integration',budget:0,roster:[]};
+ const directory=mkdtempSync(path.join(os.tmpdir(),'fpro-sponsor-season-integration-'));
+ try {
+  const service=new JsonClubFinanceService(directory,{clubs:[club],now:()=>now});
+  const signed=service.store.signSponsorContract(club.id,{
+   id:'season-sponsor-integration',name:'Partenaire saison',contractValue:10001,
+   durationWeeks:10,signedAt:start
+  });
+  assert.equal(signed.ok,true);
+  assert.equal(service.store.getAccount(club.id).totalIncome,3000);
+
+  now=start+35*86400000;
+  const midpoint=service.settleScheduledItems(now);
+  assert.equal(midpoint.ok,true,JSON.stringify(midpoint.failures));
+  assert.equal(service.store.getAccount(club.id).totalIncome,7000);
+  assert.equal(service.settleScheduledItems(now).sponsors[0]?.paid,undefined);
+  assert.equal(service.store.getAccount(club.id).totalIncome,7000);
+
+  now=start+70*86400000;
+  const completion=service.settleScheduledItems(now);
+  assert.equal(completion.ok,true,JSON.stringify(completion.failures));
+  const account=service.store.getAccount(club.id);
+  assert.equal(account.totalIncome,10001);
+  assert.equal(account.totalExpenses,0);
+  assert.deepEqual(account.sponsors[0].paidMilestones,['activation','mid-season','completion']);
+  assert.equal(account.sponsors[0].status,'completed');
+ } finally {rmSync(directory,{recursive:true,force:true});}
+});
