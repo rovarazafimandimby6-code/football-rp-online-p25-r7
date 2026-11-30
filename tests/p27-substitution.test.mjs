@@ -10,6 +10,10 @@ test('P27 remplacement : accepte un changement local de même poste pendant la p
   assert.equal(validateSubstitution({ phase: 'paused', outgoing, incoming, activePlayer: active }).ok, true);
 });
 
+test('P27 remplacement : autorise une rotation pendant un arrêt confirmé (touche, corner, six mètres ou coup franc)', () => {
+  assert.equal(validateSubstitution({ phase: 'stoppage', outgoing, incoming, activePlayer: active }).ok, true);
+});
+
 test('P27 remplacement : refuse un changement pendant le jeu', () => {
   assert.equal(validateSubstitution({ phase: 'playing', outgoing, incoming, activePlayer: active }).code, 'match-not-paused');
 });
