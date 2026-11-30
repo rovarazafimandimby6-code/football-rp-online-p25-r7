@@ -314,3 +314,39 @@ test("P27 reprise prête : un adversaire ne peut pas tacler le tireur avant la r
   assert.equal(room.stoppageRestart.status, "ready");
   assert.equal(room.events.some(event => event.type === "tackle"), false);
 });
+
+
+test("P27 reprise prête : les joueurs et le ballon restent au point de remise jusqu'au geste", () => {
+  const room = makeRoom();
+  const taker = room.players.get("p2");
+  room.stoppageMs = 0;
+  room.stoppageRestart = {
+    type: "corner", team: "blue", status: "ready", takerId: taker.id, x: 27.2, z: 16.2
+  };
+  room.ball = {
+    ...room.ball, x: 27.2, y: 0.36, z: 16.2, vx: 4, vy: 2, vz: -3, ownerId: taker.id
+  };
+  const before = new Map([...room.players].map(([id, player]) => [id, { x: player.x, z: player.z }]));
+  for (const player of room.players.values()) {
+    player.input = { x: 1, z: -1, sprint: true };
+    player.vx = 7;
+    player.vz = -7;
+  }
+
+  stepRoomSimulation(room, 1 / 30);
+
+  for (const [id, player] of room.players) {
+    assert.deepEqual({ x: player.x, z: player.z }, before.get(id), "aucun joueur ne doit quitter son placement");
+    assert.deepEqual(player.input, { x: 0, z: 0, sprint: false });
+    assert.equal(player.vx, 0);
+    assert.equal(player.vz, 0);
+  }
+  assert.deepEqual(
+    { x: room.ball.x, y: room.ball.y, z: room.ball.z, vx: room.ball.vx, vy: room.ball.vy, vz: room.ball.vz, ownerId: room.ball.ownerId },
+    { x: 27.2, y: 0.36, z: 16.2, vx: 0, vy: 0, vz: 0, ownerId: taker.id }
+  );
+
+  assert.equal(applyPlayerAction(room, taker, "pass", 20_000), true,
+    "le tireur doit pouvoir effectuer la remise malgré le verrouillage du mouvement");
+  assert.equal(room.stoppageRestart.status, "taken");
+});
