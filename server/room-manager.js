@@ -409,7 +409,7 @@ export class RoomManager {
         const receiveX = clamp(ball.x + ball.vx * leadSeconds, -27, 27);
         const receiveZ = clamp(ball.z + ball.vz * leadSeconds, -16, 16);
         if (bot.team === passer.team) {
-          const receiver = teammates
+          const receiver = playersByTeam[bot.team]
             .filter(mate => mate.id !== passer.id)
             .sort((a, b) =>
               Math.hypot(a.x - receiveX, a.z - receiveZ) -
