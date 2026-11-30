@@ -195,7 +195,8 @@ function kick(room, player, action, restartType = null) {
   const forwardZ = Math.cos(angle);
   const baseSpeed = restartType === 'throw-in' ? 9.5 : restartType === 'corner' ? 14 : restartType === 'goal-kick' ? 16 : action === 'shoot' ? 19 : 11;
   const skillFactor = action === 'shoot' ? shootingPowerFactor(player) : passingPowerFactor(player);
-  const speed = baseSpeed * skillFactor * roleActionFactor(player, action);
+  // Les remises en jeu gardent leur trajectoire calibrée indépendamment du poste.
+  const speed = baseSpeed * skillFactor * (restartType ? 1 : roleActionFactor(player, action));
   b.ownerId = null;
   // Preserve the previous teammate touch as the potential assist while the current carrier shoots/passes.
   b.lastTouchPlayerId = player.id;
