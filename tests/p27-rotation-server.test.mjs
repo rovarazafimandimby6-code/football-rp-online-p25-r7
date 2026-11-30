@@ -62,3 +62,22 @@ test('P27 rotations serveur : un coéquipier ne peut pas remplacer un humain san
   incoming.isOnPitch = false;
   assert.throws(() => manager.rotate(created.id, captain.token, { outgoingId: teammate.playerId, incomingId: incoming.id }), /OUTGOING_PLAYER_CONSENT_REQUIRED/);
 });
+
+
+test('P27 rotations serveur : autorise une rotation pendant un arrêt confirmé après une sortie de balle', () => {
+  const manager = new RoomManager();
+  const created = manager.create();
+  const joined = manager.join(created.id, { displayName: 'Capitaine arrêt de jeu' });
+  const room = manager.rooms.get(created.id);
+  room.phase = 'playing';
+  room.stoppageMs = 1800;
+  room.stoppageRestart = { type: 'throw-in', team: joined.team, at: 12000, x: 0, z: 17 };
+  assert.equal(manager.publicState(room).rotationAvailable, true);
+  const outgoing = [...room.players.values()].find(player => player.team === joined.team && player.isOnPitch !== false && player.isBot);
+  const incoming = [...room.players.values()].find(player => player.team === joined.team && player.isOnPitch === false && player.isBot);
+  assert.ok(outgoing && incoming);
+  const result = manager.rotate(created.id, joined.token, { outgoingId: outgoing.id, incomingId: incoming.id });
+  assert.equal(result.rotated, true);
+  assert.equal(room.players.get(outgoing.id).isOnPitch, false);
+  assert.equal(room.players.get(incoming.id).isOnPitch, true);
+});
