@@ -167,8 +167,18 @@ export class ClubFinanceStore {
     if(validated!==true||!safeBonusId(id)||!Number.isSafeInteger(validatedAt)||validatedAt<0)return {ok:false,reason:'bonus-validation-required'};
     const value=money(amount);
     if(value===null||value===0)return {ok:false,reason:'invalid-bonus-amount'};
-    return this.post(club,{id:'sponsor-bonus-'+cleanId(id),category:'sponsorship',amount:value,direction:'income',
-      description:String(description).slice(0,120),createdAt:validatedAt,referenceId:sponsor.id});
+    const entryId='sponsor-bonus-'+cleanId(id);
+    const existing=this.accounts.values();
+    for(const item of existing){
+      const prior=item.entries.find(entry=>entry.id===entryId);
+      if(!prior)continue;
+      if(item.clubId!==club||prior.category!=='sponsorship'||prior.direction!=='income'||
+          prior.amount!==value||prior.createdAt!==validatedAt||prior.referenceId!==sponsor.id)
+        return {ok:false,reason:'bonus-id-conflict'};
+      return {ok:true,duplicate:true,account:this.getAccount(club)};
+    }
+    return this.post(club,{id:entryId,category:'sponsorship',amount:value,direction:'income',
+      description:String(description||'Bonus sponsor validé').slice(0,120),createdAt:validatedAt,referenceId:sponsor.id});
   }
   issueLoan(clubId,input) {
     const id=cleanId(clubId),account=this.accounts.get(id),loan=normalizeLoan(input);
