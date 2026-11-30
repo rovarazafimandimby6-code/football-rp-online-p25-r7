@@ -19,12 +19,14 @@ export class TeamVoiceChat {
     this.pttPressed = false;
   }
 
-  syncPeers(players = []) {
-    const eligible = new Set(players.filter(player =>
+  syncPeers(players = [], phase = 'playing') {
+    const activeMatch = phase === 'playing' || phase === 'halftime';
+    const eligible = new Set((activeMatch ? players : []).filter(player =>
       player && player.id !== this.playerId && player.team === this.team &&
       player.isBot !== true && player.connected === true && player.aiControlled !== true
     ).map(player => player.id));
     this.eligiblePeers = eligible;
+    if (!activeMatch) this.stopCapture();
     for (const [id, connection] of this.peers) {
       if (!eligible.has(id)) {
         connection.close();
