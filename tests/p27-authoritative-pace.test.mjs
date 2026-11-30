@@ -31,9 +31,9 @@ test("P27 serveur : le RAP validé par le serveur modifie vitesse et accélérat
   assert.ok(slow.x < fast.x, "le RAP 45 doit parcourir moins de distance sur le même tick");
 });
 
-test("P27 serveur : un joueur sans progression conserve le niveau de référence RAP 55", () => {
+test("P27 serveur : un joueur sans progression conserve le niveau de référence RAP 50", () => {
   const defaults = firstTick(undefined);
-  const reference = firstTick(55);
+  const reference = firstTick(50);
   assert.ok(Math.abs(defaults.vx - reference.vx) < 1e-9);
   assert.ok(Math.abs(defaults.x - reference.x) < 1e-9);
 });
