@@ -18,6 +18,7 @@ import { MatchState } from './match.js';
 import { UIManager } from './ui.js';
 import { selectRolePlayer } from './role-presentation.js';
 import { OnlineMatchBridge } from './online-match-bridge.js';
+import { TeamVoiceChat } from './team-voice-chat.js';
 import { LocalMatchReplay } from './local-match-replay.js';
 import { isMatchReplayActive } from './match-replay-guard.js';
 
@@ -95,6 +96,12 @@ export class Game {
     if (Number.isInteger(callbacks.playerNumber) && callbacks.playerNumber >= 1 && callbacks.playerNumber <= 99) this.activePlayer.setNumber(callbacks.playerNumber);
     this.activePlayer.isControlled = true;
     this.onlineBridge = null;
+    this.teamVoice = callbacks.onlineClient && callbacks.onlineJoinResult ? new TeamVoiceChat({
+      client: callbacks.onlineClient,
+      playerId: callbacks.onlineJoinResult.playerId,
+      team: callbacks.onlineJoinResult.team,
+      onStatus: message => this.ui?.setStatus?.(message)
+    }) : null;
     if (callbacks.onlineClient && callbacks.onlineJoinResult) {
       this.onlineBridge = new OnlineMatchBridge({ client: callbacks.onlineClient, players: this.players, ball: this.ball, controls: this.controls, camera: this.cam,
         onResolveMissingPlayer: (remote) => {
@@ -112,6 +119,7 @@ export class Game {
         },
         onError: (error) => this.ui?.setStatus?.(`RÉSEAU : ${String(error?.message || 'connexion interrompue').slice(0, 48)}`),
         onState: (state) => {
+          this.teamVoice?.syncPeers(state.players || []);
           const replay = state.replay;
           if (replay?.status === 'playing' && replay.id !== this.onlineReplayId) {
             this.onlineReplayId = replay.id;
@@ -169,6 +177,8 @@ export class Game {
 
     this.ui = new UIManager(this.players, {
       isOnline: Boolean(this.onlineBridge),
+      onVoiceStart: () => this.teamVoice?.beginTalking(),
+      onVoiceStop: () => this.teamVoice?.endTalking(),
       onToggleCamera: () => {
         const modes = ['player', 'broadcast', 'spectator'];
         const current = this.onlineBridge?.normalCameraMode || this.cam.mode;
@@ -1131,6 +1141,7 @@ export class Game {
 
   dispose() {
     this.running = false;
+    this.teamVoice?.dispose();
     this.onlineBridge?.dispose();
     if (this.rafId) cancelAnimationFrame(this.rafId);
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
