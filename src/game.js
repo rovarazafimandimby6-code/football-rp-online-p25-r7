@@ -335,7 +335,7 @@ export class Game {
   }
 
   getSubstitutionOptions() {
-    if (this.onlineBridge || !['paused', 'halftime'].includes(this.match.phase) || (Number.isFinite(this.substitutionLimit) && this.substitutionsUsed.blue >= this.substitutionLimit)) {
+    if (this.onlineBridge || !['paused', 'halftime', 'goal'].includes(this.match.phase) || (Number.isFinite(this.substitutionLimit) && this.substitutionsUsed.blue >= this.substitutionLimit)) {
       return { pairs: [], used: this.substitutionsUsed.blue, limit: this.substitutionLimit };
     }
     const outgoing = this.players.filter(player => player.team === 'blue' && !player.isControlled);
