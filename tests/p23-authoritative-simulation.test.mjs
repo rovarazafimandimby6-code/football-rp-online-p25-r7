@@ -260,9 +260,10 @@ test('P27 touche : le tireur doit effectuer une passe et la reprise garde son é
   };
   room.ball.ownerId = taker.id;
 
+  const lastActionAtBeforeRejectedShot = taker.lastActionAt;
   assert.equal(applyPlayerAction(room, taker, 'shoot', 1_000), false,
     'une touche ne peut pas être exécutée par une frappe');
-  assert.equal(taker.lastActionAt, undefined,
+  assert.equal(taker.lastActionAt, lastActionAtBeforeRejectedShot,
     'une tentative refusée ne doit pas consommer le délai anti-répétition');
   assert.equal(applyPlayerAction(room, taker, 'pass', 1_000), true,
     'le lancer de touche doit être accepté comme une passe');
