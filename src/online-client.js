@@ -53,6 +53,18 @@ export class OnlineMatchClient {
     return this.request(`/api/rooms/${this.roomId}/entry-request`, { method: 'POST', auth: true, body: {} });
   }
 
+  async sendTeamVoiceSignal({ targetId, type, signal } = {}) {
+    if (!this.roomId || !this.token) throw new Error('NOT_JOINED');
+    return this.request(`/api/rooms/${this.roomId}/voice/signals`, {
+      method: 'POST', auth: true, body: { targetId, type, signal }
+    });
+  }
+
+  async pollTeamVoiceSignals() {
+    if (!this.roomId || !this.token) throw new Error('NOT_JOINED');
+    return this.request(`/api/rooms/${this.roomId}/voice/signals`, { auth: true });
+  }
+
   async continueFromHalftime() {
     if (!this.roomId || !this.token) throw new Error('NOT_JOINED');
     return this.request(`/api/rooms/${this.roomId}/halftime-continue`, { method: 'POST', auth: true, body: {} });
