@@ -68,18 +68,32 @@ export function auditP27World({
           }
         }
         if (Array.isArray(contract.termHistory)) {
-          if (!Number.isSafeInteger(contract.renewalCount) || contract.renewalCount < contract.termHistory.length ||
-              contract.termHistory.length > 20)
+          const history = contract.termHistory;
+          if (!Number.isSafeInteger(contract.renewalCount) || contract.renewalCount < history.length ||
+              history.length > 20)
             errors.push({ code:'SYSTEM_CONTRACT_RENEWAL_COUNT_INVALID', clubId:club.id, playerId:player.id });
-          const latest = contract.termHistory.at(-1);
-          const previousExpiry = Date.parse(latest?.previousExpiresAt || '');
-          const renewedAt = Date.parse(latest?.renewedAt || '');
-          const expectedExpiry = Math.max(previousExpiry, renewedAt) + Number(latest?.durationWeeks) * 7 * 86400000;
-          if (!Number.isFinite(previousExpiry) || !Number.isFinite(renewedAt) ||
-              !Number.isInteger(latest?.durationWeeks) || latest.durationWeeks < 4 || latest.durationWeeks > 104 ||
-              !Number.isSafeInteger(latest?.weeklyWage) || latest.weeklyWage <= 0 ||
-              expiry !== expectedExpiry || contract.durationWeeks !== latest.durationWeeks ||
-              wage !== latest.weeklyWage)
+          let previousRenewalExpiry = null;
+          let historyInvalid = false;
+          for (const item of history) {
+            const previousExpiry = Date.parse(item?.previousExpiresAt || '');
+            const renewedAt = Date.parse(item?.renewedAt || '');
+            const duration = item?.durationWeeks;
+            const nextExpiry = Math.max(previousExpiry, renewedAt) + Number(duration) * 7 * 86400000;
+            if (!Number.isFinite(previousExpiry) || !Number.isFinite(renewedAt) ||
+                !Number.isInteger(duration) || duration < 4 || duration > 104 ||
+                !Number.isSafeInteger(item?.weeklyWage) || item.weeklyWage <= 0 ||
+                !Number.isSafeInteger(nextExpiry) ||
+                (previousRenewalExpiry !== null && previousExpiry !== previousRenewalExpiry)) {
+              historyInvalid = true;
+              break;
+            }
+            previousRenewalExpiry = nextExpiry;
+          }
+          const latest = history.at(-1);
+          const latestRenewedAt = Date.parse(latest?.renewedAt || '');
+          if (historyInvalid || !latest ||
+              expiry !== previousRenewalExpiry || contract.durationWeeks !== latest.durationWeeks ||
+              contract.renewedAt !== latest.renewedAt || !Number.isFinite(latestRenewedAt))
             errors.push({ code:'SYSTEM_CONTRACT_RENEWAL_HISTORY_MISMATCH', clubId:club.id, playerId:player.id });
         }
       }
