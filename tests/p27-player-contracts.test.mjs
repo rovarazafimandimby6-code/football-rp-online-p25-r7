@@ -204,6 +204,7 @@ test('P27 audit contrats : signale un contrat système actif sans identifiant',(
  const club=manager.getClub('antananarivo-fc');
  const player=club.roster.find(item=>item.playerType==='system'&&item.contract?.status==='active');
  assert.ok(player);
+ player.contract.type='system-roster';
  delete player.contract.id;
  const audit=auditP27World({clubs:manager.listClubs(),expectedClubCount:0});
  assert.ok(audit.errors.some(item=>item.code==='SYSTEM_CONTRACT_ID_MISSING'&&item.playerId===player.id));
@@ -214,6 +215,7 @@ test('P27 audit contrats : détecte un identifiant de contrat actif partagé ent
  const club=manager.getClub('antananarivo-fc');
  const players=club.roster.filter(item=>item.playerType==='system'&&item.contract?.status==='active');
  assert.ok(players.length>1);
+ players.forEach(item=>item.contract.type='system-roster');
  players[1].contract.id=players[0].contract.id;
  const audit=auditP27World({clubs:manager.listClubs(),expectedClubCount:0});
  assert.ok(audit.errors.some(item=>item.code==='SYSTEM_CONTRACT_ID_DUPLICATE'&&item.contractId===players[0].contract.id));
