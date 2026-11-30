@@ -235,7 +235,7 @@ test('P27 contrats : annule la modification du terme et le renouvellement si la 
  assert.equal(term.reason,'contract-persistence-failed');
  assert.deepEqual(player.contract,original);
  player.contract=createContractTerm(original,{signedAt,durationWeeks:8}).contract;
- const beforeRenewal={...player.contract,termHistory:[]};
+ const beforeRenewal={...player.contract};
  const renewed=manager.renewSystemPlayerContract(club.id,player.id,{
   now:signedAt+4*7*86400000,durationWeeks:26,weeklyWage:900
  });
