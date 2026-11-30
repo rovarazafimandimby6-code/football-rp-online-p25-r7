@@ -5,7 +5,7 @@ import { applyPlayerAction, stepRoomSimulation } from '../server/simulation.js';
 
 function startedRoom(now = 10_000) {
   let clock = now;
-  const manager = new RoomManager({ now: () => clock });
+  const manager = new RoomManager({ now: () => clock, disconnectGraceMs: 300_000 });
   const room = manager.create();
   const players = [];
   for (let i = 0; i < 6; i++) players.push(manager.join(room.id, { displayName: `P${i}` }));
