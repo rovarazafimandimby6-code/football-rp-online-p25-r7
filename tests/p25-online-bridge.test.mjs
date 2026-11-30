@@ -37,8 +37,9 @@ test('online bridge applies authoritative players and ball without local simulat
   assert.equal(f.ball.pendingPasserId,'human-1');
   assert.equal(bridge.applyState({
     ...state, sequence: 5,
-    ball: { ...state.ball, lastTouchPlayerId: null, previousTouchPlayerId: null, previousTouchTeam: null, pendingPasserId: null }
+    ball: { ...state.ball, lastTouchTeam: null, lastTouchPlayerId: null, previousTouchPlayerId: null, previousTouchTeam: null, pendingPasserId: null }
   }), true);
+  assert.equal(f.ball.lastTouchTeam, null);
   assert.equal(f.ball.lastTouchPlayerId, null);
   assert.equal(f.ball.previousTouchPlayerId, null);
   assert.equal(f.ball.previousTouchTeam, null);
