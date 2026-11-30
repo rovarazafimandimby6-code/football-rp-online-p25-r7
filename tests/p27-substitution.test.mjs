@@ -14,6 +14,10 @@ test('P27 remplacement : autorise une rotation pendant un arrêt confirmé (touc
   assert.equal(validateSubstitution({ phase: 'stoppage', outgoing, incoming, activePlayer: active }).ok, true);
 });
 
+test('P27 remplacement : autorise un changement pendant la courte pause après un but', () => {
+  assert.equal(validateSubstitution({ phase: 'goal', outgoing, incoming, activePlayer: active }).ok, true);
+});
+
 test('P27 remplacement : refuse un changement pendant le jeu', () => {
   assert.equal(validateSubstitution({ phase: 'playing', outgoing, incoming, activePlayer: active }).code, 'match-not-paused');
 });
