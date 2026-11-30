@@ -441,11 +441,13 @@ export class ClubManager {
     return { ok: true, player: clonePlayer(updated) };
   }
 
-  transferPlayer(fromClubId, toClubId, playerId) {
+  transferPlayer(fromClubId, toClubId, playerId, { now = Date.now() } = {}) {
     const from = this.clubs.get(safeId(fromClubId));
     const to = this.clubs.get(safeId(toClubId));
     const id = safeId(playerId);
     if (!from || !to || !id || from === to) return { ok: false, reason: 'invalid-transfer' };
+    if (!Number.isSafeInteger(now) || now < 0) return { ok:false, reason:'invalid-transfer-time' };
+    const transferredAt = new Date(now).toISOString();
     const sourceIndex = from.roster.findIndex(player => player.id === id);
     if (sourceIndex < 0) return { ok: false, reason: 'player-not-found' };
     if ([...this.clubs.values()].some(other => other.id !== from.id && other.roster.some(player => player.id === id))) return { ok: false, reason: 'duplicate-player' };
@@ -457,6 +459,10 @@ export class ClubManager {
     const assignedNumber = availableShirtNumber(to, player.number);
     if (!assignedNumber) return { ok: false, reason: 'shirt-numbers-full' };
     from.roster.splice(sourceIndex, 1);
+    if (player.playerType === 'system') {
+      from.releasedPlayers.push({ player:clonePlayer(player), releasedAt:transferredAt, reason:'transferred' });
+      from.releasedPlayers = from.releasedPlayers.slice(-100);
+    }
     const transferred = {
       ...player,
       number: assignedNumber,
@@ -475,7 +481,8 @@ export class ClubManager {
         ...(Number.isSafeInteger(player.contract?.renewalCount) ? { renewalCount: Math.max(0, player.contract.renewalCount) } : {}),
         ...(typeof player.contract?.renewedAt === 'string' ? { renewedAt: player.contract.renewedAt } : {}),
         ...(Array.isArray(player.contract?.termHistory) ? { termHistory: player.contract.termHistory.slice(-20).map(entry => ({ ...entry })) } : {}),
-        transferredAt: new Date().toISOString(),
+        transferredAt,
+        clubJoinedAt: transferredAt,
         previousClubId: from.id
       };
     } else if (transferred.contract?.status === 'active') {
