@@ -845,3 +845,44 @@ test('P27 intégrité financière : distingue explicitement budget mercato et so
  assert.equal(result.warnings.some(item=>item.code==='TRANSFER_BUDGET_CATALOGUE_SIZE_MISMATCH'),false);
  assert.equal(result.warnings.some(item=>item.code==='FINANCE_ACCOUNT_CATALOGUE_SIZE_MISMATCH'),false);
 });
+
+
+test('P27 intégrité sponsor : accepte les trois tranches rapprochées du grand livre',()=>{
+ const input=cleanWorld();
+ const start=Date.UTC(2027,0,1);
+ const value=10001, activation=3000, mid=4000, completion=3001;
+ input.financeAccounts[0]={
+  clubId:'club-a',openingBalance:0,balance:value,
+  sponsors:[{id:'sponsor-main',name:'Partenaire',contractValue:value,durationWeeks:10,signedAt:start,
+   paidMilestones:['activation','mid-season','completion'],
+   milestones:{activation, 'mid-season':mid, completion},weeklyPayment:1001,status:'completed'}],
+  entries:[
+   {id:'sponsor-sponsor-main-activation',category:'sponsorship',amount:activation,direction:'income',createdAt:start,referenceId:'sponsor-main'},
+   {id:'sponsor-sponsor-main-mid-season',category:'sponsorship',amount:mid,direction:'income',createdAt:start+35*86400000,referenceId:'sponsor-main'},
+   {id:'sponsor-sponsor-main-completion',category:'sponsorship',amount:completion,direction:'income',createdAt:start+70*86400000,referenceId:'sponsor-main'}
+  ]
+ };
+ const result=auditP27World(input);
+ assert.equal(result.ok,true,JSON.stringify(result.errors));
+});
+
+test('P27 intégrité sponsor : détecte une tranche marquée payée sans écriture correspondante',()=>{
+ const input=cleanWorld();
+ const start=Date.UTC(2027,0,1);
+ input.financeAccounts[0]={
+  clubId:'club-a',openingBalance:0,balance:0,
+  sponsors:[{id:'sponsor-broken',name:'Partenaire',contractValue:10000,durationWeeks:10,signedAt:start,
+   paidMilestones:['activation'],milestones:{activation:3000,'mid-season':4000,completion:3000},
+   weeklyPayment:1000,status:'active'}],entries:[]
+ };
+ const result=auditP27World(input);
+ assert.ok(result.errors.some(item=>item.code==='SPONSOR_MILESTONE_LEDGER_MISMATCH'));
+});
+
+test('P27 intégrité sponsor : détecte un bonus sans contrat sponsor correspondant',()=>{
+ const input=cleanWorld();
+ input.financeAccounts[0].entries.push({id:'sponsor-bonus-orphan',category:'sponsorship',amount:100,direction:'income',createdAt:1000,referenceId:'missing-sponsor'});
+ input.financeAccounts[0].balance=190;
+ const result=auditP27World(input);
+ assert.ok(result.errors.some(item=>item.code==='SPONSOR_BONUS_LEDGER_LINK_INVALID'));
+});
