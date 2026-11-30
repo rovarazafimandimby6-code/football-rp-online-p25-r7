@@ -119,7 +119,8 @@ export class Game {
         },
         onError: (error) => this.ui?.setStatus?.(`RÉSEAU : ${String(error?.message || 'connexion interrompue').slice(0, 48)}`),
         onState: (state) => {
-          this.teamVoice?.syncPeers(state.players || []);
+          this.teamVoice?.syncPeers(state.players || [], state.phase);
+          this.ui?.setVoiceAvailable?.(state.phase === 'playing' || state.phase === 'halftime');
           const replay = state.replay;
           if (replay?.status === 'playing' && replay.id !== this.onlineReplayId) {
             this.onlineReplayId = replay.id;
