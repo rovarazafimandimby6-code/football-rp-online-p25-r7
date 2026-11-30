@@ -172,6 +172,27 @@ test("P27 simulation : une touche utilise un lancer haut et refuse le tir direct
   assert.equal(room.stoppageRestart.action, "pass");
 });
 
+test("P27 simulation : corner et six mètres utilisent une trajectoire de remise en jeu dédiée", () => {
+  for (const restart of [
+    { type: "corner", team: "blue", x: 28, z: 17, expectedVy: 2.8, expectedSpeed: 14 },
+    { type: "goal-kick", team: "red", x: -28, z: 0, expectedVy: 2.2, expectedSpeed: 16 }
+  ]) {
+    const room = makeRoom();
+    room.stoppageMs = 1;
+    room.stoppageRestart = { type: restart.type, team: restart.team, x: restart.x, z: restart.z, at: room.elapsedMs };
+    stepRoomSimulation(room, 1 / 30);
+    const taker = room.players.get(room.stoppageRestart.takerId);
+    assert.ok(taker);
+    if (restart.type === "goal-kick") assert.equal(taker.role, "GK");
+    assert.equal(applyPlayerAction(room, taker, "pass", 1_000), true);
+    assert.equal(room.stoppageRestart.status, "taken");
+    assert.equal(room.stoppageRestart.action, "pass");
+    assert.equal(room.ball.ownerId, null);
+    assert.ok(Math.abs(Math.hypot(room.ball.vx, room.ball.vz) - restart.expectedSpeed) < 0.001);
+    assert.equal(room.ball.vy, restart.expectedVy);
+  }
+});
+
 test("P27 simulation : un nouveau coup d'envoi efface la reprise précédente", () => {
   const room = makeRoom();
   room.stoppageMs = 0;
