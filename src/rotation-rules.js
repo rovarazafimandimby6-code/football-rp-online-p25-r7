@@ -27,6 +27,10 @@ export function validateMatchSheet({ starters = [], substitutes = [] } = {}) {
   if (new Set(ids).size !== ids.length) {
     return fail('duplicate-player', 'Un même joueur ne peut pas apparaître deux fois sur la feuille.');
   }
+  const team = all[0]?.team;
+  if (all.some(player => player.team !== team)) {
+    return fail('mixed-team-sheet', 'Une feuille de match doit contenir les joueurs d’une seule équipe.');
+  }
   return { ok: true, code: 'valid-match-sheet', totalPlayers: all.length };
 }
 
@@ -40,6 +44,9 @@ export function validateRotation({ phase, elapsedMatchSeconds, outgoing, incomin
   }
   if (!outgoing || !incoming || outgoing.id === undefined || incoming.id === undefined || outgoing.id === incoming.id) {
     return fail('invalid-player-pair', 'Joueurs sortant et entrant invalides.');
+  }
+  if (outgoing.isControlled || outgoing.isCareerPlayer) {
+    return fail('controlled-player-protected', 'Votre footballeur personnel ne peut pas être remplacé.');
   }
   if (outgoing.team !== incoming.team) {
     return fail('different-teams', 'Un remplacement doit concerner deux joueurs de la même équipe.');
@@ -60,7 +67,9 @@ export function validateRotation({ phase, elapsedMatchSeconds, outgoing, incomin
 }
 
 /** Swap two registered squad members while preserving the on-pitch tactical slot. */
-export function applyRotation({ starters, substitutes, outgoingId, incomingId, elapsedMatchSeconds }) {
+export function applyRotation({
+  starters, substitutes, outgoingId, incomingId, elapsedMatchSeconds, phase = 'stoppage'
+}) {
   if (!Array.isArray(starters) || !Array.isArray(substitutes)) return fail('invalid-squad', 'Effectif invalide.');
   const outgoingIndex = starters.findIndex(player => player?.id === outgoingId);
   const incomingIndex = substitutes.findIndex(player => player?.id === incomingId);
@@ -68,7 +77,7 @@ export function applyRotation({ starters, substitutes, outgoingId, incomingId, e
   const outgoing = starters[outgoingIndex];
   const incoming = substitutes[incomingIndex];
   const validation = validateRotation({
-    phase: 'stoppage',
+    phase,
     elapsedMatchSeconds,
     outgoing,
     incoming,
