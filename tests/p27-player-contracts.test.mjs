@@ -128,3 +128,42 @@ test('P27 contrats : conserve l’historique complet des renouvellements après 
  const audit=auditP27World({clubs:manager.listClubs(),expectedClubCount:0});
  assert.equal(audit.errors.length,0,JSON.stringify(audit.errors));
 });
+
+
+test('P27 transfert système : conserve les dates de paie et le motif d’archive après redémarrage',()=>{
+ const values=new Map();
+ const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
+ const key='p27-transfer-tenure-restart';
+ const manager=new ClubManager(undefined,storage,key);
+ const source=manager.getClub('antananarivo-fc'),target=manager.getClub('toamasina-united');
+ const player=source.roster.find(item=>item.playerType==='system');
+ assert.ok(player);
+ assert.equal(manager.removePlayer(target.id,target.roster[0].id),true);
+ const transferredAt=Date.UTC(2028,3,12,9);
+ assert.equal(manager.transferPlayer(source.id,target.id,player.id,{now:transferredAt}).ok,true);
+ const restored=new ClubManager(undefined,storage,key);
+ const moved=restored.getClub(target.id).roster.find(item=>item.id===player.id);
+ const archived=restored.getClub(source.id).releasedPlayers.find(item=>item.player.id===player.id);
+ assert.equal(moved.contract.clubJoinedAt,new Date(transferredAt).toISOString());
+ assert.equal(moved.contract.transferredAt,new Date(transferredAt).toISOString());
+ assert.equal(archived.reason,'transferred');
+ assert.equal(archived.releasedAt,new Date(transferredAt).toISOString());
+ assert.equal(auditP27World({clubs:restored.listClubs(),expectedClubCount:0}).errors.length,0);
+});
+
+test('P27 transfert système : restaure l’effectif et retire l’archive si la sauvegarde échoue',()=>{
+ const storage={getItem:()=>null,setItem:()=>{throw new Error('storage unavailable');}};
+ const manager=new ClubManager(undefined,storage,'p27-transfer-rollback');
+ const source=manager.getClub('antananarivo-fc'),target=manager.getClub('toamasina-united');
+ const player=source.roster.find(item=>item.playerType==='system');
+ assert.ok(player);
+ target.roster.pop();
+ const before=source.roster.length;
+ const result=manager.transferPlayer(source.id,target.id,player.id,{now:Date.UTC(2028,0,1)});
+ assert.equal(result.ok,false);
+ assert.equal(result.reason,'roster-persistence-failed');
+ assert.equal(source.roster.length,before);
+ assert.equal(source.roster.some(item=>item.id===player.id),true);
+ assert.equal(target.roster.some(item=>item.id===player.id),false);
+ assert.equal(source.releasedPlayers.some(item=>item.reason==='transferred'&&item.player.id===player.id),false);
+});
