@@ -1,7 +1,7 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { applyPlayerAction, stepRoomSimulation, resetRoomBall, prepareRoomKickoff } from './simulation.js';
 import { resolveMatchClub, cloneMatchTeams } from './club-catalog.js';
-import { averageAiShouldAct, averageAiAim, averageAiMovement } from '../src/average-ai.js';
+import { averageAiShouldAct, averageAiAim, averageAiMovement, roleTacticalOffset } from '../src/average-ai.js';
 import { validateRotation } from '../src/rotation-rules.js';
 import { buildMatchPerformance } from './player-rating.js';
 import { createPeriodStoppageLedger, recordPeriodStoppage, getPeriodStoppage, closePeriodStoppage } from './match-clock.js';
@@ -421,17 +421,18 @@ export class RoomManager {
             }
           }
         } else {
-          const lane = bot.slot % 2 ? -5 : 5;
-          targetX = owner.x + attackDir * (bot.role === 'FWD' ? 7 : 4.5);
-          targetZ = Math.max(-13, Math.min(13, owner.z + lane));
+          const support = roleTacticalOffset(bot.role, bot.slot, 'attack');
+          targetX = owner.x + attackDir * support.depth;
+          targetZ = Math.max(-13, Math.min(13, owner.z + support.lane));
         }
       } else if (owner && owner.team !== bot.team) {
-        // Un seul défenseur presse directement ; les autres protègent les lignes.
-        if (nearestTeammate.id === bot.id || bot.role === 'DEF') {
+        // Le plus proche met la pression ; les autres conservent une couverture par ligne.
+        if (nearestTeammate.id === bot.id) {
           targetX = owner.x; targetZ = owner.z;
         } else {
-          targetX = bot.x + (owner.x - bot.x) * 0.28;
-          targetZ = bot.z + (owner.z - bot.z) * 0.28;
+          const cover = roleTacticalOffset(bot.role, bot.slot, 'defend');
+          targetX = owner.x + attackDir * cover.depth;
+          targetZ = Math.max(-13, Math.min(13, owner.z + cover.lane));
         }
       } else if (ball.ownerId === null && ball.pendingPasserId &&
           room.stoppageRestart?.status === 'taken' &&
@@ -487,8 +488,9 @@ export class RoomManager {
           }
         }
       } else if (nearestTeammate.id !== bot.id) {
-        targetX = bot.x + (ball.x - bot.x) * 0.32 + attackDir * (bot.role === 'FWD' ? 3.5 : 0);
-        targetZ = bot.z + (ball.z - bot.z) * 0.32;
+        const support = roleTacticalOffset(bot.role, bot.slot, 'loose');
+        targetX = ball.x + attackDir * support.depth;
+        targetZ = Math.max(-13, Math.min(13, ball.z + support.lane));
       }
       const dx = targetX - bot.x, dz = targetZ - bot.z;
       const distance = Math.hypot(dx, dz) || 1;

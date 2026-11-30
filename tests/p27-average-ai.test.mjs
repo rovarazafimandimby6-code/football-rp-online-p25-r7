@@ -50,3 +50,31 @@ test('P27 IA moyenne : les probabilités produisent des hésitations régulière
   const rate = acted / sampleSize;
   assert.ok(rate > 0.32 && rate < 0.48, `taux observé inattendu : ${rate}`);
 });
+
+
+test('P27 positionnement : les postes occupent des profondeurs et couloirs distincts en attaque', () => {
+  const defender = roleTacticalOffset('DEF', 1, 'attack');
+  const midfielder = roleTacticalOffset('MID', 2, 'attack');
+  const forward = roleTacticalOffset('FWD', 3, 'attack');
+  assert.ok(defender.depth < midfielder.depth);
+  assert.ok(midfielder.depth < forward.depth);
+  assert.notEqual(defender.lane, forward.lane);
+});
+
+test('P27 positionnement : la couverture défensive place les lignes derrière le porteur adverse', () => {
+  const defender = roleTacticalOffset('DEF', 2, 'defend');
+  const midfielder = roleTacticalOffset('MID', 2, 'defend');
+  const forward = roleTacticalOffset('FWD', 2, 'defend');
+  assert.ok(defender.depth > midfielder.depth);
+  assert.ok(midfielder.depth < forward.depth);
+  assert.ok(defender.depth < 0 && midfielder.depth < 0);
+});
+
+test('P27 positionnement : le gardien reste ancré et les valeurs restent bornées aux slots extrêmes', () => {
+  assert.ok(roleTacticalOffset('GK', 0, 'attack').depth < -20);
+  for (const role of ['DEF', 'MID', 'FWD']) {
+    const offset = roleTacticalOffset(role, 99, 'attack');
+    assert.ok(Number.isFinite(offset.depth) && Number.isFinite(offset.lane));
+    assert.ok(Math.abs(offset.lane) <= 8.5);
+  }
+});
