@@ -192,5 +192,12 @@ test('P27 remises en jeu : les joueurs se replacent selon le type de reprise', (
     assert.ok(red.some(player => Math.abs(player.x) > 0.5 || Math.abs(player.z) > 0.5),
       `${restart.type}: les adversaires doivent se replacer`);
     assert.equal(room.ball.ownerId, room.stoppageRestart.takerId);
+    for (const keeper of [...blue, ...red].filter(player => player.role === 'GK')) {
+      const expectedX = keeper.id === room.stoppageRestart.takerId
+        ? (restart.type === 'goal-kick' ? -23 : keeper.x)
+        : -(keeper.team === 'blue' ? 1 : -1) * 26.2;
+      assert.ok(Math.abs(keeper.x - expectedX) < 0.001,
+        `${restart.type}: le gardien doit rester près de son but ou tirer le six mètres`);
+    }
   }
 });
