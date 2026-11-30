@@ -160,11 +160,11 @@ export class ClubFinanceStore {
     if(!this.persist()){this.accounts.set(id,snapshot);return {ok:false,reason:'persistence-failed'};}
     return {ok:true,paid:fresh.length,amount:fresh.reduce((n,x)=>n+x.amount,0),account:this.getAccount(id)};
   }
-  postSponsorBonus(clubId,{sponsorId,id,amount,validatedAt,description='Bonus sponsor validé'}={}) {
+  postSponsorBonus(clubId,{sponsorId,id,amount,validated=false,validatedAt,description='Bonus sponsor validé'}={}) {
     const club=cleanId(clubId),account=this.accounts.get(club),sponsor=account?.sponsors.find(item=>item.id===cleanId(sponsorId));
     if(!account)return {ok:false,reason:'account-not-found'};
     if(!sponsor)return {ok:false,reason:'sponsor-not-found'};
-    if(!safeBonusId(id)||!Number.isSafeInteger(validatedAt)||validatedAt<0)return {ok:false,reason:'bonus-validation-required'};
+    if(validated!==true||!safeBonusId(id)||!Number.isSafeInteger(validatedAt)||validatedAt<0)return {ok:false,reason:'bonus-validation-required'};
     const value=money(amount);
     if(value===null||value===0)return {ok:false,reason:'invalid-bonus-amount'};
     return this.post(club,{id:'sponsor-bonus-'+cleanId(id),category:'sponsorship',amount:value,direction:'income',
