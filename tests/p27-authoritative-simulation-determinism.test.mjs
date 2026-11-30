@@ -581,3 +581,31 @@ test("P27 ballon libre : une récupération adverse est identifiée comme change
   assert.equal(possession.previousTeam, "blue");
   assert.equal(receiver.stats.interceptions, 1);
 });
+
+test("P27 interception : un identifiant de passeur incohérent ne transforme pas une récupération en passe interceptée", () => {
+  const room = makeRoom();
+  const receiver = room.players.get("p7");
+  const stalePasser = room.players.get("p8");
+  for (const player of room.players.values()) {
+    player.input = { x: 0, z: 0, sprint: false };
+    if (player.id !== receiver.id) { player.x = 20; player.z = 12; }
+  }
+  receiver.x = 0.3; receiver.z = 0; receiver.facing = -Math.PI / 2;
+  stalePasser.x = 20; stalePasser.z = 12;
+  room.ball = {
+    ...room.ball, x: 0, y: 0.36, z: 0, vx: 2, vy: 0, vz: 0,
+    ownerId: null, lastTouchPlayerId: "p2", lastTouchTeam: "blue",
+    pendingPasserId: stalePasser.id,
+  };
+
+  stepRoomSimulation(room, 1 / 30);
+
+  const interception = room.events.find(event => event.type === "interception");
+  const possession = room.events.find(event => event.type === "possession" && event.playerId === receiver.id);
+  assert.ok(interception);
+  assert.equal(interception.reason, "loose-ball-recovery");
+  assert.ok(possession);
+  assert.equal(possession.reason, "loose-ball-recovery");
+  assert.equal(room.events.some(event => event.type === "pass-intercepted"), false);
+  assert.equal(room.ball.pendingPasserId, null);
+});
