@@ -388,3 +388,67 @@ test('P27 pause de but : un appel de passe ne traverse pas la célébration', ()
     event.type === 'call-for-pass' && event.playerId === player.playerId
   ), false);
 });
+
+
+test('P27 reprise en ligne : le tireur remet le ballon en jeu puis la simulation avance sa trajectoire', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const join = ctx.players[0];
+  const taker = room.players.get(join.playerId);
+  taker.x = 4;
+  taker.z = 3;
+  taker.facing = Math.PI / 2;
+  room.stoppageMs = 0;
+  room.stoppageRestart = {
+    type: 'corner', team: taker.team, status: 'ready', takerId: taker.id, x: 4, z: 3
+  };
+  room.ball = {
+    ...room.ball, x: 4, y: 0.36, z: 3, vx: 0, vy: 0, vz: 0, ownerId: taker.id
+  };
+
+  const action = ctx.manager.submitInput(ctx.room.id, join.token, {
+    x: 0, z: 0, action: 'pass', sequence: 1
+  });
+  assert.equal(action.actionAccepted, true);
+  assert.equal(room.stoppageRestart.status, 'taken');
+  assert.equal(room.ball.ownerId, null);
+  assert.equal(room.events.at(-2).type, 'restart-taken');
+  assert.equal(room.events.at(-1).type, 'pass');
+
+  const launchX = room.ball.x;
+  ctx.advance(50);
+  assert.ok(room.ball.x > launchX + 0.1);
+  assert.equal(room.stoppageRestart.status, 'taken');
+});
+
+
+test('P27 touche : un tir refusé ne consomme pas le délai et ne génère pas de remise', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const join = ctx.players[0];
+  const taker = room.players.get(join.playerId);
+  taker.x = 0;
+  taker.z = 16;
+  room.stoppageMs = 0;
+  room.stoppageRestart = {
+    type: 'throw-in', team: taker.team, status: 'ready', takerId: taker.id, x: 0, z: 16
+  };
+  room.ball = {
+    ...room.ball, x: 0, y: 0.36, z: 16, vx: 0, vy: 0, vz: 0, ownerId: taker.id
+  };
+
+  const refused = ctx.manager.submitInput(ctx.room.id, join.token, {
+    x: 0, z: 0, action: 'shoot', sequence: 1
+  });
+  assert.equal(refused.actionAccepted, false);
+  assert.equal(taker.lastActionAt, undefined);
+  assert.equal(room.stoppageRestart.status, 'ready');
+  assert.equal(room.events.some(event => event.type === 'restart-taken'), false);
+
+  const accepted = ctx.manager.submitInput(ctx.room.id, join.token, {
+    x: 0, z: 0, action: 'pass', sequence: 2
+  });
+  assert.equal(accepted.actionAccepted, true);
+  assert.equal(room.stoppageRestart.status, 'taken');
+  assert.equal(room.events.filter(event => event.type === 'restart-taken').length, 1);
+});
