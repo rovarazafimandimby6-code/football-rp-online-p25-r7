@@ -26,6 +26,7 @@ test('P27 rotations serveur : un joueur authentifié fait entrer un réserviste 
 test('P27 reprise serveur : un bot tireur de touche passe à un partenaire au lieu de tirer', () => {
   const manager = new RoomManager();
   const created = manager.create();
+  manager.join(created.id, { displayName: 'Joueur test', preferredTeam: 'blue' });
   const room = manager.rooms.get(created.id);
   const taker = [...room.players.values()].find(player => player.team === 'blue' && player.isBot && player.isOnPitch !== false && player.role !== 'GK');
   assert.ok(taker);
