@@ -119,7 +119,7 @@ export class P27SystemTransferService {
     const atSource = from.roster.some(item => item.id === record.playerId);
     const atTarget = to.roster.some(item => item.id === record.playerId);
     if (atSource && !atTarget) {
-      const moved = this.clubManager.transferPlayer(from.id, to.id, record.playerId);
+      const moved = this.clubManager.transferPlayer(from.id, to.id, record.playerId, { now:record.createdAt });
       if (!moved.ok) return this.fail(record, moved.reason || 'roster-transfer-failed');
     } else if (!(atTarget && !atSource)) {
       return this.fail(record, 'roster-state-conflict');
