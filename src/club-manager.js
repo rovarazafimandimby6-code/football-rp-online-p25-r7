@@ -552,6 +552,7 @@ export class ClubManager {
     const declined = [];
     const previousDecisionContracts = new Map();
     let decisionUpdated = false;
+    let persistenceFailed = false;
     for (const club of this.clubs.values()) {
       let remainingBudget = weeklyWageBudgets[club.id];
       if (!Number.isSafeInteger(remainingBudget) || remainingBudget < 0) {
@@ -581,15 +582,20 @@ export class ClubManager {
         const result = this.renewSystemPlayerContract(club.id, player.id, {
           now, durationWeeks, weeklyWage:decision.weeklyWage
         });
-        if (!result.ok) { declined.push({ clubId:club.id, playerId:player.id, reason:result.reason }); continue; }
+        if (!result.ok) {
+          declined.push({ clubId:club.id, playerId:player.id, reason:result.reason });
+          if (result.reason === 'contract-persistence-failed') persistenceFailed = true;
+          continue;
+        }
         remainingBudget -= decision.weeklyWage;
         renewed.push({ clubId:club.id, playerId:player.id, expiresAt:result.contract.expiresAt, weeklyWage:decision.weeklyWage });
       }
     }
     if (decisionUpdated && !this.saveSeason()) {
       for (const [player, contract] of previousDecisionContracts) player.contract = contract;
-      return { ok:false, reason:'contract-persistence-failed', renewed, declined };
+      persistenceFailed = true;
     }
+    if (persistenceFailed) return { ok:false, reason:'contract-persistence-failed', renewed, declined };
     return { ok:true, renewed, declined };
   }
 
