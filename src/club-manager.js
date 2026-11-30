@@ -519,8 +519,12 @@ export class ClubManager {
     if (player.playerType !== 'system') return { ok:false, reason:'not-system-player' };
     const result = setSystemPlayerContractTerm(player.contract, { signedAt, durationWeeks });
     if (!result.ok) return result;
+    const previousContract = player.contract;
     player.contract = result.contract;
-    this.saveSeason();
+    if (!this.saveSeason()) {
+      player.contract = previousContract;
+      return { ok:false, reason:'contract-persistence-failed' };
+    }
     return { ok:true, contract:{ ...player.contract } };
   }
 
@@ -532,8 +536,12 @@ export class ClubManager {
     const result = renewSystemPlayerContract(player.contract, { now, durationWeeks, weeklyWage });
     if (!result.ok) return result;
     const { renewalDecision, renewalDeclinedAt, renewalDeclineReason, ...renewedContract } = result.contract;
+    const previousContract = player.contract;
     player.contract = renewedContract;
-    this.saveSeason();
+    if (!this.saveSeason()) {
+      player.contract = previousContract;
+      return { ok:false, reason:'contract-persistence-failed' };
+    }
     return { ok:true, contract:{ ...player.contract, termHistory:player.contract.termHistory.map(entry => ({ ...entry })) } };
   }
 
