@@ -74,3 +74,46 @@ test('P27 chat vocal : coupe le microphone si le joueur relâche avant la permis
   assert.equal(track.stopped, true);
   chat.dispose();
 });
+
+test('P27 chat vocal : ouvre le micro uniquement pendant l’appui et le ferme au relâchement', async () => {
+  const track = { enabled: false, stopped: false, stop() { this.stopped = true; } };
+  const chat = new TeamVoiceChat({
+    client: {},
+    playerId: 'human-a',
+    team: 'blue',
+    mediaDevices: { getUserMedia: async () => ({ getAudioTracks: () => [track], getTracks: () => [track] }) },
+    peerConnectionFactory: () => { throw new Error('no peer expected'); }
+  });
+  assert.equal(await chat.beginTalking(), true);
+  assert.equal(track.enabled, true);
+  chat.endTalking();
+  assert.equal(track.enabled, false);
+  assert.equal(track.stopped, true);
+  chat.dispose();
+});
+
+test('P27 chat vocal : inclut le banc mais ignore adversaires, joueurs système et déconnectés', () => {
+  const connections = [];
+  const chat = new TeamVoiceChat({
+    client: {},
+    playerId: 'human-z',
+    team: 'blue',
+    peerConnectionFactory: () => {
+      const connection = {
+        addTransceiver: () => ({ sender: { replaceTrack: async () => {} } }),
+        close() {}
+      };
+      connections.push(connection);
+      return connection;
+    }
+  });
+  chat.syncPeers([
+    { id: 'human-b', team: 'blue', isBot: false, connected: true, isOnPitch: false },
+    { id: 'opponent-a', team: 'red', isBot: false, connected: true },
+    { id: 'system-a', team: 'blue', isBot: true, connected: true },
+    { id: 'offline-a', team: 'blue', isBot: false, connected: false }
+  ]);
+  assert.equal(connections.length, 1);
+  assert.deepEqual([...chat.eligiblePeers], ['human-b']);
+  chat.dispose();
+});
