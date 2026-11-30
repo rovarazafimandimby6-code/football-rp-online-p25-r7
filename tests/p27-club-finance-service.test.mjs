@@ -514,7 +514,7 @@ test('P27 intégration financière : cycle sponsor 30/40/30 traverse le service 
   const midpoint=service.settleScheduledItems(now);
   assert.equal(midpoint.ok,true,JSON.stringify(midpoint.failures));
   assert.equal(service.store.getAccount(club.id).totalIncome,7000);
-  assert.equal(service.settleScheduledItems(now).sponsors[0]?.paid,undefined);
+  assert.equal(service.settleScheduledItems(now).sponsors.length,0);
   assert.equal(service.store.getAccount(club.id).totalIncome,7000);
 
   now=start+70*86400000;
