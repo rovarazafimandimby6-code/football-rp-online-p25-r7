@@ -110,6 +110,7 @@ export function auditP27World({
     if (humans > 7) errors.push({ code:'HUMAN_ROSTER_LIMIT_EXCEEDED', clubId:club.id, count:humans });
   }
   const freeAgentArchive = new Map();
+  const transferArchives = new Map();
   for (const club of catalogue) {
     for (const entry of Array.isArray(club.releasedPlayers) ? club.releasedPlayers : []) {
       const playerId = entry?.player?.id;
@@ -117,9 +118,48 @@ export function auditP27World({
       if (entry.player?.playerType === 'system' && entry.player?.contract?.status === 'active' &&
           ['contract-expired','contract-not-renewed'].includes(entry.reason))
         errors.push({ code:'EXPIRED_SYSTEM_PLAYER_ARCHIVE_HAS_ACTIVE_CONTRACT', clubId:club.id, playerId });
-      if (entry.reason === 'transferred' || rosterIds.has(playerId)) continue;
+      if (entry.reason === 'transferred') {
+        const at = Date.parse(entry.releasedAt || '');
+        const contract = entry.player?.contract;
+        if (!Number.isFinite(at) || !contract || contract.status !== 'active' ||
+            contract.clubId !== club.id || (entry.player?.playerType === 'system' && contract.playerId !== playerId)) {
+          errors.push({ code:'TRANSFER_ARCHIVE_SNAPSHOT_INVALID', clubId:club.id, playerId });
+        }
+        if (!transferArchives.has(playerId)) transferArchives.set(playerId, []);
+        transferArchives.get(playerId).push({ clubId:club.id, releasedAt:entry.releasedAt || null, at, player:entry.player });
+        continue;
+      }
+      if (rosterIds.has(playerId)) continue;
       if (!freeAgentArchive.has(playerId)) freeAgentArchive.set(playerId, []);
       freeAgentArchive.get(playerId).push({ clubId:club.id, releasedAt:entry.releasedAt || null });
+    }
+  }
+  for (const [playerId, records] of transferArchives) {
+    records.sort((left,right) => left.at - right.at || left.clubId.localeCompare(right.clubId));
+    const seenMovements = new Set();
+    for (let index = 0; index < records.length; index++) {
+      const current = records[index];
+      const movementKey = `${current.clubId}:${current.releasedAt}`;
+      if (seenMovements.has(movementKey))
+        errors.push({ code:'TRANSFER_ARCHIVE_DUPLICATE_MOVEMENT', playerId, clubId:current.clubId });
+      seenMovements.add(movementKey);
+      const next = records[index + 1];
+      if (next) {
+        if (next.player?.contract?.previousClubId !== current.clubId ||
+            next.player?.contract?.transferredAt !== current.releasedAt)
+          errors.push({ code:'TRANSFER_ARCHIVE_CHAIN_BROKEN', playerId, fromClubId:current.clubId, toClubId:next.clubId });
+      } else {
+        const active = rosterPlayersById.get(playerId)?.[0];
+        const laterRelease = catalogue.some(club => (club.releasedPlayers || []).some(entry =>
+          entry?.player?.id === playerId && entry.reason !== 'transferred' &&
+          Date.parse(entry.releasedAt || '') > current.at));
+        if (active && (active.clubId === current.clubId ||
+            active.player?.contract?.previousClubId !== current.clubId ||
+            active.player?.contract?.transferredAt !== current.releasedAt))
+          errors.push({ code:'TRANSFER_ARCHIVE_ACTIVE_ROSTER_MISMATCH', playerId, fromClubId:current.clubId, activeClubId:active.clubId });
+        if (!active && !laterRelease)
+          warnings.push({ code:'TRANSFER_ARCHIVE_DESTINATION_NOT_FOUND', playerId, fromClubId:current.clubId });
+      }
     }
   }
   let duplicateFreeAgentSnapshots = 0;
