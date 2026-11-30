@@ -603,12 +603,14 @@ export class ClubManager {
         if (player.playerType !== 'system') { remaining.push(player); continue; }
         const result = expireSystemPlayerContract(player.contract, { now });
         if (!result.ok) { remaining.push(player); continue; }
+        if (!previousClubState.has(club)) {
+          previousClubState.set(club, { roster:club.roster, releasedPlayers:club.releasedPlayers });
+        }
         const released = { ...player, contract:result.contract };
         club.releasedPlayers.push({ player:released, releasedAt:new Date(now).toISOString(), reason:player.contract.renewalDecision === 'declined' ? 'contract-not-renewed' : 'contract-expired' });
         expired.push({ clubId:club.id, playerId:player.id, contract:{ ...result.contract } });
       }
       if (remaining.length !== club.roster.length) {
-        previousClubState.set(club, { roster:club.roster, releasedPlayers:club.releasedPlayers });
         club.roster = remaining;
         club.releasedPlayers = club.releasedPlayers.slice(-100);
       }
