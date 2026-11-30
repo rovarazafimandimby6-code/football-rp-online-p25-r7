@@ -2,8 +2,8 @@
 
 ## Règles produit validées
 - Format : 5 joueurs par équipe sur le terrain.
-- Feuille de match : 2 à 5 remplaçants supplémentaires par équipe.
-- Effectif convoqué : 7 à 10 joueurs par équipe.
+- Feuille de match : 3 à 7 remplaçants supplémentaires par équipe.
+- Effectif convoqué : 8 à 12 joueurs par équipe.
 - Changements illimités ; aucun compteur de quota de substitutions.
 - Un joueur remplacé peut revenir, après 10 minutes de temps de match depuis sa sortie.
 - Les remplacements se font pendant un arrêt de jeu.
