@@ -171,3 +171,17 @@ test('P27 sponsors : une panne de persistance annule ensemble le contrat et sa t
  const retry=f.signSponsorContract('club',{id:'atomic-main',name:'Sponsor',contractValue:1000,durationWeeks:4,signedAt:1000});
  assert.equal(retry.ok,true);assert.equal(retry.account.balance,400);
 });
+
+
+test('P27 sponsors : les tranches arrondies à zéro sont checkpointées sans écriture comptable invalide',()=>{
+ const f=new ClubFinanceStore(null,'sponsor-small-value');f.openAccount('club',0);
+ const start=Date.UTC(2027,0,1);
+ const signed=f.signSponsorContract('club',{id:'micro-sponsor',name:'Petit partenaire',contractValue:1,durationWeeks:2,signedAt:start});
+ assert.equal(signed.ok,true);assert.equal(signed.account.balance,0);
+ const mid=f.settleSponsorPayments('club',start+7*86400000);
+ assert.equal(mid.paid,1);assert.equal(mid.amount,0);
+ const end=f.settleSponsorPayments('club',start+14*86400000);
+ assert.equal(end.paid,1);assert.equal(end.amount,1);
+ assert.equal(end.account.sponsors[0].status,'completed');
+ assert.equal(end.account.entries.length,1);
+});
