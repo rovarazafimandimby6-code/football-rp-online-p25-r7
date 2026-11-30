@@ -235,3 +235,32 @@ test('P27 audit historique : refuse une provenance de trophée falsifiée même 
   assert.equal(store.auditHistoricalRecords(altered).reason,'historical-trophy-reference-invalid');
  } finally {rmSync(directory,{recursive:true,force:true});}
 });
+
+test('P27 audit chronologique : refuse une saison clôturée avant son ouverture',()=>{
+ const directory=mkdtempSync(path.join(tmpdir(),'p27-season-time-order-'));
+ try {
+  const store=new JsonCompetitionStore(directory,{seasonId:'2026-27',now:()=>1000});
+  for(const competition of store.activeSeason.competitions)competition.status='completed';
+  finishPromotionPlayoffs(store);
+  const preview=store.previewSeasonMovements();
+  assert.equal(preview.ok,true,JSON.stringify(preview));
+  assert.equal(store.finalizeSeason({nextSeasonId:'2027-28',movements:preview.movements,completedAt:2000}).ok,true);
+  const archived=store.state.seasons[0];
+  archived.completedAt=archived.startedAt-1;
+  assert.equal(store.snapshot().timelineAudit.reason,'season-completion-precedes-start');
+ } finally {rmSync(directory,{recursive:true,force:true});}
+});
+
+test('P27 audit chronologique : refuse le chevauchement de deux saisons successives',()=>{
+ const directory=mkdtempSync(path.join(tmpdir(),'p27-season-overlap-'));
+ try {
+  const store=new JsonCompetitionStore(directory,{seasonId:'2026-27',now:()=>1000});
+  for(const competition of store.activeSeason.competitions)competition.status='completed';
+  finishPromotionPlayoffs(store);
+  const preview=store.previewSeasonMovements();
+  assert.equal(preview.ok,true,JSON.stringify(preview));
+  assert.equal(store.finalizeSeason({nextSeasonId:'2027-28',movements:preview.movements,completedAt:2000}).ok,true);
+  store.state.seasons[1].startedAt=1999;
+  assert.equal(store.snapshot().timelineAudit.reason,'season-start-precedes-previous-completion');
+ } finally {rmSync(directory,{recursive:true,force:true});}
+});
