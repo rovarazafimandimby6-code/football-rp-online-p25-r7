@@ -154,7 +154,7 @@ test('P27 transfert système : conserve les dates de paie et le motif d’archiv
 test('P27 transfert système : restaure l’effectif et retire l’archive si la sauvegarde échoue',()=>{
  const storage={getItem:()=>null,setItem:()=>{throw new Error('storage unavailable');}};
  const manager=new ClubManager(undefined,storage,'p27-transfer-rollback');
- const source=manager.getClub('antananarivo-fc'),target=manager.getClub('toamasina-united');
+ const source=manager.clubs.get('antananarivo-fc'),target=manager.clubs.get('toamasina-united');
  const player=source.roster.find(item=>item.playerType==='system');
  assert.ok(player);
  target.roster.pop();
