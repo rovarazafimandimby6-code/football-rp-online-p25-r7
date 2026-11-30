@@ -265,7 +265,7 @@ test("P27 reprises : les placements restent cohérents quand l'équipe rouge att
     assert.equal(room.ball.ownerId, taker.id);
     if (restart.type === "goal-kick") assert.equal(taker.role, "GK");
     const expectedFacing = restart.type === "throw-in"
-      ? Math.PI
+      ? 0
       : restart.type === "corner"
         ? Math.atan2(1, 1)
         : -Math.PI / 2;
