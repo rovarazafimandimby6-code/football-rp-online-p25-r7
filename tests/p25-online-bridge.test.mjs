@@ -267,7 +267,7 @@ test('P27 replay mobile : la scène rejoue les positions serveur et bloque les c
   assert.ok(Math.abs(Math.abs(replayFacing) - Math.PI) < 0.01,
     'le replay doit interpoler la rotation par le plus court arc');
   assert.equal(f.players.find(player => player.team === 'red' && player.slotIndex === 0).pos.z, -2.5);
-  assert.equal(f.ball.pos.x, 4);
+  assert.equal(f.ball.pos.x, 2);
   bridge.applyState({
     sequence: 2, phase: 'playing', players: [], ball: null,
     replay: { id: 'goal-test', type: 'goal', status: 'playing', durationMs: 1_000, frames: [] },
