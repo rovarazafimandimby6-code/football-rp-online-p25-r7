@@ -294,3 +294,23 @@ test("P27 reprises : une équipe sans tireur disponible ne reçoit pas un tireur
   assert.equal(room.ball.ownerId, null);
   assert.ok(!room.events.some(event => event.type === "restart-ready" && event.team === "blue"));
 });
+
+
+test("P27 reprise prête : un adversaire ne peut pas tacler le tireur avant la remise en jeu", () => {
+  const room = makeRoom();
+  const taker = room.players.get("p2");
+  const opponent = room.players.get("p7");
+  taker.x = 0; taker.z = 0;
+  opponent.x = 1.2; opponent.z = 0;
+  opponent.facing = Math.PI / 2;
+  room.stoppageRestart = {
+    type: "corner", team: "blue", status: "ready", takerId: taker.id, x: 0, z: 0
+  };
+  room.ball.ownerId = taker.id;
+  const previousCooldown = opponent.lastActionAt;
+  assert.equal(applyPlayerAction(room, opponent, "tackle", 20_000), false);
+  assert.equal(room.ball.ownerId, taker.id);
+  assert.equal(opponent.lastActionAt, previousCooldown);
+  assert.equal(room.stoppageRestart.status, "ready");
+  assert.equal(room.events.some(event => event.type === "tackle"), false);
+});
