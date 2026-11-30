@@ -3,6 +3,7 @@ const cleanId = value => String(value ?? '').trim().slice(0,80);
 const money = value => Number.isSafeInteger(value) && value >= 0 && value <= MAX_MONEY ? value : null;
 const categories = new Set(['sponsorship','ticketing','matchday','merchandise','transfer-income','transfer-expense','wages','staff','stadium-maintenance','medical','training','travel','competition-prize','loan','other']);
 const clone = value => JSON.parse(JSON.stringify(value));
+const safeBonusId = value => typeof value==='string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value);
 const normalizeEntry = entry => {
   if (!entry || typeof entry !== 'object') return null;
   const id=cleanId(entry.id), category=String(entry.category||'');
@@ -25,9 +26,22 @@ const normalizeLoan = loan => {
 const normalizeSponsor = sponsor => {
   if(!sponsor||typeof sponsor!=='object')return null;
   const id=cleanId(sponsor.id), name=String(sponsor.name||'').replace(/[<>\u0000-\u001f]/g,'').trim().slice(0,80);
-  const weeklyPayment=money(sponsor.weeklyPayment),durationWeeks=sponsor.durationWeeks;
-  const signedAt=Number(sponsor.signedAt),paidWeeks=Number(sponsor.paidWeeks||0);
-  if(!id||!name||weeklyPayment===null||weeklyPayment===0||!Number.isInteger(durationWeeks)||durationWeeks<1||durationWeeks>104||!Number.isSafeInteger(signedAt)||signedAt<0||!Number.isInteger(paidWeeks)||paidWeeks<0||paidWeeks>durationWeeks)return null;
+  const durationWeeks=sponsor.durationWeeks, signedAt=Number(sponsor.signedAt);
+  if(!id||!name||!Number.isInteger(durationWeeks)||durationWeeks<1||durationWeeks>104||!Number.isSafeInteger(signedAt)||signedAt<0)return null;
+  if(sponsor.contractValue!==undefined){
+    const contractValue=money(sponsor.contractValue);
+    const paidMilestones=Array.isArray(sponsor.paidMilestones)?[...new Set(sponsor.paidMilestones.filter(x=>['activation','mid-season','completion'].includes(x)))]:[];
+    if(contractValue===null||contractValue===0)return null;
+    const activationAmount=Math.floor(contractValue*0.30);
+    const midSeasonAmount=Math.floor(contractValue*0.40);
+    const completionAmount=contractValue-activationAmount-midSeasonAmount;
+    return {id,name,contractValue,durationWeeks,signedAt,paidMilestones,
+      milestones:{activation:activationAmount,'mid-season':midSeasonAmount,completion:completionAmount},
+      weeklyPayment:Math.ceil(contractValue/durationWeeks),
+      status:paidMilestones.length===3?'completed':'active'};
+  }
+  const weeklyPayment=money(sponsor.weeklyPayment),paidWeeks=Number(sponsor.paidWeeks||0);
+  if(weeklyPayment===null||weeklyPayment===0||!Number.isInteger(paidWeeks)||paidWeeks<0||paidWeeks>durationWeeks)return null;
   return {id,name,weeklyPayment,durationWeeks,signedAt,paidWeeks,status:paidWeeks>=durationWeeks?'completed':'active'};
 };
 export class ClubFinanceStore {
@@ -89,13 +103,20 @@ export class ClubFinanceStore {
     return {ok:true,duplicate:false,posted:fresh.length,account:this.getAccount(id)};
   }
   signSponsorContract(clubId, input) {
-    const account=this.accounts.get(cleanId(clubId)), sponsor=normalizeSponsor(input);
+    const id=cleanId(clubId),account=this.accounts.get(id),sponsor=normalizeSponsor(input);
     if(!account)return {ok:false,reason:'account-not-found'};
     if(!sponsor)return {ok:false,reason:'invalid-sponsor-contract'};
     if(account.sponsors.some(x=>x.id===sponsor.id))return {ok:false,reason:'sponsor-id-exists'};
+    const snapshot=clone(account);
     account.sponsors.push(sponsor);
-    if(!this.persist()){account.sponsors.pop();return {ok:false,reason:'persistence-failed'};}
-    return {ok:true,sponsor:{...sponsor}};
+    if(sponsor.contractValue!==undefined){
+      const amount=sponsor.milestones.activation;
+      if(amount>0)account.entries.push(normalizeEntry({id:'sponsor-'+sponsor.id+'-activation',category:'sponsorship',amount,direction:'income',description:'Activation du partenariat : '+sponsor.name,createdAt:sponsor.signedAt,referenceId:sponsor.id}));
+      sponsor.paidMilestones.push('activation');
+      sponsor.status=sponsor.paidMilestones.length===3?'completed':'active';
+    }
+    if(!this.persist()){this.accounts.set(id,snapshot);return {ok:false,reason:'persistence-failed'};}
+    return {ok:true,sponsor:clone(sponsor),account:this.getAccount(id)};
   }
   settleSponsorPayments(clubId, now) {
     const id=cleanId(clubId),account=this.accounts.get(id);
@@ -104,24 +125,50 @@ export class ClubFinanceStore {
     const due=[];
     for(const sponsor of account.sponsors){
       if(sponsor.status!=='active')continue;
+      if(sponsor.contractValue!==undefined){
+        const midpoint=sponsor.signedAt+Math.ceil(sponsor.durationWeeks/2)*7*86400000;
+        const completion=sponsor.signedAt+sponsor.durationWeeks*7*86400000;
+        for(const [milestone,at] of [['mid-season',midpoint],['completion',completion]]){
+          if(now>=at&&!sponsor.paidMilestones.includes(milestone)&&sponsor.milestones[milestone]>0)
+            due.push({sponsorId:sponsor.id,milestone,entry:{id:'sponsor-'+sponsor.id+'-'+milestone,category:'sponsorship',amount:sponsor.milestones[milestone],direction:'income',description:'Versement sponsor : '+sponsor.name,createdAt:at,referenceId:sponsor.id}});
+        }
+        continue;
+      }
       const elapsed=Math.floor((now-sponsor.signedAt)/(7*86400000));
       const payable=Math.max(0,Math.min(sponsor.durationWeeks,elapsed)-sponsor.paidWeeks);
-      for(let i=0;i<payable;i++)due.push({id:'sponsor-'+sponsor.id+'-'+(sponsor.paidWeeks+i+1),category:'sponsorship',amount:sponsor.weeklyPayment,direction:'income',description:'Versement sponsor : '+sponsor.name,createdAt:sponsor.signedAt+(sponsor.paidWeeks+i+1)*7*86400000,referenceId:sponsor.id});
+      for(let i=0;i<payable;i++)due.push({sponsorId:sponsor.id,entry:{id:'sponsor-'+sponsor.id+'-'+(sponsor.paidWeeks+i+1),category:'sponsorship',amount:sponsor.weeklyPayment,direction:'income',description:'Versement sponsor : '+sponsor.name,createdAt:sponsor.signedAt+(sponsor.paidWeeks+i+1)*7*86400000,referenceId:sponsor.id}});
     }
-    if(!due.length)return {ok:true,paid:0,account:this.getAccount(id)};
+    if(!due.length)return {ok:true,paid:0,amount:0,account:this.getAccount(id)};
     const snapshot=clone(account);
     const existing=new Set(account.entries.map(entry=>entry.id));
-    const fresh=due.filter(entry=>!existing.has(entry.id)).map(normalizeEntry);
+    const fresh=due.filter(item=>!existing.has(item.entry.id)).map(item=>normalizeEntry(item.entry));
     if(fresh.some(entry=>!entry))return {ok:false,reason:'invalid-entry'};
     const nextBalance=this.balance(id)+fresh.reduce((sum,entry)=>sum+entry.amount,0);
     if(!Number.isSafeInteger(nextBalance)||nextBalance>MAX_MONEY)return {ok:false,reason:'balance-limit'};
     account.entries.push(...fresh);
     for(const sponsor of account.sponsors){
-      const paid=due.filter(entry=>entry.referenceId===sponsor.id).length;
-      if(paid){sponsor.paidWeeks=Math.min(sponsor.durationWeeks,sponsor.paidWeeks+paid);sponsor.status=sponsor.paidWeeks>=sponsor.durationWeeks?'completed':'active';}
+      const items=due.filter(item=>item.sponsorId===sponsor.id);
+      if(!items.length)continue;
+      if(sponsor.contractValue!==undefined){
+        sponsor.paidMilestones=[...new Set([...sponsor.paidMilestones,...items.map(item=>item.milestone)])];
+        sponsor.status=sponsor.paidMilestones.length===3?'completed':'active';
+      }else{
+        sponsor.paidWeeks=Math.min(sponsor.durationWeeks,sponsor.paidWeeks+items.length);
+        sponsor.status=sponsor.paidWeeks>=sponsor.durationWeeks?'completed':'active';
+      }
     }
     if(!this.persist()){this.accounts.set(id,snapshot);return {ok:false,reason:'persistence-failed'};}
-    return {ok:true,paid:due.length,amount:due.reduce((n,x)=>n+x.amount,0),account:this.getAccount(id)};
+    return {ok:true,paid:fresh.length,amount:fresh.reduce((n,x)=>n+x.amount,0),account:this.getAccount(id)};
+  }
+  postSponsorBonus(clubId,{sponsorId,id,amount,validatedAt,description='Bonus sponsor validé'}={}) {
+    const club=cleanId(clubId),account=this.accounts.get(club),sponsor=account?.sponsors.find(item=>item.id===cleanId(sponsorId));
+    if(!account)return {ok:false,reason:'account-not-found'};
+    if(!sponsor)return {ok:false,reason:'sponsor-not-found'};
+    if(!safeBonusId(id)||!Number.isSafeInteger(validatedAt)||validatedAt<0)return {ok:false,reason:'bonus-validation-required'};
+    const value=money(amount);
+    if(value===null||value===0)return {ok:false,reason:'invalid-bonus-amount'};
+    return this.post(club,{id:'sponsor-bonus-'+cleanId(id),category:'sponsorship',amount:value,direction:'income',
+      description:String(description).slice(0,120),createdAt:validatedAt,referenceId:sponsor.id});
   }
   issueLoan(clubId,input) {
     const id=cleanId(clubId),account=this.accounts.get(id),loan=normalizeLoan(input);
