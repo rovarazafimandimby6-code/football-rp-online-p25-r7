@@ -164,9 +164,9 @@ test("P27 simulation : préserve les données du tir manqué après la remise à
   const room = makeRoom();
   const shooter = room.players.get("p2");
   shooter.x = 20;
-  shooter.z = 0.5;
+  shooter.z = 5;
   room.ball = {
-    ...room.ball, x: 29.2, y: 0.5, z: 0.5, vx: 0, vy: 0, vz: 0,
+    ...room.ball, x: 29.2, y: 0.5, z: 5, vx: 0, vy: 0, vz: 0,
     ownerId: null, lastTouchTeam: "blue", lastTouchPlayerId: "p2",
     lastShotPlayerId: "p2", lastShotTeam: "blue", lastShotAt: room.elapsedMs - 500
   };
