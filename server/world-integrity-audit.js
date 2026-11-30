@@ -148,13 +148,16 @@ export function auditP27World({
     if (!Number.isSafeInteger(club.budget) || club.budget < 0 || club.budget > 1_000_000_000)
       errors.push({ code:'TRANSFER_CLUB_BUDGET_INVALID', clubId:club.id, budget:club.budget });
   }
+  if (transferState && transferClubs.length !== catalogue.length) {
+    warnings.push({ code:'TRANSFER_BUDGET_CATALOGUE_SIZE_MISMATCH', expected:catalogue.length, actual:transferClubs.length });
+  }
   if (transferClubs.length) {
     if (transferClubs.length !== catalogue.length)
       errors.push({ code:'TRANSFER_CLUB_CATALOGUE_SIZE_MISMATCH', expected:catalogue.length, actual:transferClubs.length });
     for (const club of catalogue) if (!transferClubIds.has(club.id))
       errors.push({ code:'TRANSFER_CLUB_MISSING', clubId:club.id });
   }
-  if (asList(financeAccounts).length && asList(financeAccounts).length !== catalogue.length)
+  if (asList(financeAccounts).length !== catalogue.length)
     warnings.push({ code:'FINANCE_ACCOUNT_CATALOGUE_SIZE_MISMATCH', expected:catalogue.length, actual:asList(financeAccounts).length });
 
   const accounts = Array.isArray(accountState?.accounts) ? accountState.accounts : [];
