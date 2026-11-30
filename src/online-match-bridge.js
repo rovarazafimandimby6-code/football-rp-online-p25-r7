@@ -137,19 +137,26 @@ export class OnlineMatchBridge {
       this.ball.syncVisual?.(0);
     }
     this.lastState = state;
-    const throwInTakers = new Set();
+    const restartTakers = new Set();
     for (const event of events || []) {
       if (event?.type === 'goal') {
         for (const player of this.players) if (player.team === event.team) player.triggerAnim?.('celebrate', 1.8);
-      } else if (event?.type === 'restart-taken' && event.restartType === 'throw-in' && event.playerId) {
+      } else if (event?.type === 'restart-taken' && event.playerId) {
         const player = this.remoteIds.get(event.playerId);
-        if (player) {
-          player.triggerAnim?.('throwin', 0.58);
-          throwInTakers.add(event.playerId);
+        if (!player) continue;
+        const animation = event.restartType === 'throw-in' ? 'throwin'
+          : event.restartType === 'corner' ? 'corner'
+            : event.restartType === 'goal-kick' ? 'goalkick' : null;
+        const duration = animation === 'throwin' ? 0.58
+          : animation === 'corner' ? 0.48
+            : animation === 'goalkick' ? 0.52 : 0;
+        if (animation) {
+          player.triggerAnim?.(animation, duration);
+          restartTakers.add(event.playerId);
         }
       } else if (['pass', 'shoot', 'tackle'].includes(event?.type) && event.playerId) {
-        // L'événement pass qui accompagne une touche ne doit pas écraser sa gestuelle dédiée.
-        if (throwInTakers.has(event.playerId)) continue;
+        // L'événement pass associé à une reprise ne doit pas écraser sa gestuelle dédiée.
+        if (restartTakers.has(event.playerId)) continue;
         const player = this.remoteIds.get(event.playerId);
         player?.triggerAnim?.(event.type, 0.34);
       }
