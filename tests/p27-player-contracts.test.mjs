@@ -299,7 +299,7 @@ test('P27 contrats : restaure les joueurs et archives si la sauvegarde des fins 
 
 test('P27 contrats : signale un renouvellement partiel si une sauvegarde échoue au milieu du lot',()=>{
  const manager=new ClubManager();
- const club=manager.getClub('antananarivo-fc');
+ const club=manager.clubs.get('antananarivo-fc');
  const players=club.roster.filter(item=>item.playerType==='system').slice(0,2);
  assert.equal(players.length,2);
  const signedAt=Date.UTC(2033,0,1);
@@ -315,7 +315,7 @@ test('P27 contrats : signale un renouvellement partiel si une sauvegarde échoue
  const result=manager.processSystemContractRenewals({
   now:signedAt+1,weeklyWageBudgets:{[club.id]:1_000_000_000}
  });
- assert.equal(result.ok,false,JSON.stringify({result,writes,contracts:players.map(player=>player.contract)}));
+ assert.equal(result.ok,false);
  assert.equal(result.reason,'contract-persistence-failed');
  assert.equal(result.renewed.length,1);
  assert.ok(result.declined.some(item=>item.reason==='contract-persistence-failed'));
