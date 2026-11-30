@@ -129,7 +129,7 @@ export class ClubFinanceStore {
         const midpoint=sponsor.signedAt+Math.ceil(sponsor.durationWeeks/2)*7*86400000;
         const completion=sponsor.signedAt+sponsor.durationWeeks*7*86400000;
         for(const [milestone,at] of [['mid-season',midpoint],['completion',completion]]){
-          if(now>=at&&!sponsor.paidMilestones.includes(milestone)&&sponsor.milestones[milestone]>0)
+          if(now>=at&&!sponsor.paidMilestones.includes(milestone))
             due.push({sponsorId:sponsor.id,milestone,entry:{id:'sponsor-'+sponsor.id+'-'+milestone,category:'sponsorship',amount:sponsor.milestones[milestone],direction:'income',description:'Versement sponsor : '+sponsor.name,createdAt:at,referenceId:sponsor.id}});
         }
         continue;
@@ -141,7 +141,7 @@ export class ClubFinanceStore {
     if(!due.length)return {ok:true,paid:0,amount:0,account:this.getAccount(id)};
     const snapshot=clone(account);
     const existing=new Set(account.entries.map(entry=>entry.id));
-    const fresh=due.filter(item=>!existing.has(item.entry.id)).map(item=>normalizeEntry(item.entry));
+    const fresh=due.filter(item=>item.entry.amount>0&&!existing.has(item.entry.id)).map(item=>normalizeEntry(item.entry));
     if(fresh.some(entry=>!entry))return {ok:false,reason:'invalid-entry'};
     const nextBalance=this.balance(id)+fresh.reduce((sum,entry)=>sum+entry.amount,0);
     if(!Number.isSafeInteger(nextBalance)||nextBalance>MAX_MONEY)return {ok:false,reason:'balance-limit'};
@@ -158,7 +158,7 @@ export class ClubFinanceStore {
       }
     }
     if(!this.persist()){this.accounts.set(id,snapshot);return {ok:false,reason:'persistence-failed'};}
-    return {ok:true,paid:fresh.length,amount:fresh.reduce((n,x)=>n+x.amount,0),account:this.getAccount(id)};
+    return {ok:true,paid:due.length,amount:fresh.reduce((n,x)=>n+x.amount,0),account:this.getAccount(id)};
   }
   postSponsorBonus(clubId,{sponsorId,id,amount,validated=false,validatedAt,description='Bonus sponsor validé'}={}) {
     const club=cleanId(clubId),account=this.accounts.get(club),sponsor=account?.sponsors.find(item=>item.id===cleanId(sponsorId));
