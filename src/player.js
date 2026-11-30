@@ -591,8 +591,13 @@ export class Player {
       node.rotation.y = previousPose[index].rotation.y + (targetRotation.y - previousPose[index].rotation.y) * blend;
       node.rotation.z = previousPose[index].rotation.z + (targetRotation.z - previousPose[index].rotation.z) * blend;
     });
+    const animationDuration = state === 'throwin' ? 0.58
+      : state === 'corner' ? 0.48
+        : state === 'goalkick' ? 0.52 : 0.32;
     v.updateModel?.(dt, state, speed, {
-      progress: this.animTimer > 0 ? 1 - this.animTimer / 0.32 : 0.5,
+      progress: this.animTimer > 0
+        ? THREE.MathUtils.clamp(1 - this.animTimer / animationDuration, 0, 1)
+        : 0.5,
       diveDir: this.diveDir,
       preferredFoot: this.preferredFoot,
       phase: this.dribblePhase
