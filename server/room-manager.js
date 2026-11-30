@@ -76,6 +76,7 @@ export class RoomManager {
     this.progressionStore = progressionStore;
     this.competitionStore = competitionStore;
     this.rooms = new Map();
+    this.teamVoiceSignals = new Map();
     this.lastCheckpointAt = new Map();
     this.restoreCheckpoints();
   }
@@ -549,6 +550,48 @@ export class RoomManager {
     const player = [...room.players.values()].find(p => typeof p.token === 'string' && p.token.length >= 16 && p.token === token);
     if (!player) throw new Error('UNAUTHORIZED');
     return { room, player };
+  }
+
+  sendTeamVoiceSignal(roomId, token, payload = {}) {
+    const { room, player } = this.authenticate(roomId, token);
+    if (!['playing', 'halftime'].includes(room.phase)) throw new Error('VOICE_MATCH_INACTIVE');
+    if (player.isBot || !player.connected || player.aiControlled) throw new Error('VOICE_HUMAN_REQUIRED');
+    const targetId = typeof payload.targetId === 'string' ? payload.targetId : '';
+    const target = room.players.get(targetId);
+    if (!target || target.id === player.id || target.isBot || !target.connected || target.aiControlled || target.team !== player.team) {
+      throw new Error('VOICE_TARGET_FORBIDDEN');
+    }
+    const type = payload.type;
+    if (!['offer', 'answer', 'ice-candidate'].includes(type)) throw new Error('VOICE_SIGNAL_INVALID');
+    const signal = payload.signal;
+    if (!signal || typeof signal !== 'object' || Array.isArray(signal)) throw new Error('VOICE_SIGNAL_INVALID');
+    let serialized;
+    try { serialized = JSON.stringify(signal); } catch { throw new Error('VOICE_SIGNAL_INVALID'); }
+    if (serialized.length > 8_000) throw new Error('VOICE_SIGNAL_TOO_LARGE');
+    const now = this.now();
+    const queue = this.teamVoiceSignals.get(target.id) || [];
+    const active = queue.filter(item => now - item.at <= 15_000 && item.roomId === room.id);
+    active.push({ roomId: room.id, fromId: player.id, type, signal: JSON.parse(serialized), at: now });
+    this.teamVoiceSignals.set(target.id, active.slice(-32));
+    return { accepted: true };
+  }
+
+  pollTeamVoiceSignals(roomId, token) {
+    const { room, player } = this.authenticate(roomId, token);
+    if (!['playing', 'halftime'].includes(room.phase)) return { signals: [] };
+    if (player.isBot || !player.connected || player.aiControlled) throw new Error('VOICE_HUMAN_REQUIRED');
+    const now = this.now();
+    const queued = this.teamVoiceSignals.get(player.id) || [];
+    const signals = [];
+    const remaining = [];
+    for (const item of queued) {
+      if (now - item.at > 15_000 || item.roomId !== room.id) continue;
+      const sender = room.players.get(item.fromId);
+      if (!sender || sender.isBot || !sender.connected || sender.aiControlled || sender.team !== player.team) continue;
+      signals.push({ fromId: sender.id, type: item.type, signal: item.signal, at: item.at });
+    }
+    this.teamVoiceSignals.set(player.id, remaining);
+    return { signals };
   }
 
   submitInput(roomId, token, payload = {}) {
