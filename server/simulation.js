@@ -48,6 +48,13 @@ function prepareBallRestart(room) {
     player.vx = 0;
     player.vz = 0;
     if (player.id === taker.id) continue;
+    const playerDirection = room.attackDirection?.[player.team] || (player.team === 'blue' ? 1 : -1);
+    if (player.role === 'GK') {
+      player.x = -playerDirection * (FIELD.halfLength - 1.8);
+      player.z = clamp(z * 0.18, -2.2, 2.2);
+      player.facing = playerDirection * Math.PI / 2;
+      continue;
+    }
     const lane = clamp((Number.isInteger(player.slot) ? player.slot : 2) - 2, -2, 2);
     const side = Math.sign(z || 1);
     if (restart.type === 'throw-in') {
