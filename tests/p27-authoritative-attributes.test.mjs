@@ -84,3 +84,37 @@ test('P27 serveur : ENDURANCE réduit la dépense de stamina pendant les sprints
   assert.ok(high.stamina > low.stamina);
   assert.ok(high.vx > low.vx);
 });
+
+
+test('P27 serveur : les postes spécialisés modulent les actions sans les interdire', () => {
+  const forward = player('role-forward', 'blue', { shooting: 60, passing: 60 }, { role: 'FWD' });
+  const midfielder = player('role-mid', 'blue', { shooting: 60, passing: 60 }, { role: 'MID' });
+  const defender = player('role-def', 'blue', { defense: 60 }, { role: 'DEF' });
+  const goalkeeper = player('role-gk', 'blue', { defense: 60, control: 60 }, { role: 'GK' });
+  const shotFwd = roomWith(forward), shotMid = roomWith(midfielder);
+  assert.equal(applyPlayerAction(shotFwd, forward, 'shoot', 1000), true);
+  assert.equal(applyPlayerAction(shotMid, midfielder, 'shoot', 1000), true);
+  assert.ok(Math.hypot(shotFwd.ball.vx, shotFwd.ball.vz) > Math.hypot(shotMid.ball.vx, shotMid.ball.vz));
+
+  const passMid = roomWith(midfielder), passFwd = roomWith(forward);
+  assert.equal(applyPlayerAction(passMid, midfielder, 'pass', 1000), true);
+  assert.equal(applyPlayerAction(passFwd, forward, 'pass', 1000), true);
+  assert.ok(Math.hypot(passMid.ball.vx, passMid.ball.vz) > Math.hypot(passFwd.ball.vx, passFwd.ball.vz));
+
+  const victimDef = player('role-victim-def', 'red', {}, { x: 1.5, facing: -Math.PI / 2 });
+  const victimGk = player('role-victim-gk', 'red', {}, { x: 1.5, facing: -Math.PI / 2 });
+  const tackleDef = roomWith(victimDef, defender); tackleDef.ball.ownerId = victimDef.id;
+  const tackleGk = roomWith(victimGk, goalkeeper); tackleGk.ball.ownerId = victimGk.id;
+  assert.equal(applyPlayerAction(tackleDef, defender, 'tackle', 1000), true);
+  assert.equal(applyPlayerAction(tackleGk, goalkeeper, 'tackle', 1000), true);
+  assert.equal(tackleDef.ball.ownerId, defender.id);
+  assert.equal(tackleGk.ball.ownerId, goalkeeper.id);
+});
+
+test('P27 serveur : la portée du gardien dépend de ses qualités défensives et du tir', async () => {
+  const { goalkeeperSaveReach } = await import('../src/gameplay-tuning.js');
+  const low = player('keeper-low', 'blue', { defense: 25, control: 25 }, { role: 'GK' });
+  const high = player('keeper-high', 'blue', { defense: 90, control: 90 }, { role: 'GK' });
+  assert.ok(goalkeeperSaveReach(1.2, high, 10) > goalkeeperSaveReach(1.2, low, 10));
+  assert.ok(goalkeeperSaveReach(1.2, high, 13) < goalkeeperSaveReach(1.2, high, 8));
+});

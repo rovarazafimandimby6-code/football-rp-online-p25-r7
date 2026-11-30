@@ -74,23 +74,37 @@ export function dribbleTouchOffset(player, phase, speed = 0) {
 }
 
 /** Duel de tacle : avantage défensif modulé par la maîtrise du porteur et la qualité d'approche. */
+export function roleActionFactor(player, action) {
+  const role = player?.role;
+  const factors = {
+    GK: { shoot: 0.97, pass: 0.97, tackle: 1.015 },
+    DEF: { shoot: 0.985, pass: 1.015, tackle: 1.045 },
+    MID: { shoot: 1.015, pass: 1.045, tackle: 1 },
+    FWD: { shoot: 1.045, pass: 0.985, tackle: 0.985 },
+  };
+  return factors[role]?.[action] ?? 1;
+}
+
 export function tackleControlScore(tackler, victim, distance = 1.2, closingSpeed = 0) {
   const defense = attr(tackler, 'defense');
   const control = attr(victim, 'control');
   const tackling = attr(tackler, 'tackling', defense);
   const rangePenalty = clamp(Math.max(0, distance - 0.45) * 0.24, 0, 0.3);
   const speedBonus = clamp(Math.max(0, closingSpeed - 2) * 0.018, 0, 0.12);
-  return clamp(0.38 + (defense - 50) * 0.0035 + (tackling - 50) * 0.0025
-    - (control - 50) * 0.0028 - rangePenalty + speedBonus, 0.12, 0.9);
+  const technicalScore = 0.38 + (defense - 50) * 0.0035 + (tackling - 50) * 0.0025
+    - (control - 50) * 0.0028 - rangePenalty + speedBonus;
+  return clamp(technicalScore * roleActionFactor(tackler, 'tackle'), 0.12, 0.9);
 }
 
 /** Portée de prise du gardien : réflexes/prise en main contre vitesse du tir. */
 export function goalkeeperSaveReach(distance, goalkeeper, ballSpeed = 0) {
-  const reflexes = attr(goalkeeper, 'reflexes', attr(goalkeeper, 'goalkeeping', 50));
-  const handling = attr(goalkeeper, 'handling', attr(goalkeeper, 'goalkeeping', 50));
+  // P27 V1 n'a pas encore de notes réflexes/prise dédiées : utiliser les
+  // notes défensives et de contrôle déjà validées, sans créer de statistique fictive.
+  const reflexes = attr(goalkeeper, 'reflexes', attr(goalkeeper, 'goalkeeping', attr(goalkeeper, 'defense', 50)));
+  const handling = attr(goalkeeper, 'handling', attr(goalkeeper, 'goalkeeping', attr(goalkeeper, 'control', 50)));
   const skill = (reflexes * 0.65 + handling * 0.35) / 100;
   const reactionPenalty = clamp(Math.max(0, ballSpeed - 8) * 0.025, 0, 0.2);
-  return clamp(1.05 + skill * 0.72 - reactionPenalty + Math.max(0, 2.4 - distance) * 0.08, 0.9, 1.85);
+  return clamp(1.05 + skill * 0.48 - reactionPenalty + Math.max(0, 2.4 - distance) * 0.06, 1.05, 1.65);
 }
 
 export function skillAccuracy(player, skill = 'passing', pressure = 0, foot = 'right') {

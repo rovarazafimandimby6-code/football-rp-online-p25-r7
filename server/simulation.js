@@ -2,6 +2,7 @@ import { classifyTackle } from '../src/referee.js';
 import {
   dribbleLead, paceSpeedFactor, paceAccelerationRate, shootingPowerFactor,
   passingPowerFactor, skillAimError, tackleControlScore, firstTouchDamping,
+  roleActionFactor, goalkeeperSaveReach,
 } from '../src/gameplay-tuning.js';
 import { updateStamina, staminaSpeedFactor } from '../src/stamina.js';
 
@@ -194,7 +195,7 @@ function kick(room, player, action, restartType = null) {
   const forwardZ = Math.cos(angle);
   const baseSpeed = restartType === 'throw-in' ? 9.5 : restartType === 'corner' ? 14 : restartType === 'goal-kick' ? 16 : action === 'shoot' ? 19 : 11;
   const skillFactor = action === 'shoot' ? shootingPowerFactor(player) : passingPowerFactor(player);
-  const speed = baseSpeed * skillFactor;
+  const speed = baseSpeed * skillFactor * roleActionFactor(player, action);
   b.ownerId = null;
   // Preserve the previous teammate touch as the potential assist while the current carrier shoots/passes.
   b.lastTouchPlayerId = player.id;
@@ -508,8 +509,9 @@ export function stepRoomSimulation(room, dt) {
       let nearest = null, nearestDistance = Infinity;
       for (const p of players) {
         const d = Math.hypot(ball.x - p.x, ball.z - p.z);
-        const reach = p.role === 'GK' ? 1.25 : 0.95;
-        if (d < reach && d < nearestDistance && Math.hypot(ball.vx, ball.vz) < (p.role === 'GK' ? 14 : 11)) { nearest = p; nearestDistance = d; }
+        const ballSpeed = Math.hypot(ball.vx, ball.vz);
+        const reach = p.role === 'GK' ? goalkeeperSaveReach(d, p, ballSpeed) : 0.95;
+        if (d < reach && d < nearestDistance && ballSpeed < (p.role === 'GK' ? 14 : 11)) { nearest = p; nearestDistance = d; }
       }
       if (nearest) {
         const opposingShot = ball.lastShotTeam && ball.lastShotTeam !== nearest.team && room.elapsedMs - (ball.lastShotAt || 0) <= 8_000;
