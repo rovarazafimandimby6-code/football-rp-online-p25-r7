@@ -39,7 +39,7 @@ test('P27 serveur : la note PASSE influence la vitesse de livraison', () => {
 });
 
 test('P27 serveur : la note DEFENSE augmente la portée utile du duel', () => {
-  const victimA = player('victim-a', 'red', { control: 50 }, { x: 1.2, facing: -Math.PI / 2 });
+  const victimA = player('victim-a', 'red', { control: 50 }, { x: 1.5, facing: -Math.PI / 2 });
   const low = player('low-def', 'blue', { defense: 45 }, { facing: Math.PI / 2 });
   const roomLow = roomWith(victimA, low);
   roomLow.ball.ownerId = victimA.id;
@@ -96,13 +96,15 @@ test('P27 serveur : les postes spécialisés modulent les actions sans les inter
   assert.equal(applyPlayerAction(shotMid, midfielder, 'shoot', 1000), true);
   assert.ok(Math.hypot(shotFwd.ball.vx, shotFwd.ball.vz) > Math.hypot(shotMid.ball.vx, shotMid.ball.vz));
 
-  const passMid = roomWith(midfielder), passFwd = roomWith(forward);
-  assert.equal(applyPlayerAction(passMid, midfielder, 'pass', 1000), true);
-  assert.equal(applyPlayerAction(passFwd, forward, 'pass', 1000), true);
+  const passMidPlayer = player('role-mid-pass', 'blue', { passing: 60 }, { role: 'MID' });
+  const passFwdPlayer = player('role-forward-pass', 'blue', { passing: 60 }, { role: 'FWD' });
+  const passMid = roomWith(passMidPlayer), passFwd = roomWith(passFwdPlayer);
+  assert.equal(applyPlayerAction(passMid, passMidPlayer, 'pass', 1000), true);
+  assert.equal(applyPlayerAction(passFwd, passFwdPlayer, 'pass', 1000), true);
   assert.ok(Math.hypot(passMid.ball.vx, passMid.ball.vz) > Math.hypot(passFwd.ball.vx, passFwd.ball.vz));
 
-  const victimDef = player('role-victim-def', 'red', {}, { x: 1.5, facing: -Math.PI / 2 });
-  const victimGk = player('role-victim-gk', 'red', {}, { x: 1.5, facing: -Math.PI / 2 });
+  const victimDef = player('role-victim-def', 'red', {}, { x: 1.2, facing: -Math.PI / 2 });
+  const victimGk = player('role-victim-gk', 'red', {}, { x: 1.2, facing: -Math.PI / 2 });
   const tackleDef = roomWith(victimDef, defender); tackleDef.ball.ownerId = victimDef.id;
   const tackleGk = roomWith(victimGk, goalkeeper); tackleGk.ball.ownerId = victimGk.id;
   assert.equal(applyPlayerAction(tackleDef, defender, 'tackle', 1000), true);
