@@ -1,5 +1,5 @@
 import { classifyTackle } from '../src/referee.js';
-import { dribbleLead } from '../src/gameplay-tuning.js';
+import { dribbleLead, paceSpeedFactor, paceAccelerationRate } from '../src/gameplay-tuning.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const FIELD = Object.freeze({ halfLength: 28, halfWidth: 17, goalHalfWidth: 3.3, goalHeight: 2.4, ballRadius: 0.36, playerRadius: 0.62 });
@@ -329,9 +329,23 @@ export function stepRoomSimulation(room, dt) {
   }
   const players = [...room.players.values()].filter(p => p.isOnPitch !== false && (p.connected || p.aiControlled));
   for (const p of players) {
-    const speed = p.aiControlled ? 4.6 : (p.input.sprint ? 7.2 : 5.2);
-    p.vx = p.input.x * speed;
-    p.vz = p.input.z * speed;
+    const inputX = Number.isFinite(p.input?.x) ? p.input.x : 0;
+    const inputZ = Number.isFinite(p.input?.z) ? p.input.z : 0;
+    const moving = Math.hypot(inputX, inputZ) > 0.05;
+    if (p.aiControlled) {
+      // Disconnected humans remain under average system control; career ratings
+      // must not give the fallback controller a competitive speed advantage.
+      p.vx = moving ? inputX * 4.6 : 0;
+      p.vz = moving ? inputZ * 4.6 : 0;
+    } else if (moving) {
+      const speed = (p.input?.sprint ? 7.2 : 5.2) * paceSpeedFactor(p);
+      const response = Math.min(1, safeDt * paceAccelerationRate(p));
+      p.vx += (inputX * speed - (Number(p.vx) || 0)) * response;
+      p.vz += (inputZ * speed - (Number(p.vz) || 0)) * response;
+    } else {
+      p.vx = 0;
+      p.vz = 0;
+    }
     p.x = clamp(p.x + p.vx * safeDt, -27.2, 27.2);
     p.z = clamp(p.z + p.vz * safeDt, -16.2, 16.2);
     if (Math.hypot(p.vx, p.vz) > 0.05) p.facing = Math.atan2(p.vx, p.vz);

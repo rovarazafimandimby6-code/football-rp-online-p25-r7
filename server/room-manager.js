@@ -8,6 +8,18 @@ import { createPeriodStoppageLedger, recordPeriodStoppage, getPeriodStoppage, cl
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
+const CAREER_ATTRIBUTE_DEFAULTS = Object.freeze({
+  pace: 55, shooting: 50, passing: 50, defense: 45, stamina: 55, control: 50,
+});
+
+function normalizeCareerAttributes(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return Object.fromEntries(Object.entries(CAREER_ATTRIBUTE_DEFAULTS).map(([key, fallback]) => {
+    const raw = Number(value[key]);
+    return [key, Number.isFinite(raw) ? clamp(Math.round(raw), 1, 99) : fallback];
+  }));
+}
+
 // Prévoit le premier point de retombée d'une passe en tenant compte
 // de la gravité autoritaire (24 m/s²) et de la traînée horizontale.
 function predictPassLanding(ball) {
@@ -217,7 +229,7 @@ export class RoomManager {
     return this.publicState(room);
   }
 
-  join(roomId, { displayName = 'Joueur', preferredTeam = 'auto', role = null, accountId = null, careerPlayerId = null } = {}) {
+  join(roomId, { displayName = 'Joueur', preferredTeam = 'auto', role = null, accountId = null, careerPlayerId = null, careerAttributes = null } = {}) {
     const room = this.rooms.get(roomId);
     if (!room) throw new Error('ROOM_NOT_FOUND');
     if (room.phase === 'fulltime') throw new Error('MATCH_ALREADY_FINISHED');
@@ -234,8 +246,10 @@ export class RoomManager {
     if (slot === undefined || (!reserve && room.players.size >= 10)) throw new Error('ROOM_FULL');
     if (reserve) room.players.delete(reserve.id);
     const token = randomBytes(24).toString('base64url');
+    const trustedAttributes = accountId ? normalizeCareerAttributes(careerAttributes) : null;
     const player = {
       id: randomBytes(8).toString('hex'), token,
+      ...(trustedAttributes ? { attributes: trustedAttributes } : {}),
       accountId: typeof accountId === 'string' && accountId.length <= 64 ? accountId : null,
       careerPlayerId: typeof careerPlayerId === 'string' && /^FRP-[0-9]{6}$/.test(careerPlayerId) ? careerPlayerId : null,
       name: String(displayName).replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 20) || 'Joueur',

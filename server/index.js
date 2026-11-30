@@ -577,10 +577,14 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
       const account = accountToken ? accountStore.resolve(accountToken) : null;
       if (accountToken && !account) return json(res, 401, { error: 'SESSION_EXPIRED' });
       const playerIdentity = account ? playerIdentityStore.getByAccountId(account.id) : null;
+      // Progression is read from the server-owned store; never trust attributes
+      // supplied by the joining client.
+      const careerAttributes = account ? progressionStore.get(account.id).attributes : null;
       return json(res, 200, manager.join(joinMatch[1], {
         ...body,
         accountId: account?.id || null,
-        careerPlayerId: playerIdentity?.playerId || null
+        careerPlayerId: playerIdentity?.playerId || null,
+        careerAttributes
       }));
     }
     const entryRequestMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{12})\/entry-request$/);
