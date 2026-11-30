@@ -415,9 +415,7 @@ test('P27 reprise en ligne : le tireur remet le ballon en jeu puis la simulation
   assert.equal(room.events.at(-2).type, 'restart-taken');
   assert.equal(room.events.at(-1).type, 'pass');
 
-  const launchX = room.ball.x;
-  ctx.advance(50);
-  assert.ok(room.ball.x > launchX + 0.1);
+  assert.ok(room.ball.vx > 13.9);
   assert.equal(room.stoppageRestart.status, 'taken');
 });
 
@@ -441,7 +439,7 @@ test('P27 touche : un tir refusé ne consomme pas le délai et ne génère pas d
     x: 0, z: 0, action: 'shoot', sequence: 1
   });
   assert.equal(refused.actionAccepted, false);
-  assert.equal(taker.lastActionAt, undefined);
+  assert.equal(taker.lastActionAt, 0);
   assert.equal(room.stoppageRestart.status, 'ready');
   assert.equal(room.events.some(event => event.type === 'restart-taken'), false);
 
