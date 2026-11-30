@@ -264,3 +264,27 @@ test('P27 audit chronologique : refuse le chevauchement de deux saisons successi
   assert.equal(store.snapshot().timelineAudit.reason,'season-start-precedes-previous-completion');
  } finally {rmSync(directory,{recursive:true,force:true});}
 });
+
+
+test('P27 audit des archives : rapproche les mouvements de la répartition réelle de la saison suivante',()=>{
+ const directory=mkdtempSync(path.join(tmpdir(),'p27-archive-next-assignment-'));
+ try {
+  const store=new JsonCompetitionStore(directory,{seasonId:'2026-27',now:()=>1000});
+  for(const competition of store.activeSeason.competitions) competition.status='completed';
+  finishPromotionPlayoffs(store);
+  const preview=store.previewSeasonMovements();
+  assert.equal(preview.ok,true,JSON.stringify(preview));
+  assert.equal(store.finalizeSeason({nextSeasonId:'2027-28',movements:preview.movements,completedAt:2000}).ok,true);
+  assert.equal(store.snapshot().archiveAudit.ok,true);
+  const movement=store.state.seasons[0].movements[0];
+  const destination=store.state.seasons[1].competitions.find(item=>
+   item.type==='league'&&item.division===movement.toDivision&&
+   (item.conference||null)===(movement.toConference||null)
+  );
+  assert.ok(destination);
+  destination.division=movement.fromDivision;
+  assert.equal(store.snapshot().archiveAudit.reason,'archive-movement-destination-assignment-mismatch');
+ } finally {
+  rmSync(directory,{recursive:true,force:true});
+ }
+});
