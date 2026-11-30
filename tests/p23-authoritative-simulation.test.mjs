@@ -554,6 +554,7 @@ test('P27 trajectoire de reprise : le placement anticipe la retombée réelle d�
     }
   }
   mates.forEach((player, index) => {
+    player.role = 'MID';
     player.x = -6 + index * 5;
     player.z = -8 + index * 7;
   });
