@@ -157,6 +157,7 @@ test('P27 sponsors : bonus séparé refusé sans validation puis comptabilisé u
  const paid=f.postSponsorBonus('club',{...bonus,validated:true});
  assert.equal(paid.ok,true);assert.equal(paid.account.balance,550);
  assert.equal(f.postSponsorBonus('club',{...bonus,validated:true}).duplicate,true);
+ assert.equal(f.postSponsorBonus('club',{...bonus,amount:300,validated:true}).reason,'bonus-id-conflict');
  assert.equal(f.getAccount('club').entries.filter(e=>e.id==='sponsor-bonus-campaign-goal').length,1);
 });
 
