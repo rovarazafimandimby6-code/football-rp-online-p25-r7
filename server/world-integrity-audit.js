@@ -386,6 +386,7 @@ export function auditP27World({
 
   let financeBalanceTotal = 0, financeEntries = 0;
   const financeClubIds = new Set();
+  const globalSponsorIds = new Set();
   for (const account of asList(financeAccounts)) {
     if (financeClubIds.has(account?.clubId)) errors.push({ code:'FINANCE_ACCOUNT_DUPLICATE', clubId:account?.clubId });
     financeClubIds.add(account?.clubId);
@@ -416,9 +417,10 @@ export function auditP27World({
     const sponsors = Array.isArray(account.sponsors) ? account.sponsors : [];
     const sponsorIds = new Set();
     for (const sponsor of sponsors) {
-      if (!safeText(sponsor?.id) || sponsorIds.has(sponsor.id))
+      if (!safeText(sponsor?.id) || sponsorIds.has(sponsor.id) || globalSponsorIds.has(sponsor.id))
         errors.push({ code:'SPONSOR_CONTRACT_ID_INVALID_OR_DUPLICATE', clubId:account.clubId, sponsorId:sponsor?.id || null });
       sponsorIds.add(sponsor?.id);
+      if (safeText(sponsor?.id)) globalSponsorIds.add(sponsor.id);
       if (sponsor?.contractValue === undefined) continue;
       const value = sponsor.contractValue;
       const activation = Math.floor(value * 0.30);
