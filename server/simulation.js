@@ -408,6 +408,7 @@ export function stepRoomSimulation(room, dt) {
         const opposingShot = ball.lastShotTeam && ball.lastShotTeam !== nearest.team && room.elapsedMs - (ball.lastShotAt || 0) <= 8_000;
         const opponentLastTouch = ball.lastTouchTeam && ball.lastTouchTeam !== nearest.team;
         const pendingPasserId = ball.pendingPasserId;
+        let passIntercepted = false;
         if (pendingPasserId) {
           const passer = room.players.get(pendingPasserId);
           if (passer && passer.id !== nearest.id && passer.team === nearest.team) {
@@ -415,6 +416,7 @@ export function stepRoomSimulation(room, dt) {
             passer.stats.completedPasses = (passer.stats.completedPasses || 0) + 1;
             room.events.push({ type: 'pass-completed', team: passer.team, playerId: passer.id, receiverId: nearest.id, at: room.elapsedMs });
           } else if (passer && passer.team !== nearest.team) {
+            passIntercepted = true;
             room.events.push({
               type: 'pass-intercepted', team: nearest.team,
               passerId: passer.id, playerId: nearest.id,
@@ -432,7 +434,7 @@ export function stepRoomSimulation(room, dt) {
             type: 'interception', team: nearest.team, playerId: nearest.id,
             previousPlayerId: ball.lastTouchPlayerId || null,
             previousTeam: ball.lastTouchTeam || null,
-            reason: pendingPasserId ? 'pass-interception' : 'loose-ball-recovery',
+            reason: passIntercepted ? 'pass-interception' : 'loose-ball-recovery',
             at: room.elapsedMs,
           });
         }
@@ -482,7 +484,7 @@ export function stepRoomSimulation(room, dt) {
           type: 'possession', team: nearest.team, playerId: nearest.id,
           previousPlayerId: ball.previousTouchPlayerId || null,
           previousTeam: ball.previousTouchTeam || null,
-          reason: opponentLastTouch && pendingPasserId
+          reason: passIntercepted
             ? 'pass-interception'
             : 'loose-ball-recovery',
           at: room.elapsedMs,
