@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RoomManager } from '../server/room-manager.js';
-import { stepRoomSimulation } from '../server/simulation.js';
+import { applyPlayerAction, stepRoomSimulation } from '../server/simulation.js';
 
 function startedRoom(now = 10_000) {
   let clock = now;
@@ -246,4 +246,27 @@ test('P27 remises en jeu : les joueurs se replacent selon le type de reprise', (
         `${restart.type}: le tireur doit être orienté dans le sens de la remise`);
     }
   }
+});
+
+
+test('P27 touche : le tireur doit effectuer une passe et la reprise garde son événement dédié', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const taker = [...room.players.values()].find(player => player.team === 'blue');
+  taker.facing = Math.PI;
+  room.stoppageRestart = {
+    type: 'throw-in', team: 'blue', status: 'ready', takerId: taker.id,
+    x: 8, z: 15.9,
+  };
+  room.ball.ownerId = taker.id;
+
+  assert.equal(applyPlayerAction(room, taker, 'shoot', 1_000), false,
+    'une touche ne peut pas être exécutée par une frappe');
+  assert.equal(taker.lastActionAt, undefined,
+    'une tentative refusée ne doit pas consommer le délai anti-répétition');
+  assert.equal(applyPlayerAction(room, taker, 'pass', 1_000), true,
+    'le lancer de touche doit être accepté comme une passe');
+  assert.deepEqual(room.events.slice(-2).map(event => event.type), ['restart-taken', 'pass']);
+  assert.equal(room.events.at(-2).restartType, 'throw-in');
+  assert.equal(room.events.at(-2).at, room.events.at(-1).at);
 });
