@@ -488,8 +488,11 @@ export class RoomManager {
     if (!Number.isSafeInteger(sequence) || sequence <= player.lastInputSequence) throw new Error('STALE_INPUT');
     const x = payload.x, z = payload.z;
     if (typeof x !== 'number' || typeof z !== 'number' || !Number.isFinite(x) || !Number.isFinite(z)) throw new Error('INVALID_INPUT');
-    const magnitude = Math.hypot(x, z) || 1;
-    player.input = { x: clamp(x / Math.max(1, magnitude), -1, 1), z: clamp(z / Math.max(1, magnitude), -1, 1), sprint: payload.sprint === true };
+    const magnitude = Math.hypot(x, z);
+    const inputScale = Math.max(1, magnitude);
+    player.input = { x: clamp(x / inputScale, -1, 1), z: clamp(z / inputScale, -1, 1), sprint: payload.sprint === true };
+    // Une entrée neutre (notamment envoyée avec le bouton de passe) ne doit
+    // pas réinitialiser l'orientation choisie juste avant l'action.
     if (magnitude > 0.1) player.facing = Math.atan2(player.input.x, player.input.z);
     player.lastInputSequence = sequence;
     if (payload.callForPass === true && room.stoppageMs <= 0 && room.goalPauseMs <= 0 &&
