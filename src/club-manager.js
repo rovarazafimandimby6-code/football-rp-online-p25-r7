@@ -550,6 +550,7 @@ export class ClubManager {
     if (!Number.isInteger(durationWeeks) || durationWeeks < 4 || durationWeeks > 104) return { ok:false, reason:'invalid-duration', renewed:[], declined:[] };
     const renewed = [];
     const declined = [];
+    const previousDecisionContracts = new Map();
     let decisionUpdated = false;
     for (const club of this.clubs.values()) {
       let remainingBudget = weeklyWageBudgets[club.id];
@@ -566,6 +567,7 @@ export class ClubManager {
           if (decision.reason !== 'outside-renewal-window' && decision.reason !== 'contract-not-active') declined.push({ clubId:club.id, playerId:player.id, reason:decision.reason });
           if (decision.reason === 'sporting-policy-declined' &&
               player.contract.renewalDecision !== 'declined') {
+            previousDecisionContracts.set(player, player.contract);
             player.contract = {
               ...player.contract,
               renewalDecision:'declined',
@@ -584,7 +586,10 @@ export class ClubManager {
         renewed.push({ clubId:club.id, playerId:player.id, expiresAt:result.contract.expiresAt, weeklyWage:decision.weeklyWage });
       }
     }
-    if (decisionUpdated) this.saveSeason();
+    if (decisionUpdated && !this.saveSeason()) {
+      for (const [player, contract] of previousDecisionContracts) player.contract = contract;
+      return { ok:false, reason:'contract-persistence-failed', renewed, declined };
+    }
     return { ok:true, renewed, declined };
   }
 
