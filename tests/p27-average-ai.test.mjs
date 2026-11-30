@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { averageAiShouldAct, averageAiAim, averageAiMovement } from '../src/average-ai.js';
+import { averageAiShouldAct, averageAiAim, averageAiMovement, roleTacticalOffset } from '../src/average-ai.js';
 
 const player = { id: 'human-avatar-1' };
 
