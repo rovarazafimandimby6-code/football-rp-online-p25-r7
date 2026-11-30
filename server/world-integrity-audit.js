@@ -12,6 +12,7 @@ export function auditP27World({
   const catalogue = asList(clubs);
   const clubById = new Map();
   const rosterIds = new Set();
+  const activeSystemContractIds = new Map();
   const rosterPlayersById = new Map();
   let rosterPlayers = 0, humanPlayers = 0, systemPlayers = 0;
   for (const club of catalogue) {
@@ -40,6 +41,17 @@ export function auditP27World({
       }
       if (player?.playerType === 'system' && player?.contract?.status === 'active' && player.contract.playerId !== player.id) {
         errors.push({ code:'SYSTEM_CONTRACT_PLAYER_MISMATCH', clubId:club.id, playerId:player.id });
+      }
+      if (player?.playerType === 'system' && player?.contract?.status === 'active') {
+        const contractId = player.contract.id;
+        if (!safeText(contractId)) {
+          errors.push({ code:'SYSTEM_CONTRACT_ID_MISSING', clubId:club.id, playerId:player.id });
+        } else if (activeSystemContractIds.has(contractId)) {
+          const previous = activeSystemContractIds.get(contractId);
+          errors.push({ code:'SYSTEM_CONTRACT_ID_DUPLICATE', contractId, playerId:player.id, previousPlayerId:previous.playerId, clubId:club.id, previousClubId:previous.clubId });
+        } else {
+          activeSystemContractIds.set(contractId, { playerId:player.id, clubId:club.id });
+        }
       }
       if (player?.playerType === 'system' && player?.contract?.status === 'active') {
         const contract = player.contract;
