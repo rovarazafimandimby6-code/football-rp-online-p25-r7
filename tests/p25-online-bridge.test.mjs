@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { OnlineMatchBridge } from '../src/online-match-bridge.js';
 
 function fixture() {
-  const players = ['blue','red'].flatMap(team => [0,1].map(slotIndex => ({ team, slotIndex, pos:{x:0,z:0}, vel:{x:0,z:0}, facing:0, isControlled:false, updateVisual(){} })));
+  const players = ['blue','red'].flatMap(team => [0,1].map(slotIndex => ({ team, slotIndex, pos:{x:0,z:0}, vel:{x:0,z:0}, facing:0, isControlled:false, animations:[], triggerAnim(state,duration){this.animations.push([state,duration]);}, updateVisual(){} })));
   const ball = { pos:{set(x,y,z){this.x=x;this.y=y;this.z=z;}}, vel:{set(x,y,z){this.x=x;this.y=y;this.z=z;}}, syncVisual(){} };
   const sent = [];
   const client = { sendInput: async input => { sent.push(input); }, pollState: async () => ({ state:null, events:[], eventCursor:0 }) };
@@ -33,6 +33,22 @@ test('online bridge applies authoritative players and ball without local simulat
   assert.equal(f.ball.owner,f.players.find(p=>p.team==='blue'&&p.slotIndex===0));
   bridge.renderRemotePlayers(2.2);
   assert.equal(f.players.find(p=>p.team==='red'&&p.slotIndex===1).pos.x,-3);
+});
+
+test('P27 touche en ligne : la gestuelle de lancer n’est pas écrasée par l’animation de passe', () => {
+  const f = fixture();
+  const bridge = new OnlineMatchBridge({ ...f, now:()=>1000 });
+  bridge.bindJoin({ playerId:'human-1' });
+  const state = { sequence:1, players:[
+    {id:'human-1',team:'blue',slot:0,x:0,z:0,vx:0,vz:0,facing:0},
+    {id:'bot-1',team:'red',slot:1,x:1,z:0,vx:0,vz:0,facing:0}
+  ], ball:{x:0,y:0.36,z:0,vx:0,vy:0,vz:0,ownerId:null} };
+  bridge.applyState(state, [
+    {type:'restart-taken',restartType:'throw-in',playerId:'human-1',action:'pass',at:1000},
+    {type:'pass',playerId:'human-1',at:1000}
+  ]);
+  const taker = f.players.find(player => player.team === 'blue' && player.slotIndex === 0);
+  assert.deepEqual(taker.animations, [['throwin',0.58]]);
 });
 
 test('online bridge forwards normalized movement and sprint at a bounded input cadence', async () => {
