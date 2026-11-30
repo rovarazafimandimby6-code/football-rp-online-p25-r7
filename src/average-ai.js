@@ -50,3 +50,11 @@ export function roleTacticalOffset(role, slot = 2, phase = 'attack') {
   const profile = profiles[phase]?.[role] || profiles.attack.MID;
   return { depth: profile.depth, lane: laneIndex * profile.width };
 }
+
+
+/** Probabilité de duel adaptée au poste, sans rendre un poste passif. */
+export function roleTackleProbability(role, baseProbability = 0.4) {
+  const base = Math.max(0, Math.min(1, Number(baseProbability) || 0));
+  const factor = role === 'DEF' ? 1.25 : role === 'FWD' ? 0.8 : role === 'GK' ? 0 : 1;
+  return Math.max(0, Math.min(1, base * factor));
+}

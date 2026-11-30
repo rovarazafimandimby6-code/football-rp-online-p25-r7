@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { averageAiShouldAct, averageAiAim, averageAiMovement, roleTacticalOffset } from '../src/average-ai.js';
+import { averageAiShouldAct, averageAiAim, averageAiMovement, roleTacticalOffset, roleTackleProbability } from '../src/average-ai.js';
 
 const player = { id: 'human-avatar-1' };
 
@@ -77,4 +77,15 @@ test('P27 positionnement : le gardien reste ancré et les valeurs restent borné
     assert.ok(Number.isFinite(offset.depth) && Number.isFinite(offset.lane));
     assert.ok(Math.abs(offset.lane) <= 8.5);
   }
+});
+
+
+test('P27 positionnement : les défenseurs s’engagent plus souvent dans les duels que les autres postes', () => {
+  const defender = roleTackleProbability('DEF', 0.4);
+  const midfielder = roleTackleProbability('MID', 0.4);
+  const forward = roleTackleProbability('FWD', 0.4);
+  const goalkeeper = roleTackleProbability('GK', 0.4);
+  assert.ok(defender > midfielder && midfielder > forward);
+  assert.equal(goalkeeper, 0);
+  assert.ok(defender <= 1 && forward >= 0);
 });
