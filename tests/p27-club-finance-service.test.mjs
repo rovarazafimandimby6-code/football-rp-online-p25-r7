@@ -475,3 +475,24 @@ test('P27 finances : signale les événements de transfert invalides au lieu de 
   assert.equal(f.service.store.getAccount(other.id).totalIncome,0);
  } finally {f.cleanup();}
 });
+
+
+test('P27 finances : signale les événements de salaire invalides sans écriture comptable',()=>{
+ const club=DEFAULT_CLUBS[0];
+ const events=[
+  {id:'salary-unknown-club',type:'salary-payment',clubId:'unknown-club',amount:100},
+  {id:'salary-negative',type:'salary-payment',clubId:club.id,amount:-100},
+  {id:'salary-zero',type:'salary-payment',clubId:club.id,amount:0},
+  {type:'salary-payment',clubId:club.id,amount:100},
+  {id:123,type:'salary-payment',clubId:club.id,amount:100}
+ ];
+ const f=setup({events});
+ try {
+  const result=f.service.syncRecordedPlayerWages();
+  assert.equal(result.ok,false);
+  assert.equal(result.unpaid,5);
+  assert.equal(result.clubs.length,5);
+  assert.ok(result.clubs.every(item=>item.ok===false&&item.reason==='invalid-player-wage-event'));
+  assert.equal(f.service.store.getAccount(club.id).totalExpenses,0);
+ } finally {f.cleanup();}
+});
