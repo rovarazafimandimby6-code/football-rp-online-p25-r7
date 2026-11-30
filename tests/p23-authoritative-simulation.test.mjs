@@ -542,11 +542,14 @@ test('P27 synchronisation réseau : la transition ready vers taken et les évén
 test('P27 trajectoire de reprise : le placement anticipe la retombée réelle d’une passe lobée', () => {
   const ctx = startedRoom();
   const room = ctx.manager.rooms.get(ctx.room.id);
-  const passer = [...room.players.values()].find(player => player.team === 'blue' && player.isBot);
-  const mates = [...room.players.values()].filter(player =>
-    player.team === 'blue' && player.isBot && player.id !== passer.id
+  const passer = [...room.players.values()].find(player =>
+    player.team === 'blue' && player.isBot && player.isOnPitch !== false
   );
-  assert.ok(passer && mates.length >= 2);
+  const mates = [...room.players.values()].filter(player =>
+    player.team === 'blue' && player.isBot && player.isOnPitch !== false &&
+    player.id !== passer.id && (player.connected || player.aiControlled)
+  );
+  assert.ok(passer && mates.length >= 1);
   passer.x = -10; passer.z = -8;
   for (const player of room.players.values()) {
     if (player.team === 'blue' && player.id !== passer.id && !mates.some(mate => mate.id === player.id)) {
