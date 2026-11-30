@@ -66,6 +66,8 @@ function prepareBallRestart(room) {
 
 export function prepareRoomKickoff(room, team) {
   if (!['blue', 'red'].includes(team)) return false;
+  room.stoppageMs = 0;
+  room.stoppageRestart = null;
   const active = [...room.players.values()].filter(player => player.isOnPitch !== false);
   const candidates = active.filter(player => player.team === team).sort((a, b) => {
     const score = player => (player.role === 'FWD' ? 0 : player.role === 'MID' ? 1 : player.role === 'DEF' ? 2 : 3) + (player.isBot ? 0.15 : 0);
@@ -148,6 +150,11 @@ export function applyPlayerAction(room, player, action, now) {
   if (room.ball.ownerId !== player.id) return false;
   player.lastActionAt = now;
   kick(room, player, action);
+  const restart = room.stoppageRestart;
+  if (restart?.status === 'ready' && restart.takerId === player.id) {
+    room.stoppageRestart = { ...restart, status: 'taken', takenAt: room.elapsedMs, action };
+    room.events.push({ type: 'restart-taken', restartType: restart.type, team: player.team, playerId: player.id, action, at: room.elapsedMs });
+  }
   room.events.push({ type: action, team: player.team, playerId: player.id, at: room.elapsedMs });
   return true;
 }
