@@ -42,11 +42,46 @@ export function auditP27World({
         errors.push({ code:'SYSTEM_CONTRACT_PLAYER_MISMATCH', clubId:club.id, playerId:player.id });
       }
       if (player?.playerType === 'system' && player?.contract?.status === 'active') {
-        const expiry = Date.parse(player.contract.expiresAt || '');
-        if (player.contract.expiresAt && !Number.isFinite(expiry))
+        const contract = player.contract;
+        const expiry = Date.parse(contract.expiresAt || '');
+        if (contract.expiresAt && !Number.isFinite(expiry))
           errors.push({ code:'SYSTEM_CONTRACT_EXPIRY_INVALID', clubId:club.id, playerId:player.id });
         else if (Number.isFinite(expiry) && expiry <= Date.now())
-          errors.push({ code:'SYSTEM_CONTRACT_EXPIRED_STILL_REGISTERED', clubId:club.id, playerId:player.id, expiresAt:player.contract.expiresAt });
+          errors.push({ code:'SYSTEM_CONTRACT_EXPIRED_STILL_REGISTERED', clubId:club.id, playerId:player.id, expiresAt:contract.expiresAt });
+        const wage = contract.weeklyWage ?? contract.salary;
+        if (wage !== undefined && (!Number.isSafeInteger(wage) || wage <= 0 ||
+            (contract.salary !== undefined && contract.salary !== wage) ||
+            (contract.weeklyWage !== undefined && contract.weeklyWage !== wage)))
+          errors.push({ code:'SYSTEM_CONTRACT_WAGE_INVALID', clubId:club.id, playerId:player.id });
+        const hasTerm = contract.signedAt !== undefined || contract.durationWeeks !== undefined || contract.expiresAt !== undefined;
+        if (hasTerm) {
+          const signedAt = Date.parse(contract.signedAt || '');
+          if (!Number.isFinite(signedAt) || !Number.isInteger(contract.durationWeeks) ||
+              contract.durationWeeks < 4 || contract.durationWeeks > 104 || !Number.isFinite(expiry))
+            errors.push({ code:'SYSTEM_CONTRACT_TERM_INVALID', clubId:club.id, playerId:player.id });
+          else if (!Array.isArray(contract.termHistory) || contract.termHistory.length === 0) {
+            const expectedExpiry = signedAt + contract.durationWeeks * 7 * 86400000;
+            if (expiry !== expectedExpiry)
+              errors.push({ code:'SYSTEM_CONTRACT_TERM_EXPIRY_MISMATCH', clubId:club.id, playerId:player.id });
+            if ((contract.renewalCount || 0) !== 0)
+              errors.push({ code:'SYSTEM_CONTRACT_RENEWAL_HISTORY_MISSING', clubId:club.id, playerId:player.id });
+          }
+        }
+        if (Array.isArray(contract.termHistory)) {
+          if (!Number.isSafeInteger(contract.renewalCount) || contract.renewalCount < contract.termHistory.length ||
+              contract.termHistory.length > 20)
+            errors.push({ code:'SYSTEM_CONTRACT_RENEWAL_COUNT_INVALID', clubId:club.id, playerId:player.id });
+          const latest = contract.termHistory.at(-1);
+          const previousExpiry = Date.parse(latest?.previousExpiresAt || '');
+          const renewedAt = Date.parse(latest?.renewedAt || '');
+          const expectedExpiry = Math.max(previousExpiry, renewedAt) + Number(latest?.durationWeeks) * 7 * 86400000;
+          if (!Number.isFinite(previousExpiry) || !Number.isFinite(renewedAt) ||
+              !Number.isInteger(latest?.durationWeeks) || latest.durationWeeks < 4 || latest.durationWeeks > 104 ||
+              !Number.isSafeInteger(latest?.weeklyWage) || latest.weeklyWage <= 0 ||
+              expiry !== expectedExpiry || contract.durationWeeks !== latest.durationWeeks ||
+              wage !== latest.weeklyWage)
+            errors.push({ code:'SYSTEM_CONTRACT_RENEWAL_HISTORY_MISMATCH', clubId:club.id, playerId:player.id });
+        }
       }
     }
     const humans = roster.filter(player => player?.playerType === 'human').length;
