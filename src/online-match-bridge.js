@@ -198,9 +198,15 @@ export class OnlineMatchBridge {
         const next = rightPlayers.get(playerFrame.id) || playerFrame;
         local.pos.x = playerFrame.x + (next.x - playerFrame.x) * blend;
         local.pos.z = playerFrame.z + (next.z - playerFrame.z) * blend;
-        local.facing = Number.isFinite(playerFrame.facing) && Number.isFinite(next.facing)
-          ? playerFrame.facing + (next.facing - playerFrame.facing) * blend
-          : (playerFrame.facing || 0);
+        if (Number.isFinite(playerFrame.facing) && Number.isFinite(next.facing)) {
+          const facingDelta = Math.atan2(
+            Math.sin(next.facing - playerFrame.facing),
+            Math.cos(next.facing - playerFrame.facing)
+          );
+          local.facing = playerFrame.facing + facingDelta * blend;
+        } else {
+          local.facing = Number.isFinite(playerFrame.facing) ? playerFrame.facing : 0;
+        }
         local.vel.x = 0; local.vel.z = 0;
         local.updateVisual?.(1 / 30);
       }
