@@ -472,6 +472,9 @@ export class ClubManager {
         ...(typeof player.contract?.signedAt === 'string' ? { signedAt: player.contract.signedAt } : {}),
         ...(Number.isInteger(player.contract?.durationWeeks) ? { durationWeeks: player.contract.durationWeeks } : {}),
         ...(typeof player.contract?.expiresAt === 'string' ? { expiresAt: player.contract.expiresAt } : {}),
+        ...(Number.isSafeInteger(player.contract?.renewalCount) ? { renewalCount: Math.max(0, player.contract.renewalCount) } : {}),
+        ...(typeof player.contract?.renewedAt === 'string' ? { renewedAt: player.contract.renewedAt } : {}),
+        ...(Array.isArray(player.contract?.termHistory) ? { termHistory: player.contract.termHistory.slice(-20).map(entry => ({ ...entry })) } : {}),
         transferredAt: new Date().toISOString(),
         previousClubId: from.id
       };
