@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateSystemWeeklyWage, createSystemPlayerContract, setSystemPlayerContractTerm as createContractTerm } from '../src/p27-player-contracts.js';
+import { calculateSystemWeeklyWage, createSystemPlayerContract, setSystemPlayerContractTerm as createContractTerm, evaluateSystemContractRenewal } from '../src/p27-player-contracts.js';
 import { ClubManager } from '../src/club-manager.js';
 import { auditP27World } from '../server/world-integrity-audit.js';
 
@@ -263,4 +263,14 @@ test('P27 contrats : restaure une décision de non-renouvellement si sa sauvegar
  assert.equal(result.ok,false);
  assert.equal(result.reason,'contract-persistence-failed');
  assert.deepEqual(player.contract,original);
+});
+
+
+test('P27 contrats : refuse le renouvellement si le contrat ne correspond pas au joueur ou au club',()=>{
+ const player={id:'player-a',playerType:'system',rating:70,age:25,loyalty:{clubLoyalty:90},contract:{...createSystemPlayerContract({clubId:'club-a',playerId:'player-a',division:'D2',rating:70}),expiresAt:new Date(Date.UTC(2030,0,15)).toISOString()}};
+ const club={id:'club-a',rating:65};
+ const context={player,club,now:Date.UTC(2030,0,1),availableWeeklyWageBudget:100000};
+ assert.equal(evaluateSystemContractRenewal(context).renew,true);
+ assert.equal(evaluateSystemContractRenewal({...context,club:{...club,id:'club-b'}}).reason,'contract-ownership-mismatch');
+ assert.equal(evaluateSystemContractRenewal({...context,player:{...player,id:'player-b'}}).reason,'contract-ownership-mismatch');
 });
