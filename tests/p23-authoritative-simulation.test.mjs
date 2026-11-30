@@ -702,3 +702,52 @@ test('P27 joueurs du système : un tacle réussi est ajouté aux statistiques du
   assert.equal(room.ball.ownerId, bot.id);
   assert.equal(bot.stats.tackles, 1);
 });
+
+
+test('P27 possession après tacle : le changement de porteur est diffusé avec sa cause', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const [a, b] = ctx.players;
+  const tackler = room.players.get(a.playerId);
+  const carrier = room.players.get(b.playerId);
+  tackler.x = 0; tackler.z = 0; tackler.facing = Math.PI / 2;
+  carrier.x = 1.2; carrier.z = 0;
+  room.ball.ownerId = carrier.id;
+  room.ball.lastTouchPlayerId = carrier.id;
+  room.ball.lastTouchTeam = carrier.team;
+  assert.equal(ctx.manager.submitInput(ctx.room.id, a.token, {
+    x: 1, z: 0, action: 'tackle', sequence: 1,
+  }).actionAccepted, true);
+  const possession = room.events.find(event =>
+    event.type === 'possession' && event.reason === 'tackle'
+  );
+  assert.ok(possession);
+  assert.equal(possession.playerId, tackler.id);
+  assert.equal(possession.previousPlayerId, carrier.id);
+  assert.equal(possession.previousTeam, carrier.team);
+  assert.equal(tackler.stats.tackles, 1);
+});
+
+test('P27 récupération libre : l’événement possession conserve le porteur précédent', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const receiver = room.players.get(ctx.players[0].playerId);
+  for (const player of room.players.values()) {
+    player.input = { x: 0, z: 0, sprint: false };
+    if (player.id !== receiver.id) { player.x = 20; player.z = 12; }
+  }
+  receiver.x = 0.55; receiver.z = 0; receiver.facing = -Math.PI / 2;
+  room.ball = {
+    x: 0, y: 0.36, z: 0, vx: 2, vy: 0, vz: 0,
+    ownerId: null, lastTouchPlayerId: 'previous-player',
+    lastTouchTeam: 'red', previousTouchPlayerId: 'previous-player',
+    previousTouchTeam: 'red', pendingPasserId: null,
+  };
+  stepRoomSimulation(room, 0.05);
+  const possession = room.events.find(event =>
+    event.type === 'possession' && event.reason === 'loose-ball-recovery'
+  );
+  assert.ok(possession);
+  assert.equal(possession.previousPlayerId, 'previous-player');
+  assert.equal(possession.previousTeam, 'red');
+});
