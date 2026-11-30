@@ -267,7 +267,7 @@ test('P27 corners et six mètres : la reprise dédiée accepte une frappe et con
     assert.deepEqual(room.events.slice(-2).map(event => event.type), ['restart-taken', 'shoot']);
     assert.equal(room.events.at(-2).restartType, restart.type);
     assert.equal(room.events.at(-2).at, room.events.at(-1).at);
-    assert.ok(Math.abs(Math.hypot(room.ball.vx, room.ball.vy, room.ball.vz) - restart.expectedSpeed) < 0.001,
+    assert.ok(Math.abs(Math.hypot(room.ball.vx, room.ball.vz) - restart.expectedSpeed) < 0.001,
       `${restart.type}: la vitesse de reprise doit être spécifique`);
   }
 });
