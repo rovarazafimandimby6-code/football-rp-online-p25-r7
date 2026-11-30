@@ -511,22 +511,33 @@ export class Player {
       v.rightArm.elbow.rotation.x = isRun ? -0.95 : -0.45;
       v.headGroup.rotation.x = isRun ? 0.035 : 0;
       v.headGroup.rotation.y = THREE.MathUtils.clamp(-this.vel.x * 0.006, -0.07, 0.07);
-    } else if (state === 'pass' || state === 'shoot') {
-      const power = state === 'shoot' ? 1.05 : 0.65;
-      const p = 1 - Math.max(0, this.animTimer / 0.32);
+    } else if (['pass', 'shoot', 'corner', 'goalkick'].includes(state)) {
+      const isShot = state === 'shoot';
+      const isCorner = state === 'corner';
+      const isGoalKick = state === 'goalkick';
+      const duration = isGoalKick ? 0.52 : isCorner ? 0.48 : 0.32;
+      const power = isShot ? 1.05 : isGoalKick ? 1.18 : isCorner ? 0.92 : 0.65;
+      const p = 1 - Math.max(0, this.animTimer / duration);
       const swing = Math.sin(p * Math.PI) * power;
-      v.body.rotation.x = state === 'shoot' ? -0.2 : 0.1;
-      v.body.rotation.z = state === 'shoot' ? -0.08 : 0;
+      v.body.rotation.x = isShot ? -0.2 : isGoalKick ? -0.16 : isCorner ? -0.08 : 0.1;
+      v.body.rotation.z = isShot ? -0.08 : 0;
       const side = kickingSide(this.preferredFoot);
       const kickingLeg = side === 'left' ? v.leftLeg : v.rightLeg;
       const supportLeg = side === 'left' ? v.rightLeg : v.leftLeg;
       const kickingArm = side === 'left' ? v.leftArm : v.rightArm;
       const supportArm = side === 'left' ? v.rightArm : v.leftArm;
-      kickingLeg.hip.rotation.x = -swing * 1.1;
-      kickingLeg.knee.rotation.x = Math.max(0.05, (1 - p) * 0.7);
-      supportLeg.hip.rotation.x = 0.2;
-      kickingArm.shoulder.rotation.x = 0.4;
-      supportArm.shoulder.rotation.x = -0.45;
+      kickingLeg.hip.rotation.x = -swing * (isGoalKick ? 1.2 : 1.1);
+      kickingLeg.knee.rotation.x = Math.max(0.05, (1 - p) * (isGoalKick ? 0.82 : 0.7));
+      supportLeg.hip.rotation.x = isGoalKick ? 0.28 : 0.2;
+      kickingArm.shoulder.rotation.x = isCorner ? 0.72 : isGoalKick ? 0.58 : 0.4;
+      supportArm.shoulder.rotation.x = isCorner ? -0.72 : isGoalKick ? -0.58 : -0.45;
+      if (isCorner) {
+        v.body.rotation.z = Math.sin(p * Math.PI) * 0.06;
+        kickingArm.shoulder.rotation.z = side === 'left' ? 0.28 : -0.28;
+        supportArm.shoulder.rotation.z = side === 'left' ? -0.28 : 0.28;
+      } else if (isGoalKick) {
+        v.body.position.y = 0.92 + Math.sin(p * Math.PI) * 0.045;
+      }
     } else if (state === 'throwin') {
       // Les deux bras passent derrière la tête puis accompagnent le ballon vers l'avant.
       const progress = 1 - Math.max(0, Math.min(1, this.animTimer / 0.58));
