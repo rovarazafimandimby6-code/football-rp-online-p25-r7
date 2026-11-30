@@ -236,6 +236,23 @@ export class RoomManager {
     const room = this.rooms.get(roomId);
     if (!room) throw new Error('ROOM_NOT_FOUND');
     if (room.phase === 'fulltime') throw new Error('MATCH_ALREADY_FINISHED');
+
+    // A career avatar/account may occupy only one active match, including while
+    // disconnected, temporarily AI-controlled, or waiting on the bench.
+    const requestedAccountId = typeof accountId === 'string' && accountId ? accountId : null;
+    const requestedCareerPlayerId = typeof careerPlayerId === 'string' && careerPlayerId ? careerPlayerId : null;
+    if (requestedAccountId || requestedCareerPlayerId) {
+      for (const activeRoom of this.rooms.values()) {
+        if (activeRoom.phase === 'fulltime') continue;
+        for (const participant of activeRoom.players.values()) {
+          if (participant.isBot) continue;
+          const sameAccount = requestedAccountId && participant.accountId === requestedAccountId;
+          const sameCareerPlayer = requestedCareerPlayerId && participant.careerPlayerId === requestedCareerPlayerId;
+          if (sameAccount || sameCareerPlayer) throw new Error('HUMAN_ALREADY_IN_ACTIVE_MATCH');
+        }
+      }
+    }
+
     const humans = { blue: 0, red: 0 };
     for (const player of room.players.values()) if (!player.isBot && player.connected) humans[player.team]++;
     let team = preferredTeam === 'blue' || preferredTeam === 'red' ? preferredTeam : (humans.blue <= humans.red ? 'blue' : 'red');
