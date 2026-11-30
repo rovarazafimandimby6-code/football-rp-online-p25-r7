@@ -450,3 +450,54 @@ test('P27 touche : un tir refusé ne consomme pas le délai et ne génère pas d
   assert.equal(room.stoppageRestart.status, 'taken');
   assert.equal(room.events.filter(event => event.type === 'restart-taken').length, 1);
 });
+
+
+test('P27 tactique après reprise : un partenaire bot attaque le point de réception de la première passe', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const passer = [...room.players.values()].find(player => player.team === 'blue' && player.isBot);
+  const receiver = [...room.players.values()].find(player => player.team === 'blue' && player.isBot && player.id !== passer.id);
+  const opponent = [...room.players.values()].find(player => player.team === 'red' && player.isBot);
+  assert.ok(passer && receiver && opponent);
+  passer.x = -8; passer.z = 0;
+  receiver.x = -2; receiver.z = 5;
+  opponent.x = 7; opponent.z = 5;
+  room.ball = {
+    x: 0, y: 0.8, z: 0, vx: 8, vy: 0, vz: 2,
+    ownerId: null, lastTouchTeam: 'blue', pendingPasserId: passer.id,
+  };
+  room.stoppageRestart = { type: 'corner', team: 'blue', status: 'taken', takerId: passer.id };
+  ctx.manager.updateBots(room);
+  const projectedX = room.ball.x + room.ball.vx * 0.16;
+  const projectedZ = room.ball.z + room.ball.vz * 0.16;
+  const towardReceive = (receiver.input.x * (projectedX - receiver.x)) +
+    (receiver.input.z * (projectedZ - receiver.z));
+  assert.ok(towardReceive > 0, 'le partenaire le mieux placé doit attaquer la trajectoire de réception');
+});
+
+test('P27 tactique après reprise : un défenseur bot adverse presse la trajectoire de réception', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const passer = [...room.players.values()].find(player => player.team === 'blue' && player.isBot);
+  const blueMate = [...room.players.values()].find(player => player.team === 'blue' && player.isBot && player.id !== passer.id);
+  const defenders = [...room.players.values()].filter(player => player.team === 'red' && player.isBot);
+  assert.ok(passer && blueMate && defenders.length >= 2);
+  passer.x = -8; passer.z = 0;
+  blueMate.x = -4; blueMate.z = 4;
+  defenders.forEach((player, index) => {
+    player.x = index === 0 ? 6 : 12;
+    player.z = index === 0 ? 4 : -4;
+  });
+  room.ball = {
+    x: 0, y: 0.8, z: 0, vx: 8, vy: 0, vz: 2,
+    ownerId: null, lastTouchTeam: 'blue', pendingPasserId: passer.id,
+  };
+  room.stoppageRestart = { type: 'throw-in', team: 'blue', status: 'taken', takerId: passer.id };
+  ctx.manager.updateBots(room);
+  const defender = defenders[0];
+  const projectedX = room.ball.x + room.ball.vx * 0.16;
+  const projectedZ = room.ball.z + room.ball.vz * 0.16;
+  const towardReceive = defender.input.x * (projectedX - defender.x) +
+    defender.input.z * (projectedZ - defender.z);
+  assert.ok(towardReceive > 0, 'le défenseur le plus proche doit fermer la trajectoire de passe');
+});
