@@ -573,3 +573,56 @@ test('P27 trajectoire de reprise : le placement anticipe la retombée réelle d�
   assert.ok(flight > 0.3 && flight < 0.55, 'la durée de vol doit suivre la parabole du ballon');
   assert.ok(towardLanding > 0, 'le partenaire le mieux placé doit anticiper la retombée');
 });
+
+
+test('P27 défense après reprise : le défenseur de champ est prioritaire sur un attaquant proche', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const passer = [...room.players.values()].find(player => player.team === 'blue');
+  const redPlayers = [...room.players.values()].filter(player => player.team === 'red');
+  assert.ok(passer && redPlayers.length >= 2);
+  const defender = redPlayers[0];
+  const forward = redPlayers[1];
+  defender.role = 'DEF';
+  defender.isBot = false; defender.aiControlled = true; defender.connected = false;
+  forward.role = 'FWD';
+  forward.isBot = false; forward.aiControlled = true; forward.connected = false;
+  redPlayers.slice(2).forEach(player => { player.role = 'GK'; });
+  defender.x = -1.2; defender.z = 0;
+  forward.x = 1; forward.z = 0;
+  passer.x = -8; passer.z = 0;
+  room.ball = {
+    x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0,
+    ownerId: null, lastTouchTeam: 'blue', pendingPasserId: passer.id,
+  };
+  room.stoppageRestart = { type: 'goal-kick', team: 'blue', status: 'taken', takerId: passer.id };
+
+  ctx.manager.updateBots(room);
+
+  assert.ok(defender.input.x > 0,
+    'le défenseur de champ doit fermer le point de réception même si l’attaquant est légèrement plus proche');
+});
+
+test('P27 soutien après reprise : le gardien ne devient pas la cible de réception prioritaire', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const passer = [...room.players.values()].find(player => player.team === 'blue' && player.isBot);
+  const keeper = [...room.players.values()].find(player => player.team === 'blue' && player.role === 'GK');
+  const outfield = [...room.players.values()].find(player =>
+    player.team === 'blue' && player.id !== passer?.id && player.role !== 'GK' && player.isBot
+  );
+  assert.ok(passer && keeper && outfield);
+  passer.x = -8; passer.z = 0;
+  keeper.x = 0.1; keeper.z = 0;
+  outfield.x = 1.4; outfield.z = 0;
+  room.ball = {
+    x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0,
+    ownerId: null, lastTouchTeam: 'blue', pendingPasserId: passer.id,
+  };
+  room.stoppageRestart = { type: 'corner', team: 'blue', status: 'taken', takerId: passer.id };
+
+  ctx.manager.updateBots(room);
+
+  assert.ok(Math.hypot(outfield.input.x, outfield.input.z) > 0,
+    'le joueur de champ doit proposer la réception plutôt que le gardien');
+});
