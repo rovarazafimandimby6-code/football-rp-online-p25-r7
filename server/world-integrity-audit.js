@@ -412,6 +412,46 @@ export function auditP27World({
     if (!Number.isSafeInteger(balance) || balance < 0 || balance !== account.balance) {
       errors.push({ code:'FINANCE_BALANCE_MISMATCH', clubId:account.clubId, calculated:balance, stored:account.balance });
     } else financeBalanceTotal += balance;
+    const entriesById = new Map((Array.isArray(account.entries) ? account.entries : []).filter(entry => safeText(entry?.id)).map(entry => [entry.id,entry]));
+    const sponsors = Array.isArray(account.sponsors) ? account.sponsors : [];
+    const sponsorIds = new Set();
+    for (const sponsor of sponsors) {
+      if (!safeText(sponsor?.id) || sponsorIds.has(sponsor.id))
+        errors.push({ code:'SPONSOR_CONTRACT_ID_INVALID_OR_DUPLICATE', clubId:account.clubId, sponsorId:sponsor?.id || null });
+      sponsorIds.add(sponsor?.id);
+      if (sponsor?.contractValue === undefined) continue;
+      const value = sponsor.contractValue;
+      const activation = Math.floor(value * 0.30);
+      const midSeason = Math.floor(value * 0.40);
+      const completion = value - activation - midSeason;
+      const expectedMilestones = { activation, 'mid-season':midSeason, completion };
+      const paid = Array.isArray(sponsor.paidMilestones) ? sponsor.paidMilestones : [];
+      const validMilestones = ['activation','mid-season','completion'];
+      if (!Number.isSafeInteger(value) || value <= 0 || value > 1_000_000_000_000 ||
+          !Number.isSafeInteger(sponsor.durationWeeks) || sponsor.durationWeeks < 1 || sponsor.durationWeeks > 104 ||
+          !Number.isSafeInteger(sponsor.signedAt) || sponsor.signedAt < 0 ||
+          !sponsor.milestones || validMilestones.some(key => sponsor.milestones[key] !== expectedMilestones[key]) ||
+          new Set(paid).size !== paid.length || paid.some(key => !validMilestones.includes(key)) ||
+          sponsor.status !== (validMilestones.every(key => paid.includes(key)) ? 'completed' : 'active')) {
+        errors.push({ code:'SPONSOR_MILESTONE_CONTRACT_INVALID', clubId:account.clubId, sponsorId:sponsor?.id || null });
+        continue;
+      }
+      for (const milestone of validMilestones) {
+        const entryId = 'sponsor-'+sponsor.id+'-'+milestone;
+        const entry = entriesById.get(entryId);
+        if (paid.includes(milestone) && (expectedMilestones[milestone] > 0 &&
+            (!entry || entry.category !== 'sponsorship' || entry.direction !== 'income' ||
+             entry.amount !== expectedMilestones[milestone] || entry.referenceId !== sponsor.id)))
+          errors.push({ code:'SPONSOR_MILESTONE_LEDGER_MISMATCH', clubId:account.clubId, sponsorId:sponsor.id, milestone });
+        if (!paid.includes(milestone) && entry)
+          errors.push({ code:'SPONSOR_MILESTONE_UNCHECKPOINTED_ENTRY', clubId:account.clubId, sponsorId:sponsor.id, milestone });
+      }
+    }
+    for (const entry of Array.isArray(account.entries) ? account.entries : []) {
+      if (typeof entry?.id === 'string' && entry.id.startsWith('sponsor-bonus-') &&
+          (!sponsorIds.has(entry.referenceId) || entry.category !== 'sponsorship' || entry.direction !== 'income'))
+        errors.push({ code:'SPONSOR_BONUS_LEDGER_LINK_INVALID', clubId:account.clubId, entryId:entry.id, sponsorId:entry.referenceId || null });
+    }
   }
 
   const transferEvents = Array.isArray(transferState?.events) ? transferState.events : [];
