@@ -218,10 +218,16 @@ export class JsonClubFinanceService {
   loadTransferJournal() {
     try {
       const parsed = JSON.parse(readFileSync(this.transferJournalFile, 'utf8'));
+      const playerWages = parsed?.playerWages || [];
+      const transferIds = Array.isArray(parsed?.transfers) ? parsed.transfers.map(item => item?.id) : [];
+      const wageIds = Array.isArray(playerWages) ? playerWages.map(item => item?.id) : [];
       if (parsed?.version !== 1 || !Array.isArray(parsed.transfers) ||
           (parsed.playerWages !== undefined && !Array.isArray(parsed.playerWages)) ||
-          (parsed.playerWages || []).some(item => !item?.id || !item.clubId || !Number.isSafeInteger(item.amount) || item.amount <= 0 || typeof item.posted !== 'boolean') ||
-          parsed.transfers.some(item => !item?.id || !item.fromClubId || !item.toClubId ||
+          new Set(transferIds).size !== transferIds.length ||
+          new Set(wageIds).size !== wageIds.length ||
+          playerWages.some(item => typeof item?.id !== 'string' || !item.id || !item.clubId ||
+            !Number.isSafeInteger(item.amount) || item.amount <= 0 || typeof item.posted !== 'boolean') ||
+          parsed.transfers.some(item => typeof item?.id !== 'string' || !item.id || !item.fromClubId || !item.toClubId ||
             !Number.isSafeInteger(item.fee) || item.fee <= 0 ||
             typeof item.debitPosted !== 'boolean' || typeof item.creditPosted !== 'boolean')) {
         throw new Error('TRANSFER_FINANCE_JOURNAL_CORRUPT');
