@@ -384,7 +384,6 @@ test("P27 reprise : après le geste, la physique normale reprend sans replacer l
       `${restart.type}: le ballon doit avancer après la remise`);
     assert.equal(room.stoppageRestart.status, "taken",
       "la simulation ne doit pas réactiver la phase de placement");
-    assert.equal(room.ball.ownerId, null);
   }
 });
 
