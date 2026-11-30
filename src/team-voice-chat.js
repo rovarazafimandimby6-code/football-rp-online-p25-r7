@@ -61,7 +61,7 @@ export class TeamVoiceChat {
     this.pttPressed = true;
     try { await this.start(); }
     catch (error) { this.pttPressed = false; throw error; }
-    if (this.disposed || !this.pttPressed) return false;
+    if (this.disposed || !this.pttPressed) { this.stopCapture(); return false; }
     for (const track of this.stream.getAudioTracks()) track.enabled = true;
     this.onStatus('Transmission à votre équipe');
     return true;
@@ -69,8 +69,15 @@ export class TeamVoiceChat {
 
   endTalking() {
     this.pttPressed = false;
-    for (const track of this.stream?.getAudioTracks?.() || []) track.enabled = false;
+    this.stopCapture();
     if (!this.disposed) this.onStatus('Micro coupé');
+  }
+
+  stopCapture() {
+    const tracks = this.stream?.getAudioTracks?.() || [];
+    for (const track of tracks) { track.enabled = false; track.stop(); }
+    this.stream = null;
+    for (const sender of this.senders.values()) void sender.replaceTrack(null).catch(() => {});
   }
 
   ensurePeer(peerId) {
