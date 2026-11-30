@@ -1,3 +1,5 @@
+import { classifyTackle } from '../src/referee.js';
+
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const FIELD = Object.freeze({ halfLength: 28, halfWidth: 17, goalHalfWidth: 3.3, goalHeight: 2.4, ballRadius: 0.36, playerRadius: 0.62 });
 
@@ -24,6 +26,9 @@ function prepareBallRestart(room) {
   } else if (restart.type === 'goal-kick') {
     x = -direction * (FIELD.halfLength - 5);
     z = 0;
+  } else if (restart.type === 'free-kick') {
+    x = clamp(x, -FIELD.halfLength + 2, FIELD.halfLength - 2);
+    z = clamp(z, -FIELD.halfWidth + 2, FIELD.halfWidth - 2);
   } else {
     room.stoppageRestart = { ...restart, status: 'unsupported' };
     return false;
@@ -74,6 +79,17 @@ function prepareBallRestart(room) {
       player.z = lane * (player.team === team ? 2.25 : 2.05);
       // Les deux lignes regardent le point de corner pour suivre le ballon
       // et garder une orientation cohérente pendant la remise en jeu.
+      player.facing = Math.atan2(x - player.x, z - player.z);
+    } else if (restart.type === 'free-kick') {
+      if (player.team === team) {
+        const depth = player.role === 'FWD' ? 5.5 : player.role === 'MID' ? 2.5 : -2.5;
+        player.x = clamp(x + direction * depth + lane * 0.65, -FIELD.halfLength + 1.2, FIELD.halfLength - 1.2);
+        player.z = clamp(z + lane * 1.5, -FIELD.halfWidth + 1.2, FIELD.halfWidth - 1.2);
+      } else {
+        // The defending line stays at least 3.5 m from the restart point.
+        player.x = clamp(x - direction * (3.7 + Math.abs(lane) * 0.35), -FIELD.halfLength + 1.2, FIELD.halfLength - 1.2);
+        player.z = clamp(z + lane * 1.05, -FIELD.halfWidth + 1.2, FIELD.halfWidth - 1.2);
+      }
       player.facing = Math.atan2(x - player.x, z - player.z);
     } else {
       if (player.team === team) {
@@ -188,6 +204,43 @@ export function applyPlayerAction(room, player, action, now) {
     const dx = owner.x - player.x, dz = owner.z - player.z;
     const facing = distance > 0.001 ? (fx * dx + fz * dz) / distance : 1;
     if (facing < -0.25) return false;
+    const closingSpeed = Math.hypot(
+      (Number(player.vx) || 0) - (Number(owner.vx) || 0),
+      (Number(player.vz) || 0) - (Number(owner.vz) || 0)
+    );
+    const foul = classifyTackle({ tackler: player, victim: owner, distance, closingSpeed });
+    if (foul.foul) {
+      player.lastActionAt = now;
+      player.stats ||= {};
+      player.stats.fouls = (player.stats.fouls || 0) + 1;
+      room.ball.ownerId = null;
+      room.ball.x = owner.x;
+      room.ball.y = FIELD.ballRadius;
+      room.ball.z = owner.z;
+      room.ball.vx = 0;
+      room.ball.vy = 0;
+      room.ball.vz = 0;
+      room.ball.lastTouchPlayerId = owner.id;
+      room.ball.lastTouchTeam = owner.team;
+      room.ball.pendingPasserId = null;
+      room.stoppageMs = Math.max(Number(room.stoppageMs) || 0, 900);
+      room.stoppageRestart = {
+        type: 'free-kick', team: owner.team, x: owner.x, z: owner.z,
+        foulingTeam: player.team, offenderId: player.id, victimId: owner.id,
+        reason: foul.reason, at: room.elapsedMs, status: 'pending',
+      };
+      room.events.push({
+        type: 'foul', team: player.team, playerId: player.id,
+        victimId: owner.id, reason: foul.reason, restartType: 'free-kick',
+        restartTeam: owner.team, at: room.elapsedMs,
+      });
+      room.events.push({
+        type: 'restart-awarded', restartType: 'free-kick', team: owner.team,
+        foulingTeam: player.team, playerId: owner.id, offenderId: player.id,
+        x: owner.x, z: owner.z, at: room.elapsedMs,
+      });
+      return true;
+    }
     player.lastActionAt = now;
     const previousPlayerId = room.ball.lastTouchPlayerId || owner.id;
     const previousTeam = room.ball.lastTouchTeam || owner.team;

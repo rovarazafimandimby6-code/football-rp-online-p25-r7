@@ -609,3 +609,90 @@ test("P27 interception : un identifiant de passeur incohérent ne transforme pas
   assert.equal(room.events.some(event => event.type === "pass-intercepted"), false);
   assert.equal(room.ball.pendingPasserId, null);
 });
+
+
+test("P27 arbitrage serveur : un tacle dangereux par derrière accorde un coup franc à l'équipe victime", () => {
+  const room = makeRoom();
+  const tackler = room.players.get("p2");
+  const victim = room.players.get("p7");
+  tackler.x = 0;
+  tackler.z = -1;
+  tackler.facing = 0;
+  tackler.vx = 0;
+  tackler.vz = 6;
+  victim.x = 0;
+  victim.z = 0;
+  victim.facing = 0;
+  victim.vx = 0;
+  victim.vz = 0;
+  room.ball.ownerId = victim.id;
+  room.ball.lastTouchPlayerId = victim.id;
+  room.ball.lastTouchTeam = victim.team;
+
+  assert.equal(applyPlayerAction(room, tackler, "tackle", 1_000), true);
+  assert.equal(room.ball.ownerId, null);
+  assert.equal(room.stoppageRestart.type, "free-kick");
+  assert.equal(room.stoppageRestart.team, victim.team);
+  assert.equal(room.stoppageRestart.foulingTeam, tackler.team);
+  assert.equal(tackler.stats.fouls, 1);
+  assert.equal(room.events.find(event => event.type === "foul")?.reason, "rear-challenge");
+  assert.equal(room.events.find(event => event.type === "restart-awarded")?.team, victim.team);
+});
+
+test("P27 arbitrage serveur : un coup franc est préparé, protégé puis exécuté par l'équipe bénéficiaire", () => {
+  const room = makeRoom();
+  const tackler = room.players.get("p2");
+  const victim = room.players.get("p7");
+  tackler.x = 0;
+  tackler.z = -1;
+  tackler.facing = 0;
+  tackler.vx = 0;
+  tackler.vz = 6;
+  victim.x = 0;
+  victim.z = 0;
+  victim.facing = 0;
+  victim.vx = 0;
+  victim.vz = 0;
+  room.ball.ownerId = victim.id;
+
+  assert.equal(applyPlayerAction(room, tackler, "tackle", 1_000), true);
+  const awarded = room.stoppageRestart;
+  room.stoppageMs = 1;
+  stepRoomSimulation(room, 1 / 30);
+  assert.equal(room.stoppageRestart.status, "ready");
+  assert.equal(room.stoppageRestart.type, "free-kick");
+  const taker = room.players.get(room.stoppageRestart.takerId);
+  assert.ok(taker);
+  assert.equal(taker.team, victim.team);
+  assert.equal(room.ball.ownerId, taker.id);
+  assert.equal(room.stoppageRestart.x, awarded.x);
+  assert.equal(room.stoppageRestart.z, awarded.z);
+  assert.equal(applyPlayerAction(room, taker, "pass", 1_500), true);
+  assert.equal(room.stoppageRestart.status, "taken");
+  assert.equal(room.stoppageRestart.action, "pass");
+  assert.equal(room.ball.ownerId, null);
+  assert.ok(room.events.some(event => event.type === "restart-ready" && event.restartType === "free-kick"));
+  assert.ok(room.events.some(event => event.type === "restart-taken" && event.restartType === "free-kick"));
+});
+
+test("P27 arbitrage serveur : un duel régulier ne déclenche pas de coup franc", () => {
+  const room = makeRoom();
+  const tackler = room.players.get("p2");
+  const victim = room.players.get("p7");
+  tackler.x = 0;
+  tackler.z = -1;
+  tackler.facing = 0;
+  tackler.vx = 0;
+  tackler.vz = 1;
+  victim.x = 0;
+  victim.z = 0;
+  victim.facing = 0;
+  victim.vx = 0;
+  victim.vz = 1;
+  room.ball.ownerId = victim.id;
+
+  assert.equal(applyPlayerAction(room, tackler, "tackle", 1_000), true);
+  assert.equal(room.ball.ownerId, tackler.id);
+  assert.equal(room.stoppageRestart, undefined);
+  assert.equal(room.events.some(event => event.type === "foul"), false);
+});
