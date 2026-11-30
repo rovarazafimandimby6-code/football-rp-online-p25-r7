@@ -314,7 +314,7 @@ test('P27 contrats : signale un renouvellement partiel si une sauvegarde échoue
  const result=manager.processSystemContractRenewals({
   now:signedAt+1,weeklyWageBudgets:{[club.id]:1_000_000_000}
  });
- assert.equal(result.ok,false);
+ assert.equal(result.ok,false,JSON.stringify({result,writes,contracts:players.map(player=>player.contract)}));
  assert.equal(result.reason,'contract-persistence-failed');
  assert.equal(result.renewed.length,1);
  assert.ok(result.declined.some(item=>item.reason==='contract-persistence-failed'));
