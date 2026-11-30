@@ -1,4 +1,5 @@
 import { rolePresentation, shapeJoystickVector } from './role-presentation.js';
+import { isDoubleTap } from './touch-gestures.js';
 
 export class ControlsManager {
   constructor() {
@@ -15,6 +16,8 @@ export class ControlsManager {
     this.pendingPress = false;
     this.pendingShoot = null; // Bouton A : tir en attaque, tacle en défense.
     this.pendingLob = false;  // Bouton C : ballon lobé.
+    this.pendingSkillMove = false;
+    this.lastSkillTap = null;
     this.pendingCallForPass = false;
     this.callPressAt = 0;
     this.role = null;
@@ -23,6 +26,7 @@ export class ControlsManager {
     this.actionLabels = { shoot: document.querySelector('#shoot small'), pass: document.querySelector('#pass small'), defend: document.querySelector('#defend small') };
     this.bindJoystick();
     this.bindButtons();
+    this.bindSkillDoubleTap();
     this.bindKeyboard();
   }
 
@@ -38,7 +42,7 @@ export class ControlsManager {
     if (next) {
       this.keys.clear(); this.sprintHeld = false; this.passPressAt = 0;
       this.pendingPass = null; this.pendingPress = false; this.pendingShoot = null;
-      this.pendingLob = false; this.pendingSkillMove = false; this.pendingCallForPass = false;
+      this.pendingLob = false; this.pendingSkillMove = false; this.lastSkillTap = null; this.pendingCallForPass = false;
       this.joy.active = false; this.joy.pointerId = null; this.joy.x = 0; this.joy.z = 0;
       this.stickBase?.classList.remove('on');
       if (this.stickKnob) this.stickKnob.style.transform = 'translate(0px, 0px)';
@@ -58,7 +62,7 @@ export class ControlsManager {
     if (next) {
       this.keys.clear(); this.sprintHeld = false; this.passPressAt = 0;
       this.pendingPass = null; this.pendingPress = false; this.pendingShoot = null;
-      this.pendingLob = false; this.pendingSkillMove = false; this.pendingCallForPass = false; this.callPressAt = 0;
+      this.pendingLob = false; this.pendingSkillMove = false; this.lastSkillTap = null; this.pendingCallForPass = false; this.callPressAt = 0;
       this.joy.active = false; this.joy.pointerId = null; this.joy.x = 0; this.joy.z = 0;
       this.stickBase?.classList.remove('on');
       if (this.stickKnob) this.stickKnob.style.transform = 'translate(0px, 0px)';
@@ -146,12 +150,35 @@ export class ControlsManager {
     b.addEventListener('pointercancel', () => { b.classList.remove('active'); this.passPressAt = 0; }, this.listenerOptions);
 
     bindTap('defend', () => { this.pendingLob = true; });
-    bindTap('skill', () => { this.pendingSkillMove = true; });
 
     const sprint = document.getElementById('sprint');
     sprint.addEventListener('pointerdown', (e) => { e.preventDefault(); sprint.setPointerCapture?.(e.pointerId); this.sprintHeld = true; sprint.classList.add('active'); }, this.listenerOptions);
     const stopSprint = () => { this.sprintHeld = false; sprint.classList.remove('active'); };
     sprint.addEventListener('pointerup', stopSprint, this.listenerOptions); sprint.addEventListener('pointercancel', stopSprint, this.listenerOptions); sprint.addEventListener('lostpointercapture', stopSprint, this.listenerOptions);
+  }
+
+  bindSkillDoubleTap() {
+    const shell = document.getElementById('game-shell');
+    if (!shell) return;
+    shell.addEventListener('pointerdown', (e) => {
+      if (this.replayMode || this.benchMode) {
+        this.lastSkillTap = null;
+        return;
+      }
+      // La moitié droite est réservée au geste, mais les commandes et panneaux restent prioritaires.
+      if (e.clientX < window.innerWidth * 0.52 ||
+          e.target?.closest?.('#action-buttons, #stick-zone, #board, #match-top-actions, #overlay, #minimap, #stats-panel, button, input, select, textarea, a')) {
+        this.lastSkillTap = null;
+        return;
+      }
+      const tap = { x: e.clientX, y: e.clientY, time: performance.now() };
+      if (isDoubleTap(this.lastSkillTap, tap)) {
+        this.pendingSkillMove = true;
+        this.lastSkillTap = null;
+      } else {
+        this.lastSkillTap = tap;
+      }
+    }, this.listenerOptions);
   }
 
   bindKeyboard() {
@@ -167,7 +194,7 @@ export class ControlsManager {
     window.addEventListener('keyup', (e) => this.keys.delete(e.code), this.listenerOptions);
     window.addEventListener('blur', () => {
       this.keys.clear(); this.sprintHeld = false; this.passPressAt = 0;
-      this.pendingPass = null; this.pendingPress = false; this.pendingShoot = null; this.pendingLob = false; this.pendingCallForPass = false; this.callPressAt = 0;
+      this.pendingPass = null; this.pendingPress = false; this.pendingShoot = null; this.pendingLob = false; this.pendingSkillMove = false; this.lastSkillTap = null; this.pendingCallForPass = false; this.callPressAt = 0;
       this.joy.active = false; this.joy.pointerId = null; this.joy.x = 0; this.joy.z = 0;
       this.stickBase.classList.remove('on'); this.stickKnob.style.transform = 'translate(0px, 0px)';
       document.querySelectorAll('.control.active').forEach((el) => el.classList.remove('active'));
@@ -197,6 +224,8 @@ export class ControlsManager {
     this.abortController.abort();
     this.keys.clear();
     this.sprintHeld = false;
+    this.pendingSkillMove = false;
+    this.lastSkillTap = null;
     this.joy.active = false;
     this.joy.pointerId = null;
     this.joy.x = 0;

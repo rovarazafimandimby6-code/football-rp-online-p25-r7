@@ -47,3 +47,19 @@ test('P27 freestyle : le geste s’échappe du côté opposé au défenseur', ()
   );
   assert.equal(move.side, -1);
 });
+
+import { isDoubleTap } from '../src/touch-gestures.js';
+
+test('P27 gestes tactiles : valide un double-tap rapide dans une zone stable', () => {
+  assert.equal(isDoubleTap(
+    { x: 500, y: 260, time: 1000 },
+    { x: 530, y: 280, time: 1240 }
+  ), true);
+});
+
+test('P27 gestes tactiles : refuse un tap trop lent, trop éloigné ou sans premier tap', () => {
+  const first = { x: 500, y: 260, time: 1000 };
+  assert.equal(isDoubleTap(first, { x: 510, y: 265, time: 1400 }), false);
+  assert.equal(isDoubleTap(first, { x: 590, y: 265, time: 1200 }), false);
+  assert.equal(isDoubleTap(null, { x: 510, y: 265, time: 1200 }), false);
+});

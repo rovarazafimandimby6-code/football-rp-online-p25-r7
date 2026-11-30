@@ -1905,13 +1905,3 @@ html, body {
 }
 
 
-/* Geste technique : commande dédiée, compacte pour préserver les commandes DLS mobiles. */
-#skill {
-  left: 0;
-  bottom: clamp(5px, 1.5vh, 14px);
-  width: clamp(50px, 9.5vw, 64px);
-  height: clamp(50px, 9.5vw, 64px);
-  background: linear-gradient(145deg, #8b73db, #49327f);
-  font-size: clamp(8px, 1.5vw, 10px);
-  border-color: #d4c6ff;
-}
