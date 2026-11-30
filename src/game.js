@@ -42,6 +42,7 @@ export class Game {
     this.onlineHalftimeShown = false;
     this.onlineKickoffShown = false;
     this.onlineReplayId = null;
+    this.onlineRestartKey = null;
     this.localReplay = new LocalMatchReplay();
     this.playerMatchStats = this.createPlayerMatchStats();
     this.pendingControlledPass = null;
@@ -134,6 +135,15 @@ export class Game {
           } else if (this.onlineKickoffShown) {
             this.onlineKickoffShown = false;
             this.ui?.setStatus?.(state.period === 3 ? 'PROLONGATION 1' : state.period === 4 ? 'PROLONGATION 2' : 'BON MATCH');
+          }
+          const restart = state.stoppageRestart;
+          if (state.phase === 'playing' && restart?.status === 'ready') {
+            const restartKey = `${restart.at}:${restart.type}:${restart.team}`;
+            if (restartKey !== this.onlineRestartKey) {
+              this.onlineRestartKey = restartKey;
+              const restartLabel = restart.type === 'throw-in' ? 'TOUCHE' : restart.type === 'corner' ? 'CORNER' : 'SIX MÈTRES';
+              this.ui?.setStatus?.(`${restartLabel} · ${restart.team === 'blue' ? 'BLEU' : 'ROUGE'}`);
+            }
           }
           const controlled = this.players.find(player => player.isControlled);
           if (controlled) this.activePlayer = controlled;
