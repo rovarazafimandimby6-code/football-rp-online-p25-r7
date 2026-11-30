@@ -249,6 +249,29 @@ test('P27 remises en jeu : les joueurs se replacent selon le type de reprise', (
 });
 
 
+test('P27 corners et six mètres : la reprise dédiée accepte une frappe et conserve sa gestuelle', () => {
+  for (const restart of [
+    { type: 'corner', team: 'blue', x: 27.2, z: 16.2, expectedSpeed: 14 },
+    { type: 'goal-kick', team: 'red', x: -23, z: 0, expectedSpeed: 16 },
+  ]) {
+    const ctx = startedRoom();
+    const room = ctx.manager.rooms.get(ctx.room.id);
+    const taker = [...room.players.values()].find(player => player.team === restart.team);
+    room.stoppageRestart = { ...restart, status: 'ready', takerId: taker.id };
+    room.ball.ownerId = taker.id;
+    const actionAt = 2_000;
+    assert.equal(applyPlayerAction(room, taker, 'shoot', actionAt), true,
+      `${restart.type}: la frappe de reprise doit être acceptée`);
+    assert.equal(room.stoppageRestart.status, 'taken');
+    assert.equal(room.stoppageRestart.action, 'shoot');
+    assert.deepEqual(room.events.slice(-2).map(event => event.type), ['restart-taken', 'shoot']);
+    assert.equal(room.events.at(-2).restartType, restart.type);
+    assert.equal(room.events.at(-2).at, room.events.at(-1).at);
+    assert.ok(Math.abs(Math.hypot(room.ball.vx, room.ball.vy, room.ball.vz) - restart.expectedSpeed) < 0.001,
+      `${restart.type}: la vitesse de reprise doit être spécifique`);
+  }
+});
+
 test('P27 touche : le tireur doit effectuer une passe et la reprise garde son événement dédié', () => {
   const ctx = startedRoom();
   const room = ctx.manager.rooms.get(ctx.room.id);
