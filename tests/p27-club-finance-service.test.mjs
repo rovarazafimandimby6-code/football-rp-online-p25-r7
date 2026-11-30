@@ -358,3 +358,36 @@ test('P27 journal financier : reprend un salaire humain après panne du checkpoi
   assert.equal(f.service.store.getAccount(event.clubId).totalExpenses,450);
  } finally {f.cleanup();}
 });
+
+
+test('P27 paie système : un transfert à la clôture hebdomadaire sépare les salaires vendeur et acheteur',()=>{
+ const start=Date.UTC(2027,0,1);let now=start;
+ const storage={value:null,getItem(){return this.value;},setItem(_key,value){this.value=value;}};
+ const manager=new ClubManager(DEFAULT_CLUBS.slice(0,2),storage,'p27-payroll-transfer');
+ const source=manager.getClub(DEFAULT_CLUBS[0].id),target=manager.getClub(DEFAULT_CLUBS[1].id);
+ const player=source.roster.find(item=>item.playerType==='system');
+ assert.ok(player);
+ assert.equal(manager.setSystemPlayerContractTerm(source.id,player.id,{signedAt:start,durationWeeks:52}).ok,true);
+ const finance=new JsonClubFinanceService(mkdtempSync(path.join(os.tmpdir(),'p27-payroll-transfer-')),{clubs:manager.listClubs(),now:()=>now});
+ try {
+  assert.equal(finance.settleSystemPayroll(start).posted,0);
+  assert.equal(manager.removePlayer(target.id,target.roster[0].id),true);
+  const transferAt=start+7*86400000;
+  assert.equal(manager.transferPlayer(source.id,target.id,player.id,{now:transferAt}).ok,true);
+  const moved=manager.getClub(target.id).roster.find(item=>item.id===player.id);
+  assert.equal(moved.contract.clubJoinedAt,new Date(transferAt).toISOString());
+  assert.equal(manager.getClub(source.id).releasedPlayers.some(item=>item.reason==='transferred'&&item.player.id===player.id),true);
+  finance.clubs.set(source.id,manager.getClub(source.id));
+  finance.clubs.set(target.id,manager.getClub(target.id));
+  now=start+14*86400000;
+  const result=finance.settleSystemPayroll(now);
+  assert.equal(result.ok,true,JSON.stringify(result));
+  const contractId=moved.contract.id;
+  const sourceEntries=finance.store.getAccount(source.id).entries.filter(entry=>entry.referenceId===contractId);
+  const targetEntries=finance.store.getAccount(target.id).entries.filter(entry=>entry.referenceId===contractId);
+  assert.equal(sourceEntries.length,1);
+  assert.equal(sourceEntries[0].createdAt,transferAt);
+  assert.equal(targetEntries.length,1);
+  assert.equal(targetEntries[0].createdAt,now);
+ } finally {rmSync(finance.directory,{recursive:true,force:true});}
+});
