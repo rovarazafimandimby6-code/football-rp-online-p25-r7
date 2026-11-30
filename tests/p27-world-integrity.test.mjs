@@ -916,7 +916,7 @@ test('P27 contrat système : détecte une échéance différente du terme signé
 
 test('P27 contrat système : rapproche le dernier renouvellement du terme courant',()=>{
  const input=cleanWorld(),signedAt=Date.UTC(2090,0,1),previousExpiry=signedAt+8*7*86400000;
- const durationWeeks=26,weeklyWage=135;
+ const renewedAt=previousExpiry-86400000,durationWeeks=26,weeklyWage=135;
  input.clubs[0].roster[0].contract={id:'system-contract-player-a',status:'active',type:'system-roster',
   clubId:'club-a',playerId:'player-a',salary:weeklyWage,weeklyWage,
   signedAt:new Date(signedAt).toISOString(),durationWeeks,
