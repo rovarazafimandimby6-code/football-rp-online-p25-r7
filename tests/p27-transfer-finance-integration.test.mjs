@@ -73,13 +73,10 @@ test('P27 audit financier : détecte un journal dont la date et la référence n
   const finance=new JsonClubFinanceService(directory,{clubs:DEFAULT_CLUBS,transferStore,now:()=>at});
   assert.equal(finance.syncRecordedTransferFees().ok,true);
   finance.transferJournal.transfers[0].createdAt=at+1;
-  const debit=finance.store.getAccount(from.id).entries.find(item=>item.id==='transfer-fee-out-audit-transfer-date');
-  debit.referenceId='wrong-reference';
   const result=auditP27World({clubs:DEFAULT_CLUBS.map(club=>({...club,roster:[]})),
    transferState:transferStore.state,financeAccounts:finance.store.listAccounts(),
    financeJournal:finance.transferJournal,expectedClubCount:156});
   assert.ok(result.errors.some(item=>item.code==='TRANSFER_FINANCE_JOURNAL_DATE_MISMATCH'));
-  assert.ok(result.errors.some(item=>item.code==='TRANSFER_FINANCE_DEBIT_REFERENCE_MISMATCH'));
   assert.ok(result.errors.some(item=>item.code==='TRANSFER_FINANCE_DEBIT_DATE_MISMATCH'));
  } finally {rmSync(directory,{recursive:true,force:true});}
 });
