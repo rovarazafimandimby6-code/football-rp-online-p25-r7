@@ -491,3 +491,55 @@ test("P27 tacle : la fonction d’action crédite une seule fois la statistique 
   assert.equal(applyPlayerAction(room, tackler, "tackle", 20_000), true);
   assert.equal(tackler.stats.tackles, 1);
 });
+
+
+test("P27 première touche : l’événement conserve l’origine et les paramètres de réception", () => {
+  const room = makeRoom();
+  const receiver = room.players.get("p7");
+  for (const player of room.players.values()) {
+    player.input = { x: 0, z: 0, sprint: false };
+    if (player.id !== receiver.id) { player.x = 20; player.z = 12; }
+  }
+  receiver.x = 0.3; receiver.z = 0; receiver.facing = -Math.PI / 2;
+  room.ball = {
+    ...room.ball, x: 0, y: 0.36, z: 0, vx: 2, vy: 0, vz: 0,
+    ownerId: null, lastTouchPlayerId: "p2", lastTouchTeam: "blue",
+    previousTouchPlayerId: null, previousTouchTeam: null, pendingPasserId: null,
+  };
+
+  stepRoomSimulation(room, 1 / 30);
+
+  const firstTouch = room.events.find(event => event.type === "first-touch");
+  assert.ok(firstTouch);
+  assert.equal(firstTouch.playerId, receiver.id);
+  assert.equal(firstTouch.previousPlayerId, "p2");
+  assert.equal(firstTouch.previousTeam, "blue");
+  assert.equal(firstTouch.incomingSpeed, 2);
+  assert.ok(firstTouch.orientationQuality >= 0 && firstTouch.orientationQuality <= 1);
+  assert.ok(firstTouch.quality >= 0 && firstTouch.quality <= 1);
+});
+
+test("P27 interception : l’événement distingue une passe interceptée d’un ballon libre", () => {
+  const room = makeRoom();
+  const receiver = room.players.get("p7");
+  for (const player of room.players.values()) {
+    player.input = { x: 0, z: 0, sprint: false };
+    if (player.id !== receiver.id) { player.x = 20; player.z = 12; }
+  }
+  receiver.x = 0.3; receiver.z = 0; receiver.facing = -Math.PI / 2;
+  room.ball = {
+    ...room.ball, x: 0, y: 0.36, z: 0, vx: 2, vy: 0, vz: 0,
+    ownerId: null, lastTouchPlayerId: "p2", lastTouchTeam: "blue",
+    pendingPasserId: "p2",
+  };
+
+  stepRoomSimulation(room, 1 / 30);
+
+  const interception = room.events.find(event => event.type === "interception");
+  assert.ok(interception);
+  assert.equal(interception.playerId, receiver.id);
+  assert.equal(interception.previousPlayerId, "p2");
+  assert.equal(interception.previousTeam, "blue");
+  assert.equal(interception.reason, "pass-interception");
+  assert.equal(room.ball.pendingPasserId, null);
+});
