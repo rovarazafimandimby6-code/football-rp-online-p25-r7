@@ -132,7 +132,10 @@ export class JsonClubFinanceService {
           const wage = safeAmount(contract.weeklyWage ?? contract.salary);
           if (wage === null || wage === 0) continue;
           const id = `system-wage-${contract.id}-${dueAt}`;
-          if (uniqueEntries.has(id)) continue;
+          if (uniqueEntries.has(id)) {
+            return { ok: false, reason: 'duplicate-contract-payroll-id', clubId: club.id,
+              contractId: contract.id, posted, unpaid, clubs };
+          }
           uniqueEntries.add(id);
           entries.push({
             id, category: 'wages', amount: wage, direction: 'expense',
