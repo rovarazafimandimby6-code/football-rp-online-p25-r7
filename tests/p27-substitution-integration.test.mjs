@@ -23,7 +23,7 @@ test('P27 remplacements : le menu pause expose les paires compatibles et conserv
   assert.match(game, /validateSubstitution/);
   assert.match(game, /activePlayer: this\.activePlayer/);
   assert.match(game, /this\.substitutionLimit = null/);
-  assert.match(game, /\['paused', 'halftime'\]\.includes\(this\.match\.phase\)/);
+  assert.match(game, /\['paused', 'halftime', 'goal'\]\.includes\(this\.match\.phase\)/);
   assert.match(ui, /rotations illimitées/);
 });
 
