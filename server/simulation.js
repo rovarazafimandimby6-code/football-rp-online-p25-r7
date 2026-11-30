@@ -425,7 +425,13 @@ export function stepRoomSimulation(room, dt) {
         }
         if (opponentLastTouch && nearest.role !== 'GK') {
           nearest.stats ||= {}; nearest.stats.interceptions = (nearest.stats.interceptions || 0) + 1;
-          room.events.push({ type: 'interception', team: nearest.team, playerId: nearest.id, at: room.elapsedMs });
+          room.events.push({
+            type: 'interception', team: nearest.team, playerId: nearest.id,
+            previousPlayerId: ball.lastTouchPlayerId || null,
+            previousTeam: ball.lastTouchTeam || null,
+            reason: ball.pendingPasserId ? 'pass-interception' : 'loose-ball-recovery',
+            at: room.elapsedMs,
+          });
         }
         if (opposingShot && nearest.role === 'GK') {
           nearest.stats ||= {}; nearest.stats.saves = (nearest.stats.saves || 0) + 1;
@@ -463,6 +469,10 @@ export function stepRoomSimulation(room, dt) {
         ball.vx *= damping; ball.vy = 0; ball.vz *= damping;
         room.events.push({
           type: 'first-touch', team: nearest.team, playerId: nearest.id,
+          previousPlayerId: ball.previousTouchPlayerId,
+          previousTeam: ball.previousTouchTeam,
+          incomingSpeed: Number(incomingSpeed.toFixed(3)),
+          orientationQuality: Number(orientationQuality.toFixed(3)),
           quality: Number(touchQuality.toFixed(3)), at: room.elapsedMs,
         });
         room.events.push({
