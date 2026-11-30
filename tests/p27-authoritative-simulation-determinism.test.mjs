@@ -146,3 +146,34 @@ test("P27 simulation : un six mètres est exécuté par le gardien disponible", 
   assert.equal(taker?.role, "GK");
   assert.equal(room.ball.ownerId, taker.id);
 });
+
+test("P27 simulation : conserve le dernier toucher pour attribuer une touche sans équipe explicite", () => {
+  const room = makeRoom();
+  room.ball = {
+    ...room.ball, x: 0, y: 0.36, z: 17.9, vx: 0, vy: 0, vz: 12,
+    ownerId: null, lastTouchTeam: null, lastTouchPlayerId: "p2"
+  };
+  stepRoomSimulation(room, 1 / 30);
+  const event = room.events.find(item => item.type === "ball-out");
+  assert.equal(event?.lastTouchTeam, "blue");
+  assert.equal(event?.restartType, "throw-in");
+  assert.equal(event?.restartTeam, "red");
+});
+
+test("P27 simulation : préserve les données du tir manqué après la remise à zéro du ballon", () => {
+  const room = makeRoom();
+  const shooter = room.players.get("p2");
+  shooter.x = 20;
+  shooter.z = 0.5;
+  room.ball = {
+    ...room.ball, x: 29.2, y: 0.5, z: 0.5, vx: 0, vy: 0, vz: 0,
+    ownerId: null, lastTouchTeam: "blue", lastTouchPlayerId: "p2",
+    lastShotPlayerId: "p2", lastShotTeam: "blue", lastShotAt: room.elapsedMs - 500
+  };
+  stepRoomSimulation(room, 1 / 30);
+  const chance = room.events.find(item => item.type === "one-on-one-miss");
+  assert.equal(chance?.shooterId, "p2");
+  assert.equal(chance?.team, "blue");
+  assert.equal(chance?.x, 29.2);
+  assert.equal(room.stoppageRestart?.type, "goal-kick");
+});
