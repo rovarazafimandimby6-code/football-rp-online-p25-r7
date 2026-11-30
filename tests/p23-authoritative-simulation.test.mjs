@@ -163,3 +163,34 @@ test('P27 occasions : le face-à-face manqué est reconnu dans le sens d’attaq
   assert.ok(event);
   assert.equal(event.shooterId, shooter.id);
 });
+test('P27 remises en jeu : les joueurs se replacent selon le type de reprise', () => {
+  for (const restart of [
+    { type: 'throw-in', team: 'blue', x: 8, z: 16 },
+    { type: 'corner', team: 'blue', x: 27, z: 16 },
+    { type: 'goal-kick', team: 'blue', x: -23, z: 0 },
+  ]) {
+    const ctx = startedRoom();
+    const room = ctx.manager.rooms.get(ctx.room.id);
+    const blue = [...room.players.values()].filter(player => player.team === 'blue' && player.isOnPitch !== false);
+    const red = [...room.players.values()].filter(player => player.team === 'red' && player.isOnPitch !== false);
+    blue.forEach((player, index) => {
+      player.slot = index;
+      player.role = ['GK', 'DEF', 'MID', 'FWD', 'MID'][index] || 'MID';
+      player.x = 0; player.z = 0;
+    });
+    red.forEach((player, index) => {
+      player.slot = index;
+      player.role = ['GK', 'DEF', 'MID', 'FWD', 'MID'][index] || 'MID';
+      player.x = 0; player.z = 0;
+    });
+    room.stoppageRestart = { ...restart };
+    room.stoppageMs = 50;
+    stepRoomSimulation(room, 0.05);
+    assert.equal(room.stoppageRestart.status, 'ready');
+    assert.ok(blue.some(player => player.id !== room.stoppageRestart.takerId && (Math.abs(player.x) > 0.5 || Math.abs(player.z) > 0.5)),
+      `${restart.type}: les coéquipiers doivent se replacer`);
+    assert.ok(red.some(player => Math.abs(player.x) > 0.5 || Math.abs(player.z) > 0.5),
+      `${restart.type}: les adversaires doivent se replacer`);
+    assert.equal(room.ball.ownerId, room.stoppageRestart.takerId);
+  }
+});
