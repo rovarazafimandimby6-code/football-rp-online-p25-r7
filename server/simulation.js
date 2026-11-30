@@ -5,6 +5,61 @@ function resetBall(room, x = 0, z = 0) {
   room.ball = { x, y: FIELD.ballRadius, z, vx: 0, vy: 0, vz: 0, ownerId: null, lastTouchTeam: null, pendingPasserId: null };
 }
 
+function prepareBallRestart(room) {
+  const restart = room.stoppageRestart;
+  if (!restart || !['blue', 'red'].includes(restart.team)) {
+    room.stoppageRestart = restart ? { ...restart, status: 'unassigned' } : null;
+    return false;
+  }
+  const team = restart.team;
+  const direction = room.attackDirection?.[team] || (team === 'blue' ? 1 : -1);
+  let x = Number.isFinite(restart.x) ? restart.x : 0;
+  let z = Number.isFinite(restart.z) ? restart.z : 0;
+  if (restart.type === 'throw-in') {
+    x = clamp(x, -FIELD.halfLength + 1, FIELD.halfLength - 1);
+    z = Math.sign(z || 1) * (FIELD.halfWidth - 1.1);
+  } else if (restart.type === 'corner') {
+    x = direction * (FIELD.halfLength - 0.8);
+    z = Math.sign(z || 1) * (FIELD.halfWidth - 0.8);
+  } else if (restart.type === 'goal-kick') {
+    x = -direction * (FIELD.halfLength - 5);
+    z = 0;
+  } else {
+    room.stoppageRestart = { ...restart, status: 'unsupported' };
+    return false;
+  }
+  const active = [...room.players.values()].filter(player =>
+    player.team === team && player.isOnPitch !== false && (player.connected || player.aiControlled || player.isBot)
+  );
+  const taker = restart.type === 'goal-kick'
+    ? active.find(player => player.role === 'GK') || active[0]
+    : active.filter(player => player.role !== 'GK).sort((a, b) =>
+        Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)
+      )[0] || active[0];
+  if (!taker) {
+    room.stoppageRestart = { ...restart, status: 'no-taker', x, z };
+    return false;
+  }
+  for (const player of active) {
+    player.input = { x: 0, z: 0, sprint: false };
+    player.vx = 0;
+    player.vz = 0;
+  }
+  taker.x = x;
+  taker.z = z;
+  taker.facing = Math.atan2(-Math.sin(0), direction);
+  resetBall(room, x, z);
+  room.ball.ownerId = taker.id;
+  room.ball.lastTouchTeam = team;
+  room.ball.lastTouchPlayerId = taker.id;
+  room.stoppageRestart = { ...restart, status: 'ready', x, z, takerId: taker.id };
+  room.events.push({
+    type: 'restart-ready', restartType: restart.type, team,
+    playerId: taker.id, x, z, at: room.elapsedMs,
+  });
+  return true;
+}
+
 export function prepareRoomKickoff(room, team) {
   if (!['blue', 'red'].includes(team)) return false;
   const active = [...room.players.values()].filter(player => player.isOnPitch !== false);
@@ -118,6 +173,7 @@ export function stepRoomSimulation(room, dt) {
       player.vx = 0; player.vz = 0;
     }
     room.ball.vx = 0; room.ball.vy = 0; room.ball.vz = 0;
+    if (room.stoppageMs === 0) prepareBallRestart(room);
     return;
   }
   const players = [...room.players.values()].filter(p => p.isOnPitch !== false && (p.connected || p.aiControlled));
