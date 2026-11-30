@@ -1,0 +1,142 @@
+/** Private WebRTC mesh for human teammates. Microphone tracks are disabled except while PTT is held. */
+export class TeamVoiceChat {
+  constructor({ client, playerId, team, onStatus = () => {}, mediaDevices = globalThis.navigator?.mediaDevices, peerConnectionFactory = (config) => new RTCPeerConnection(config) } = {}) {
+    this.client = client;
+    this.playerId = playerId;
+    this.team = team;
+    this.onStatus = onStatus;
+    this.mediaDevices = mediaDevices;
+    this.peerConnectionFactory = peerConnectionFactory;
+    this.stream = null;
+    this.peers = new Map();
+    this.audioElements = new Map();
+    this.eligiblePeers = new Set();
+    this.pollTimer = null;
+    this.polling = false;
+    this.disposed = false;
+    this.starting = null;
+  }
+
+  syncPeers(players = []) {
+    const eligible = new Set(players.filter(player =>
+      player && player.id !== this.playerId && player.team === this.team &&
+      player.isBot !== true && player.connected === true && player.aiControlled !== true
+    ).map(player => player.id));
+    this.eligiblePeers = eligible;
+    for (const [id, connection] of this.peers) {
+      if (!eligible.has(id)) {
+        connection.close();
+        this.peers.delete(id);
+        this.audioElements.get(id)?.remove();
+        this.audioElements.delete(id);
+      }
+    }
+    if (this.stream) for (const id of eligible) this.ensurePeer(id);
+  }
+
+  async start() {
+    if (this.disposed) throw new Error('VOICE_CHAT_DISPOSED');
+    if (this.stream) return true;
+    if (this.starting) return this.starting;
+    this.starting = (async () => {
+      if (!this.mediaDevices?.getUserMedia) throw new Error('VOICE_MICROPHONE_UNAVAILABLE');
+      this.stream = await this.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+      for (const track of this.stream.getAudioTracks()) track.enabled = false;
+      for (const id of this.eligiblePeers) this.ensurePeer(id);
+      this.pollTimer = setInterval(() => { void this.pollSignals(); }, 300);
+      this.onStatus('Micro prêt · maintenez pour parler');
+      return true;
+    })().finally(() => { this.starting = null; });
+    return this.starting;
+  }
+
+  async beginTalking() {
+    await this.start();
+    if (this.disposed) return false;
+    for (const track of this.stream.getAudioTracks()) track.enabled = true;
+    this.onStatus('Transmission à votre équipe');
+    return true;
+  }
+
+  endTalking() {
+    for (const track of this.stream?.getAudioTracks?.() || []) track.enabled = false;
+    if (!this.disposed) this.onStatus('Micro coupé');
+  }
+
+  ensurePeer(peerId) {
+    if (this.peers.has(peerId) || !this.eligiblePeers.has(peerId) || !this.stream || this.disposed) return this.peers.get(peerId) || null;
+    const pc = this.peerConnectionFactory({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    this.peers.set(peerId, pc);
+    for (const track of this.stream.getAudioTracks()) pc.addTrack(track, this.stream);
+    pc.onicecandidate = event => {
+      if (event.candidate) void this.sendSignal(peerId, 'ice-candidate', event.candidate.toJSON?.() || event.candidate);
+    };
+    pc.ontrack = event => {
+      let audio = this.audioElements.get(peerId);
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.autoplay = true;
+        audio.playsInline = true;
+        audio.setAttribute('aria-hidden', 'true');
+        audio.style.display = 'none';
+        document.body.appendChild(audio);
+        this.audioElements.set(peerId, audio);
+      }
+      audio.srcObject = event.streams?.[0] || new MediaStream([event.track]);
+      void audio.play().catch(() => this.onStatus('Touchez le bouton vocal pour autoriser le son'));
+    };
+    if (this.playerId < peerId) {
+      void pc.createOffer().then(offer => pc.setLocalDescription(offer)).then(() =>
+        this.sendSignal(peerId, 'offer', pc.localDescription)
+      ).catch(() => this.onStatus('Connexion vocale indisponible'));
+    }
+    return pc;
+  }
+
+  async sendSignal(targetId, type, signal) {
+    try { await this.client.sendTeamVoiceSignal({ targetId, type, signal }); }
+    catch { this.onStatus('Connexion vocale interrompue'); }
+  }
+
+  async pollSignals() {
+    if (this.polling || this.disposed || !this.stream) return;
+    this.polling = true;
+    try {
+      const result = await this.client.pollTeamVoiceSignals();
+      for (const item of result?.signals || []) await this.applySignal(item);
+    } catch { /* Transient polling errors are retried on the next interval. */ }
+    finally { this.polling = false; }
+  }
+
+  async applySignal(item) {
+    const peerId = item?.fromId;
+    if (!this.eligiblePeers.has(peerId) || !['offer', 'answer', 'ice-candidate'].includes(item.type)) return false;
+    const pc = this.ensurePeer(peerId);
+    if (!pc) return false;
+    try {
+      if (item.type === 'offer') {
+        await pc.setRemoteDescription(item.signal);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await this.sendSignal(peerId, 'answer', pc.localDescription);
+      } else if (item.type === 'answer') {
+        if (pc.signalingState === 'have-local-offer') await pc.setRemoteDescription(item.signal);
+      } else if (pc.remoteDescription) {
+        await pc.addIceCandidate(item.signal);
+      }
+      return true;
+    } catch { return false; }
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    clearInterval(this.pollTimer);
+    for (const pc of this.peers.values()) pc.close();
+    this.peers.clear();
+    for (const audio of this.audioElements.values()) { audio.pause?.(); audio.srcObject = null; audio.remove(); }
+    this.audioElements.clear();
+    for (const track of this.stream?.getTracks?.() || []) track.stop();
+    this.stream = null;
+  }
+}
