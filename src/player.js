@@ -527,6 +527,20 @@ export class Player {
       supportLeg.hip.rotation.x = 0.2;
       kickingArm.shoulder.rotation.x = 0.4;
       supportArm.shoulder.rotation.x = -0.45;
+    } else if (state === 'throwin') {
+      // Les deux bras passent derrière la tête puis accompagnent le ballon vers l'avant.
+      const progress = 1 - Math.max(0, Math.min(1, this.animTimer / 0.58));
+      const release = Math.sin(progress * Math.PI * 0.5);
+      v.body.rotation.x = 0.08 + Math.sin(progress * Math.PI) * 0.12;
+      v.leftArm.shoulder.rotation.x = -2.25 + release * 1.55;
+      v.rightArm.shoulder.rotation.x = -2.25 + release * 1.55;
+      v.leftArm.shoulder.rotation.z = 0.22;
+      v.rightArm.shoulder.rotation.z = -0.22;
+      v.leftArm.elbow.rotation.x = -0.75 + release * 0.55;
+      v.rightArm.elbow.rotation.x = -0.75 + release * 0.55;
+      v.leftLeg.hip.rotation.x = -0.12;
+      v.rightLeg.hip.rotation.x = 0.16;
+      v.body.position.y = 0.92 + Math.sin(progress * Math.PI) * 0.035;
     } else if (state === 'control') {
       v.body.position.y = 0.87;
       v.leftLeg.hip.rotation.x = -0.3;
