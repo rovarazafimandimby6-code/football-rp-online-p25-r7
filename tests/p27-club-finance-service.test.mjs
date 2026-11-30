@@ -431,3 +431,25 @@ test('P27 journal financier : refuse les identifiants dupliqués dans les transf
   }
  } finally {f.cleanup();}
 });
+
+
+test('P27 journal financier : refuse les checkpoints de transfert incohérents',()=>{
+ const f=setup();
+ try {
+  const base={id:'transfer-checkpoint-invalid',fromClubId:DEFAULT_CLUBS[0].id,toClubId:DEFAULT_CLUBS[1].id,fee:100,debitPosted:false,creditPosted:false,status:'pending'};
+  const invalid=[
+   {...base,status:'unknown'},
+   {...base,debitPosted:false,creditPosted:true},
+   {...base,debitPosted:true,creditPosted:true,status:'pending'},
+   {...base,debitPosted:true,creditPosted:false,status:'completed'},
+   {...base,fromClubId:DEFAULT_CLUBS[0].id,toClubId:DEFAULT_CLUBS[0].id}
+  ];
+  for(const transfer of invalid) {
+   writeFileSync(path.join(f.directory,'transfer-finance-journal.json'),JSON.stringify({version:1,transfers:[transfer],playerWages:[]}));
+   assert.throws(
+    ()=>new JsonClubFinanceService(f.directory,{clubs:DEFAULT_CLUBS,transferStore:f.transferStore}),
+    /TRANSFER_FINANCE_JOURNAL_CORRUPT/
+   );
+  }
+ } finally {f.cleanup();}
+});
