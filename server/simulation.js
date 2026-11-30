@@ -47,7 +47,11 @@ function prepareBallRestart(room) {
   }
   taker.x = x;
   taker.z = z;
-  taker.facing = direction * Math.PI / 2;
+  taker.facing = restart.type === 'throw-in'
+    ? (Math.sign(z) > 0 ? Math.PI : 0)
+    : restart.type === 'corner'
+      ? Math.atan2(-direction, -Math.sign(z))
+      : direction * Math.PI / 2;
   resetBall(room, x, z);
   room.ball.ownerId = taker.id;
   room.ball.lastTouchTeam = team;
