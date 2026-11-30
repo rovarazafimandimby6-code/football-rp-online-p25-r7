@@ -607,6 +607,7 @@ export function auditP27World({
     if (event && (record.fromClubId !== event.fromClubId || record.toClubId !== event.toClubId || record.fee !== event.fee))
       errors.push({ code:'TRANSFER_FINANCE_JOURNAL_EVENT_MISMATCH', eventId:record.id });
     if (!Number.isSafeInteger(record.fee) || record.fee <= 0 ||
+        !Number.isSafeInteger(record.createdAt) || record.createdAt < 0 ||
         !clubById.has(record.fromClubId) || !clubById.has(record.toClubId) ||
         record.fromClubId === record.toClubId ||
         typeof record.debitPosted !== 'boolean' || typeof record.creditPosted !== 'boolean' ||
@@ -614,6 +615,8 @@ export function auditP27World({
       errors.push({ code:'TRANSFER_FINANCE_JOURNAL_RECORD_INVALID', eventId:record.id });
       continue;
     }
+    if (event && Number.isSafeInteger(event.at) && record.createdAt !== event.at)
+      errors.push({ code:'TRANSFER_FINANCE_JOURNAL_DATE_MISMATCH', eventId:record.id });
     const debit = financeEntryById.get(`transfer-fee-out-${record.id}`);
     const credit = financeEntryById.get(`transfer-fee-in-${record.id}`);
     if (record.debitPosted && (!debit || debit.account.clubId !== record.fromClubId ||
@@ -626,9 +629,17 @@ export function auditP27World({
       errors.push({ code:'TRANSFER_FINANCE_CREDIT_CHECKPOINT_MISMATCH', eventId:record.id });
     if (!record.creditPosted && credit)
       errors.push({ code:'TRANSFER_FINANCE_CREDIT_UNEXPECTED_ENTRY', eventId:record.id });
-    if (record.status === 'completed' && (!record.debitPosted || !record.creditPosted))
+    if ((record.status === 'completed') !== (record.debitPosted && record.creditPosted))
       errors.push({ code:'TRANSFER_FINANCE_COMPLETION_INVALID', eventId:record.id });
     if (record.status !== 'completed' || !record.debitPosted || !record.creditPosted) pendingTransferSettlements++;
+    if (debit && debit.entry.referenceId !== record.id)
+      errors.push({ code:'TRANSFER_FINANCE_DEBIT_REFERENCE_MISMATCH', eventId:record.id });
+    if (credit && credit.entry.referenceId !== record.id)
+      errors.push({ code:'TRANSFER_FINANCE_CREDIT_REFERENCE_MISMATCH', eventId:record.id });
+    if (debit && debit.entry.createdAt !== record.createdAt)
+      errors.push({ code:'TRANSFER_FINANCE_DEBIT_DATE_MISMATCH', eventId:record.id });
+    if (credit && credit.entry.createdAt !== record.createdAt)
+      errors.push({ code:'TRANSFER_FINANCE_CREDIT_DATE_MISMATCH', eventId:record.id });
   }
   if (transferJournal) for (const event of transferEvents) {
     if (event?.type !== 'transfer' || !Number.isSafeInteger(event.fee) || event.fee <= 0) continue;
@@ -754,6 +765,21 @@ export function auditP27World({
     if (!journalWageIds.has(event.id)) {
       pendingPlayerWages++;
       warnings.push({ code:'PLAYER_WAGE_JOURNAL_MISSING', eventId:event.id });
+    }
+  }
+  for (const [entryId, record] of financeEntryById) {
+    if (entryId.startsWith('transfer-fee-out-')) {
+      const eventId = entryId.slice('transfer-fee-out-'.length);
+      if (!journalTransferIds.has(eventId))
+        errors.push({ code:'TRANSFER_FINANCE_ORPHAN_DEBIT_ENTRY', eventId });
+    } else if (entryId.startsWith('transfer-fee-in-')) {
+      const eventId = entryId.slice('transfer-fee-in-'.length);
+      if (!journalTransferIds.has(eventId))
+        errors.push({ code:'TRANSFER_FINANCE_ORPHAN_CREDIT_ENTRY', eventId });
+    } else if (entryId.startsWith('player-wage-')) {
+      const eventId = entryId.slice('player-wage-'.length);
+      if (!journalWageIds.has(eventId))
+        errors.push({ code:'PLAYER_WAGE_ORPHAN_LEDGER_ENTRY', eventId });
     }
   }
 
