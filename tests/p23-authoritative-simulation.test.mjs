@@ -537,3 +537,39 @@ test('P27 synchronisation réseau : la transition ready vers taken et les évén
   assert.ok(delta.events.some(event => event.type === 'restart-taken'));
   assert.ok(delta.events.some(event => event.type === 'pass'));
 });
+
+
+test('P27 trajectoire de reprise : le placement anticipe la retombée réelle d’une passe lobée', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const passer = [...room.players.values()].find(player => player.team === 'blue' && player.isBot);
+  const mates = [...room.players.values()].filter(player =>
+    player.team === 'blue' && player.isBot && player.id !== passer.id
+  );
+  assert.ok(passer && mates.length >= 2);
+  passer.x = -10; passer.z = -8;
+  mates.forEach((player, index) => {
+    player.x = -6 + index * 5;
+    player.z = -8 + index * 7;
+  });
+  room.ball = {
+    x: 0, y: 1.8, z: 0, vx: 12, vy: 4.2, vz: 3,
+    ownerId: null, lastTouchTeam: 'blue', pendingPasserId: passer.id,
+  };
+  room.stoppageRestart = { type: 'corner', team: 'blue', status: 'taken', takerId: passer.id };
+
+  const flight = (4.2 + Math.sqrt(4.2 ** 2 + 48 * (1.8 - 0.36))) / 24;
+  const drag = -Math.log(0.84);
+  const travel = (1 - Math.exp(-drag * flight)) / drag;
+  const landing = { x: 12 * travel, z: 3 * travel };
+  ctx.manager.updateBots(room);
+
+  const nearestMate = mates.slice().sort((a, b) =>
+    Math.hypot(a.x - landing.x, a.z - landing.z) -
+    Math.hypot(b.x - landing.x, b.z - landing.z)
+  )[0];
+  const towardLanding = nearestMate.input.x * (landing.x - nearestMate.x) +
+    nearestMate.input.z * (landing.z - nearestMate.z);
+  assert.ok(flight > 0.3 && flight < 0.55, 'la durée de vol doit suivre la parabole du ballon');
+  assert.ok(towardLanding > 0, 'le partenaire le mieux placé doit anticiper la retombée');
+});
