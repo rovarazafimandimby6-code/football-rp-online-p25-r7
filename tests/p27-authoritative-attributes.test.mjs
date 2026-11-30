@@ -39,7 +39,7 @@ test('P27 serveur : la note PASSE influence la vitesse de livraison', () => {
 });
 
 test('P27 serveur : la note DEFENSE augmente la portée utile du duel', () => {
-  const victimA = player('victim-a', 'red', { control: 50 }, { x: 1.5, facing: -Math.PI / 2 });
+  const victimA = player('victim-a', 'red', { control: 50 }, { x: 1.2, facing: -Math.PI / 2 });
   const low = player('low-def', 'blue', { defense: 45 }, { facing: Math.PI / 2 });
   const roomLow = roomWith(victimA, low);
   roomLow.ball.ownerId = victimA.id;
