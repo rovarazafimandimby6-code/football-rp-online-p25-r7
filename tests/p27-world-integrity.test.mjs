@@ -755,7 +755,7 @@ test('P27 intégrité financière : identifie le club précis dont le budget mer
  input.transferState.clubs=[{id:'club-a',budget:500000}];
  const result=auditP27World(input);
  assert.ok(result.warnings.some(item=>item.code==='TRANSFER_BUDGET_CLUB_MISSING'&&item.clubId==='club-b'));
- assert.ok(!result.errors.some(item=>item.code==='TRANSFER_CLUB_MISSING'&&item.clubId==='club-b'));
+ assert.ok(result.errors.some(item=>item.code==='TRANSFER_CLUB_MISSING'&&item.clubId==='club-b'));
 });
 
 test('P27 intégrité financière : identifie chaque compte de club manquant sans confondre les soldes',()=>{
