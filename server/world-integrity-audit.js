@@ -440,9 +440,18 @@ export function auditP27World({
     }
   }
   const financeEntryById = new Map();
+  const financeEntryIds = new Set();
   for (const account of asList(financeAccounts)) {
     for (const entry of Array.isArray(account.entries) ? account.entries : []) {
-      if (safeText(entry?.id)) financeEntryById.set(entry.id, { account, entry });
+      if (!safeText(entry?.id)) continue;
+      if (financeEntryIds.has(entry.id)) {
+        const original = financeEntryById.get(entry.id);
+        errors.push({ code:'FINANCE_ENTRY_GLOBAL_ID_DUPLICATE', entryId:entry.id,
+          clubId:account?.clubId || null, originalClubId:original?.account?.clubId || null });
+        continue;
+      }
+      financeEntryIds.add(entry.id);
+      financeEntryById.set(entry.id, { account, entry });
     }
   }
   const transferJournal = financeJournal && typeof financeJournal === 'object' ? financeJournal : null;
