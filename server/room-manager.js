@@ -442,12 +442,18 @@ export class RoomManager {
             targetZ = clamp(receiveZ + lane * 2.1, -14, 14);
           }
         } else {
-          const nearestDefender = opponents
+          const fieldDefenders = opponents.filter(player => player.role !== 'GK');
+          const candidates = fieldDefenders.length ? fieldDefenders : opponents;
+          const nearestDefender = candidates
             .slice()
-            .sort((a, b) =>
-              Math.hypot(a.x - receiveX, a.z - receiveZ) -
-              Math.hypot(b.x - receiveX, b.z - receiveZ)
-            )[0];
+            .sort((a, b) => {
+              const arrivalTime = player => {
+                const speed = player.aiControlled ? 4.6 : 5.2;
+                const roleFactor = player.role === 'DEF' ? 0.88 : player.role === 'FWD' ? 1.08 : 1;
+                return Math.hypot(player.x - receiveX, player.z - receiveZ) / (speed * roleFactor);
+              };
+              return arrivalTime(a) - arrivalTime(b);
+            })[0];
           if (nearestDefender?.id === bot.id) {
             targetX = receiveX;
             targetZ = receiveZ;
