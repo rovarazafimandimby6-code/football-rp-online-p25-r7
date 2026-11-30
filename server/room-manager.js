@@ -399,6 +399,46 @@ export class RoomManager {
           targetX = bot.x + (owner.x - bot.x) * 0.28;
           targetZ = bot.z + (owner.z - bot.z) * 0.28;
         }
+      } else if (ball.ownerId === null && ball.pendingPasserId &&
+          room.stoppageRestart?.status === 'taken' &&
+          room.players.get(ball.pendingPasserId)) {
+        // Après une reprise, les joueurs lisent la trajectoire de la première passe :
+        // un partenaire attaque le point de réception, les autres ouvrent des solutions.
+        const passer = room.players.get(ball.pendingPasserId);
+        const leadSeconds = clamp(ball.y / 5, 0.12, 0.34);
+        const receiveX = clamp(ball.x + ball.vx * leadSeconds, -27, 27);
+        const receiveZ = clamp(ball.z + ball.vz * leadSeconds, -16, 16);
+        if (bot.team === passer.team) {
+          const receiver = teammates
+            .filter(mate => mate.id !== passer.id)
+            .sort((a, b) =>
+              Math.hypot(a.x - receiveX, a.z - receiveZ) -
+              Math.hypot(b.x - receiveX, b.z - receiveZ)
+            )[0];
+          if (receiver?.id === bot.id) {
+            targetX = receiveX;
+            targetZ = receiveZ;
+          } else {
+            const lane = (Number.isInteger(bot.slot) ? bot.slot : 2) - 2;
+            targetX = receiveX + attackDir * (bot.role === 'FWD' ? 4.5 : -1.5);
+            targetZ = clamp(receiveZ + lane * 2.1, -14, 14);
+          }
+        } else {
+          const nearestDefender = opponents
+            .slice()
+            .sort((a, b) =>
+              Math.hypot(a.x - receiveX, a.z - receiveZ) -
+              Math.hypot(b.x - receiveX, b.z - receiveZ)
+            )[0];
+          if (nearestDefender?.id === bot.id) {
+            targetX = receiveX;
+            targetZ = receiveZ;
+          } else {
+            const lane = (Number.isInteger(bot.slot) ? bot.slot : 2) - 2;
+            targetX = receiveX - attackDir * (bot.role === 'DEF' ? 3.5 : 1.5);
+            targetZ = clamp(receiveZ + lane * 1.8, -13, 13);
+          }
+        }
       } else if (nearestTeammate.id !== bot.id) {
         targetX = bot.x + (ball.x - bot.x) * 0.32 + attackDir * (bot.role === 'FWD' ? 3.5 : 0);
         targetZ = bot.z + (ball.z - bot.z) * 0.32;
