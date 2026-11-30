@@ -417,7 +417,9 @@ export function stepRoomSimulation(room, dt) {
           } else if (passer && passer.team !== nearest.team) {
             room.events.push({
               type: 'pass-intercepted', team: nearest.team,
-              passerId: passer.id, playerId: nearest.id, at: room.elapsedMs,
+              passerId: passer.id, playerId: nearest.id,
+              previousPlayerId: passer.id, previousTeam: passer.team,
+              at: room.elapsedMs,
             });
           }
           // Une réception par le passeur lui-même n'est pas une passe réussie :
@@ -480,7 +482,10 @@ export function stepRoomSimulation(room, dt) {
           type: 'possession', team: nearest.team, playerId: nearest.id,
           previousPlayerId: ball.previousTouchPlayerId || null,
           previousTeam: ball.previousTouchTeam || null,
-          reason: 'loose-ball-recovery', at: room.elapsedMs,
+          reason: opponentLastTouch && pendingPasserId
+            ? 'pass-interception'
+            : 'loose-ball-recovery',
+          at: room.elapsedMs,
         });
       }
     }
