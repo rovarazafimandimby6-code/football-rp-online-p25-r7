@@ -228,8 +228,13 @@ export class JsonClubFinanceService {
           playerWages.some(item => typeof item?.id !== 'string' || !item.id || !item.clubId ||
             !Number.isSafeInteger(item.amount) || item.amount <= 0 || typeof item.posted !== 'boolean') ||
           parsed.transfers.some(item => typeof item?.id !== 'string' || !item.id || !item.fromClubId || !item.toClubId ||
+            item.fromClubId === item.toClubId ||
             !Number.isSafeInteger(item.fee) || item.fee <= 0 ||
-            typeof item.debitPosted !== 'boolean' || typeof item.creditPosted !== 'boolean')) {
+            typeof item.debitPosted !== 'boolean' || typeof item.creditPosted !== 'boolean' ||
+            !['pending', 'completed'].includes(item.status) ||
+            (item.creditPosted && !item.debitPosted) ||
+            (item.status === 'completed' && (!item.debitPosted || !item.creditPosted)) ||
+            (item.status === 'pending' && item.debitPosted && item.creditPosted))) {
         throw new Error('TRANSFER_FINANCE_JOURNAL_CORRUPT');
       }
       return parsed;
