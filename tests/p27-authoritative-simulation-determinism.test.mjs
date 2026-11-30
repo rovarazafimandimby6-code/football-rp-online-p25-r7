@@ -476,3 +476,18 @@ test("P27 passe après reprise : une interception adverse consomme la passe sans
   assert.equal(opponent.stats.interceptions, 1,
     "l'interception d'une passe de reprise doit alimenter les statistiques du défenseur");
 });
+
+
+test("P27 tacle : la fonction d’action crédite une seule fois la statistique du défenseur", () => {
+  const room = makeRoom();
+  const tackler = room.players.get("p2");
+  const carrier = room.players.get("p7");
+  tackler.x = 0; tackler.z = 0; tackler.facing = Math.PI / 2;
+  carrier.x = 1.2; carrier.z = 0;
+  room.ball.ownerId = carrier.id;
+  room.ball.lastTouchPlayerId = carrier.id;
+  room.ball.lastTouchTeam = carrier.team;
+  tackler.stats.tackles = 0;
+  assert.equal(applyPlayerAction(room, tackler, "tackle", 20_000), true);
+  assert.equal(tackler.stats.tackles, 1);
+});
