@@ -199,5 +199,21 @@ test('P27 remises en jeu : les joueurs se replacent selon le type de reprise', (
       assert.ok(Math.abs(keeper.x - expectedX) < 0.001,
         `${restart.type}: le gardien doit rester près de son but ou tirer le six mètres`);
     }
+    if (restart.type === 'corner') {
+      for (const player of [...blue, ...red].filter(player =>
+        player.role !== 'GK' && player.id !== room.stoppageRestart.takerId
+      )) {
+        const expectedFacing = Math.atan2(
+          room.stoppageRestart.x - player.x,
+          room.stoppageRestart.z - player.z
+        );
+        const angleError = Math.atan2(
+          Math.sin(player.facing - expectedFacing),
+          Math.cos(player.facing - expectedFacing)
+        );
+        assert.ok(Math.abs(angleError) < 0.001,
+          'corner: les joueurs de champ doivent regarder le point de corner');
+      }
+    }
   }
 });
