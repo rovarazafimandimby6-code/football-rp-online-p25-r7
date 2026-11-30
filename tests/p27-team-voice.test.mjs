@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RoomManager } from '../server/room-manager.js';
+import { TeamVoiceChat } from '../src/team-voice-chat.js';
 
 test('P27 chat vocal : relaie les signaux uniquement entre humains connectés de la même équipe', () => {
   const manager = new RoomManager();
@@ -53,4 +54,22 @@ test('P27 chat vocal : refuse les signaux invalides, trop volumineux et les exp�
   assert.throws(() => manager.sendTeamVoiceSignal(room.id, first.token, {
     targetId: second.playerId, type: 'offer', signal: { sdp: 'x'.repeat(8_001) }
   }), /VOICE_SIGNAL_TOO_LARGE/);
+});
+
+test('P27 chat vocal : coupe le microphone si le joueur relâche avant la permission audio', async () => {
+  let resolveCapture;
+  const track = { enabled: false, stop() {} };
+  const chat = new TeamVoiceChat({
+    client: {},
+    playerId: 'human-a',
+    team: 'blue',
+    mediaDevices: { getUserMedia: () => new Promise(resolve => { resolveCapture = resolve; }) },
+    peerConnectionFactory: () => { throw new Error('no peer expected'); }
+  });
+  const speaking = chat.beginTalking();
+  chat.endTalking();
+  resolveCapture({ getAudioTracks: () => [track], getTracks: () => [track] });
+  assert.equal(await speaking, false);
+  assert.equal(track.enabled, false);
+  chat.dispose();
 });
