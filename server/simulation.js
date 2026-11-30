@@ -149,11 +149,12 @@ export function applyPlayerAction(room, player, action, now) {
   }
   if (room.ball.ownerId !== player.id) return false;
   const restart = room.stoppageRestart;
-  const takingThrowIn = restart?.status === 'ready' && restart.takerId === player.id && restart.type === 'throw-in';
+  const takingRestart = restart?.status === 'ready' && restart.takerId === player.id;
+  const takingThrowIn = takingRestart && restart.type === 'throw-in';
   // Une touche doit être lancée à la main : le tir direct est refusé.
   if (takingThrowIn && action !== 'pass') return false;
   player.lastActionAt = now;
-  kick(room, player, action, takingThrowIn ? 'throw-in' : null);
+  kick(room, player, action, takingRestart ? restart.type : null);
   if (restart?.status === 'ready' && restart.takerId === player.id) {
     room.stoppageRestart = { ...restart, status: 'taken', takenAt: room.elapsedMs, action };
     room.events.push({ type: 'restart-taken', restartType: restart.type, team: player.team, playerId: player.id, action, at: room.elapsedMs });
