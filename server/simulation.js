@@ -173,6 +173,10 @@ export function applyPlayerAction(room, player, action, now) {
   const lastActionAt = Number.isFinite(player.lastActionAt) ? player.lastActionAt : null;
   if (lastActionAt !== null && (now < lastActionAt || now - lastActionAt < 280)) return false;
 
+  // Une reprise prête reste protégée : l'adversaire ne peut pas tacler
+  // le tireur avant que le ballon soit effectivement remis en jeu.
+  if (action === 'tackle' && room.stoppageRestart?.status === 'ready') return false;
+
   // Validate the football situation before consuming the action cooldown.
   // A failed attempt must not block the next legitimate pass, shot or tackle.
   if (action === 'tackle') {
