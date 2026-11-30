@@ -596,6 +596,7 @@ export class ClubManager {
   expireSystemPlayerContracts({ now = Date.now() } = {}) {
     if (!Number.isSafeInteger(now) || now < 0) return { ok:false, reason:'invalid-time', expired:[] };
     const expired = [];
+    const previousClubState = new Map();
     for (const club of this.clubs.values()) {
       const remaining = [];
       for (const player of club.roster) {
@@ -607,11 +608,18 @@ export class ClubManager {
         expired.push({ clubId:club.id, playerId:player.id, contract:{ ...result.contract } });
       }
       if (remaining.length !== club.roster.length) {
+        previousClubState.set(club, { roster:club.roster, releasedPlayers:club.releasedPlayers });
         club.roster = remaining;
         club.releasedPlayers = club.releasedPlayers.slice(-100);
       }
     }
-    if (expired.length) this.saveSeason();
+    if (expired.length && !this.saveSeason()) {
+      for (const [club, state] of previousClubState) {
+        club.roster = state.roster;
+        club.releasedPlayers = state.releasedPlayers;
+      }
+      return { ok:false, reason:'contract-persistence-failed', expired:[] };
+    }
     return { ok:true, expired };
   }
 
