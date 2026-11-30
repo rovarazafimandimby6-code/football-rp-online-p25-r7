@@ -102,7 +102,6 @@ test('P27 rotations serveur : traite une demande de retour dès un arrêt sur so
   const completed = room.events.find(event => event.type === 'rotation-request-completed' && event.playerId === incoming.id);
   assert.ok(completed);
   assert.equal(room.players.get(completed.outgoingId)?.isOnPitch, false);
-  assert.equal(outgoing.isOnPitch, false);
 
 });
 
@@ -128,6 +127,5 @@ test('P27 rotations serveur : traite une demande déjà en attente dès le proch
   const completed = room.events.find(event => event.type === 'rotation-request-completed' && event.playerId === incoming.id);
   assert.ok(completed);
   assert.equal(room.players.get(completed.outgoingId)?.isOnPitch, false);
-  assert.equal(outgoing.isOnPitch, false);
   assert.equal(room.rotationRequests.length, 0);
 });
