@@ -9,6 +9,7 @@ export class TeamVoiceChat {
     this.peerConnectionFactory = peerConnectionFactory;
     this.stream = null;
     this.peers = new Map();
+    this.senders = new Map();
     this.audioElements = new Map();
     this.eligiblePeers = new Set();
     this.pollTimer = null;
@@ -28,11 +29,13 @@ export class TeamVoiceChat {
       if (!eligible.has(id)) {
         connection.close();
         this.peers.delete(id);
+        this.senders.delete(id);
         this.audioElements.get(id)?.remove();
         this.audioElements.delete(id);
       }
     }
-    if (this.stream) for (const id of eligible) this.ensurePeer(id);
+    for (const id of eligible) this.ensurePeer(id);
+    if (eligible.size && !this.pollTimer && !this.disposed) this.pollTimer = setInterval(() => { void this.pollSignals(); }, 300);
   }
 
   async start() {
@@ -43,8 +46,11 @@ export class TeamVoiceChat {
       if (!this.mediaDevices?.getUserMedia) throw new Error('VOICE_MICROPHONE_UNAVAILABLE');
       this.stream = await this.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
       for (const track of this.stream.getAudioTracks()) track.enabled = false;
-      for (const id of this.eligiblePeers) this.ensurePeer(id);
-      this.pollTimer = setInterval(() => { void this.pollSignals(); }, 300);
+      for (const [id, sender] of this.senders) {
+        const track = this.stream.getAudioTracks()[0] || null;
+        await sender.replaceTrack(track);
+      }
+      if (!this.pollTimer) this.pollTimer = setInterval(() => { void this.pollSignals(); }, 300);
       this.onStatus('Micro prêt · maintenez pour parler');
       return true;
     })().finally(() => { this.starting = null; });
@@ -68,10 +74,11 @@ export class TeamVoiceChat {
   }
 
   ensurePeer(peerId) {
-    if (this.peers.has(peerId) || !this.eligiblePeers.has(peerId) || !this.stream || this.disposed) return this.peers.get(peerId) || null;
+    if (this.peers.has(peerId) || !this.eligiblePeers.has(peerId) || this.disposed) return this.peers.get(peerId) || null;
     const pc = this.peerConnectionFactory({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
     this.peers.set(peerId, pc);
-    for (const track of this.stream.getAudioTracks()) pc.addTrack(track, this.stream);
+    const audioTransceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
+    this.senders.set(peerId, audioTransceiver.sender);
     pc.onicecandidate = event => {
       if (event.candidate) void this.sendSignal(peerId, 'ice-candidate', event.candidate.toJSON?.() || event.candidate);
     };
@@ -139,6 +146,7 @@ export class TeamVoiceChat {
     clearInterval(this.pollTimer);
     for (const pc of this.peers.values()) pc.close();
     this.peers.clear();
+    this.senders.clear();
     for (const audio of this.audioElements.values()) { audio.pause?.(); audio.srcObject = null; audio.remove(); }
     this.audioElements.clear();
     for (const track of this.stream?.getTracks?.() || []) track.stop();
