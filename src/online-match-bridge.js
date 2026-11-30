@@ -36,6 +36,7 @@ export class OnlineMatchBridge {
     this.activeReplay = null;
     this.replayFramesId = null;
     this.replayFrames = null;
+    this.restartActionAt = new Map();
   }
 
   bindJoin(joinResult) {
@@ -142,6 +143,10 @@ export class OnlineMatchBridge {
       if (event?.type === 'goal') {
         for (const player of this.players) if (player.team === event.team) player.triggerAnim?.('celebrate', 1.8);
       } else if (event?.type === 'restart-taken' && event.playerId) {
+        if (Number.isFinite(event.at)) {
+          this.restartActionAt.set(event.playerId, event.at);
+          while (this.restartActionAt.size > 16) this.restartActionAt.delete(this.restartActionAt.keys().next().value);
+        }
         const player = this.remoteIds.get(event.playerId);
         if (!player) continue;
         const animation = event.restartType === 'throw-in' ? 'throwin'
@@ -155,7 +160,16 @@ export class OnlineMatchBridge {
           restartTakers.add(event.playerId);
         }
       } else if (['pass', 'shoot', 'tackle'].includes(event?.type) && event.playerId) {
-        // L'événement pass associé à une reprise ne doit pas écraser sa gestuelle dédiée.
+        // L'événement pass associé à une reprise ne doit pas écraser sa gestuelle dédiée,
+        // même si le serveur le transmet dans une mise à jour réseau distincte.
+        const restartAt = this.restartActionAt.get(event.playerId);
+        if (restartAt !== undefined && Number.isFinite(event.at) && event.at === restartAt) {
+          this.restartActionAt.delete(event.playerId);
+          continue;
+        }
+        if (restartAt !== undefined && Number.isFinite(event.at) && event.at > restartAt) {
+          this.restartActionAt.delete(event.playerId);
+        }
         if (restartTakers.has(event.playerId)) continue;
         const player = this.remoteIds.get(event.playerId);
         player?.triggerAnim?.(event.type, 0.34);
