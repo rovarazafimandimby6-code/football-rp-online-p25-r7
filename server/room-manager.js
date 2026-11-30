@@ -483,7 +483,12 @@ export class RoomManager {
       bot.input = { x: movement.x, z: movement.z, sprint: !bot.aiControlled && distance > 8 };
       if (distance > 0.2) bot.facing = Math.atan2(dx, dz);
       if (bot.role !== 'GK' && owner && owner.team !== bot.team && Math.hypot(owner.x-bot.x, owner.z-bot.z) < 1.5) {
-        if (!bot.aiControlled || averageAiShouldAct(bot, room.elapsedMs, 'tackle', 0.40)) applyPlayerAction(room, bot, 'tackle', this.now());
+        if (!bot.aiControlled || averageAiShouldAct(bot, room.elapsedMs, 'tackle', 0.40)) {
+          if (applyPlayerAction(room, bot, 'tackle', this.now())) {
+            bot.stats ||= {};
+            bot.stats.tackles = (bot.stats.tackles || 0) + 1;
+          }
+        }
       }
     }
   }
