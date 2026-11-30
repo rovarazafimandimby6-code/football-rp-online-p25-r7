@@ -333,17 +333,34 @@ export class RoomManager {
                 return Math.hypot(opponent.x - nearestX, opponent.z - nearestZ) < 1.65;
               });
             });
-          const isThrowInTaker = room.stoppageRestart?.status === 'ready' &&
-            room.stoppageRestart.type === 'throw-in' && room.stoppageRestart.takerId === bot.id;
-          if (isThrowInTaker) {
-            // Le bot effectue une vraie remise en jeu vers un partenaire, jamais un tir direct.
-            const receiver = teammates
-              .filter(mate => mate.isOnPitch !== false)
-              .sort((a, b) => Math.hypot(a.x - bot.x, a.z - bot.z) - Math.hypot(b.x - bot.x, b.z - bot.z))[0];
+          const restartType = room.stoppageRestart?.status === 'ready' &&
+            room.stoppageRestart.takerId === bot.id
+            ? room.stoppageRestart.type
+            : null;
+          if (restartType && ['throw-in', 'corner', 'goal-kick'].includes(restartType)) {
+            // Les reprises arrêtées sont exécutées par une passe adaptée au type de coup de pied.
+            const eligibleReceivers = teammates.filter(mate =>
+              mate.isOnPitch !== false && (restartType !== 'corner' || mate.role !== 'GK')
+            );
+            const receiver = eligibleReceivers.sort((a, b) => {
+              const score = mate => {
+                const distance = Math.hypot(mate.x - bot.x, mate.z - bot.z);
+                if (restartType === 'corner') {
+                  const deliveryX = bot.x - attackDir * 8;
+                  return Math.hypot(mate.x - deliveryX, mate.z * 0.7);
+                }
+                if (restartType === 'goal-kick') {
+                  const roleBias = mate.role === 'MID' ? -2 : mate.role === 'DEF' ? -1 : 0;
+                  return distance + roleBias;
+                }
+                return distance;
+              };
+              return score(a) - score(b);
+            })[0];
             bot.facing = receiver
               ? Math.atan2(receiver.x - bot.x, receiver.z - bot.z)
               : Math.atan2(attackDir, 0);
-            if (!bot.aiControlled || averageAiShouldAct(bot, room.elapsedMs, 'throw-in', 0.52)) {
+            if (!bot.aiControlled || averageAiShouldAct(bot, room.elapsedMs, restartType, 0.52)) {
               if (bot.aiControlled) bot.facing = averageAiAim(bot, room.elapsedMs, bot.facing, 'pass');
               if (applyPlayerAction(room, bot, 'pass', now)) { bot.stats.passes++; }
             }
