@@ -2,7 +2,7 @@ const fail = (code, message) => ({ ok: false, code, message });
 
 /** Valide un remplacement sans modifier l'effectif ni l'état du match. */
 export function validateSubstitution({ phase, online = false, outgoing, incoming, activePlayer, used = 0, limit = null, elapsedMatchSeconds = 0 }) {
-  if (!['paused', 'halftime', 'stoppage'].includes(phase)) return fail('match-not-paused', 'Un remplacement est possible uniquement pendant un arrêt de jeu ou la mi-temps.');
+  if (!['paused', 'halftime', 'stoppage', 'goal'].includes(phase)) return fail('match-not-paused', 'Un remplacement est possible uniquement pendant un arrêt de jeu ou la mi-temps.');
   if (online) return fail('online-not-supported', 'Les remplacements en ligne ne sont pas encore disponibles.');
   if (!Number.isFinite(used) || used < 0 || (Number.isFinite(limit) && used >= limit)) return fail('substitution-limit', 'Limite de remplacements atteinte.');
   if (!outgoing || outgoing.team !== 'blue') return fail('invalid-outgoing', 'Joueur sortant invalide.');
