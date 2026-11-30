@@ -736,3 +736,33 @@ test('P27 outbox : détecte une commande reliée au mauvais joueur ou au mauvais
  assert.ok(codes.includes('ROSTER_SYNC_EVENT_PLAYER_MISMATCH'));
  assert.ok(codes.includes('ROSTER_SYNC_EVENT_TARGET_CLUB_MISMATCH'));
 });
+
+test('P27 intégrité financière : signale aussi les catalogues de budgets et comptes totalement absents',()=>{
+ const input=cleanWorld();
+ input.transferState.clubs=[];
+ input.financeAccounts=[];
+ const result=auditP27World(input);
+ const codes=result.warnings.map(item=>item.code);
+ assert.equal(result.ok,true);
+ assert.ok(codes.includes('TRANSFER_BUDGET_CATALOGUE_SIZE_MISMATCH'));
+ assert.ok(codes.includes('FINANCE_ACCOUNT_CATALOGUE_SIZE_MISMATCH'));
+ assert.ok(result.warnings.some(item=>item.code==='TRANSFER_BUDGET_CATALOGUE_SIZE_MISMATCH'&&item.actual===0));
+ assert.ok(result.warnings.some(item=>item.code==='FINANCE_ACCOUNT_CATALOGUE_SIZE_MISMATCH'&&item.actual===0));
+});
+
+test('P27 intégrité financière : distingue explicitement budget mercato et solde comptable',()=>{
+ const input=cleanWorld();
+ input.transferState.clubs=[
+  {id:'club-a',budget:500000},
+  {id:'club-b',budget:250000}
+ ];
+ input.financeAccounts=[
+  {clubId:'club-a',openingBalance:100,balance:100,entries:[]},
+  {clubId:'club-b',openingBalance:200,balance:200,entries:[]}
+ ];
+ const result=auditP27World(input);
+ assert.equal(result.ok,true,JSON.stringify(result.errors));
+ assert.equal(result.counts.financeBalanceTotal,300);
+ assert.equal(result.warnings.some(item=>item.code==='TRANSFER_BUDGET_CATALOGUE_SIZE_MISMATCH'),false);
+ assert.equal(result.warnings.some(item=>item.code==='FINANCE_ACCOUNT_CATALOGUE_SIZE_MISMATCH'),false);
+});
