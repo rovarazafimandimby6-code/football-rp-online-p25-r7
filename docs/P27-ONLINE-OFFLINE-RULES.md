@@ -7,7 +7,7 @@ Les trois entrées de match sont Saison, Coupe et Match amical. Chacune peut êt
 - Un seul humain participant au match : connexion facultative ; les autres postes sont occupés par les joueurs du système.
 - Deux humains ou plus participant réellement au même match : connexion Internet obligatoire.
 - La présence d'humains dans un effectif ou un club ne rend pas le match en ligne obligatoire. Un humain indisponible est simplement écarté de la composition du match.
-- Un joueur humain ne peut pas participer simultanément à deux matchs.
+- Un joueur humain ne peut pas participer simultanément à deux matchs. Le serveur bloque la seconde entrée en recherchant le compte et l'identifiant du footballeur carrière dans toutes les salles actives, y compris lorsqu'il est déconnecté temporairement, contrôlé par le système ou remplacé et placé sur le banc. La réservation est libérée à la fin du match.
 
 ## Univers partagé
 Les clubs et joueurs du système appartiennent au même univers persistant en ligne et hors ligne. Les effectifs ne sont pas dupliqués selon le mode. Les clubs continuent de fonctionner et les joueurs du système complètent les postes non occupés.
@@ -50,4 +50,4 @@ Afficher sobrement : Connecté, Hors ligne, Synchronisation en attente, Disponib
 La V1 privilégie la disponibilité des matchs malgré une faible population humaine. Le matchmaking et la proportion d'humains peuvent évoluer avec la communauté sans séparer les univers Online et Offline.
 
 ## Statut d'implémentation
-Ce document décrit la cible produit. Le module src/match-connectivity.js formalise les règles de connectivité, de disponibilité et de sélection d'une réserve. server/room-manager.js gère le relais temporaire et le remplacement après expiration du délai. Les flux complets de carrière hors ligne, l'interface des trois modes, la file de synchronisation des résultats hors ligne et les sanctions d'abandon restent à vérifier/intégrer séparément avant de les déclarer terminés.
+Ce document décrit la cible produit. Le module src/match-connectivity.js formalise les règles de connectivité, de disponibilité et de sélection d'une réserve. server/room-manager.js gère le relais temporaire, le remplacement après expiration du délai et le blocage serveur d'une double participation par compte ou identifiant de carrière. Les flux complets de carrière hors ligne, l'interface des trois modes, la file de synchronisation des résultats hors ligne et les sanctions d'abandon restent à vérifier/intégrer séparément avant de les déclarer terminés.
