@@ -101,6 +101,32 @@ export function auditSeasonArchives(state) {
     }
     if (promotions !== 20 || relegations !== 20)
       return fail('archive-movement-quota-invalid', { seasonId:season.id, promotions, relegations });
+    const seasonIndex = seasons.indexOf(season);
+    const successor = seasons[seasonIndex + 1];
+    if (successor) {
+      const nextAssignments = new Map();
+      for (const competition of successor.competitions || []) {
+        if (competition.type !== 'league') continue;
+        for (const member of competition.members || []) {
+          if (nextAssignments.has(member.id))
+            return fail('archive-next-season-club-assignment-duplicate', { seasonId:successor.id, clubId:member.id });
+          nextAssignments.set(member.id, {
+            division:competition.division,
+            conference:competition.conference || null
+          });
+        }
+      }
+      for (const movement of movements) {
+        const assignment = nextAssignments.get(movement.clubId);
+        if (!assignment || assignment.division !== movement.toDivision ||
+            (movement.toDivision === 'D4' || movement.toDivision === 'D5'
+              ? assignment.conference !== (movement.toConference || null)
+              : movement.toConference != null))
+          return fail('archive-movement-destination-assignment-mismatch', {
+            seasonId:season.id, nextSeasonId:successor.id, clubId:movement.clubId
+          });
+      }
+    }
   }
   return { ok:true, completedSeasons:seasons.filter(item => item.status === 'completed').length, auditedCompetitions:seasons.filter(item => item.status === 'completed').reduce((sum,item) => sum + (item.competitions?.length || 0),0) };
 }
