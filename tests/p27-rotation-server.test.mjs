@@ -81,3 +81,24 @@ test('P27 rotations serveur : autorise une rotation pendant un arrêt confirmé 
   assert.equal(room.players.get(outgoing.id).isOnPitch, false);
   assert.equal(room.players.get(incoming.id).isOnPitch, true);
 });
+
+test('P27 rotations serveur : traite une demande de retour dès un arrêt sur sortie de balle', () => {
+  const manager = new RoomManager();
+  const created = manager.create();
+  const joined = manager.join(created.id, { displayName: 'Réserviste sur arrêt' });
+  const room = manager.rooms.get(created.id);
+  const incoming = room.players.get(joined.playerId);
+  incoming.isOnPitch = false;
+  room.phase = 'playing';
+  room.stoppageMs = 1600;
+  room.stoppageRestart = { type: 'throw-in', team: joined.team, at: 12000, x: 0, z: 17 };
+  const outgoing = [...room.players.values()].find(player =>
+    player.team === joined.team && player.isBot && player.isOnPitch !== false
+  );
+  assert.ok(outgoing);
+  const result = manager.requestEntry(created.id, joined.token);
+  assert.equal(result.queued, false);
+  assert.equal(incoming.isOnPitch, true);
+  assert.equal(outgoing.isOnPitch, false);
+  assert.equal(room.events.some(event => event.type === 'rotation-request-completed'), true);
+});
