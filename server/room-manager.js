@@ -333,7 +333,21 @@ export class RoomManager {
                 return Math.hypot(opponent.x - nearestX, opponent.z - nearestZ) < 1.65;
               });
             });
-          if (goalDistance < 16 && Math.abs(bot.z) < 8) {
+          const isThrowInTaker = room.stoppageRestart?.status === 'ready' &&
+            room.stoppageRestart.type === 'throw-in' && room.stoppageRestart.takerId === bot.id;
+          if (isThrowInTaker) {
+            // Le bot effectue une vraie remise en jeu vers un partenaire, jamais un tir direct.
+            const receiver = teammates
+              .filter(mate => mate.isOnPitch !== false)
+              .sort((a, b) => Math.hypot(a.x - bot.x, a.z - bot.z) - Math.hypot(b.x - bot.x, b.z - bot.z))[0];
+            bot.facing = receiver
+              ? Math.atan2(receiver.x - bot.x, receiver.z - bot.z)
+              : Math.atan2(attackDir, 0);
+            if (!bot.aiControlled || averageAiShouldAct(bot, room.elapsedMs, 'throw-in', 0.52)) {
+              if (bot.aiControlled) bot.facing = averageAiAim(bot, room.elapsedMs, bot.facing, 'pass');
+              if (applyPlayerAction(room, bot, 'pass', now)) { bot.stats.passes++; }
+            }
+          } else if (goalDistance < 16 && Math.abs(bot.z) < 8) {
             bot.facing = Math.atan2(goalX - bot.x, -bot.z);
             if (!bot.aiControlled || averageAiShouldAct(bot, room.elapsedMs, 'shoot', 0.34)) {
               if (bot.aiControlled) bot.facing = averageAiAim(bot, room.elapsedMs, bot.facing, 'shoot');
