@@ -189,17 +189,25 @@ export function applyPlayerAction(room, player, action, now) {
     const facing = distance > 0.001 ? (fx * dx + fz * dz) / distance : 1;
     if (facing < -0.25) return false;
     player.lastActionAt = now;
-    room.ball.previousTouchPlayerId = room.ball.lastTouchPlayerId || owner.id;
-    room.ball.previousTouchTeam = room.ball.lastTouchTeam || owner.team;
+    const previousPlayerId = room.ball.lastTouchPlayerId || owner.id;
+    const previousTeam = room.ball.lastTouchTeam || owner.team;
+    room.ball.previousTouchPlayerId = previousPlayerId;
+    room.ball.previousTouchTeam = previousTeam;
     room.ball.previousTouchAt = room.elapsedMs;
     room.ball.ownerId = player.id;
     room.ball.lastTouchPlayerId = player.id;
     room.ball.lastTouchTeam = player.team;
     // Une récupération au duel termine la chaîne de passe précédente.
     room.ball.pendingPasserId = null;
+    player.stats ||= {};
+    player.stats.tackles = (player.stats.tackles || 0) + 1;
     room.events.push({
       type: 'tackle', team: player.team, playerId: player.id,
-      opponentId: owner.id, at: room.elapsedMs,
+      opponentId: owner.id, previousTeam, at: room.elapsedMs,
+    });
+    room.events.push({
+      type: 'possession', team: player.team, playerId: player.id,
+      previousPlayerId: owner.id, previousTeam, reason: 'tackle', at: room.elapsedMs,
     });
     return true;
   }
@@ -457,7 +465,12 @@ export function stepRoomSimulation(room, dt) {
           type: 'first-touch', team: nearest.team, playerId: nearest.id,
           quality: Number(touchQuality.toFixed(3)), at: room.elapsedMs,
         });
-        room.events.push({ type: 'possession', team: nearest.team, playerId: nearest.id, at: room.elapsedMs });
+        room.events.push({
+          type: 'possession', team: nearest.team, playerId: nearest.id,
+          previousPlayerId: ball.previousTouchPlayerId || null,
+          previousTeam: ball.previousTouchTeam || null,
+          reason: 'loose-ball-recovery', at: room.elapsedMs,
+        });
       }
     }
   }
