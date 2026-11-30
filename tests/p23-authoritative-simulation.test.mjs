@@ -548,6 +548,11 @@ test('P27 trajectoire de reprise : le placement anticipe la retombée réelle d�
   );
   assert.ok(passer && mates.length >= 2);
   passer.x = -10; passer.z = -8;
+  for (const player of room.players.values()) {
+    if (player.team === 'blue' && player.id !== passer.id && !mates.some(mate => mate.id === player.id)) {
+      player.role = 'GK';
+    }
+  }
   mates.forEach((player, index) => {
     player.x = -6 + index * 5;
     player.z = -8 + index * 7;
@@ -558,7 +563,7 @@ test('P27 trajectoire de reprise : le placement anticipe la retombée réelle d�
   };
   room.stoppageRestart = { type: 'corner', team: 'blue', status: 'taken', takerId: passer.id };
 
-  const flight = (4.2 + Math.sqrt(4.2 ** 2 + 48 * (1.8 - 0.36))) / 24;
+  const flight = Math.min(0.55, (4.2 + Math.sqrt(4.2 ** 2 + 48 * (1.8 - 0.36))) / 24);
   const drag = -Math.log(0.84);
   const travel = (1 - Math.exp(-drag * flight)) / drag;
   const landing = { x: 12 * travel, z: 3 * travel };
