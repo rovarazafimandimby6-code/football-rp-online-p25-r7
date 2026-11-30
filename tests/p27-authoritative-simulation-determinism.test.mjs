@@ -350,3 +350,66 @@ test("P27 reprise prête : les joueurs et le ballon restent au point de remise j
     "le tireur doit pouvoir effectuer la remise malgré le verrouillage du mouvement");
   assert.equal(room.stoppageRestart.status, "taken");
 });
+
+
+test("P27 reprise : après le geste, la physique normale reprend sans replacer le ballon", () => {
+  for (const restart of [
+    { type: "throw-in", x: 4, z: 16.2, speed: 9.5, vy: 3.1 },
+    { type: "corner", x: 27.2, z: 16.2, speed: 14, vy: 2.8 },
+    { type: "goal-kick", x: -23, z: 0, speed: 16, vy: 2.2 }
+  ]) {
+    const room = makeRoom();
+    const taker = room.players.get("p2");
+    taker.x = restart.x;
+    taker.z = restart.z;
+    taker.facing = Math.PI / 2;
+    room.stoppageRestart = {
+      type: restart.type, team: "blue", status: "ready",
+      takerId: taker.id, x: restart.x, z: restart.z
+    };
+    room.ball = {
+      ...room.ball, x: restart.x, y: 0.36, z: restart.z,
+      vx: 0, vy: 0, vz: 0, ownerId: taker.id
+    };
+
+    assert.equal(applyPlayerAction(room, taker, "pass", 20_000), true);
+    assert.equal(room.stoppageRestart.status, "taken");
+    assert.ok(Math.abs(Math.hypot(room.ball.vx, room.ball.vz) - restart.speed) < 0.001);
+    assert.equal(room.ball.vy, restart.vy);
+
+    const launchX = room.ball.x;
+    stepRoomSimulation(room, 0.05);
+
+    assert.ok(room.ball.x > launchX + 0.1,
+      `${restart.type}: le ballon doit avancer après la remise`);
+    assert.equal(room.stoppageRestart.status, "taken",
+      "la simulation ne doit pas réactiver la phase de placement");
+    assert.equal(room.ball.ownerId, null);
+  }
+});
+
+
+test("P27 reprise : la protection contre les tacles cesse dès que le geste est exécuté", () => {
+  const room = makeRoom();
+  const taker = room.players.get("p2");
+  const opponent = room.players.get("p7");
+  const receiver = room.players.get("p3");
+  taker.x = 0; taker.z = 0; taker.facing = Math.PI / 2;
+  receiver.x = 1; receiver.z = 0;
+  opponent.x = 2.2; opponent.z = 0; opponent.facing = -Math.PI / 2;
+  room.stoppageRestart = {
+    type: "corner", team: "blue", status: "ready", takerId: taker.id, x: 0, z: 0
+  };
+  room.ball.ownerId = taker.id;
+
+  assert.equal(applyPlayerAction(room, taker, "pass", 20_000), true);
+  assert.equal(room.stoppageRestart.status, "taken");
+  room.ball.ownerId = receiver.id;
+  receiver.x = 1.2;
+  opponent.x = 2.4;
+
+  assert.equal(applyPlayerAction(room, opponent, "tackle", 20_300), true,
+    "un tacle redevient possible dès que le ballon est remis en jeu");
+  assert.equal(room.ball.ownerId, opponent.id);
+  assert.equal(room.events.filter(event => event.type === "tackle").length, 1);
+});
