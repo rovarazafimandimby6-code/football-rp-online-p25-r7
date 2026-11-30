@@ -58,7 +58,7 @@ test('P27 chat vocal : refuse les signaux invalides, trop volumineux et les exp�
 
 test('P27 chat vocal : coupe le microphone si le joueur relâche avant la permission audio', async () => {
   let resolveCapture;
-  const track = { enabled: false, stop() {} };
+  const track = { enabled: false, stopped: false, stop() { this.stopped = true; } };
   const chat = new TeamVoiceChat({
     client: {},
     playerId: 'human-a',
@@ -71,5 +71,6 @@ test('P27 chat vocal : coupe le microphone si le joueur relâche avant la permis
   resolveCapture({ getAudioTracks: () => [track], getTracks: () => [track] });
   assert.equal(await speaking, false);
   assert.equal(track.enabled, false);
+  assert.equal(track.stopped, true);
   chat.dispose();
 });
