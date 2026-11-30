@@ -1,5 +1,9 @@
 import { classifyTackle } from '../src/referee.js';
-import { dribbleLead, paceSpeedFactor, paceAccelerationRate } from '../src/gameplay-tuning.js';
+import {
+  dribbleLead, paceSpeedFactor, paceAccelerationRate, shootingPowerFactor,
+  passingPowerFactor, skillAimError, tackleControlScore, firstTouchDamping,
+} from '../src/gameplay-tuning.js';
+import { updateStamina, staminaSpeedFactor } from '../src/stamina.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const FIELD = Object.freeze({ halfLength: 28, halfWidth: 17, goalHalfWidth: 3.3, goalHeight: 2.4, ballRadius: 0.36, playerRadius: 0.62 });
@@ -169,11 +173,28 @@ export function prepareRoomKickoff(room, team) {
 }
 
 
+function actionPressure(room, player) {
+  let nearest = Infinity;
+  for (const opponent of room.players.values()) {
+    if (opponent.team === player.team || opponent.isOnPitch === false) continue;
+    nearest = Math.min(nearest, Math.hypot(opponent.x - player.x, opponent.z - player.z));
+  }
+  return Number.isFinite(nearest) ? clamp((4.5 - nearest) / 4.5, 0, 1) : 0;
+}
+
 function kick(room, player, action, restartType = null) {
   const b = room.ball;
-  const forwardX = Math.sin(player.facing);
-  const forwardZ = Math.cos(player.facing);
-  const speed = restartType === 'throw-in' ? 9.5 : restartType === 'corner' ? 14 : restartType === 'goal-kick' ? 16 : action === 'shoot' ? 19 : 11;
+  const pressure = actionPressure(room, player);
+  const aimError = skillAimError(
+    player, action === 'shoot' ? 'shooting' : 'passing',
+    pressure, room.elapsedMs, action === 'shoot' ? 0.22 : 0.28,
+  );
+  const angle = player.facing + aimError;
+  const forwardX = Math.sin(angle);
+  const forwardZ = Math.cos(angle);
+  const baseSpeed = restartType === 'throw-in' ? 9.5 : restartType === 'corner' ? 14 : restartType === 'goal-kick' ? 16 : action === 'shoot' ? 19 : 11;
+  const skillFactor = action === 'shoot' ? shootingPowerFactor(player) : passingPowerFactor(player);
+  const speed = baseSpeed * skillFactor;
   b.ownerId = null;
   // Preserve the previous teammate touch as the potential assist while the current carrier shoots/passes.
   b.lastTouchPlayerId = player.id;
@@ -243,6 +264,15 @@ export function applyPlayerAction(room, player, action, now) {
       return true;
     }
     player.lastActionAt = now;
+    const duelScore = tackleControlScore(player, owner, distance, closingSpeed);
+    const recoveryReach = clamp(1.15 + duelScore * 0.82, 1.25, 1.7);
+    if (distance > recoveryReach) {
+      room.events.push({
+        type: 'tackle-missed', team: player.team, playerId: player.id,
+        opponentId: owner.id, duelScore: Number(duelScore.toFixed(3)), at: room.elapsedMs,
+      });
+      return true;
+    }
     const previousPlayerId = room.ball.lastTouchPlayerId || owner.id;
     const previousTeam = room.ball.lastTouchTeam || owner.team;
     room.ball.previousTouchPlayerId = previousPlayerId;
@@ -337,14 +367,22 @@ export function stepRoomSimulation(room, dt) {
       // must not give the fallback controller a competitive speed advantage.
       p.vx = moving ? inputX * 4.6 : 0;
       p.vz = moving ? inputZ * 4.6 : 0;
-    } else if (moving) {
-      const speed = (p.input?.sprint ? 7.2 : 5.2) * paceSpeedFactor(p);
-      const response = Math.min(1, safeDt * paceAccelerationRate(p));
-      p.vx += (inputX * speed - (Number(p.vx) || 0)) * response;
-      p.vz += (inputZ * speed - (Number(p.vz) || 0)) * response;
     } else {
-      p.vx = 0;
-      p.vz = 0;
+      p.stamina = updateStamina(p, safeDt, {
+        sprinting: moving && p.input?.sprint === true,
+        effort: room.ball?.ownerId === p.id ? 1.08 : 1,
+        endurance: p.attributes?.stamina ?? 55,
+      });
+      if (moving) {
+        const speed = (p.input?.sprint ? 7.2 : 5.2)
+          * paceSpeedFactor(p) * staminaSpeedFactor(p.stamina);
+        const response = Math.min(1, safeDt * paceAccelerationRate(p));
+        p.vx += (inputX * speed - (Number(p.vx) || 0)) * response;
+        p.vz += (inputZ * speed - (Number(p.vz) || 0)) * response;
+      } else {
+        p.vx = 0;
+        p.vz = 0;
+      }
     }
     p.x = clamp(p.x + p.vx * safeDt, -27.2, 27.2);
     p.z = clamp(p.z + p.vz * safeDt, -16.2, 16.2);
@@ -539,7 +577,7 @@ export function stepRoomSimulation(room, dt) {
         const orientationQuality = (facingDot + 1) * 0.5;
         const speedQuality = clamp(1 - incomingSpeed / 16, 0.2, 1);
         const touchQuality = speedQuality * (0.75 + orientationQuality * 0.25);
-        const damping = clamp(0.06 + (1 - touchQuality) * 0.32, 0.06, 0.38);
+        const damping = firstTouchDamping(nearest, incomingSpeed, facingDot);
         ball.vx *= damping; ball.vy = 0; ball.vz *= damping;
         room.events.push({
           type: 'first-touch', team: nearest.team, playerId: nearest.id,

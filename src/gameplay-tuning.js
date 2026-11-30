@@ -15,6 +15,29 @@ export function paceAccelerationRate(playerOrPace = 55) {
 }
 
 
+/** Shooting rating changes shot velocity without making elite shots unstoppable. */
+export function shootingPowerFactor(player) {
+  return clamp(0.88 + attr(player, 'shooting') * 0.0024, 0.88, 1.12);
+}
+
+/** Passing rating changes delivery pace; precision is handled separately. */
+export function passingPowerFactor(player) {
+  return clamp(0.9 + attr(player, 'passing') * 0.002, 0.9, 1.1);
+}
+
+/** Attribute-driven contact quality: low control leaves more speed on the ball. */
+export function firstTouchDamping(player, ballSpeed, approach = 0) {
+  return clamp(firstTouchRetention(player, ballSpeed, approach), 0.035, 0.72);
+}
+
+/** A stable, time-varying side offset makes low-skill deliveries less repeatable. */
+export function skillAimError(player, skill = 'passing', pressure = 0, elapsedMs = 0, maxRadians = 0.2) {
+  const accuracy = skillAccuracy(player, skill, pressure);
+  const phase = (Number.isFinite(elapsedMs) ? elapsedMs : 0) * 0.0017
+    + (Number.isFinite(player?.slot) ? player.slot : 0) * 1.731;
+  return Math.sin(phase) * (1 - accuracy) * clamp(maxRadians, 0, 0.35);
+}
+
 /** Skill-driven ball handling shared by human and AI players. */
 export function firstTouchRetention(player, ballSpeed, approach = 0) {
   const control = attr(player, 'control');
