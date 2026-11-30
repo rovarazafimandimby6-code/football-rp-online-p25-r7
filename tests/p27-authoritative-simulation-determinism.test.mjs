@@ -551,3 +551,33 @@ test("P27 interception : l’événement distingue une passe interceptée d’un
   assert.equal(interception.reason, "pass-interception");
   assert.equal(room.ball.pendingPasserId, null);
 });
+
+
+test("P27 ballon libre : une récupération adverse est identifiée comme changement de possession", () => {
+  const room = makeRoom();
+  const receiver = room.players.get("p7");
+  for (const player of room.players.values()) {
+    player.input = { x: 0, z: 0, sprint: false };
+    if (player.id !== receiver.id) { player.x = 20; player.z = 12; }
+  }
+  receiver.x = 0.3; receiver.z = 0; receiver.facing = -Math.PI / 2;
+  room.ball = {
+    ...room.ball, x: 0, y: 0.36, z: 0, vx: 2, vy: 0, vz: 0,
+    ownerId: null, lastTouchPlayerId: "p2", lastTouchTeam: "blue",
+    pendingPasserId: null,
+  };
+
+  stepRoomSimulation(room, 1 / 30);
+
+  const interception = room.events.find(event => event.type === "interception");
+  const possession = room.events.find(event => event.type === "possession" && event.playerId === receiver.id);
+  assert.ok(interception);
+  assert.equal(interception.reason, "loose-ball-recovery");
+  assert.equal(interception.previousPlayerId, "p2");
+  assert.equal(interception.previousTeam, "blue");
+  assert.ok(possession);
+  assert.equal(possession.reason, "loose-ball-recovery");
+  assert.equal(possession.previousPlayerId, "p2");
+  assert.equal(possession.previousTeam, "blue");
+  assert.equal(receiver.stats.interceptions, 1);
+});
