@@ -64,6 +64,8 @@ export class UIManager {
     this.voiceButton.addEventListener('pointercancel', stopVoice, this.listenerOptions);
     this.voiceButton.addEventListener('lostpointercapture', stopVoice, this.listenerOptions);
     window.addEventListener('pointerup', stopVoice, this.listenerOptions);
+    window.addEventListener('blur', stopVoice, this.listenerOptions);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice(); }, this.listenerOptions);
     this.voiceButton.addEventListener('contextmenu', event => event.preventDefault(), this.listenerOptions);
     document.getElementById('match-top-actions')?.appendChild(this.voiceButton);
     this.pauseActionsEl = document.createElement('div');
@@ -141,6 +143,11 @@ export class UIManager {
       const action = event.target.closest('[data-pause-action]')?.dataset.pauseAction;
       if (action) this.handlePauseAction(action, event.target.closest('[data-pause-action]'));
     }, this.listenerOptions);
+  }
+
+  setVoiceAvailable(available) {
+    if (this.voiceButton) this.voiceButton.hidden = !this.isOnline || available !== true;
+    if (available !== true) this.callbacks.onVoiceStop?.();
   }
 
   setCameraModeLabel(mode) {
