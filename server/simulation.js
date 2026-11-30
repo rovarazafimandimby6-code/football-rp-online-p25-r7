@@ -40,10 +40,46 @@ function prepareBallRestart(room) {
     room.stoppageRestart = { ...restart, status: 'no-taker', x, z };
     return false;
   }
-  for (const player of active) {
+  const activePlayers = [...room.players.values()].filter(player =>
+    player.isOnPitch !== false && (player.connected || player.aiControlled || player.isBot)
+  );
+  for (const player of activePlayers) {
     player.input = { x: 0, z: 0, sprint: false };
     player.vx = 0;
     player.vz = 0;
+    if (player.id === taker.id) continue;
+    const lane = clamp((Number.isInteger(player.slot) ? player.slot : 2) - 2, -2, 2);
+    const side = Math.sign(z || 1);
+    if (restart.type === 'throw-in') {
+      if (player.team === team) {
+        const depth = player.role === 'FWD' ? 5.5 : player.role === 'MID' ? 1.5 : -2.5;
+        player.x = clamp(x + direction * depth + lane * 0.55, -FIELD.halfLength + 1.2, FIELD.halfLength - 1.2);
+        player.z = z - side * (3.2 + Math.abs(lane) * 0.45);
+        player.facing = side > 0 ? Math.PI : 0;
+      } else {
+        player.x = clamp(x - direction * (2.2 + Math.abs(lane) * 0.9), -FIELD.halfLength + 1.2, FIELD.halfLength - 1.2);
+        player.z = z - side * (1.4 + Math.abs(lane) * 0.35);
+        player.facing = Math.atan2(x - player.x, z - player.z);
+      }
+    } else if (restart.type === 'corner') {
+      const depth = (2 - Math.abs(lane)) * 1.7;
+      player.x = direction * (FIELD.halfLength - (player.team === team ? 4.2 : 5.8) - depth);
+      player.z = lane * (player.team === team ? 2.25 : 2.05);
+      player.facing = player.team === team
+        ? direction * Math.PI / 2
+        : Math.atan2(x - player.x, z - player.z);
+    } else {
+      if (player.team === team) {
+        const depth = player.role === 'DEF' ? 17 : player.role === 'MID' ? 10 : 4;
+        player.x = -direction * depth;
+        player.z = lane * 3.35;
+        player.facing = direction * Math.PI / 2;
+      } else {
+        player.x = -direction * (13 + (2 - Math.abs(lane)) * 1.2);
+        player.z = lane * 3.0;
+        player.facing = Math.atan2(x - player.x, z - player.z);
+      }
+    }
   }
   taker.x = x;
   taker.z = z;
