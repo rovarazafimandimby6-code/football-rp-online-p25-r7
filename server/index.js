@@ -616,6 +616,14 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
       manager.leave(leaveMatch[1], req.headers.authorization?.replace(/^Bearer\s+/i, ''));
       return json(res, 200, { left: true });
     }
+    const voiceSignalsMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{12})\/voice\/signals$/);
+    if (req.method === 'POST' && voiceSignalsMatch) {
+      const body = await readBody(req);
+      return json(res, 200, manager.sendTeamVoiceSignal(voiceSignalsMatch[1], bearer(req), body));
+    }
+    if (req.method === 'GET' && voiceSignalsMatch) {
+      return json(res, 200, manager.pollTeamVoiceSignals(voiceSignalsMatch[1], bearer(req)));
+    }
     const resultMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{12})\/result$/);
     if (req.method === 'GET' && resultMatch) return json(res, 200, manager.getResult(resultMatch[1]));
     const stateMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{12})$/);
