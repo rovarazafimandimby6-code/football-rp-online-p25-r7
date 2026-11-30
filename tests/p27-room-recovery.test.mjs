@@ -24,6 +24,12 @@ test('P27 salons persistés : reprise du match, état du terrain et reconnexion 
     live.score.blue = 2;
     live.ball.x = 8.5;
     live.ball.z = -3.25;
+    live.ball.lastTouchPlayerId = joined.playerId;
+    live.ball.lastTouchTeam = 'blue';
+    live.ball.previousTouchPlayerId = 'bot-red-1';
+    live.ball.previousTouchTeam = 'red';
+    live.ball.previousTouchAt = 11_500;
+    live.ball.pendingPasserId = joined.playerId;
     live.players.get(joined.playerId).stats.goals = 1;
     assert.equal(first.persistRoom(live), true);
 
@@ -36,6 +42,15 @@ test('P27 salons persistés : reprise du match, état du terrain et reconnexion 
     assert.equal(restored.score.blue, 2);
     assert.equal(restored.ball.x, 8.5);
     assert.equal(restored.ball.z, -3.25);
+    assert.equal(restored.ball.lastTouchPlayerId, joined.playerId);
+    assert.equal(restored.ball.lastTouchTeam, 'blue');
+    assert.equal(restored.ball.previousTouchPlayerId, 'bot-red-1');
+    assert.equal(restored.ball.previousTouchTeam, 'red');
+    assert.equal(restored.ball.previousTouchAt, 11_500);
+    assert.equal(restored.ball.pendingPasserId, joined.playerId);
+    const publicBall = restarted.get(created.id).ball;
+    assert.equal(publicBall.previousTouchPlayerId, 'bot-red-1');
+    assert.equal(publicBall.pendingPasserId, joined.playerId);
     const human = restored.players.get(joined.playerId);
     assert.equal(human.connected, false);
     assert.equal(human.aiControlled, true);
