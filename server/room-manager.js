@@ -5,6 +5,7 @@ import { averageAiShouldAct, averageAiAim, averageAiMovement, roleTacticalOffset
 import { validateRotation } from '../src/rotation-rules.js';
 import { buildMatchPerformance } from './player-rating.js';
 import { createPeriodStoppageLedger, recordPeriodStoppage, getPeriodStoppage, closePeriodStoppage } from './match-clock.js';
+import { chooseSystemReplacement, reconnectDeadline, DEFAULT_RECONNECT_WINDOW_MS } from '../src/match-connectivity.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -76,10 +77,11 @@ function hasDecisiveAttack(room) {
 
 /** Authoritative in-memory 5v5 room manager. One input stream controls one avatar. */
 export class RoomManager {
-  constructor({ now = () => Date.now(), roomTtlMs = 30 * 60_000, disconnectGraceMs = 20_000, kickoffDelayMs = 0, resultStore = null, roomStore = null, careerStore = null, careerSyncQueue = null, progressionStore = null, competitionStore = null } = {}) {
+  constructor({ now = () => Date.now(), roomTtlMs = 30 * 60_000, disconnectGraceMs = 20_000, reconnectWindowMs = DEFAULT_RECONNECT_WINDOW_MS, kickoffDelayMs = 0, resultStore = null, roomStore = null, careerStore = null, careerSyncQueue = null, progressionStore = null, competitionStore = null } = {}) {
     this.now = now;
     this.roomTtlMs = roomTtlMs;
     this.disconnectGraceMs = disconnectGraceMs;
+    this.reconnectWindowMs = clamp(Number(reconnectWindowMs) || DEFAULT_RECONNECT_WINDOW_MS, 1_000, 30_000);
     this.kickoffDelayMs = clamp(Number(kickoffDelayMs) || 0, 0, 3_000);
     this.resultStore = resultStore;
     this.roomStore = roomStore;
@@ -167,6 +169,7 @@ export class RoomManager {
           controlMode: isBot ? 'ai' : 'ai',
           aiControlled: !isBot,
           disconnectedAt: isBot ? null : now,
+          takeoverUntil: isBot ? null : reconnectDeadline(now, this.reconnectWindowMs),
           lastSeen: now,
           lastCallForPassAt: Number.isFinite(saved.lastCallForPassAt) ? saved.lastCallForPassAt : -Infinity,
           callForPassUntil: 0,
@@ -308,6 +311,64 @@ export class RoomManager {
         benchCount++;
       }
     }
+  }
+
+  replaceDisconnectedHuman(room, player, now = this.now()) {
+    if (!player || player.isBot || player.connected || !player.aiControlled || player.isOnPitch === false) return false;
+    const replacement = chooseSystemReplacement([...room.players.values()], player);
+    const originalSlot = player.slot;
+    const originalPosition = { x: player.x, z: player.z, facing: player.facing };
+    const elapsedMatchSeconds = virtualMatchSeconds(room);
+
+    if (replacement) {
+      player.slot = replacement.slot;
+      player.isOnPitch = false;
+      player.lastSubstitutedOutAt = elapsedMatchSeconds;
+      player.controlMode = 'bench';
+      player.aiControlled = false;
+      player.input = { x: 0, z: 0, sprint: false };
+      player.vx = 0; player.vz = 0;
+      replacement.slot = originalSlot;
+      replacement.isOnPitch = true;
+      replacement.x = originalPosition.x; replacement.z = originalPosition.z; replacement.facing = originalPosition.facing;
+      replacement.vx = 0; replacement.vz = 0;
+      replacement.input = { x: 0, z: 0, sprint: false };
+      replacement.controlMode = 'ai';
+      replacement.aiControlled = false;
+      player.replacementBotId = replacement.id;
+    } else {
+      if (room.players.size >= 30) return false;
+      const benchSlot = Math.max(4, ...[...room.players.values()].filter(row => row.team === player.team && row.id !== player.id).map(row => row.slot)) + 1;
+      player.slot = benchSlot;
+      player.isOnPitch = false;
+      player.lastSubstitutedOutAt = elapsedMatchSeconds;
+      player.controlMode = 'bench';
+      player.aiControlled = false;
+      player.input = { x: 0, z: 0, sprint: false };
+      player.vx = 0; player.vz = 0;
+      const replacementId = `bot-disconnect-${player.id}`;
+      room.players.set(replacementId, {
+        id: replacementId, token: null, name: player.name, team: player.team, slot: originalSlot,
+        x: originalPosition.x, z: originalPosition.z, vx: 0, vz: 0, facing: originalPosition.facing,
+        role: player.role, isBot: true, isOnPitch: true, matchTimePlayedMs: 0, lastSubstitutedOutAt: null,
+        input: { x: 0, z: 0, sprint: false }, lastInputSequence: -1, lastActionAt: 0,
+        connected: true, controlMode: 'ai', aiControlled: false, lastSeen: now, disconnectedAt: null,
+        stats: { passes: 0, completedPasses: 0, shots: 0, tackles: 0, goals: 0, assists: 0, saves: 0, interceptions: 0 },
+      });
+      player.replacementBotId = replacementId;
+    }
+
+    player.takeoverUntil = null;
+    room.rotationRequests = (room.rotationRequests || []).filter(request => request.playerId !== player.id);
+    room.events.push({
+      type: 'system-replacement', controller: 'system', skill: 'standard',
+      playerId: player.id, replacementPlayerId: player.replacementBotId, at: room.elapsedMs,
+    });
+    room.updatedAt = now;
+    room.sequence++;
+    this.ensureBotCoverage(room);
+    this.persistRoom(room);
+    return true;
   }
 
   updateBots(room) {
@@ -680,12 +741,18 @@ export class RoomManager {
       }
       for (const p of room.players.values()) {
         if (!p.isBot && p.connected && now - p.lastSeen > this.disconnectGraceMs) {
-          p.connected = false; p.controlMode = 'ai'; p.aiControlled = true; p.disconnectedAt = now; p.input = { x: 0, z: 0, sprint: false };
+          p.connected = false; p.controlMode = 'ai'; p.aiControlled = true; p.disconnectedAt = now; p.takeoverUntil = reconnectDeadline(now, this.reconnectWindowMs); p.input = { x: 0, z: 0, sprint: false };
           p.callForPassUntil = 0;
           room.events.push({ type: 'control-takeover', controller: 'ai', skill: 'average', playerId: p.id, at: room.elapsedMs });
         }
       }
-      // Un avatar humain déconnecté reste dans le match et passe sous contrôle IA jusqu'au coup de sifflet final.
+      // Le relais temporaire est limité à 15 secondes ; ensuite un joueur du système prend sa place.
+      for (const player of room.players.values()) {
+        if (!player.isBot && !player.connected && player.aiControlled && player.isOnPitch !== false &&
+            Number.isFinite(player.takeoverUntil) && now >= player.takeoverUntil) {
+          this.replaceDisconnectedHuman(room, player, now);
+        }
+      }
       this.ensureBotCoverage(room);
       this.processRotationRequests(room);
       if (room.phase === 'halftime') {
@@ -1151,9 +1218,11 @@ export class RoomManager {
     if (player.isBot || room.phase === 'fulltime') throw new Error('UNAUTHORIZED');
     const now = this.now();
     const wasAiControlled = player.aiControlled === true;
-    player.lastSeen = now; player.connected = true; player.controlMode = 'human'; player.aiControlled = false; player.disconnectedAt = null;
+    const wasReplaced = player.isOnPitch === false && typeof player.replacementBotId === 'string';
+    player.lastSeen = now; player.connected = true; player.controlMode = player.isOnPitch === false ? 'bench' : 'human'; player.aiControlled = false; player.disconnectedAt = null; player.takeoverUntil = null;
     player.input = { x: 0, z: 0, sprint: false };
-    if (wasAiControlled) room.events.push({ type: 'control-restored', controller: 'human', playerId: player.id, at: room.elapsedMs });
+    if (wasAiControlled && !wasReplaced) room.events.push({ type: 'control-restored', controller: 'human', playerId: player.id, at: room.elapsedMs });
+    else if (wasReplaced) room.events.push({ type: 'human-reconnected-on-bench', playerId: player.id, replacementPlayerId: player.replacementBotId, at: room.elapsedMs });
     room.updatedAt = now;
     this.persistRoom(room);
     return { alive: true, reconnected: true, nextSequence: Math.max(1, player.lastInputSequence + 1), state: this.publicState(room) };
@@ -1173,7 +1242,7 @@ export class RoomManager {
 
   leave(roomId, token) {
     const { room, player } = this.authenticate(roomId, token);
-    player.connected = false; player.controlMode = 'ai'; player.aiControlled = true; player.disconnectedAt = this.now(); player.input = { x: 0, z: 0, sprint: false };
+    player.connected = false; player.controlMode = 'ai'; player.aiControlled = true; player.disconnectedAt = this.now(); player.takeoverUntil = reconnectDeadline(player.disconnectedAt, this.reconnectWindowMs); player.input = { x: 0, z: 0, sprint: false };
     player.callForPassUntil = 0;
     room.events.push({ type: 'control-takeover', controller: 'ai', skill: 'average', playerId: player.id, at: room.elapsedMs });
     room.updatedAt = this.now();
@@ -1213,7 +1282,7 @@ export class RoomManager {
   }
 
   publicState(room, { includeReplayFrames = true } = {}) {
-    const players = [...room.players.values()].map(({ token, accountId, careerPlayerId, input, lastInputSequence, lastSeen, disconnectedAt, lastActionAt, ...p }) => ({ ...p, ...(p.isBot && typeof careerPlayerId === 'string' ? { careerPlayerId } : {}) }));
+    const players = [...room.players.values()].map(({ token, accountId, careerPlayerId, input, lastInputSequence, lastSeen, disconnectedAt, lastActionAt, takeoverUntil, ...p }) => ({ ...p, reconnectRemainingMs: !p.isBot && !p.connected && p.aiControlled && Number.isFinite(takeoverUntil) ? Math.max(0, takeoverUntil - this.now()) : 0, ...(p.isBot && typeof careerPlayerId === 'string' ? { careerPlayerId } : {}) }));
     return {
       id: room.id, name: room.name, durationMinutes: room.durationMinutes,
       phase: room.phase, period: room.period, kickoffTeam: room.kickoffTeam, kickoffPlayerId: room.kickoffPlayerId, kickoffPending: room.kickoffPending === true, kickoffRemainingMs: room.kickoffPending ? Math.max(0, room.kickoffUntil - this.now()) : 0, halftimeRemainingMs: room.phase === 'halftime' && room.halftimeUntil ? Math.max(0, room.halftimeUntil - this.now()) : 0, halftimeReady: { blue: room.halftimeReady?.blue === true, red: room.halftimeReady?.red === true }, stoppageTime: Object.fromEntries(['first-half','second-half','extra-time-first','extra-time-second'].map(periodId => [periodId, getPeriodStoppage(room.stoppageLedger || createPeriodStoppageLedger(), periodId)])), replay: room.replay ? { ...room.replay, frames: includeReplayFrames ? (room.replay.frames || []).map(frame => ({ ...frame, ball: { ...frame.ball }, players: (frame.players || []).map(player => ({ ...player })) })) : [] } : null, replayRemainingMs: room.replay?.status === 'playing' ? Math.max(0, room.replay.endsAt - this.now()) : 0, attackDirection: { ...room.attackDirection }, elapsedMs: room.elapsedMs, durationMs: room.durationMinutes * 60_000 + (room.extraTimeEnabled ? EXTRA_TIME_PERIOD_MS * 2 : 0), extraTimeEnabled: room.extraTimeEnabled === true, halftimeKind: room.halftimeKind || null, sequence: room.sequence,
