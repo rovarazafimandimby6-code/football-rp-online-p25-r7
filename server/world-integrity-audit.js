@@ -148,7 +148,7 @@ export function auditP27World({
     if (!Number.isSafeInteger(club.budget) || club.budget < 0 || club.budget > 1_000_000_000)
       errors.push({ code:'TRANSFER_CLUB_BUDGET_INVALID', clubId:club.id, budget:club.budget });
   }
-  if (transferState && transferClubs.length !== catalogue.length) {
+  if (Array.isArray(transferState?.clubs) && transferClubs.length !== catalogue.length) {
     warnings.push({ code:'TRANSFER_BUDGET_CATALOGUE_SIZE_MISMATCH', expected:catalogue.length, actual:transferClubs.length });
   }
   if (transferClubs.length) {
