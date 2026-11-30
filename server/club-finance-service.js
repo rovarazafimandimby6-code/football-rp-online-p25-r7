@@ -318,10 +318,17 @@ export class JsonClubFinanceService {
     let posted = 0, unpaid = 0;
     const transfers = [];
     for (const event of events) {
-      if (event?.type !== 'transfer' || !event.id) continue;
+      if (event?.type !== 'transfer') continue;
       const fee = safeAmount(event.fee);
-      if (fee === null || fee === 0 || !this.clubs.has(event.fromClubId) ||
-          !this.clubs.has(event.toClubId) || event.fromClubId === event.toClubId) continue;
+      if (fee === 0) continue;
+      if (!event.id || fee === null || !this.clubs.has(event.fromClubId) ||
+          !this.clubs.has(event.toClubId) || event.fromClubId === event.toClubId) {
+        unpaid++;
+        transfers.push({ eventId:event.id ?? null, ok:false, reason:'invalid-transfer-event',
+          stage:null, fromClubId:event.fromClubId ?? null, toClubId:event.toClubId ?? null,
+          fee:fee === null ? null : fee });
+        continue;
+      }
       const result = this.journalTransferFee(event);
       if (!result.ok) {
         unpaid++;
