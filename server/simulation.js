@@ -260,7 +260,13 @@ export function stepRoomSimulation(room, dt) {
       resetBall(room);
       room.goalPauseMs = 1800;
     } else if (!postContact && !crossbarContact && (Math.abs(ball.x) > FIELD.halfLength + 1 || Math.abs(ball.z) > FIELD.halfWidth + 1)) {
-      const lastTouchTeam = ball.lastTouchTeam || null;
+      // Keep touch history before resetBall clears it.
+      const outPosition = { x: ball.x, y: ball.y, z: ball.z };
+      const lastTouchPlayerId = ball.lastTouchPlayerId || null;
+      const lastShotPlayerId = ball.lastShotPlayerId || null;
+      const lastShotAt = ball.lastShotAt;
+      const lastShotTeam = ball.lastShotTeam || null;
+      const lastTouchTeam = ball.lastTouchTeam || room.players.get(lastTouchPlayerId)?.team || null;
       const crossedSideLine = Math.abs(ball.z) > FIELD.halfWidth + 1;
       const endSide = ball.x >= 0 ? 'right' : 'left';
       const attackingTeam = endSide === 'right'
@@ -281,21 +287,21 @@ export function stepRoomSimulation(room, dt) {
       resetBall(room, room.stoppageRestart.x, room.stoppageRestart.z);
       room.ball.lastTouchTeam = lastTouchTeam;
       room.events.push({ type: 'ball-out', restartType: restart.type, restartTeam: restart.team, lastTouchTeam, at: room.elapsedMs });
-      const shooter = room.players.get(ball.lastShotPlayerId);
-      const shotAge = room.elapsedMs - (Number.isFinite(ball.lastShotAt) ? ball.lastShotAt : -Infinity);
-      const attackDirection = room.attackDirection?.[ball.lastShotTeam] || (ball.lastShotTeam === 'red' ? -1 : 1);
+      const shooter = room.players.get(lastShotPlayerId);
+      const shotAge = room.elapsedMs - (Number.isFinite(lastShotAt) ? lastShotAt : -Infinity);
+      const attackDirection = room.attackDirection?.[lastShotTeam] || (lastShotTeam === 'red' ? -1 : 1);
       const distanceToGoal = shooter
         ? attackDirection * (attackDirection * FIELD.halfLength - shooter.x)
         : Infinity;
-      const missedInFrontOfGoal = attackDirection * ball.x > FIELD.halfLength + 1 &&
-        Math.abs(ball.z) <= FIELD.goalHalfWidth + 3.5 &&
-        ball.y <= FIELD.goalHeight + 2;
-      const clearChance = shooter && ['blue', 'red'].includes(ball.lastShotTeam) &&
+      const missedInFrontOfGoal = attackDirection * outPosition.x > FIELD.halfLength + 1 &&
+        Math.abs(outPosition.z) <= FIELD.goalHalfWidth + 3.5 &&
+        outPosition.y <= FIELD.goalHeight + 2;
+      const clearChance = shooter && ['blue', 'red'].includes(lastShotTeam) &&
         shotAge >= 0 && shotAge <= 8_000 && missedInFrontOfGoal &&
         distanceToGoal >= 0 && distanceToGoal <= 12 && Math.abs(shooter.z) <= 8;
       if (clearChance) room.events.push({
         type: 'one-on-one-miss', shooterId: shooter.id, team: shooter.team,
-        shotAt: ball.lastShotAt, x: ball.x, y: ball.y, z: ball.z, at: room.elapsedMs,
+        shotAt: lastShotAt, x: outPosition.x, y: outPosition.y, z: outPosition.z, at: room.elapsedMs,
       });
       // The restart ball and its stoppage window were already established above.
     } else if (!postContact && !crossbarContact && ball.y < 1.5) {
