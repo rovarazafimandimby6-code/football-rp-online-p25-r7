@@ -56,6 +56,30 @@ test('P27 chat vocal : refuse les signaux invalides, trop volumineux et les exp�
   }), /VOICE_SIGNAL_TOO_LARGE/);
 });
 
+test('P27 chat vocal : limite le débit de signalisation par expéditeur et libère la fenêtre après 10 secondes', () => {
+  let now = 1_000;
+  const manager = new RoomManager({ now: () => now });
+  const room = manager.create();
+  const sender = manager.join(room.id, { preferredTeam: 'blue' });
+  const receiver = manager.join(room.id, { preferredTeam: 'blue' });
+
+  for (let index = 0; index < 80; index++) {
+    assert.equal(manager.sendTeamVoiceSignal(room.id, sender.token, {
+      targetId: receiver.playerId,
+      type: 'ice-candidate',
+      signal: { candidate: `candidate-${index}` }
+    }).accepted, true);
+  }
+  assert.throws(() => manager.sendTeamVoiceSignal(room.id, sender.token, {
+    targetId: receiver.playerId, type: 'offer', signal: { sdp: 'rate-limited' }
+  }), /VOICE_SIGNAL_RATE_LIMITED/);
+
+  now += 10_001;
+  assert.equal(manager.sendTeamVoiceSignal(room.id, sender.token, {
+    targetId: receiver.playerId, type: 'offer', signal: { sdp: 'window-reset' }
+  }).accepted, true);
+});
+
 test('P27 chat vocal : coupe le microphone si le joueur relâche avant la permission audio', async () => {
   let resolveCapture;
   const track = { enabled: false, stopped: false, stop() { this.stopped = true; } };
