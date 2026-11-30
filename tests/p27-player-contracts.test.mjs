@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateSystemWeeklyWage, createSystemPlayerContract } from '../src/p27-player-contracts.js';
+import { calculateSystemWeeklyWage, createSystemPlayerContract, setSystemPlayerContractTerm as createContractTerm } from '../src/p27-player-contracts.js';
 import { ClubManager } from '../src/club-manager.js';
 import { auditP27World } from '../server/world-integrity-audit.js';
 
@@ -219,4 +219,27 @@ test('P27 audit contrats : détecte un identifiant de contrat actif partagé ent
  players[1].contract.id=players[0].contract.id;
  const audit=auditP27World({clubs:manager.clubs,expectedClubCount:0});
  assert.ok(audit.errors.some(item=>item.code==='SYSTEM_CONTRACT_ID_DUPLICATE'&&item.contractId===players[0].contract.id));
+});
+
+
+test('P27 contrats : annule la modification du terme et le renouvellement si la sauvegarde échoue',()=>{
+ const storage={getItem:()=>null,setItem:()=>{throw new Error('storage unavailable');}};
+ const manager=new ClubManager(undefined,storage,'p27-contract-persistence-rollback');
+ const club=manager.clubs.get('antananarivo-fc');
+ const player=club.roster.find(item=>item.playerType==='system');
+ assert.ok(player);
+ const original={...player.contract};
+ const signedAt=Date.UTC(2030,0,1);
+ const term=manager.setSystemPlayerContractTerm(club.id,player.id,{signedAt,durationWeeks:8});
+ assert.equal(term.ok,false);
+ assert.equal(term.reason,'contract-persistence-failed');
+ assert.deepEqual(player.contract,original);
+ player.contract=createContractTerm(original,{signedAt,durationWeeks:8}).contract;
+ const beforeRenewal={...player.contract,termHistory:[]};
+ const renewed=manager.renewSystemPlayerContract(club.id,player.id,{
+  now:signedAt+4*7*86400000,durationWeeks:26,weeklyWage:900
+ });
+ assert.equal(renewed.ok,false);
+ assert.equal(renewed.reason,'contract-persistence-failed');
+ assert.deepEqual(player.contract,beforeRenewal);
 });
