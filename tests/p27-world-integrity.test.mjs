@@ -939,3 +939,25 @@ test('P27 contrat système : détecte un renouvellement dont le journal ne justi
  const result=auditP27World(input);
  assert.ok(result.errors.some(item=>item.code==='SYSTEM_CONTRACT_RENEWAL_HISTORY_MISMATCH'));
 });
+
+
+test('P27 contrat système : détecte une rupture dans un ancien renouvellement même si le dernier terme est cohérent',()=>{
+ const input=cleanWorld(),signedAt=Date.UTC(2090,0,1);
+ const initialExpiry=signedAt+8*7*86400000;
+ const firstDuration=26,firstExpiry=initialExpiry+firstDuration*7*86400000;
+ const secondPreviousExpiry=firstExpiry+86400000;
+ const secondRenewedAt=firstExpiry-86400000;
+ const secondDuration=10;
+ const finalExpiry=secondPreviousExpiry+secondDuration*7*86400000;
+ const history=[
+  {previousExpiresAt:new Date(initialExpiry).toISOString(),renewedAt:new Date(initialExpiry-86400000).toISOString(),durationWeeks:firstDuration,weeklyWage:130},
+  {previousExpiresAt:new Date(secondPreviousExpiry).toISOString(),renewedAt:new Date(secondRenewedAt).toISOString(),durationWeeks:secondDuration,weeklyWage:140}
+ ];
+ input.clubs[0].roster[0].contract={id:'system-contract-player-a',status:'active',type:'system-roster',
+  clubId:'club-a',playerId:'player-a',salary:150,weeklyWage:150,
+  signedAt:new Date(signedAt).toISOString(),durationWeeks:secondDuration,
+  expiresAt:new Date(finalExpiry).toISOString(),renewedAt:history[1].renewedAt,
+  renewalCount:2,termHistory:history};
+ const result=auditP27World(input);
+ assert.ok(result.errors.some(item=>item.code==='SYSTEM_CONTRACT_RENEWAL_HISTORY_MISMATCH'));
+});
