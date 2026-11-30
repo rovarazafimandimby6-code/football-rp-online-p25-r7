@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { RoomManager } from '../server/room-manager.js';
+
+test('P27 chat vocal : relaie les signaux uniquement entre humains connectés de la même équipe', () => {
+  const manager = new RoomManager();
+  const room = manager.create();
+  const blueA = manager.join(room.id, { displayName: 'Bleu A', preferredTeam: 'blue' });
+  const blueB = manager.join(room.id, { displayName: 'Bleu B', preferredTeam: 'blue' });
+  const red = manager.join(room.id, { displayName: 'Rouge', preferredTeam: 'red' });
+
+  assert.equal(manager.sendTeamVoiceSignal(room.id, blueA.token, {
+    targetId: blueB.playerId, type: 'offer', signal: { sdp: 'offer-sdp' }
+  }).accepted, true);
+  assert.deepEqual(manager.pollTeamVoiceSignals(room.id, blueB.token).signals.map(item => ({
+    fromId: item.fromId, type: item.type, signal: item.signal
+  })), [{ fromId: blueA.playerId, type: 'offer', signal: { sdp: 'offer-sdp' } }]);
+  assert.deepEqual(manager.pollTeamVoiceSignals(room.id, red.token).signals, []);
+  assert.throws(() => manager.sendTeamVoiceSignal(room.id, blueA.token, {
+    targetId: red.playerId, type: 'offer', signal: { sdp: 'private' }
+  }), /VOICE_TARGET_FORBIDDEN/);
+});
+
+test('P27 chat vocal : autorise les joueurs humains sur le banc et exclut les joueurs du système', () => {
+  const manager = new RoomManager();
+  const room = manager.create();
+  const speaker = manager.join(room.id, { displayName: 'Titulaire', preferredTeam: 'blue' });
+  const teammate = manager.join(room.id, { displayName: 'Remplaçant', preferredTeam: 'blue' });
+  const state = manager.rooms.get(room.id);
+  state.players.get(teammate.playerId).isOnPitch = false;
+
+  assert.equal(manager.sendTeamVoiceSignal(room.id, speaker.token, {
+    targetId: teammate.playerId, type: 'ice-candidate', signal: { candidate: 'candidate-data' }
+  }).accepted, true);
+  const systemPlayer = [...state.players.values()].find(player => player.isBot && player.team === 'blue');
+  assert.ok(systemPlayer);
+  assert.throws(() => manager.sendTeamVoiceSignal(room.id, speaker.token, {
+    targetId: systemPlayer.id, type: 'offer', signal: { sdp: 'not-for-bots' }
+  }), /VOICE_TARGET_FORBIDDEN/);
+});
+
+test('P27 chat vocal : refuse les signaux invalides, trop volumineux et les expéditeurs non autorisés', () => {
+  const manager = new RoomManager();
+  const room = manager.create();
+  const first = manager.join(room.id, { preferredTeam: 'blue' });
+  const second = manager.join(room.id, { preferredTeam: 'blue' });
+  assert.throws(() => manager.sendTeamVoiceSignal(room.id, 'invalid-token', {
+    targetId: second.playerId, type: 'offer', signal: { sdp: 'x' }
+  }), /UNAUTHORIZED/);
+  assert.throws(() => manager.sendTeamVoiceSignal(room.id, first.token, {
+    targetId: second.playerId, type: 'microphone-open', signal: {}
+  }), /VOICE_SIGNAL_INVALID/);
+  assert.throws(() => manager.sendTeamVoiceSignal(room.id, first.token, {
+    targetId: second.playerId, type: 'offer', signal: { sdp: 'x'.repeat(8_001) }
+  }), /VOICE_SIGNAL_TOO_LARGE/);
+});
