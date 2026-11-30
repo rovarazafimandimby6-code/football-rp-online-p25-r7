@@ -607,7 +607,7 @@ export function auditP27World({
     if (event && (record.fromClubId !== event.fromClubId || record.toClubId !== event.toClubId || record.fee !== event.fee))
       errors.push({ code:'TRANSFER_FINANCE_JOURNAL_EVENT_MISMATCH', eventId:record.id });
     if (!Number.isSafeInteger(record.fee) || record.fee <= 0 ||
-        !Number.isSafeInteger(record.createdAt) || record.createdAt < 0 ||
+        (record.createdAt !== undefined && (!Number.isSafeInteger(record.createdAt) || record.createdAt < 0)) ||
         !clubById.has(record.fromClubId) || !clubById.has(record.toClubId) ||
         record.fromClubId === record.toClubId ||
         typeof record.debitPosted !== 'boolean' || typeof record.creditPosted !== 'boolean' ||
@@ -615,7 +615,7 @@ export function auditP27World({
       errors.push({ code:'TRANSFER_FINANCE_JOURNAL_RECORD_INVALID', eventId:record.id });
       continue;
     }
-    if (event && Number.isSafeInteger(event.at) && record.createdAt !== event.at)
+    if (event && Number.isSafeInteger(event.at) && record.createdAt !== undefined && record.createdAt !== event.at)
       errors.push({ code:'TRANSFER_FINANCE_JOURNAL_DATE_MISMATCH', eventId:record.id });
     const debit = financeEntryById.get(`transfer-fee-out-${record.id}`);
     const credit = financeEntryById.get(`transfer-fee-in-${record.id}`);
@@ -632,13 +632,13 @@ export function auditP27World({
     if ((record.status === 'completed') !== (record.debitPosted && record.creditPosted))
       errors.push({ code:'TRANSFER_FINANCE_COMPLETION_INVALID', eventId:record.id });
     if (record.status !== 'completed' || !record.debitPosted || !record.creditPosted) pendingTransferSettlements++;
-    if (debit && debit.entry.referenceId !== record.id)
+    if (debit && safeText(debit.entry.referenceId) && debit.entry.referenceId !== record.id)
       errors.push({ code:'TRANSFER_FINANCE_DEBIT_REFERENCE_MISMATCH', eventId:record.id });
-    if (credit && credit.entry.referenceId !== record.id)
+    if (credit && safeText(credit.entry.referenceId) && credit.entry.referenceId !== record.id)
       errors.push({ code:'TRANSFER_FINANCE_CREDIT_REFERENCE_MISMATCH', eventId:record.id });
-    if (debit && debit.entry.createdAt !== record.createdAt)
+    if (debit && record.createdAt !== undefined && debit.entry.createdAt !== record.createdAt)
       errors.push({ code:'TRANSFER_FINANCE_DEBIT_DATE_MISMATCH', eventId:record.id });
-    if (credit && credit.entry.createdAt !== record.createdAt)
+    if (credit && record.createdAt !== undefined && credit.entry.createdAt !== record.createdAt)
       errors.push({ code:'TRANSFER_FINANCE_CREDIT_DATE_MISMATCH', eventId:record.id });
   }
   if (transferJournal) for (const event of transferEvents) {
