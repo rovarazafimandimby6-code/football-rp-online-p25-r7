@@ -157,8 +157,16 @@ export function auditP27World({
     for (const club of catalogue) if (!transferClubIds.has(club.id))
       errors.push({ code:'TRANSFER_CLUB_MISSING', clubId:club.id });
   }
-  if (asList(financeAccounts).length !== catalogue.length)
-    warnings.push({ code:'FINANCE_ACCOUNT_CATALOGUE_SIZE_MISMATCH', expected:catalogue.length, actual:asList(financeAccounts).length });
+  if (Array.isArray(transferState?.clubs)) {
+    for (const club of catalogue) if (!transferClubIds.has(club.id))
+      warnings.push({ code:'TRANSFER_BUDGET_CLUB_MISSING', clubId:club.id });
+  }
+  const financeAccountList = asList(financeAccounts);
+  if (financeAccountList.length !== catalogue.length)
+    warnings.push({ code:'FINANCE_ACCOUNT_CATALOGUE_SIZE_MISMATCH', expected:catalogue.length, actual:financeAccountList.length });
+  const financeClubIdsPresent = new Set(financeAccountList.map(account => account?.clubId).filter(safeText));
+  for (const club of catalogue) if (!financeClubIdsPresent.has(club.id))
+    warnings.push({ code:'FINANCE_ACCOUNT_CLUB_MISSING', clubId:club.id });
 
   const accounts = Array.isArray(accountState?.accounts) ? accountState.accounts : [];
   const accountRecordIds = new Set();
