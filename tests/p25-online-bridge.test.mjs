@@ -64,11 +64,14 @@ test('P27 corners et six mètres en ligne : les gestes dédiés survivent à l�
       { id: 'bot-1', team: 'red', slot: 1, x: 1, z: 0, vx: 0, vz: 0, facing: 0 }
     ], ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0, ownerId: null } };
     bridge.applyState(state, [
-      { type: 'restart-taken', restartType: restart.type, playerId: 'human-1', action: 'pass', at: 1000 },
-      { type: 'pass', playerId: 'human-1', at: 1000 }
+      { type: 'pass', playerId: 'human-1', at: 1000 },
+      { type: 'restart-taken', restartType: restart.type, playerId: 'human-1', action: 'pass', at: 1000 }
     ]);
     const taker = f.players.find(player => player.team === 'blue' && player.slotIndex === 0);
-    assert.deepEqual(taker.animations, [[restart.animation, restart.duration]]);
+    assert.deepEqual(taker.animations, [
+      ['pass', 0.34],
+      [restart.animation, restart.duration]
+    ]);
   }
 });
 
