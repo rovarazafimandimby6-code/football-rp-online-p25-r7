@@ -265,7 +265,7 @@ export function applyPlayerAction(room, player, action, now) {
     }
     player.lastActionAt = now;
     const duelScore = tackleControlScore(player, owner, distance, closingSpeed);
-    const recoveryReach = clamp(1.15 + duelScore * 0.82, 1.25, 1.7);
+    const recoveryReach = clamp(1.15 + duelScore * 0.95, 1.25, 1.7);
     if (distance > recoveryReach) {
       room.events.push({
         type: 'tackle-missed', team: player.team, playerId: player.id,

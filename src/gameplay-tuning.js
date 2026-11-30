@@ -27,7 +27,9 @@ export function passingPowerFactor(player) {
 
 /** Attribute-driven contact quality: low control leaves more speed on the ball. */
 export function firstTouchDamping(player, ballSpeed, approach = 0) {
-  return clamp(firstTouchRetention(player, ballSpeed, approach), 0.035, 0.72);
+  // Keep the familiar soft-touch baseline while letting technique reduce
+  // residual ball speed; poor orientation and high incoming pace still matter.
+  return clamp(firstTouchRetention(player, ballSpeed, approach) * 0.4, 0.02, 0.72);
 }
 
 /** A stable, time-varying side offset makes low-skill deliveries less repeatable. */
