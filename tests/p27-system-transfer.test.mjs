@@ -380,3 +380,33 @@ test('P27 lot 105 : réconcilie les soldes nets après deux transferts successif
   assert.equal(finance.store.getAccount('club-a').entries.filter(e=>e.id==='transfer-fee-out-net-ledger-105-b').length,1);
  } finally {f.cleanup();}
 });
+
+
+test('P27 mercato-finances : ne paie le nouveau club qu’à partir de l’arrivée du joueur',()=>{
+ const f=setup();
+ const week=7*86400000;
+ const base=Date.UTC(2027,0,4);
+ try {
+  const player=f.manager.clubs.get('club-a').roster.find(item=>item.id==='system-player-1');
+  player.contract={
+   id:'system-contract-system-player-1',clubId:'club-a',playerId:player.id,type:'system-roster',
+   status:'active',salary:100,weeklyWage:100,
+   signedAt:new Date(base).toISOString(),durationWeeks:8,
+   expiresAt:new Date(base+8*week).toISOString()
+  };
+  const finance=new JsonClubFinanceService(f.directory,{clubs:[...f.manager.clubs.values()],now:()=>base});
+  const moved=f.manager.transferPlayer('club-a','club-b',player.id,{now:base+2*week});
+  assert.equal(moved.ok,true);
+  const destinationPlayer=f.manager.clubs.get('club-b').roster.find(item=>item.id===player.id);
+  const destinationWage=destinationPlayer.contract.weeklyWage;
+  const settlement=finance.settleSystemPayroll(base+3*week);
+  assert.equal(settlement.ok,true,JSON.stringify(settlement));
+  const sourceEntries=finance.store.getAccount('club-a').entries.filter(item=>item.category==='wages');
+  const destinationEntries=finance.store.getAccount('club-b').entries.filter(item=>item.category==='wages');
+  assert.equal(sourceEntries.length,2);
+  assert.equal(sourceEntries.reduce((sum,item)=>sum+item.amount,0),200);
+  assert.equal(destinationEntries.length,1);
+  assert.equal(destinationEntries[0].amount,destinationWage);
+  assert.equal(destinationEntries[0].createdAt,base+3*week);
+ } finally {f.cleanup();}
+});
