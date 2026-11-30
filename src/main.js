@@ -14,6 +14,7 @@ import { createMatchSquad } from './match-squad.js';
 import { OnlineMatchClient } from './online-client.js';
 import { OnlineAccountClient } from './online-account-client.js';
 import { PlayerSyncOutbox } from './player-sync-outbox.js';
+import { OfflineMatchOutbox } from './offline-match-outbox.js';
 import { ProfileSyncCoordinator } from './profile-sync-coordinator.js';
 import { createAccountRecoveryAdapters, hasAccountRecoveryData } from './account-recovery-adapters.js';
 import { restoreAccountSnapshot } from './account-recovery.js';
@@ -92,6 +93,7 @@ const accountClient = new OnlineAccountClient({ baseUrl: location.origin });
 let pendingAccountRecoveryPreview = null;
 accountClient.restoreSession();
 const profileSyncOutbox = new PlayerSyncOutbox();
+const offlineMatchOutbox = new OfflineMatchOutbox();
 const profileSyncCoordinator = new ProfileSyncCoordinator({
   accountClient,
   outbox: profileSyncOutbox,
@@ -878,8 +880,26 @@ async function startMatch(online = null) {
         const matchId = result.matchId || game.match.matchId;
         const reward = career.recordMatch({ matchId, result: outcome, goals: result.playerStats?.goals, assists: result.playerStats?.assists, cleanSheet });
         reward.matchId = matchId;
-              profileStore.grantMatchRewards(reward);
-        seasonStats.recordMatch({ matchId, result: outcome, stats: { ...result.playerStats, cleanSheet }, minutesPlayedMs: result.playerStats?.minutesPlayedMs, role: profileStore.profile.identity.role });
+        profileStore.grantMatchRewards(reward);
+        const seasonEntry = seasonStats.recordMatch({ matchId, result: outcome, stats: { ...result.playerStats, cleanSheet }, minutesPlayedMs: result.playerStats?.minutesPlayedMs, role: profileStore.profile.identity.role });
+        // Keep solo/offline match evidence on-device for a later authenticated review.
+        // It remains unverified and must never be treated as an official online result.
+        if (!reward.duplicate && !seasonEntry.duplicate && localPlayerIdentity?.id) {
+          offlineMatchOutbox.enqueue({
+            playerId: localPlayerIdentity.id,
+            accountId: localPlayerIdentity.accountId || null,
+            match: {
+              matchId, result: outcome, finalizedAt: Date.now(),
+              teamName: clubs.getClub(career.clubId)?.name || '',
+              opponent: selectedMatchup?.away || selectedMatchup?.home || '',
+              role: profileStore.profile.identity.role,
+              minutesPlayedMs: result.playerStats?.minutesPlayedMs,
+              rating: result.playerStats?.rating,
+              cleanSheet,
+              stats: result.playerStats || {}
+            }
+          });
+        }
       }
     });
     document.getElementById('blue-name').textContent = homeClub?.name || 'ÉQUIPE DOMICILE';
