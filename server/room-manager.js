@@ -492,7 +492,8 @@ export class RoomManager {
     player.input = { x: clamp(x / Math.max(1, magnitude), -1, 1), z: clamp(z / Math.max(1, magnitude), -1, 1), sprint: payload.sprint === true };
     if (magnitude > 0.1) player.facing = Math.atan2(player.input.x, player.input.z);
     player.lastInputSequence = sequence;
-    if (payload.callForPass === true && inputAt - (player.lastCallForPassAt ?? -Infinity) >= 1_200) {
+    if (payload.callForPass === true && room.stoppageMs <= 0 && room.goalPauseMs <= 0 &&
+        inputAt - (player.lastCallForPassAt ?? -Infinity) >= 1_200) {
       player.lastCallForPassAt = inputAt;
       player.callForPassUntil = inputAt + 1_600;
       room.events.push({ type: 'call-for-pass', team: player.team, playerId: player.id, at: room.elapsedMs });
