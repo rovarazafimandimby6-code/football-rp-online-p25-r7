@@ -456,7 +456,7 @@ export class RoomManager {
             .sort((a, b) => {
               const arrivalTime = player => {
                 const speed = player.aiControlled ? 4.6 : 5.2;
-                const roleFactor = player.role === 'DEF' ? 0.88 : player.role === 'FWD' ? 1.08 : 1;
+                const roleFactor = player.role === 'DEF' ? 1.12 : player.role === 'FWD' ? 0.92 : 1;
                 return Math.hypot(player.x - receiveX, player.z - receiveZ) / (speed * roleFactor);
               };
               return arrivalTime(a) - arrivalTime(b);
