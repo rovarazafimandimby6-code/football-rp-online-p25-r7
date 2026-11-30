@@ -89,6 +89,7 @@ export function renewSystemPlayerContract(contract, { now, durationWeeks, weekly
 export function evaluateSystemContractRenewal({ player, club, now, renewalWindowWeeks = 4, availableWeeklyWageBudget } = {}) {
   if (!player || player.playerType !== 'system' || !player.contract || player.contract.type !== 'system-roster' || player.contract.status !== 'active') return { renew:false, reason:'contract-not-active' };
   if (!club || !Number.isSafeInteger(now) || now < 0) return { renew:false, reason:'invalid-context' };
+  if (player.contract.clubId !== club.id || player.contract.playerId !== player.id) return { renew:false, reason:'contract-ownership-mismatch' };
   if (!Number.isInteger(renewalWindowWeeks) || renewalWindowWeeks < 1 || renewalWindowWeeks > 26) return { renew:false, reason:'invalid-renewal-window' };
   if (!Number.isSafeInteger(availableWeeklyWageBudget) || availableWeeklyWageBudget < 0) return { renew:false, reason:'budget-not-provided' };
   const expiresAt = Date.parse(player.contract.expiresAt);
