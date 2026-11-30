@@ -294,3 +294,19 @@ test('P27 touche : le tireur doit effectuer une passe et la reprise garde son é
   assert.equal(room.events.at(-2).restartType, 'throw-in');
   assert.equal(room.events.at(-2).at, room.events.at(-1).at);
 });
+
+
+test('P27 reprise : un appel de passe pendant un arrêt de jeu ne crée pas un événement de match', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const player = ctx.players[0];
+  room.stoppageMs = 700;
+  const result = ctx.manager.submitInput(ctx.room.id, player.token, {
+    x: 0, z: 0, callForPass: true, sequence: 1
+  });
+  assert.equal(result.accepted, true);
+  assert.equal(room.players.get(player.playerId).callForPassUntil, undefined);
+  assert.equal(room.events.some(event =>
+    event.type === 'call-for-pass' && event.playerId === player.playerId
+  ), false);
+});
