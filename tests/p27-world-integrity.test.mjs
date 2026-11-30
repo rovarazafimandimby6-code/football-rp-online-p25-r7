@@ -750,6 +750,48 @@ test('P27 intégrité financière : signale aussi les catalogues de budgets et c
  assert.ok(result.warnings.some(item=>item.code==='FINANCE_ACCOUNT_CATALOGUE_SIZE_MISMATCH'&&item.actual===0));
 });
 
+test('P27 intégrité financière : impose des identifiants d’écriture uniques entre tous les clubs',()=>{
+ const input=cleanWorld();
+ input.financeAccounts=[
+  {clubId:'club-a',openingBalance:100,balance:90,entries:[
+   {id:'shared-entry-id',category:'wages',amount:10,direction:'expense',createdAt:1000}
+  ]},
+  {clubId:'club-b',openingBalance:100,balance:100,entries:[
+   {id:'shared-entry-id',category:'other',amount:1,direction:'income',createdAt:1001}
+  ]}
+ ];
+ const result=auditP27World(input);
+ assert.ok(result.errors.some(item=>item.code==='FINANCE_ENTRY_GLOBAL_ID_DUPLICATE'&&
+  item.entryId==='shared-entry-id'&&item.clubId==='club-b'&&item.originalClubId==='club-a'));
+});
+
+test('P27 intégrité financière : une écriture dupliquée ne peut pas masquer le checkpoint du bon club',()=>{
+ const input=cleanWorld();
+ input.transferState.events=[{id:'global-id-checkpoint',type:'transfer',fromClubId:'club-a',toClubId:'club-b',fee:25,at:1000}];
+ input.financeJournal={version:1,transfers:[{id:'global-id-checkpoint',fromClubId:'club-a',toClubId:'club-b',
+  fee:25,createdAt:1000,debitPosted:true,creditPosted:false,status:'pending'}],playerWages:[]};
+ input.financeAccounts=[
+  {clubId:'club-a',openingBalance:100,balance:75,entries:[
+   {id:'transfer-fee-out-global-id-checkpoint',category:'transfer-expense',amount:25,direction:'expense',createdAt:1000}
+  ]},
+  {clubId:'club-b',openingBalance:100,balance:100,entries:[
+   {id:'transfer-fee-out-global-id-checkpoint',category:'other',amount:1,direction:'income',createdAt:1001}
+  ]}
+ ];
+ const result=auditP27World(input);
+ assert.ok(result.errors.some(item=>item.code==='FINANCE_ENTRY_GLOBAL_ID_DUPLICATE'));
+ assert.ok(!result.errors.some(item=>item.code==='TRANSFER_FINANCE_DEBIT_CHECKPOINT_MISMATCH'));
+});
+
+test('P27 intégrité financière : accepte des identifiants comptables distincts sur plusieurs clubs',()=>{
+ const input=cleanWorld();
+ input.financeAccounts.push({clubId:'club-b',openingBalance:50,balance:50,entries:[
+  {id:'club-b-entry-1',category:'ticketing',amount:50,direction:'income',createdAt:1001}
+ ]});
+ const result=auditP27World(input);
+ assert.ok(!result.errors.some(item=>item.code==='FINANCE_ENTRY_GLOBAL_ID_DUPLICATE'));
+});
+
 test('P27 intégrité financière : identifie le club précis dont le budget mercato manque',()=>{
  const input=cleanWorld();
  input.transferState.clubs=[{id:'club-a',budget:500000}];
