@@ -407,8 +407,9 @@ export function stepRoomSimulation(room, dt) {
       if (nearest) {
         const opposingShot = ball.lastShotTeam && ball.lastShotTeam !== nearest.team && room.elapsedMs - (ball.lastShotAt || 0) <= 8_000;
         const opponentLastTouch = ball.lastTouchTeam && ball.lastTouchTeam !== nearest.team;
-        if (ball.pendingPasserId) {
-          const passer = room.players.get(ball.pendingPasserId);
+        const pendingPasserId = ball.pendingPasserId;
+        if (pendingPasserId) {
+          const passer = room.players.get(pendingPasserId);
           if (passer && passer.id !== nearest.id && passer.team === nearest.team) {
             passer.stats ||= {};
             passer.stats.completedPasses = (passer.stats.completedPasses || 0) + 1;
@@ -429,7 +430,7 @@ export function stepRoomSimulation(room, dt) {
             type: 'interception', team: nearest.team, playerId: nearest.id,
             previousPlayerId: ball.lastTouchPlayerId || null,
             previousTeam: ball.lastTouchTeam || null,
-            reason: ball.pendingPasserId ? 'pass-interception' : 'loose-ball-recovery',
+            reason: pendingPasserId ? 'pass-interception' : 'loose-ball-recovery',
             at: room.elapsedMs,
           });
         }
