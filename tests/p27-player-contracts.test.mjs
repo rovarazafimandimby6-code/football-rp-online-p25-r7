@@ -274,3 +274,24 @@ test('P27 contrats : refuse le renouvellement si le contrat ne correspond pas au
  assert.equal(evaluateSystemContractRenewal({...context,club:{...club,id:'club-b'}}).reason,'contract-ownership-mismatch');
  assert.equal(evaluateSystemContractRenewal({...context,player:{...player,id:'player-b'}}).reason,'contract-ownership-mismatch');
 });
+
+
+test('P27 contrats : restaure les joueurs et archives si la sauvegarde des fins de contrat échoue',()=>{
+ const storage={getItem:()=>null,setItem:()=>{throw new Error('storage unavailable');}};
+ const manager=new ClubManager(undefined,storage,'p27-expiration-persistence-rollback');
+ const club=manager.getClub('antananarivo-fc');
+ const player=club.roster.find(item=>item.playerType==='system');
+ assert.ok(player);
+ const signedAt=Date.UTC(2032,0,1);
+ player.contract=createContractTerm(player.contract,{signedAt,durationWeeks:4}).contract;
+ const originalRoster=club.roster;
+ const originalReleased=club.releasedPlayers;
+ const result=manager.expireSystemPlayerContracts({now:signedAt+28*86400000});
+ assert.equal(result.ok,false);
+ assert.equal(result.reason,'contract-persistence-failed');
+ assert.deepEqual(result.expired,[]);
+ assert.equal(club.roster,originalRoster);
+ assert.equal(club.releasedPlayers,originalReleased);
+ assert.equal(club.roster.some(item=>item.id===player.id),true);
+ assert.equal(club.releasedPlayers.some(item=>item.player.id===player.id&&item.reason==='contract-expired'),false);
+});
