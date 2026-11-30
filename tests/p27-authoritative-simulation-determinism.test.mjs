@@ -412,3 +412,65 @@ test("P27 reprise : la protection contre les tacles cesse dès que le geste est 
   assert.equal(room.ball.ownerId, opponent.id);
   assert.equal(room.events.filter(event => event.type === "tackle").length, 1);
 });
+
+
+test("P27 passe après reprise : une réception par un partenaire valide une seule passe", () => {
+  const room = makeRoom();
+  const passer = room.players.get("p2");
+  const receiver = room.players.get("p3");
+  passer.x = -5; passer.z = 0;
+  receiver.x = 0.4; receiver.z = 0;
+  room.ball = {
+    ...room.ball, x: 0, y: 0.5, z: 0, vx: 1, vy: 0, vz: 0,
+    ownerId: null, lastTouchTeam: "blue", pendingPasserId: passer.id
+  };
+  room.stoppageRestart = { type: "corner", team: "blue", status: "taken", takerId: passer.id };
+
+  stepRoomSimulation(room, 1 / 30);
+
+  assert.equal(room.ball.ownerId, receiver.id);
+  assert.equal(passer.stats.completedPasses, 1);
+  assert.equal(room.ball.pendingPasserId, null);
+  assert.equal(room.events.filter(event => event.type === "pass-completed").length, 1);
+});
+
+test("P27 passe après reprise : une récupération par le passeur ne crédite pas une passe", () => {
+  const room = makeRoom();
+  const passer = room.players.get("p2");
+  passer.x = 0.3; passer.z = 0;
+  room.players.get("p3").x = 4;
+  room.ball = {
+    ...room.ball, x: 0, y: 0.5, z: 0, vx: 0, vy: 0, vz: 0,
+    ownerId: null, lastTouchTeam: "blue", pendingPasserId: passer.id
+  };
+  room.stoppageRestart = { type: "throw-in", team: "blue", status: "taken", takerId: passer.id };
+
+  stepRoomSimulation(room, 1 / 30);
+
+  assert.equal(room.ball.ownerId, passer.id);
+  assert.equal(room.ball.pendingPasserId, null);
+  assert.equal(passer.stats.completedPasses || 0, 0);
+  assert.equal(room.events.some(event => event.type === "pass-completed"), false);
+});
+
+test("P27 passe après reprise : une interception adverse consomme la passe sans la créditer", () => {
+  const room = makeRoom();
+  const passer = room.players.get("p2");
+  const opponent = room.players.get("p7");
+  passer.x = -5; passer.z = 0;
+  opponent.x = 0.2; opponent.z = 0;
+  room.ball = {
+    ...room.ball, x: 0, y: 0.5, z: 0, vx: 0, vy: 0, vz: 0,
+    ownerId: null, lastTouchTeam: "blue", pendingPasserId: passer.id
+  };
+  room.stoppageRestart = { type: "goal-kick", team: "blue", status: "taken", takerId: passer.id };
+
+  stepRoomSimulation(room, 1 / 30);
+
+  assert.equal(room.ball.ownerId, opponent.id);
+  assert.equal(room.ball.pendingPasserId, null);
+  assert.equal(passer.stats.completedPasses || 0, 0);
+  assert.ok(room.events.some(event =>
+    event.type === "pass-intercepted" && event.passerId === passer.id && event.playerId === opponent.id
+  ));
+});
