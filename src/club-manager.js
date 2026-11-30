@@ -604,7 +604,7 @@ export class ClubManager {
         const result = expireSystemPlayerContract(player.contract, { now });
         if (!result.ok) { remaining.push(player); continue; }
         if (!previousClubState.has(club)) {
-          previousClubState.set(club, { roster:club.roster, releasedPlayers:club.releasedPlayers });
+          previousClubState.set(club, { roster:club.roster, releasedPlayers:club.releasedPlayers.slice() });
         }
         const released = { ...player, contract:result.contract };
         club.releasedPlayers.push({ player:released, releasedAt:new Date(now).toISOString(), reason:player.contract.renewalDecision === 'declined' ? 'contract-not-renewed' : 'contract-expired' });
