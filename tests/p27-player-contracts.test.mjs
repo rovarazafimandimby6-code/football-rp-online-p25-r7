@@ -307,7 +307,8 @@ test('P27 contrats : signale un renouvellement partiel si une sauvegarde échoue
   player.age=25;
   player.rating=Math.max(1,club.rating);
   player.loyalty={clubLoyalty:90,transferWillingness:5,departurePolicy:'loyal'};
-  player.contract=createContractTerm(player.contract,{signedAt,durationWeeks:4}).contract;
+  const baseContract=createSystemPlayerContract({clubId:club.id,playerId:player.id,division:club.division,rating:player.rating});
+  player.contract=createContractTerm(baseContract,{signedAt,durationWeeks:4}).contract;
  }
  let writes=0;
  manager.saveSeason=()=>++writes===1;
