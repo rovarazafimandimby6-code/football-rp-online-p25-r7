@@ -174,10 +174,16 @@ export class JsonClubFinanceService {
     let posted = 0, unpaid = 0;
     const clubs = [];
     for (const event of events) {
-      if (event?.type !== 'salary-payment' || !event.id || !this.clubs.has(event.clubId)) continue;
+      if (event?.type !== 'salary-payment') continue;
       const amount = safeAmount(event.amount);
-      if (amount === null || amount === 0) continue;
-      const id = String(event.id);
+      if (typeof event.id !== 'string' || !event.id.trim() ||
+          !this.clubs.has(event.clubId) || amount === null || amount <= 0) {
+        unpaid++;
+        clubs.push({ clubId:event.clubId ?? null, ok:false, reason:'invalid-player-wage-event',
+          eventId:typeof event.id === 'string' && event.id.trim() ? event.id : null });
+        continue;
+      }
+      const id = event.id;
       let record = this.transferJournal.playerWages.find(item => item.id === id);
       if (record && (record.clubId !== event.clubId || record.amount !== amount)) {
         unpaid++;
