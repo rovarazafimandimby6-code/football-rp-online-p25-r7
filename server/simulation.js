@@ -390,13 +390,20 @@ export function stepRoomSimulation(room, dt) {
       if (nearest) {
         const opposingShot = ball.lastShotTeam && ball.lastShotTeam !== nearest.team && room.elapsedMs - (ball.lastShotAt || 0) <= 8_000;
         const opponentLastTouch = ball.lastTouchTeam && ball.lastTouchTeam !== nearest.team;
-        if (ball.pendingPasserId && ball.pendingPasserId !== nearest.id) {
+        if (ball.pendingPasserId) {
           const passer = room.players.get(ball.pendingPasserId);
-          if (passer && passer.team === nearest.team) {
+          if (passer && passer.id !== nearest.id && passer.team === nearest.team) {
             passer.stats ||= {};
             passer.stats.completedPasses = (passer.stats.completedPasses || 0) + 1;
             room.events.push({ type: 'pass-completed', team: passer.team, playerId: passer.id, receiverId: nearest.id, at: room.elapsedMs });
+          } else if (passer && passer.team !== nearest.team) {
+            room.events.push({
+              type: 'pass-intercepted', team: nearest.team,
+              passerId: passer.id, playerId: nearest.id, at: room.elapsedMs,
+            });
           }
+          // Une réception par le passeur lui-même n'est pas une passe réussie :
+          // dans tous les cas, le suivi doit être consommé une seule fois.
           ball.pendingPasserId = null;
         }
         if (opponentLastTouch && nearest.role !== 'GK') {
