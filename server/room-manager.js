@@ -484,10 +484,7 @@ export class RoomManager {
       if (distance > 0.2) bot.facing = Math.atan2(dx, dz);
       if (bot.role !== 'GK' && owner && owner.team !== bot.team && Math.hypot(owner.x-bot.x, owner.z-bot.z) < 1.5) {
         if (!bot.aiControlled || averageAiShouldAct(bot, room.elapsedMs, 'tackle', 0.40)) {
-          if (applyPlayerAction(room, bot, 'tackle', this.now())) {
-            bot.stats ||= {};
-            bot.stats.tackles = (bot.stats.tackles || 0) + 1;
-          }
+          applyPlayerAction(room, bot, 'tackle', this.now());
         }
       }
     }
@@ -585,7 +582,6 @@ export class RoomManager {
       player.stats ||= { passes: 0, shots: 0, tackles: 0, goals: 0 };
       if (action === 'pass') player.stats.passes++;
       if (action === 'shoot') player.stats.shots++;
-      if (action === 'tackle') player.stats.tackles++;
     }
     return { accepted: true, sequence, actionAccepted };
   }
