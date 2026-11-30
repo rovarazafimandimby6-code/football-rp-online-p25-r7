@@ -310,3 +310,29 @@ test('P27 reprise : un appel de passe pendant un arrêt de jeu ne crée pas un �
     event.type === 'call-for-pass' && event.playerId === player.playerId
   ), false);
 });
+
+
+test('P27 reprise : le pipeline réseau refuse aussi le tacle adverse avant le coup de pied', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const takerJoin = ctx.players[0];
+  const opponentJoin = ctx.players[1];
+  const taker = room.players.get(takerJoin.playerId);
+  const opponent = room.players.get(opponentJoin.playerId);
+  taker.x = 0; taker.z = 0;
+  opponent.x = 1.2; opponent.z = 0;
+  opponent.facing = -Math.PI / 2;
+  room.stoppageRestart = {
+    type: 'goal-kick', team: taker.team, status: 'ready', takerId: taker.id, x: 0, z: 0
+  };
+  room.ball.ownerId = taker.id;
+  const previousActionAt = opponent.lastActionAt;
+  const result = ctx.manager.submitInput(ctx.room.id, opponentJoin.token, {
+    x: -1, z: 0, action: 'tackle', sequence: 1
+  });
+  assert.equal(result.accepted, true);
+  assert.equal(result.actionAccepted, false);
+  assert.equal(room.ball.ownerId, taker.id);
+  assert.equal(opponent.lastActionAt, previousActionAt);
+  assert.equal(opponent.stats.tackles, 0);
+});
