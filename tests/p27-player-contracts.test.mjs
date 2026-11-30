@@ -279,7 +279,7 @@ test('P27 contrats : refuse le renouvellement si le contrat ne correspond pas au
 test('P27 contrats : restaure les joueurs et archives si la sauvegarde des fins de contrat échoue',()=>{
  const storage={getItem:()=>null,setItem:()=>{throw new Error('storage unavailable');}};
  const manager=new ClubManager(undefined,storage,'p27-expiration-persistence-rollback');
- const club=manager.getClub('antananarivo-fc');
+ const club=manager.clubs.get('antananarivo-fc');
  const player=club.roster.find(item=>item.playerType==='system');
  assert.ok(player);
  const signedAt=Date.UTC(2032,0,1);
