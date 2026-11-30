@@ -351,3 +351,21 @@ test('P27 reprises en ligne : une action ultérieure du tireur retrouve son anim
   assert.deepEqual(taker.animations, [['corner', 0.48], ['pass', 0.34]]);
   assert.equal(bridge.restartActionAt.has('human-1'), false);
 });
+
+
+test('P27 première touche en ligne : le pont joue le geste de contrôle du réceptionneur', () => {
+  const f = fixture();
+  const bridge = new OnlineMatchBridge({ ...f, now: () => 1000 });
+  bridge.bindJoin({ playerId: 'human-1' });
+  const state = { sequence: 1, players: [
+    { id: 'human-1', team: 'blue', slot: 0, x: 0, z: 0, vx: 0, vz: 0, facing: 0 },
+    { id: 'receiver-1', team: 'red', slot: 1, x: 1, z: 0, vx: 0, vz: 0, facing: 0 }
+  ], ball: { x: 0.5, y: 0.36, z: 0, vx: 1, vy: 0, vz: 0, ownerId: 'receiver-1' } };
+
+  assert.equal(bridge.applyState(state, [
+    { type: 'first-touch', team: 'red', playerId: 'receiver-1', previousPlayerId: 'passer-1', previousTeam: 'blue', quality: 0.8, at: 1000 }
+  ]), true);
+
+  const receiver = f.players.find(player => player.team === 'red' && player.slotIndex === 1);
+  assert.deepEqual(receiver.animations, [['control', 0.22]]);
+});
