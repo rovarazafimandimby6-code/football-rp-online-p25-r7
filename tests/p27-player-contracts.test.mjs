@@ -201,7 +201,7 @@ test('P27 audit transferts : détecte une archive dont le contrat ne correspond 
 
 test('P27 audit contrats : signale un contrat système actif sans identifiant',()=>{
  const manager=new ClubManager();
- const club=manager.getClub('antananarivo-fc');
+ const club=manager.clubs.get('antananarivo-fc');
  const player=club.roster.find(item=>item.playerType==='system'&&item.contract?.status==='active');
  assert.ok(player);
  player.contract.type='system-roster';
@@ -212,7 +212,7 @@ test('P27 audit contrats : signale un contrat système actif sans identifiant',(
 
 test('P27 audit contrats : détecte un identifiant de contrat actif partagé entre joueurs',()=>{
  const manager=new ClubManager();
- const club=manager.getClub('antananarivo-fc');
+ const club=manager.clubs.get('antananarivo-fc');
  const players=club.roster.filter(item=>item.playerType==='system'&&item.contract?.status==='active');
  assert.ok(players.length>1);
  players.forEach(item=>item.contract.type='system-roster');
