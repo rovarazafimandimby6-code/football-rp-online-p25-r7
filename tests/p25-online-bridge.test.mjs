@@ -51,6 +51,27 @@ test('P27 touche en ligne : la gestuelle de lancer n’est pas écrasée par l�
   assert.deepEqual(taker.animations, [['throwin',0.58]]);
 });
 
+test('P27 corners et six mètres en ligne : les gestes dédiés survivent à l’événement de passe', () => {
+  for (const restart of [
+    { type: 'corner', animation: 'corner', duration: 0.48 },
+    { type: 'goal-kick', animation: 'goalkick', duration: 0.52 }
+  ]) {
+    const f = fixture();
+    const bridge = new OnlineMatchBridge({ ...f, now: () => 1000 });
+    bridge.bindJoin({ playerId: 'human-1' });
+    const state = { sequence: 1, players: [
+      { id: 'human-1', team: 'blue', slot: 0, x: 0, z: 0, vx: 0, vz: 0, facing: 0 },
+      { id: 'bot-1', team: 'red', slot: 1, x: 1, z: 0, vx: 0, vz: 0, facing: 0 }
+    ], ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0, ownerId: null } };
+    bridge.applyState(state, [
+      { type: 'restart-taken', restartType: restart.type, playerId: 'human-1', action: 'pass', at: 1000 },
+      { type: 'pass', playerId: 'human-1', at: 1000 }
+    ]);
+    const taker = f.players.find(player => player.team === 'blue' && player.slotIndex === 0);
+    assert.deepEqual(taker.animations, [[restart.animation, restart.duration]]);
+  }
+});
+
 test('online bridge forwards normalized movement and sprint at a bounded input cadence', async () => {
   const f = fixture();
   const bridge = new OnlineMatchBridge({ ...f, now:()=>1000 });
