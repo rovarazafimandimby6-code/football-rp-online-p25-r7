@@ -126,3 +126,48 @@ test('P27 finance : le versement sponsor et son compteur sont atomiques en cas d
  assert.equal(restored.getAccount('club').balance,700);
  assert.equal(restored.getAccount('club').sponsors[0].paidWeeks,1);
 });
+
+
+test('P27 sponsors : versement contractuel en trois tranches 30/40/30 avec activation immédiate',()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,String(v))};
+ const f=new ClubFinanceStore(storage,'sponsor-milestones');f.openAccount('club',0);
+ const start=Date.UTC(2027,0,1);
+ const signed=f.signSponsorContract('club',{id:'season-main',name:'Partenaire saison',contractValue:10001,durationWeeks:10,signedAt:start});
+ assert.equal(signed.ok,true);
+ assert.equal(signed.account.balance,3000);
+ assert.deepEqual(signed.sponsor.milestones,{activation:3000,'mid-season':4000,completion:3001});
+ assert.deepEqual(signed.sponsor.paidMilestones,['activation']);
+ assert.equal(f.settleSponsorPayments('club',start+34*86400000).amount,0);
+ const mid=f.settleSponsorPayments('club',start+35*86400000);
+ assert.equal(mid.paid,1);assert.equal(mid.amount,4000);assert.equal(mid.account.balance,7000);
+ assert.equal(f.settleSponsorPayments('club',start+35*86400000).paid,0);
+ const restored=new ClubFinanceStore(storage,'sponsor-milestones');
+ const end=restored.settleSponsorPayments('club',start+70*86400000);
+ assert.equal(end.paid,1);assert.equal(end.amount,3001);assert.equal(end.account.balance,10001);
+ assert.equal(end.account.sponsors[0].status,'completed');
+ assert.deepEqual(end.account.sponsors[0].paidMilestones,['activation','mid-season','completion']);
+});
+
+test('P27 sponsors : bonus séparé refusé sans validation puis comptabilisé une seule fois',()=>{
+ const f=new ClubFinanceStore(null,'sponsor-bonus');f.openAccount('club',0);
+ const start=Date.UTC(2027,0,1);
+ f.signSponsorContract('club',{id:'bonus-sponsor',name:'Partenaire',contractValue:1000,durationWeeks:4,signedAt:start});
+ const bonus={sponsorId:'bonus-sponsor',id:'campaign-goal',amount:250,validatedAt:start+1000};
+ assert.equal(f.postSponsorBonus('club',bonus).reason,'bonus-validation-required');
+ const paid=f.postSponsorBonus('club',{...bonus,validated:true});
+ assert.equal(paid.ok,true);assert.equal(paid.account.balance,550);
+ assert.equal(f.postSponsorBonus('club',{...bonus,validated:true}).duplicate,true);
+ assert.equal(f.getAccount('club').entries.filter(e=>e.id==='sponsor-bonus-campaign-goal').length,1);
+});
+
+test('P27 sponsors : une panne de persistance annule ensemble le contrat et sa tranche initiale',()=>{
+ const data=new Map();let fail=false;
+ const storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>{if(fail){fail=false;throw new Error('disk unavailable');}data.set(k,String(v));}};
+ const f=new ClubFinanceStore(storage,'sponsor-sign-atomic');f.openAccount('club',100);
+ fail=true;
+ const result=f.signSponsorContract('club',{id:'atomic-main',name:'Sponsor',contractValue:1000,durationWeeks:4,signedAt:1000});
+ assert.equal(result.ok,false);assert.equal(result.reason,'persistence-failed');
+ assert.equal(f.getAccount('club').balance,100);assert.equal(f.getAccount('club').sponsors.length,0);
+ const retry=f.signSponsorContract('club',{id:'atomic-main',name:'Sponsor',contractValue:1000,durationWeeks:4,signedAt:1000});
+ assert.equal(retry.ok,true);assert.equal(retry.account.balance,400);
+});
