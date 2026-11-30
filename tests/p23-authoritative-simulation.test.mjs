@@ -215,5 +215,35 @@ test('P27 remises en jeu : les joueurs se replacent selon le type de reprise', (
           'corner: les joueurs de champ doivent regarder le point de corner');
       }
     }
+    if (restart.type === 'throw-in' || restart.type === 'goal-kick') {
+      for (const player of [...blue, ...red].filter(player =>
+        player.role !== 'GK' && player.id !== room.stoppageRestart.takerId
+      )) {
+        const isRestartTeam = player.team === restart.team;
+        const expectedFacing = restart.type === 'throw-in'
+          ? isRestartTeam
+            ? (Math.sign(room.stoppageRestart.z) > 0 ? Math.PI : 0)
+            : Math.atan2(room.stoppageRestart.x - player.x, room.stoppageRestart.z - player.z)
+          : isRestartTeam
+            ? (room.attackDirection?.[player.team] || (player.team === 'blue' ? 1 : -1)) * Math.PI / 2
+            : Math.atan2(room.stoppageRestart.x - player.x, room.stoppageRestart.z - player.z);
+        const angleError = Math.atan2(
+          Math.sin(player.facing - expectedFacing),
+          Math.cos(player.facing - expectedFacing)
+        );
+        assert.ok(Math.abs(angleError) < 0.001,
+          `${restart.type}: orientation des joueurs de champ incorrecte pour ${player.team}`);
+      }
+      const taker = room.players.get(room.stoppageRestart.takerId);
+      const expectedTakerFacing = restart.type === 'throw-in'
+        ? (Math.sign(room.stoppageRestart.z) > 0 ? Math.PI : 0)
+        : (room.attackDirection?.[restart.team] || (restart.team === 'blue' ? 1 : -1)) * Math.PI / 2;
+      const takerAngleError = Math.atan2(
+        Math.sin(taker.facing - expectedTakerFacing),
+        Math.cos(taker.facing - expectedTakerFacing)
+      );
+      assert.ok(Math.abs(takerAngleError) < 0.001,
+        `${restart.type}: le tireur doit être orienté dans le sens de la remise`);
+    }
   }
 });
