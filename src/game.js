@@ -656,6 +656,7 @@ export class Game {
     }
     const move = chooseSkillMove(player, nearest);
     player.skillMoveCooldown = 1.05;
+    player.skillMoveId = move.id;
     player.triggerAnim('skill', move.duration, move.side);
     const rightX = Math.cos(player.facing);
     const rightZ = -Math.sin(player.facing);

@@ -421,6 +421,8 @@ export class Player {
     this.isControlled = false;
     this.animState = 'idle'; // idle | walk | run | pass | shoot | control | tackle | celebrate | dive
     this.animTimer = 0;
+    this.animDuration = 0;
+    this.skillMoveId = null;
     this.actionCooldown = 0;
     this.skillMoveCooldown = 0;
     this.diveDir = 0;
@@ -439,6 +441,7 @@ export class Player {
   triggerAnim(state, duration = 0.32, diveDir = 0) {
     this.animState = state;
     this.animTimer = duration;
+    this.animDuration = duration;
     this.diveDir = diveDir;
   }
 
@@ -577,20 +580,52 @@ export class Player {
       v.leftLeg.knee.rotation.x = 0.45;
       v.rightLeg.hip.rotation.x = 0.15;
     } else if (state === 'skill') {
-      const progress = THREE.MathUtils.clamp(1 - this.animTimer / 0.72, 0, 1);
+      const duration = Math.max(0.1, this.animDuration || 0.72);
+      const progress = THREE.MathUtils.clamp(1 - this.animTimer / duration, 0, 1);
       const snap = Math.sin(progress * Math.PI);
       const side = this.diveDir || 1;
-      v.body.position.y = 0.9 + snap * 0.035;
-      v.body.rotation.y = side * snap * 0.22;
-      v.body.rotation.z = -side * snap * 0.16;
-      v.leftLeg.hip.rotation.x = -0.48 + snap * 0.42;
-      v.rightLeg.hip.rotation.x = 0.18 - snap * 0.38;
-      v.leftLeg.knee.rotation.x = 0.62 * snap;
-      v.rightLeg.knee.rotation.x = 0.12 + 0.48 * snap;
-      v.leftArm.shoulder.rotation.x = -0.38 - snap * 0.35;
-      v.rightArm.shoulder.rotation.x = -0.25 + snap * 0.5;
-      v.leftArm.shoulder.rotation.z = 0.2 + side * 0.12;
-      v.rightArm.shoulder.rotation.z = -0.2 + side * 0.12;
+      const moveId = this.skillMoveId || 'body-feint';
+      v.body.position.y = 0.9 + snap * (moveId === 'roulette' ? 0.055 : 0.035);
+      v.body.rotation.y = side * snap * (moveId === 'roulette' ? 0.62 : moveId === 'stepover' ? 0.12 : 0.22);
+      v.body.rotation.z = -side * snap * (moveId === 'body-feint' ? 0.3 : 0.16);
+      if (moveId === 'roulette') {
+        v.leftLeg.hip.rotation.x = -0.78 + snap * 0.5;
+        v.rightLeg.hip.rotation.x = 0.62 - snap * 0.85;
+        v.leftLeg.knee.rotation.x = 0.9 * snap;
+        v.rightLeg.knee.rotation.x = 0.72 * snap;
+        v.leftArm.shoulder.rotation.x = -0.95;
+        v.rightArm.shoulder.rotation.x = -0.95;
+        v.leftArm.shoulder.rotation.z = 0.48;
+        v.rightArm.shoulder.rotation.z = -0.48;
+      } else if (moveId === 'stepover') {
+        const circle = Math.sin(progress * Math.PI * 2);
+        v.leftLeg.hip.rotation.x = -0.42 + circle * 0.72;
+        v.rightLeg.hip.rotation.x = 0.18 - circle * 0.52;
+        v.leftLeg.knee.rotation.x = Math.max(0, circle) * 0.85;
+        v.rightLeg.knee.rotation.x = Math.max(0, -circle) * 0.85;
+        v.leftArm.shoulder.rotation.x = -0.42;
+        v.rightArm.shoulder.rotation.x = -0.42;
+        v.leftArm.shoulder.rotation.z = 0.24;
+        v.rightArm.shoulder.rotation.z = -0.24;
+      } else if (moveId === 'double-touch') {
+        v.leftLeg.hip.rotation.x = -0.72 + snap * 0.72;
+        v.rightLeg.hip.rotation.x = 0.42 - snap * 0.58;
+        v.leftLeg.knee.rotation.x = 0.78 * snap;
+        v.rightLeg.knee.rotation.x = 0.55 * snap;
+        v.leftArm.shoulder.rotation.x = -0.55;
+        v.rightArm.shoulder.rotation.x = -0.18;
+        v.leftArm.shoulder.rotation.z = side * 0.32;
+        v.rightArm.shoulder.rotation.z = -side * 0.22;
+      } else {
+        v.leftLeg.hip.rotation.x = -0.48 + snap * 0.42;
+        v.rightLeg.hip.rotation.x = 0.18 - snap * 0.38;
+        v.leftLeg.knee.rotation.x = 0.62 * snap;
+        v.rightLeg.knee.rotation.x = 0.12 + 0.48 * snap;
+        v.leftArm.shoulder.rotation.x = -0.38 - snap * 0.35;
+        v.rightArm.shoulder.rotation.x = -0.25 + snap * 0.5;
+        v.leftArm.shoulder.rotation.z = 0.2 + side * 0.12;
+        v.rightArm.shoulder.rotation.z = -0.2 + side * 0.12;
+      }
     } else if (state === 'tackle') {
       v.body.position.y = 0.42;
       v.body.rotation.x = -0.95;
@@ -632,7 +667,7 @@ export class Player {
     v.shadow.userData.contact.material.opacity = shadowState.contactOpacity;
     const animationDuration = state === 'throwin' ? 0.58
       : state === 'corner' ? 0.48
-        : state === 'goalkick' ? 0.52 : state === 'skill' ? 0.72 : 0.32;
+        : state === 'goalkick' ? 0.52 : state === 'skill' ? Math.max(0.1, this.animDuration || 0.72) : 0.32;
     v.updateModel?.(dt, state, speed, {
       progress: this.animTimer > 0
         ? THREE.MathUtils.clamp(1 - this.animTimer / animationDuration, 0, 1)
