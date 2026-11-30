@@ -1,5 +1,6 @@
 import { skillAccuracy, dominantFootFactor, strikeFoot, shotSpin, tackleControlScore, goalkeeperSaveReach } from './gameplay-tuning.js';
 import { classifyTackle } from './referee.js';
+import { chooseSkillMove } from './skill-moves.js';
 import { updateStamina, staminaSpeedFactor } from './stamina.js';
 import { SceneManager } from './scene.js';
 import { FieldBuilder } from './field.js';
@@ -644,6 +645,28 @@ export class Game {
     return true;
   }
 
+  executeSkillMove(player) {
+    if (this.ball.owner !== player || player.skillMoveCooldown > 0 || player.actionCooldown > 0.12) return false;
+    let nearest = null;
+    let nearestDistance = Infinity;
+    for (const opponent of this.players) {
+      if (opponent.team === player.team || opponent.role === 'GK' && Math.abs(opponent.pos.x - player.pos.x) > 8) continue;
+      const distance = Math.hypot(opponent.pos.x - player.pos.x, opponent.pos.z - player.pos.z);
+      if (distance < nearestDistance) { nearest = opponent; nearestDistance = distance; }
+    }
+    const move = chooseSkillMove(player, nearest);
+    player.skillMoveCooldown = 1.05;
+    player.triggerAnim('skill', move.duration, move.side);
+    const rightX = Math.cos(player.facing);
+    const rightZ = -Math.sin(player.facing);
+    const escape = nearestDistance < 3.4 ? move.side : (move.side || 1);
+    player.vel.x += rightX * escape * 1.65;
+    player.vel.z += rightZ * escape * 1.65;
+    this.ui?.setStatus?.(move.label.toUpperCase());
+    this.playTone(420, 0.045, 0.025);
+    return true;
+  }
+
   executeShoot(shooter, power = 0.9) {
     if (this.ball.owner !== shooter) return false;
     const attackDir = this.ai.attackDirection[shooter.team] || (shooter.team === 'blue' ? 1 : -1);
@@ -846,6 +869,7 @@ export class Game {
     const pressReq = this.controls.consumePress();
     const shootReq = this.controls.consumeShoot();
     const lobReq = this.controls.consumeLob();
+    const skillReq = this.controls.consumeSkillMove();
     const callReq = this.controls.consumeCallForPass();
     if (callReq && this.callForPassCooldown <= 0 && this.ball.owner !== p) {
       p.callTimer = 3.2;
@@ -856,6 +880,7 @@ export class Game {
     if (this.ball.owner === p) {
       if (shootReq) this.executeShoot(p, shootReq.power);
       else if (lobReq) this.executePass(p, true);
+      else if (skillReq) this.executeSkillMove(p);
       else if (passReq) this.executePass(p, false);
     } else {
       // B déclenche une pression vers le porteur adverse ; A reste le tacle.

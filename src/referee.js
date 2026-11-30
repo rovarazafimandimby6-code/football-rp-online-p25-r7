@@ -4,7 +4,8 @@ function readPosition(player) {
 }
 
 function readVelocity(player) {
-  return player?.vel && typeof player.vel === 'object' ? player.vel : player;
+  if (player?.vel && typeof player.vel === 'object') return player.vel;
+  return { x: player?.vx, z: player?.vz };
 }
 
 export function classifyTackle({ tackler, victim, distance, closingSpeed = null }) {

@@ -38,7 +38,7 @@ export class ControlsManager {
     if (next) {
       this.keys.clear(); this.sprintHeld = false; this.passPressAt = 0;
       this.pendingPass = null; this.pendingPress = false; this.pendingShoot = null;
-      this.pendingLob = false; this.pendingCallForPass = false;
+      this.pendingLob = false; this.pendingSkillMove = false; this.pendingCallForPass = false;
       this.joy.active = false; this.joy.pointerId = null; this.joy.x = 0; this.joy.z = 0;
       this.stickBase?.classList.remove('on');
       if (this.stickKnob) this.stickKnob.style.transform = 'translate(0px, 0px)';
@@ -58,7 +58,7 @@ export class ControlsManager {
     if (next) {
       this.keys.clear(); this.sprintHeld = false; this.passPressAt = 0;
       this.pendingPass = null; this.pendingPress = false; this.pendingShoot = null;
-      this.pendingLob = false; this.pendingCallForPass = false; this.callPressAt = 0;
+      this.pendingLob = false; this.pendingSkillMove = false; this.pendingCallForPass = false; this.callPressAt = 0;
       this.joy.active = false; this.joy.pointerId = null; this.joy.x = 0; this.joy.z = 0;
       this.stickBase?.classList.remove('on');
       if (this.stickKnob) this.stickKnob.style.transform = 'translate(0px, 0px)';
@@ -146,6 +146,7 @@ export class ControlsManager {
     b.addEventListener('pointercancel', () => { b.classList.remove('active'); this.passPressAt = 0; }, this.listenerOptions);
 
     bindTap('defend', () => { this.pendingLob = true; });
+    bindTap('skill', () => { this.pendingSkillMove = true; });
 
     const sprint = document.getElementById('sprint');
     sprint.addEventListener('pointerdown', (e) => { e.preventDefault(); sprint.setPointerCapture?.(e.pointerId); this.sprintHeld = true; sprint.classList.add('active'); }, this.listenerOptions);
@@ -160,6 +161,7 @@ export class ControlsManager {
       if (e.code === 'KeyE') { this.pendingPass = { lofted: false }; this.pendingPress = true; }
       if (e.code === 'Space') { e.preventDefault(); this.pendingShoot = { power: 0.92 }; }
       if (e.code === 'KeyC') this.pendingLob = true;
+      if (e.code === 'KeyF') this.pendingSkillMove = true;
       if (e.code === 'KeyQ') this.pendingCallForPass = true;
     }, this.listenerOptions);
     window.addEventListener('keyup', (e) => this.keys.delete(e.code), this.listenerOptions);
@@ -188,6 +190,7 @@ export class ControlsManager {
   consumePress() { const v = this.pendingPress; this.pendingPress = false; return v; }
   consumeShoot() { const v = this.pendingShoot; this.pendingShoot = null; return v; }
   consumeLob() { const v = this.pendingLob; this.pendingLob = false; return v; }
+  consumeSkillMove() { const v = this.pendingSkillMove; this.pendingSkillMove = false; return v; }
   consumeCallForPass() { const v = this.pendingCallForPass; this.pendingCallForPass = false; return v; }
 
   dispose() {

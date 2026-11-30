@@ -422,6 +422,7 @@ export class Player {
     this.animState = 'idle'; // idle | walk | run | pass | shoot | control | tackle | celebrate | dive
     this.animTimer = 0;
     this.actionCooldown = 0;
+    this.skillMoveCooldown = 0;
     this.diveDir = 0;
     this.tackleTimer = 0;
     this.stridePhase = Math.random() * Math.PI * 2;
@@ -467,6 +468,7 @@ export class Player {
       this.dribblePhase = (this.dribblePhase + dt * (3.2 + Math.min(speed, 9) * 0.22)) % (Math.PI * 2);
     }
 
+    this.skillMoveCooldown = Math.max(0, this.skillMoveCooldown - dt);
     if (this.animTimer > 0) {
       this.animTimer -= dt;
       if (this.animTimer <= 0) {
@@ -574,6 +576,21 @@ export class Player {
       v.leftLeg.hip.rotation.x = -0.3;
       v.leftLeg.knee.rotation.x = 0.45;
       v.rightLeg.hip.rotation.x = 0.15;
+    } else if (state === 'skill') {
+      const progress = THREE.MathUtils.clamp(1 - this.animTimer / 0.72, 0, 1);
+      const snap = Math.sin(progress * Math.PI);
+      const side = this.diveDir || 1;
+      v.body.position.y = 0.9 + snap * 0.035;
+      v.body.rotation.y = side * snap * 0.22;
+      v.body.rotation.z = -side * snap * 0.16;
+      v.leftLeg.hip.rotation.x = -0.48 + snap * 0.42;
+      v.rightLeg.hip.rotation.x = 0.18 - snap * 0.38;
+      v.leftLeg.knee.rotation.x = 0.62 * snap;
+      v.rightLeg.knee.rotation.x = 0.12 + 0.48 * snap;
+      v.leftArm.shoulder.rotation.x = -0.38 - snap * 0.35;
+      v.rightArm.shoulder.rotation.x = -0.25 + snap * 0.5;
+      v.leftArm.shoulder.rotation.z = 0.2 + side * 0.12;
+      v.rightArm.shoulder.rotation.z = -0.2 + side * 0.12;
     } else if (state === 'tackle') {
       v.body.position.y = 0.42;
       v.body.rotation.x = -0.95;
@@ -615,7 +632,7 @@ export class Player {
     v.shadow.userData.contact.material.opacity = shadowState.contactOpacity;
     const animationDuration = state === 'throwin' ? 0.58
       : state === 'corner' ? 0.48
-        : state === 'goalkick' ? 0.52 : 0.32;
+        : state === 'goalkick' ? 0.52 : state === 'skill' ? 0.72 : 0.32;
     v.updateModel?.(dt, state, speed, {
       progress: this.animTimer > 0
         ? THREE.MathUtils.clamp(1 - this.animTimer / animationDuration, 0, 1)
