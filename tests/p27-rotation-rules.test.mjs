@@ -44,6 +44,11 @@ test('P27 rotation V1 : changements illimités aux arrêts de jeu, sans contrain
   assert.equal(validateRotation({ phase: 'playing', elapsedMatchSeconds: 1200, outgoing, incoming }).code, 'not-a-stoppage');
 });
 
+test('P27 rotation V1 : autorise aussi une rotation pendant la pause après un but', () => {
+  const result = validateRotation({ phase: 'goal', elapsedMatchSeconds: 1200, outgoing: { id: 's1', team: 'blue' }, incoming: { id: 'b1', team: 'blue' } });
+  assert.equal(result.ok, true);
+});
+
 test('P27 rotation V1 : un joueur sorti attend 10 minutes de temps de match avant de revenir', () => {
   const outgoing = { id: 's1', team: 'blue' };
   const returning = { id: 'b1', team: 'blue', lastSubstitutedOutAt: 1200 };
