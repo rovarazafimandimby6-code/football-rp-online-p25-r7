@@ -42,7 +42,7 @@ export function auditP27World({
       if (player?.playerType === 'system' && player?.contract?.status === 'active' && player.contract.playerId !== player.id) {
         errors.push({ code:'SYSTEM_CONTRACT_PLAYER_MISMATCH', clubId:club.id, playerId:player.id });
       }
-      if (player?.playerType === 'system' && player?.contract?.status === 'active') {
+      if (player?.playerType === 'system' && player?.contract?.status === 'active' && player.contract.type === 'system-roster') {
         const contractId = player.contract.id;
         if (!safeText(contractId)) {
           errors.push({ code:'SYSTEM_CONTRACT_ID_MISSING', clubId:club.id, playerId:player.id });
