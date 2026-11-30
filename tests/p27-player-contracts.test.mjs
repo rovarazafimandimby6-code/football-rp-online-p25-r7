@@ -243,3 +243,24 @@ test('P27 contrats : annule la modification du terme et le renouvellement si la 
  assert.equal(renewed.reason,'contract-persistence-failed');
  assert.deepEqual(player.contract,beforeRenewal);
 });
+
+
+test('P27 contrats : restaure une décision de non-renouvellement si sa sauvegarde échoue',()=>{
+ const storage={getItem:()=>null,setItem:()=>{throw new Error('storage unavailable');}};
+ const manager=new ClubManager(undefined,storage,'p27-renewal-decision-rollback');
+ const club=manager.clubs.get('antananarivo-fc');
+ const player=club.roster.find(item=>item.playerType==='system');
+ assert.ok(player);
+ player.age=36;
+ player.rating=Math.max(1,club.rating-20);
+ player.loyalty={clubLoyalty:10,transferWillingness:90,departurePolicy:'ambitious'};
+ const signedAt=Date.UTC(2031,0,1);
+ player.contract=createContractTerm(player.contract,{signedAt,durationWeeks:4}).contract;
+ const original={...player.contract};
+ const result=manager.processSystemContractRenewals({
+  now:signedAt+1,weeklyWageBudgets:{[club.id]:1000000}
+ });
+ assert.equal(result.ok,false);
+ assert.equal(result.reason,'contract-persistence-failed');
+ assert.deepEqual(player.contract,original);
+});
