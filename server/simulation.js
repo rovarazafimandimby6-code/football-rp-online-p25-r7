@@ -238,6 +238,24 @@ export function stepRoomSimulation(room, dt) {
     if (room.stoppageMs === 0) prepareBallRestart(room);
     return;
   }
+  // Une reprise préparée reste immobile jusqu'au geste du tireur :
+  // aucun joueur ne peut emporter le ballon avant la remise en jeu.
+  const preparedRestart = room.stoppageRestart;
+  if (preparedRestart?.status === 'ready' &&
+      preparedRestart.takerId && room.ball.ownerId === preparedRestart.takerId) {
+    for (const player of room.players.values()) {
+      player.input = { x: 0, z: 0, sprint: false };
+      player.vx = 0;
+      player.vz = 0;
+    }
+    room.ball.x = preparedRestart.x;
+    room.ball.y = FIELD.ballRadius;
+    room.ball.z = preparedRestart.z;
+    room.ball.vx = 0;
+    room.ball.vy = 0;
+    room.ball.vz = 0;
+    return;
+  }
   const players = [...room.players.values()].filter(p => p.isOnPitch !== false && (p.connected || p.aiControlled));
   for (const p of players) {
     const speed = p.aiControlled ? 4.6 : (p.input.sprint ? 7.2 : 5.2);
