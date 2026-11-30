@@ -2,6 +2,7 @@ import { gaitProfile, kickingSide } from './animation-tuning.js';
 import * as THREE from 'three';
 import { KIT_PALETTES } from './player-profile.js';
 import { mountHumanoidPlayer } from './player-models.js';
+import { resolveGroundShadow } from './player-shadow.js';
 
 /**
  * Fabrique de personnage humanoïde articulé 3D (prête pour remplacement GLB/GLTF futur).
@@ -44,13 +45,29 @@ export function createPlayerVisual({ team, isGK, number, appearance = null }) {
   const matBootLace = new THREE.MeshStandardMaterial({ color: 0xcbd2da, roughness: 0.8 });
   const matSeam = new THREE.MeshStandardMaterial({ color: goalkeeperPalette ? goalkeeperPalette.accent : (team === 'blue' ? 0x9fc7ff : 0xffb8ad), roughness: 0.9 });
 
-  // Ombre ronde au sol (légère et toujours visible)
-  const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.55, 16),
-    new THREE.MeshBasicMaterial({ color: 0x05140a, transparent: true, opacity: 0.36, depthWrite: false })
+  // Ombre de contact en deux couches : visible même lorsque les ombres GPU sont désactivées.
+  const shadow = new THREE.Group();
+  shadow.name = 'player-ground-shadow';
+  shadow.position.set(-0.055, 0.026, -0.075);
+  const ambientShadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.72, 24),
+    new THREE.MeshBasicMaterial({ color: 0x07110b, transparent: true, opacity: 0.105, depthWrite: false, toneMapped: false })
   );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.022;
+  ambientShadow.name = 'player-shadow-soft';
+  ambientShadow.rotation.x = -Math.PI / 2;
+  ambientShadow.scale.set(1.22, 0.72, 1);
+  ambientShadow.renderOrder = 1;
+  const contactShadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.48, 24),
+    new THREE.MeshBasicMaterial({ color: 0x030906, transparent: true, opacity: 0.24, depthWrite: false, toneMapped: false })
+  );
+  contactShadow.name = 'player-shadow-contact';
+  contactShadow.rotation.x = -Math.PI / 2;
+  contactShadow.scale.set(1.12, 0.68, 1);
+  contactShadow.renderOrder = 2;
+  shadow.add(ambientShadow, contactShadow);
+  shadow.userData.ambient = ambientShadow;
+  shadow.userData.contact = contactShadow;
   root.add(shadow);
 
   // Anneau d'indicateur du joueur contrôlé
@@ -591,6 +608,11 @@ export class Player {
       node.rotation.y = previousPose[index].rotation.y + (targetRotation.y - previousPose[index].rotation.y) * blend;
       node.rotation.z = previousPose[index].rotation.z + (targetRotation.z - previousPose[index].rotation.z) * blend;
     });
+    const shadowState = resolveGroundShadow(v.body.position.y, state);
+    v.shadow.scale.set(shadowState.scaleX, shadowState.scaleZ, 1);
+    v.shadow.position.set(shadowState.offsetX, 0.026, shadowState.offsetZ);
+    v.shadow.userData.ambient.material.opacity = shadowState.ambientOpacity;
+    v.shadow.userData.contact.material.opacity = shadowState.contactOpacity;
     const animationDuration = state === 'throwin' ? 0.58
       : state === 'corner' ? 0.48
         : state === 'goalkick' ? 0.52 : 0.32;
