@@ -77,6 +77,7 @@ export class RoomManager {
     this.competitionStore = competitionStore;
     this.rooms = new Map();
     this.teamVoiceSignals = new Map();
+    this.teamVoiceSignalRates = new Map();
     this.lastCheckpointAt = new Map();
     this.restoreCheckpoints();
   }
@@ -569,6 +570,18 @@ export class RoomManager {
     try { serialized = JSON.stringify(signal); } catch { throw new Error('VOICE_SIGNAL_INVALID'); }
     if (serialized.length > 8_000) throw new Error('VOICE_SIGNAL_TOO_LARGE');
     const now = this.now();
+    // ICE negotiation can legitimately emit a burst of candidates, but a
+    // single client must not be able to flood every teammate's signal queue.
+    for (const [key, timestamps] of this.teamVoiceSignalRates) {
+      const recent = timestamps.filter(at => now - at <= 10_000);
+      if (recent.length) this.teamVoiceSignalRates.set(key, recent);
+      else this.teamVoiceSignalRates.delete(key);
+    }
+    const rateKey = `${room.id}:${player.id}`;
+    const recentSignals = this.teamVoiceSignalRates.get(rateKey) || [];
+    if (recentSignals.length >= 80) throw new Error('VOICE_SIGNAL_RATE_LIMITED');
+    recentSignals.push(now);
+    this.teamVoiceSignalRates.set(rateKey, recentSignals);
     const queue = this.teamVoiceSignals.get(target.id) || [];
     const active = queue.filter(item => now - item.at <= 15_000 && item.roomId === room.id);
     active.push({ roomId: room.id, fromId: player.id, type, signal: JSON.parse(serialized), at: now });
