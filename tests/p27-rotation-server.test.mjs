@@ -43,6 +43,49 @@ test('P27 reprise serveur : un bot tireur de touche passe à un partenaire au li
   assert.ok(room.events.some(event => event.type === 'restart-taken' && event.playerId === taker.id));
 });
 
+test('P27 reprises serveur : les bots exécutent un corner et un six mètres par une passe', () => {
+  for (const restartType of ['corner', 'goal-kick']) {
+    const manager = new RoomManager();
+    const created = manager.create();
+    manager.join(created.id, { displayName: 'Joueur test', preferredTeam: 'blue' });
+    const room = manager.rooms.get(created.id);
+    const taker = [...room.players.values()].find(player =>
+      player.team === 'blue' &&
+      player.isBot &&
+      player.isOnPitch !== false &&
+      (restartType === 'goal-kick' ? player.role === 'GK' : player.role !== 'GK')
+    );
+    assert.ok(taker, `tireur disponible pour ${restartType}`);
+    if (restartType === 'corner') taker.role = 'FWD';
+    taker.x = restartType === 'corner' ? 27.2 : -23;
+    taker.z = restartType === 'corner' ? 16.2 : 0;
+    taker.facing = restartType === 'corner' ? -Math.PI / 4 : Math.PI / 2;
+    room.ball.ownerId = taker.id;
+    room.ball.x = taker.x;
+    room.ball.z = taker.z;
+    room.stoppageRestart = {
+      type: restartType,
+      team: 'blue',
+      status: 'ready',
+      takerId: taker.id,
+      x: taker.x,
+      z: taker.z,
+    };
+
+    manager.updateBots(room);
+
+    assert.equal(room.stoppageRestart.status, 'taken');
+    assert.equal(room.stoppageRestart.action, 'pass');
+    assert.equal(room.ball.ownerId, null);
+    assert.ok(room.ball.vy > 2);
+    assert.ok(room.events.some(event =>
+      event.type === 'restart-taken' &&
+      event.restartType === restartType &&
+      event.playerId === taker.id
+    ));
+  }
+});
+
 test('P27 rotations serveur : applique les 10 minutes sur le chronomètre virtuel du match', () => {
   const manager = new RoomManager();
   const created = manager.create();
