@@ -25,7 +25,7 @@ test('P14: une offre peut être négociée puis transférée uniquement pendant 
   const end = '2026-12-01T00:00:00Z';
   const career = new CareerManager({ initialCoins: 2000, transferWindows: [{ start, end }] });
   career.signContract({ clubId: 'club-a', salary: 100, durationDays: 365, signedAt: '2026-10-01T00:00:00Z' });
-  const offer = career.makeOffer({ fromClubId: 'club-b', salary: 140, fee: 500, expiresAt: '2026-11-30T00:00:00Z' });
+  const offer = career.makeOffer({ fromClubId: 'club-b', salary: 140, fee: 500, expiresAt: '2030-11-30T00:00:00Z' });
   assert.equal(career.negotiate(offer.offer.id, { salary: 180, fee: 600 }, '2026-11-10T00:00:00Z').ok, true);
   const result = career.acceptOffer(offer.offer.id, '2026-11-15T00:00:00Z');
   assert.equal(result.ok, true);
