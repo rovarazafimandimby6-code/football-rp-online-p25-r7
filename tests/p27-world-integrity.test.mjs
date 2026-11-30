@@ -750,6 +750,43 @@ test('P27 intégrité financière : signale aussi les catalogues de budgets et c
  assert.ok(result.warnings.some(item=>item.code==='FINANCE_ACCOUNT_CATALOGUE_SIZE_MISMATCH'&&item.actual===0));
 });
 
+test('P27 intégrité financière : identifie le club précis dont le budget mercato manque',()=>{
+ const input=cleanWorld();
+ input.transferState.clubs=[{id:'club-a',budget:500000}];
+ const result=auditP27World(input);
+ assert.ok(result.warnings.some(item=>item.code==='TRANSFER_BUDGET_CLUB_MISSING'&&item.clubId==='club-b'));
+ assert.ok(!result.errors.some(item=>item.code==='TRANSFER_CLUB_MISSING'&&item.clubId==='club-b'));
+});
+
+test('P27 intégrité financière : identifie chaque compte de club manquant sans confondre les soldes',()=>{
+ const input=cleanWorld();
+ input.financeAccounts=[{clubId:'club-a',openingBalance:100,balance:90,entries:[
+  {id:'wage-1',category:'wages',amount:10,direction:'expense',createdAt:1000}
+ ]}];
+ const result=auditP27World(input);
+ assert.ok(result.warnings.some(item=>item.code==='FINANCE_ACCOUNT_CLUB_MISSING'&&item.clubId==='club-b'));
+ assert.equal(result.counts.financeBalanceTotal,90);
+});
+
+test('P27 intégrité financière : détecte les comptes dupliqués même si un autre club est absent',()=>{
+ const input=cleanWorld();
+ input.financeAccounts=[
+  {clubId:'club-a',openingBalance:100,balance:100,entries:[]},
+  {clubId:'club-a',openingBalance:50,balance:50,entries:[]}
+ ];
+ const result=auditP27World(input);
+ assert.ok(result.errors.some(item=>item.code==='FINANCE_ACCOUNT_DUPLICATE'&&item.clubId==='club-a'));
+ assert.ok(result.warnings.some(item=>item.code==='FINANCE_ACCOUNT_CLUB_MISSING'&&item.clubId==='club-b'));
+});
+
+test('P27 intégrité financière : signale les budgets manquants par club sans imposer de réparation automatique',()=>{
+ const input=cleanWorld();
+ input.transferState.clubs=[];
+ const result=auditP27World(input);
+ assert.deepEqual(result.warnings.filter(item=>item.code==='TRANSFER_BUDGET_CLUB_MISSING').map(item=>item.clubId).sort(),['club-a','club-b']);
+ assert.equal(result.ok,true);
+});
+
 test('P27 intégrité financière : distingue explicitement budget mercato et solde comptable',()=>{
  const input=cleanWorld();
  input.transferState.clubs=[
