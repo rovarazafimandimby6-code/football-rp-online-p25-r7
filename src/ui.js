@@ -36,6 +36,36 @@ export class UIManager {
     this.cameraToggleButton.hidden = callbacks.isOnline !== true;
     this.cameraToggleButton.addEventListener('click', () => callbacks.onToggleCamera?.(), this.listenerOptions);
     document.getElementById('match-top-actions')?.appendChild(this.cameraToggleButton);
+    this.voiceButton = document.createElement('button');
+    this.voiceButton.type = 'button';
+    this.voiceButton.id = 'team-voice-ptt';
+    this.voiceButton.textContent = '🔊';
+    this.voiceButton.setAttribute('aria-label', 'Maintenir pour parler à votre équipe');
+    this.voiceButton.title = 'Maintenir pour parler à votre équipe';
+    this.voiceButton.hidden = callbacks.isOnline !== true;
+    this.voiceButton.style.cssText = 'width:42px;height:42px;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(8,13,20,.88);color:#fff;font:700 18px system-ui,sans-serif;touch-action:none;';
+    this.voiceButton.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      this.voiceButton.setPointerCapture?.(event.pointerId);
+      this.voiceButton.textContent = '🎙';
+      this.voiceButton.style.background = '#a52e35';
+      Promise.resolve(callbacks.onVoiceStart?.()).catch(() => {
+        this.voiceButton.textContent = '🔊';
+        this.voiceButton.style.background = 'rgba(8,13,20,.88)';
+      });
+    }, this.listenerOptions);
+    const stopVoice = () => {
+      if (!this.voiceButton) return;
+      this.voiceButton.textContent = '🔊';
+      this.voiceButton.style.background = 'rgba(8,13,20,.88)';
+      callbacks.onVoiceStop?.();
+    };
+    this.voiceButton.addEventListener('pointerup', stopVoice, this.listenerOptions);
+    this.voiceButton.addEventListener('pointercancel', stopVoice, this.listenerOptions);
+    this.voiceButton.addEventListener('lostpointercapture', stopVoice, this.listenerOptions);
+    window.addEventListener('pointerup', stopVoice, this.listenerOptions);
+    this.voiceButton.addEventListener('contextmenu', event => event.preventDefault(), this.listenerOptions);
+    document.getElementById('match-top-actions')?.appendChild(this.voiceButton);
     this.pauseActionsEl = document.createElement('div');
     this.pauseActionsEl.className = 'pause-actions';
     this.overlay.querySelector('.overlay-card')?.appendChild(this.pauseActionsEl);
