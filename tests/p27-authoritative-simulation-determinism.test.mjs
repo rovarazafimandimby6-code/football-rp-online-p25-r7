@@ -87,3 +87,29 @@ test("P27 authoritative simulation kernel clamps oversized frame deltas consiste
   stepRoomSimulation(bounded, 0.05);
   assert.deepEqual(oversized, bounded);
 });
+
+
+test("P27 simulation : une sortie latérale déclenche une touche et un arrêt exploitable", () => {
+  const room = makeRoom();
+  room.ball = { ...room.ball, x: 0, y: 0.36, z: 17.9, vx: 0, vy: 0, vz: 12, ownerId: null, lastTouchTeam: "blue" };
+  stepRoomSimulation(room, 1 / 30);
+  const event = room.events.find(item => item.type === "ball-out");
+  assert.equal(event?.restartType, "throw-in");
+  assert.equal(event?.restartTeam, "red");
+  assert.ok(room.stoppageMs > 0);
+  assert.equal(room.stoppageRestart?.type, "throw-in");
+});
+
+test("P27 simulation : une sortie derrière la ligne produit corner ou six mètres selon le dernier toucher", () => {
+  const corner = makeRoom();
+  corner.ball = { ...corner.ball, x: 28.9, y: 0.36, z: 0, vx: 12, vy: 0, vz: 0, ownerId: null, lastTouchTeam: "red" };
+  stepRoomSimulation(corner, 1 / 30);
+  assert.equal(corner.events.find(item => item.type === "ball-out")?.restartType, "corner");
+  assert.equal(corner.events.find(item => item.type === "ball-out")?.restartTeam, "blue");
+
+  const goalKick = makeRoom();
+  goalKick.ball = { ...goalKick.ball, x: 28.9, y: 0.36, z: 0, vx: 12, vy: 0, vz: 0, ownerId: null, lastTouchTeam: "blue" };
+  stepRoomSimulation(goalKick, 1 / 30);
+  assert.equal(goalKick.events.find(item => item.type === "ball-out")?.restartType, "goal-kick");
+  assert.equal(goalKick.events.find(item => item.type === "ball-out")?.restartTeam, "red");
+});
