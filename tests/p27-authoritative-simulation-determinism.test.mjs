@@ -473,4 +473,6 @@ test("P27 passe après reprise : une interception adverse consomme la passe sans
   assert.ok(room.events.some(event =>
     event.type === "pass-intercepted" && event.passerId === passer.id && event.playerId === opponent.id
   ));
+  assert.equal(opponent.stats.interceptions, 1,
+    "l'interception d'une passe de reprise doit alimenter les statistiques du défenseur");
 });
