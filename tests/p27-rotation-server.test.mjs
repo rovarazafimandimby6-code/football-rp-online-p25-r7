@@ -23,6 +23,25 @@ test('P27 rotations serveur : un joueur authentifié fait entrer un réserviste 
   assert.equal([...room.players.values()].filter(player => player.team === joined.team && player.isOnPitch !== false).length, 5);
 });
 
+test('P27 reprise serveur : un bot tireur de touche passe à un partenaire au lieu de tirer', () => {
+  const manager = new RoomManager();
+  const created = manager.create();
+  const room = manager.rooms.get(created.id);
+  const taker = [...room.players.values()].find(player => player.team === 'blue' && player.isBot && player.isOnPitch !== false && player.role !== 'GK');
+  assert.ok(taker);
+  taker.role = 'FWD';
+  taker.x = 18;
+  taker.z = 0;
+  room.ball.ownerId = taker.id;
+  room.ball.x = taker.x;
+  room.ball.z = taker.z;
+  room.stoppageRestart = { type: 'throw-in', team: 'blue', status: 'ready', takerId: taker.id, x: 18, z: 16 };
+  manager.updateBots(room);
+  assert.equal(room.stoppageRestart.status, 'taken');
+  assert.equal(room.stoppageRestart.action, 'pass');
+  assert.ok(room.events.some(event => event.type === 'restart-taken' && event.playerId === taker.id));
+});
+
 test('P27 rotations serveur : applique les 10 minutes sur le chronomètre virtuel du match', () => {
   const manager = new RoomManager();
   const created = manager.create();
