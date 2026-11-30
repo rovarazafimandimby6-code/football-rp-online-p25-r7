@@ -53,6 +53,14 @@ export function auditP27World({
             (contract.salary !== undefined && contract.salary !== wage) ||
             (contract.weeklyWage !== undefined && contract.weeklyWage !== wage)))
           errors.push({ code:'SYSTEM_CONTRACT_WAGE_INVALID', clubId:club.id, playerId:player.id });
+        if (contract.clubJoinedAt !== undefined) {
+          const joinedAt = Date.parse(contract.clubJoinedAt || '');
+          const transferredAt = contract.transferredAt === undefined ? null : Date.parse(contract.transferredAt || '');
+          if (!Number.isFinite(joinedAt) || joinedAt < 0)
+            errors.push({ code:'SYSTEM_CONTRACT_CLUB_JOIN_DATE_INVALID', clubId:club.id, playerId:player.id });
+          else if (contract.transferredAt !== undefined && (!Number.isFinite(transferredAt) || transferredAt !== joinedAt))
+            errors.push({ code:'SYSTEM_CONTRACT_TRANSFER_DATE_MISMATCH', clubId:club.id, playerId:player.id });
+        }
         const hasTerm = contract.durationWeeks !== undefined || contract.expiresAt !== undefined;
         if (hasTerm) {
           const signedAt = Date.parse(contract.signedAt || '');
