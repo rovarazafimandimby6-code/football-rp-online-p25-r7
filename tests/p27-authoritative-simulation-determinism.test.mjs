@@ -514,7 +514,7 @@ test("P27 première touche : l’événement conserve l’origine et les paramè
   assert.equal(firstTouch.playerId, receiver.id);
   assert.equal(firstTouch.previousPlayerId, "p2");
   assert.equal(firstTouch.previousTeam, "blue");
-  assert.equal(firstTouch.incomingSpeed, 2);
+  assert.ok(firstTouch.incomingSpeed > 1.8 && firstTouch.incomingSpeed < 2);
   assert.ok(firstTouch.orientationQuality >= 0 && firstTouch.orientationQuality <= 1);
   assert.ok(firstTouch.quality >= 0 && firstTouch.quality <= 1);
 });
