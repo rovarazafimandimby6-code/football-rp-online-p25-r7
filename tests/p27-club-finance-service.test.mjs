@@ -411,3 +411,23 @@ test('P27 paie système : bloque un doublon d’identifiant de contrat avant tou
   assert.equal(service.payrollSchedule[club.id],start);
  } finally {rmSync(directory,{recursive:true,force:true});}
 });
+
+
+test('P27 journal financier : refuse les identifiants dupliqués dans les transferts et salaires',()=>{
+ const f=setup();
+ try {
+  const validTransfer={id:'transfer-duplicate',fromClubId:DEFAULT_CLUBS[0].id,toClubId:DEFAULT_CLUBS[1].id,fee:100,debitPosted:false,creditPosted:false};
+  const validWage={id:'wage-duplicate',clubId:DEFAULT_CLUBS[0].id,amount:100,posted:false};
+  const cases=[
+   {transfers:[validTransfer,{...validTransfer}],playerWages:[]},
+   {transfers:[],playerWages:[validWage,{...validWage}]}
+  ];
+  for(const journal of cases) {
+   writeFileSync(path.join(f.directory,'transfer-finance-journal.json'),JSON.stringify({version:1,...journal}));
+   assert.throws(
+    ()=>new JsonClubFinanceService(f.directory,{clubs:DEFAULT_CLUBS,transferStore:f.transferStore}),
+    /TRANSFER_FINANCE_JOURNAL_CORRUPT/
+   );
+  }
+ } finally {f.cleanup();}
+});
