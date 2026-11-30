@@ -9,9 +9,16 @@ export function firstTouchRetention(player, ballSpeed, approach = 0) {
   return clamp(0.035 + (100 - control) / 100 * 0.22 + speedPenalty + bodyPenalty, 0.025, 0.82);
 }
 
-export function dribbleLead(player, speed = 0) {
+export function dribbleLead(player, speed = 0, sprinting = false) {
   const control = attr(player, 'control');
-  return clamp(0.48 + control / 100 * 0.38 + Math.max(0, speed) * 0.018, 0.48, 1.12);
+  const base = 0.48 + control / 100 * 0.38 + Math.max(0, speed) * 0.018;
+  if (!sprinting) return clamp(base, 0.48, 1.12);
+  // En sprint, le porteur pousse davantage le ballon devant lui.
+  // Le bonus varie selon le poste et le contrôle technique : un attaquant
+  // peut attaquer l'espace, tandis qu'un gardien garde une conduite prudente.
+  const roleLead = { GK: 0.14, DEF: 0.24, MID: 0.30, FWD: 0.36 }[player?.role] ?? 0.28;
+  const controlFactor = 1.15 - control / 200;
+  return clamp(base + roleLead * controlFactor, 0.55, 1.58);
 }
 
 /** Alternating foot-to-ball touch offsets for a controlled dribble. */

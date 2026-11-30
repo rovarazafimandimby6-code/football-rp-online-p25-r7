@@ -1,4 +1,5 @@
 import { classifyTackle } from '../src/referee.js';
+import { dribbleLead } from '../src/gameplay-tuning.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const FIELD = Object.freeze({ halfLength: 28, halfWidth: 17, goalHalfWidth: 3.3, goalHeight: 2.4, ballRadius: 0.36, playerRadius: 0.62 });
@@ -352,7 +353,8 @@ export function stepRoomSimulation(room, dt) {
   const ball = room.ball;
   const owner = ball.ownerId ? room.players.get(ball.ownerId) : null;
   if (owner && owner.isOnPitch !== false && (owner.connected || owner.aiControlled)) {
-    const lead = 0.92;
+    const ownerSpeed = Math.hypot(owner.vx || 0, owner.vz || 0);
+    const lead = dribbleLead(owner, ownerSpeed, owner.input?.sprint === true);
     ball.x = owner.x + Math.sin(owner.facing) * lead;
     ball.z = owner.z + Math.cos(owner.facing) * lead;
     ball.y = FIELD.ballRadius;

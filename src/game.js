@@ -843,6 +843,7 @@ export class Game {
     this.controls.setRole(p.role);
     const mv = this.controls.getMoveVector();
     const sprinting = this.controls.isSprinting() && p.stamina > 0.08 && mv.mag > 0.15;
+    p.dribbleSprintHeld = this.ball.owner === p && sprinting;
 
     updateStamina(p, dt, { sprinting, effort: this.ball.owner === p ? 1.08 : 1, endurance: p.attributes?.stamina ?? 50 });
     const staminaFactor = staminaSpeedFactor(p.stamina);

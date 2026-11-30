@@ -17,10 +17,13 @@ export class PhysicsEngine {
       p.dribblePhase = (p.dribblePhase || 0) + dt * Math.max(3, Math.hypot(p.vel.x, p.vel.z) * 0.9);
       const speed = Math.hypot(p.vel.x, p.vel.z);
       const touchOffset = dribbleTouchOffset(p, p.dribblePhase, speed);
-      const lead = dribbleLead(p, speed) + touchOffset.forward;
+      const sprintingWithBall = p.dribbleSprintHeld === true;
+      const lead = dribbleLead(p, speed, sprintingWithBall) + touchOffset.forward;
       const targetX = p.pos.x + fx * lead + Math.cos(p.facing) * touchOffset.lateral;
       const targetZ = p.pos.z + fz * lead - Math.sin(p.facing) * touchOffset.lateral;
-      const touch = Math.min(1, dt * (p.role === 'GK' ? 15 : 13));
+      // En sprint, le ballon reste devant le porteur avec des touches moins fréquentes.
+      const touchRate = sprintingWithBall ? (p.role === 'GK' ? 11 : 9.5) : (p.role === 'GK' ? 15 : 13);
+      const touch = Math.min(1, dt * touchRate);
       ball.pos.x += (targetX - ball.pos.x) * touch;
       ball.pos.z += (targetZ - ball.pos.z) * touch;
       ball.pos.y = PITCH.BALL_R;
