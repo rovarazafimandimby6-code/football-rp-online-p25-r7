@@ -691,9 +691,6 @@ export class RoomManager {
       }
       if (room.phase === 'playing') {
         room.updatedAt = now;
-        // Process requests already queued before the ball went out, not only
-        // requests submitted after the stoppage began.
-        if (room.goalPauseMs > 0 || room.stoppageMs > 0) this.processRotationRequests(room);
         if (room.goalPauseMs <= 0 && room.stoppageMs <= 0) this.updateBots(room);
         if (room.goalPauseMs <= 0 && room.stoppageMs <= 0) this.captureReplayFrame(room);
         const scoreBeforeStep = { ...room.score };
