@@ -157,6 +157,21 @@ test("P27 simulation : la première passe du tireur valide la reprise et clôt s
   ));
 });
 
+test("P27 simulation : une touche utilise un lancer haut et refuse le tir direct", () => {
+  const room = makeRoom();
+  const taker = room.players.get("p2");
+  taker.facing = Math.PI;
+  room.stoppageRestart = { type: "throw-in", team: "blue", status: "ready", takerId: taker.id };
+  room.ball.ownerId = taker.id;
+  assert.equal(applyPlayerAction(room, taker, "shoot", 1_000), false);
+  assert.equal(applyPlayerAction(room, taker, "pass", 1_000), true);
+  assert.equal(room.ball.ownerId, null);
+  assert.ok(room.ball.vy > 2.5);
+  assert.ok(room.ball.vz < -9);
+  assert.equal(room.stoppageRestart.status, "taken");
+  assert.equal(room.stoppageRestart.action, "pass");
+});
+
 test("P27 simulation : un nouveau coup d'envoi efface la reprise précédente", () => {
   const room = makeRoom();
   room.stoppageMs = 0;
