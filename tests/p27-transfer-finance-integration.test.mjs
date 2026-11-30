@@ -51,3 +51,35 @@ test('P27 mercato-finances : un transfert accepté est réconcilié et audité a
   assert.equal(restoredAudit.ok,true,JSON.stringify(restoredAudit.errors));
  } finally { rmSync(directory,{recursive:true,force:true}); }
 });
+
+
+test('P27 audit financier : détecte une écriture de transfert orpheline sans journal',()=>{
+ const directory=mkdtempSync(path.join(os.tmpdir(),'p27-finance-orphan-audit-'));
+ try {
+  const from=DEFAULT_CLUBS[0],to=DEFAULT_CLUBS[1];
+  const finance=new JsonClubFinanceService(directory,{clubs:DEFAULT_CLUBS});
+  assert.equal(finance.store.post(from.id,{id:'transfer-fee-out-orphan',category:'transfer-expense',amount:100,direction:'expense',createdAt:1000,referenceId:'orphan'}).ok,true);
+  const result=auditP27World({clubs:DEFAULT_CLUBS.map(club=>({...club,roster:[]})),
+   financeAccounts:finance.store.listAccounts(),financeJournal:finance.transferJournal,expectedClubCount:156});
+  assert.ok(result.errors.some(item=>item.code==='TRANSFER_FINANCE_ORPHAN_DEBIT_ENTRY'&&item.eventId==='orphan'));
+ } finally {rmSync(directory,{recursive:true,force:true});}
+});
+
+test('P27 audit financier : détecte un journal dont la date et la référence ne correspondent pas au grand livre',()=>{
+ const directory=mkdtempSync(path.join(os.tmpdir(),'p27-finance-reference-audit-'));
+ try {
+  const from=DEFAULT_CLUBS[0],to=DEFAULT_CLUBS[1],at=Date.UTC(2027,0,15);
+  const transferStore={state:{events:[{id:'audit-transfer-date',type:'transfer',fromClubId:from.id,toClubId:to.id,fee:500,at}],careers:[]}};
+  const finance=new JsonClubFinanceService(directory,{clubs:DEFAULT_CLUBS,transferStore,now:()=>at});
+  assert.equal(finance.syncRecordedTransferFees().ok,true);
+  finance.transferJournal.transfers[0].createdAt=at+1;
+  const debit=finance.store.getAccount(from.id).entries.find(item=>item.id==='transfer-fee-out-audit-transfer-date');
+  debit.referenceId='wrong-reference';
+  const result=auditP27World({clubs:DEFAULT_CLUBS.map(club=>({...club,roster:[]})),
+   transferState:transferStore.state,financeAccounts:finance.store.listAccounts(),
+   financeJournal:finance.transferJournal,expectedClubCount:156});
+  assert.ok(result.errors.some(item=>item.code==='TRANSFER_FINANCE_JOURNAL_DATE_MISMATCH'));
+  assert.ok(result.errors.some(item=>item.code==='TRANSFER_FINANCE_DEBIT_REFERENCE_MISMATCH'));
+  assert.ok(result.errors.some(item=>item.code==='TRANSFER_FINANCE_DEBIT_DATE_MISMATCH'));
+ } finally {rmSync(directory,{recursive:true,force:true});}
+});
