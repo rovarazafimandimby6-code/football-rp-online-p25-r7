@@ -159,6 +159,9 @@ export class OnlineMatchBridge {
           player.triggerAnim?.(animation, duration);
           restartTakers.add(event.playerId);
         }
+      } else if (event?.type === 'first-touch' && event.playerId) {
+        const receiver = this.remoteIds.get(event.playerId);
+        receiver?.triggerAnim?.('control', 0.22);
       } else if (['pass', 'shoot', 'tackle'].includes(event?.type) && event.playerId) {
         // L'événement pass associé à une reprise ne doit pas écraser sa gestuelle dédiée,
         // même si le serveur le transmet dans une mise à jour réseau distincte.
