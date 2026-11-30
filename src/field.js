@@ -3,6 +3,25 @@ import * as THREE from 'three';
 export { PITCH } from './pitch.js';
 import { PITCH } from './pitch.js';
 
+function createGroundBlobShadow(width, depth, opacity = 0.2) {
+  const mesh = new THREE.Mesh(
+    new THREE.CircleGeometry(1, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0x07110b,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      toneMapped: false
+    })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.scale.set(width, depth, 1);
+  mesh.position.y = 0.024;
+  mesh.renderOrder = 1;
+  mesh.userData.isGroundShadow = true;
+  return mesh;
+}
+
 function createGrassTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
@@ -191,12 +210,15 @@ export class FieldBuilder {
     for (const [x, z, colorIndex] of [[-PITCH.HALF_L,-PITCH.HALF_W,0],[-PITCH.HALF_L,PITCH.HALF_W,1],[PITCH.HALF_L,-PITCH.HALF_W,1],[PITCH.HALF_L,PITCH.HALF_W,0]]) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.35, 6), poleMat);
       pole.position.set(x, 0.675, z);
+      // Ombre fixe du mât et du fanion, décalée dans le sens opposé à la lumière.
+      const flagShadow = createGroundBlobShadow(0.22, 0.78, 0.16);
+      flagShadow.position.set(x - 0.38, 0.024, z - 0.42);
       const flagPivot = new THREE.Group();
       flagPivot.position.set(x, 1.27, z);
       const flag = new THREE.Mesh(flagGeo, flagMats[colorIndex]);
       flagPivot.add(flag);
       this.cornerFlags.push({ pivot: flagPivot, phase: this.cornerFlags.length * 1.7 });
-      this.group.add(pole, flagPivot);
+      this.group.add(flagShadow, pole, flagPivot);
     }
   }
 
@@ -276,6 +298,17 @@ export class FieldBuilder {
     const hw = PITCH.GOAL_W / 2;
     const h = PITCH.GOAL_H;
 
+    // Ombres statiques douces des montants, de la barre et du cadre arrière.
+    // Leur projection est volontairement légère : elle complète les ombres GPU
+    // sans imposer de shadow map sur les téléphones d'entrée de gamme.
+    const frameShadow = createGroundBlobShadow(PITCH.GOAL_W + 0.9, PITCH.GOAL_D + 1.25, 0.19);
+    frameShadow.position.set(xLine - 0.62, 0.024, -0.34);
+    frameShadow.rotation.z = side < 0 ? -0.08 : 0.08;
+    const leftFootShadow = createGroundBlobShadow(0.2, 0.95, 0.22);
+    leftFootShadow.position.set(xLine - 0.46, 0.025, -hw);
+    const rightFootShadow = createGroundBlobShadow(0.2, 0.95, 0.22);
+    rightFootShadow.position.set(xLine - 0.46, 0.025, hw);
+
     const postMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const postGeo = new THREE.CylinderGeometry(0.085, 0.085, h, 10);
 
@@ -325,7 +358,7 @@ export class FieldBuilder {
     const sideNetR = new THREE.Mesh(new THREE.PlaneGeometry(PITCH.GOAL_D, h), netMat);
     sideNetR.position.set((xLine + xBack) / 2, h / 2, hw);
 
-    g.add(leftPost, rightPost, crossbar, backNet, topNet, sideNetL, sideNetR);
+    g.add(frameShadow, leftFootShadow, rightFootShadow, leftPost, rightPost, crossbar, backNet, topNet, sideNetL, sideNetR);
     this.group.add(g);
   }
 

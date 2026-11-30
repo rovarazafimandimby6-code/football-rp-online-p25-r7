@@ -59,12 +59,26 @@ export class Ball {
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.castShadow = true;
 
-    this.shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(PITCH.BALL_R * 1.15, 14),
-      new THREE.MeshBasicMaterial({ color: 0x041209, transparent: true, opacity: 0.4, depthWrite: false })
+    // Deux couches peu coûteuses : contact net au sol et halo diffus qui
+    // s'élargit/s'atténue lorsque le ballon monte, même sans shadow map GPU.
+    this.shadow = new THREE.Group();
+    this.shadow.name = 'ball-ground-shadow';
+    this.shadow.position.y = 0.026;
+    this.shadowSoft = new THREE.Mesh(
+      new THREE.CircleGeometry(PITCH.BALL_R * 2.35, 18),
+      new THREE.MeshBasicMaterial({ color: 0x07110b, transparent: true, opacity: 0.13, depthWrite: false, toneMapped: false })
     );
-    this.shadow.rotation.x = -Math.PI / 2;
-    this.shadow.position.y = 0.025;
+    this.shadowSoft.name = 'ball-shadow-soft';
+    this.shadowSoft.rotation.x = -Math.PI / 2;
+    this.shadowSoft.renderOrder = 1;
+    this.shadowContact = new THREE.Mesh(
+      new THREE.CircleGeometry(PITCH.BALL_R * 1.12, 18),
+      new THREE.MeshBasicMaterial({ color: 0x030906, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false })
+    );
+    this.shadowContact.name = 'ball-shadow-contact';
+    this.shadowContact.rotation.x = -Math.PI / 2;
+    this.shadowContact.renderOrder = 2;
+    this.shadow.add(this.shadowSoft, this.shadowContact);
 
     scene.add(this.mesh, this.shadow);
   }
@@ -106,9 +120,13 @@ export class Ball {
       this.mesh.rotateOnWorldAxis(axis, angle);
     }
 
-    const hScale = Math.max(0.55, 1 - this.pos.y * 0.12);
-    this.shadow.position.set(this.pos.x, 0.025, this.pos.z);
-    this.shadow.scale.setScalar(hScale);
-    this.shadow.material.opacity = Math.max(0.14, 0.42 - this.pos.y * 0.06);
+    const height = Math.max(PITCH.BALL_R, Number(this.pos.y) || PITCH.BALL_R);
+    const lift = Math.max(0, height - PITCH.BALL_R);
+    const spread = Math.min(1.8, 1 + lift * 0.42);
+    this.shadow.position.set(this.pos.x, 0.026, this.pos.z);
+    this.shadow.scale.set(spread, spread, 1);
+    this.shadowSoft.material.opacity = Math.max(0.035, 0.13 - lift * 0.025);
+    this.shadowContact.scale.setScalar(Math.max(0.62, 1 - lift * 0.16));
+    this.shadowContact.material.opacity = Math.max(0.055, 0.3 - lift * 0.09);
   }
 }
