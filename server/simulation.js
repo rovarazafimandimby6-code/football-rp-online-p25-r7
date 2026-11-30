@@ -113,7 +113,7 @@ function kick(room, player, action, restartType = null) {
   const b = room.ball;
   const forwardX = Math.sin(player.facing);
   const forwardZ = Math.cos(player.facing);
-  const speed = restartType === 'throw-in' ? 9.5 : action === 'shoot' ? 19 : 11;
+  const speed = restartType === 'throw-in' ? 9.5 : restartType === 'corner' ? 14 : restartType === 'goal-kick' ? 16 : action === 'shoot' ? 19 : 11;
   b.ownerId = null;
   // Preserve the previous teammate touch as the potential assist while the current carrier shoots/passes.
   b.lastTouchPlayerId = player.id;
@@ -122,7 +122,7 @@ function kick(room, player, action, restartType = null) {
   if (action === 'shoot') { b.lastShotPlayerId = player.id; b.lastShotTeam = player.team; b.lastShotAt = room.elapsedMs; }
   b.vx = forwardX * speed;
   b.vz = forwardZ * speed;
-  b.vy = restartType === 'throw-in' ? 3.1 : action === 'shoot' ? 2.5 : 0.45;
+  b.vy = restartType === 'throw-in' ? 3.1 : restartType === 'corner' ? 2.8 : restartType === 'goal-kick' ? 2.2 : action === 'shoot' ? 2.5 : 0.45;
 }
 
 export function applyPlayerAction(room, player, action, now) {
