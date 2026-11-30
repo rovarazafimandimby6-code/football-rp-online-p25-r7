@@ -1,6 +1,20 @@
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : lo));
 const attr = (p, key, fallback = 50) => clamp(Number(p?.attributes?.[key] ?? p?.profile?.progression?.attributes?.[key] ?? fallback), 1, 99);
 
+/** Pace rating translated into a visible but bounded movement advantage. */
+export function paceSpeedFactor(playerOrPace = 55) {
+  const raw = typeof playerOrPace === 'number' ? playerOrPace : attr(playerOrPace, 'pace');
+  const pace = clamp(raw, 1, 99);
+  return clamp(0.725 + pace * 0.005, 0.75, 1.22);
+}
+
+/** Higher pace also means a quicker response when accelerating from low speed. */
+export function paceAccelerationRate(playerOrPace = 55) {
+  const raw = typeof playerOrPace === 'number' ? playerOrPace : attr(playerOrPace, 'pace');
+  return clamp(6 + clamp(raw, 1, 99) * 0.11, 6.1, 16.9);
+}
+
+
 /** Skill-driven ball handling shared by human and AI players. */
 export function firstTouchRetention(player, ballSpeed, approach = 0) {
   const control = attr(player, 'control');

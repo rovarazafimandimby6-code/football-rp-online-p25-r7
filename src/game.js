@@ -1,4 +1,4 @@
-import { skillAccuracy, dominantFootFactor, strikeFoot, shotSpin, tackleControlScore, goalkeeperSaveReach } from './gameplay-tuning.js';
+import { skillAccuracy, dominantFootFactor, strikeFoot, shotSpin, tackleControlScore, goalkeeperSaveReach, paceSpeedFactor, paceAccelerationRate } from './gameplay-tuning.js';
 import { classifyTackle } from './referee.js';
 import { chooseSkillMove } from './skill-moves.js';
 import { updateStamina, staminaSpeedFactor } from './stamina.js';
@@ -847,16 +847,16 @@ export class Game {
 
     updateStamina(p, dt, { sprinting, effort: this.ball.owner === p ? 1.08 : 1, endurance: p.attributes?.stamina ?? 50 });
     const staminaFactor = staminaSpeedFactor(p.stamina);
-    const paceValue = Math.max(1, Math.min(99, Number(p.attributes?.pace) || 50));
-    const paceFactor = 0.82 + paceValue / 100 * 0.36;
+    const paceFactor = paceSpeedFactor(p);
+    const accelerationRate = paceAccelerationRate(p);
     const baseSpeed = (this.ball.owner === p ? 8.1 : 8.8) * staminaFactor * paceFactor;
     const maxSpeed = sprinting ? baseSpeed * 1.32 : baseSpeed;
 
     if (mv.mag > 0.08) {
       const tx = mv.x * maxSpeed;
       const tz = mv.z * maxSpeed;
-      p.vel.x += (tx - p.vel.x) * Math.min(1, dt * 12);
-      p.vel.z += (tz - p.vel.z) * Math.min(1, dt * 12);
+      p.vel.x += (tx - p.vel.x) * Math.min(1, dt * accelerationRate);
+      p.vel.z += (tz - p.vel.z) * Math.min(1, dt * accelerationRate);
       p.facing = Math.atan2(mv.x, mv.z);
     } else {
       p.vel.x *= Math.pow(0.02, dt);
