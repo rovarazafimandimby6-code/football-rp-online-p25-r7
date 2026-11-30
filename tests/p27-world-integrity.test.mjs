@@ -920,7 +920,8 @@ test('P27 contrat système : rapproche le dernier renouvellement du terme couran
  input.clubs[0].roster[0].contract={id:'system-contract-player-a',status:'active',type:'system-roster',
   clubId:'club-a',playerId:'player-a',salary:weeklyWage,weeklyWage,
   signedAt:new Date(signedAt).toISOString(),durationWeeks,
-  expiresAt:new Date(previousExpiry+durationWeeks*7*86400000).toISOString(),renewalCount:1,
+  expiresAt:new Date(previousExpiry+durationWeeks*7*86400000).toISOString(),
+  renewedAt:new Date(renewedAt).toISOString(),renewalCount:1,
   termHistory:[{previousExpiresAt:new Date(previousExpiry).toISOString(),
    renewedAt:new Date(previousExpiry-86400000).toISOString(),durationWeeks,weeklyWage}]};
  const result=auditP27World(input);
