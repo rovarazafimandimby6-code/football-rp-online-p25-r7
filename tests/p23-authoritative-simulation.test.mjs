@@ -501,3 +501,39 @@ test('P27 tactique après reprise : un défenseur bot adverse presse la trajecto
     defender.input.z * (projectedZ - defender.z);
   assert.ok(towardReceive > 0, 'le défenseur le plus proche doit fermer la trajectoire de passe');
 });
+
+
+test('P27 synchronisation réseau : la transition ready vers taken et les événements de passe sont diffusés', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const taker = room.players.get(ctx.players[0].playerId);
+  room.stoppageRestart = {
+    type: 'corner', team: taker.team, status: 'ready',
+    takerId: taker.id, x: 27.2, z: 16.2,
+  };
+  room.ball = {
+    ...room.ball, x: 27.2, y: 0.36, z: 16.2,
+    vx: 0, vy: 0, vz: 0, ownerId: taker.id,
+  };
+  const before = ctx.manager.get(room.id);
+  assert.equal(before.stoppageRestart.status, 'ready');
+  const beforeCursor = before.eventCursor;
+  const beforeSequence = before.sequence;
+
+  assert.equal(applyPlayerAction(room, taker, 'pass', ctx.now()), true);
+  const afterAction = ctx.manager.get(room.id);
+  assert.equal(afterAction.stoppageRestart.status, 'taken');
+  assert.equal(afterAction.stoppageRestart.action, 'pass');
+  assert.equal(afterAction.ball.pendingPasserId, taker.id);
+  assert.ok(afterAction.ball.vx > 0);
+
+  ctx.advance(50);
+  const delta = ctx.manager.getDelta(room.id, {
+    afterSequence: beforeSequence,
+    afterEventId: beforeCursor,
+  });
+  assert.ok(delta.changed);
+  assert.equal(delta.state.stoppageRestart.status, 'taken');
+  assert.ok(delta.events.some(event => event.type === 'restart-taken'));
+  assert.ok(delta.events.some(event => event.type === 'pass'));
+});
