@@ -5,6 +5,7 @@ export function auditSeasonTimeline(state) {
   if(!seasons.length)return fail('season-timeline-empty');
   const ids=new Set();
   let activeCount=0;
+  let previousCompletedAt=null;
   for(let index=0;index<seasons.length;index++) {
     const season=seasons[index];
     if(!season?.id||typeof season.id!=='string'||ids.has(season.id))
@@ -20,6 +21,11 @@ export function auditSeasonTimeline(state) {
     }
     if(season.startedAt!==undefined&&(!Number.isSafeInteger(season.startedAt)||season.startedAt<0))
       return fail('season-start-timestamp-invalid',{seasonId:season.id,startedAt:season.startedAt});
+    if(season.startedAt!==undefined&&previousCompletedAt!==null&&season.startedAt<previousCompletedAt)
+      return fail('season-start-precedes-previous-completion',{seasonId:season.id,startedAt:season.startedAt,previousCompletedAt});
+    if(season.status==='completed'&&season.startedAt!==undefined&&season.completedAt<season.startedAt)
+      return fail('season-completion-precedes-start',{seasonId:season.id,startedAt:season.startedAt,completedAt:season.completedAt});
+    if(season.status==='completed')previousCompletedAt=season.completedAt;
   }
   if(activeCount!==1||seasons.at(-1).status!=='active')
     return fail('active-season-count-invalid',{activeCount});
