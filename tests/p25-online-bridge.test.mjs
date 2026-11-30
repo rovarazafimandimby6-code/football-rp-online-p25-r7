@@ -234,7 +234,8 @@ test('P27 replay mobile : la scène rejoue les positions serveur et bloque les c
   const f = fixture();
   const replayModes = [];
   f.controls.setReplayMode = active => { if (replayModes.at(-1) !== active) replayModes.push(active); };
-  const bridge = new OnlineMatchBridge({ ...f, now: () => 1000 });
+  let replayClock = 1000;
+  const bridge = new OnlineMatchBridge({ ...f, now: () => replayClock });
   bridge.bindJoin({ playerId: 'human-1' });
   const startedAt = Date.now() - 1_000;
   bridge.applyState({
@@ -248,10 +249,10 @@ test('P27 replay mobile : la scène rejoue les positions serveur et bloque les c
       id: 'goal-test', type: 'goal', status: 'playing', durationMs: 1_000, startedAt,
       frames: [
         { at: 0, ball: { x: 0, y: 0.36, z: 0 }, players: [
-          { id: 'human-1', x: 0, z: 0, facing: 0 }, { id: 'bot-1', x: -2, z: -2, facing: 0 }
+          { id: 'human-1', x: 0, z: 0, facing: 3.0 }, { id: 'bot-1', x: -2, z: -2, facing: 0 }
         ] },
         { at: 50, ball: { x: 4, y: 0.36, z: 3 }, players: [
-          { id: 'human-1', x: 4, z: 2, facing: 1 }, { id: 'bot-1', x: -4, z: -3, facing: 1 }
+          { id: 'human-1', x: 4, z: 2, facing: -3.0 }, { id: 'bot-1', x: -4, z: -3, facing: 1 }
         ] }
       ]
     }
@@ -259,8 +260,12 @@ test('P27 replay mobile : la scène rejoue les positions serveur et bloque les c
   assert.deepEqual(replayModes, [true]);
   assert.equal(await bridge.sendControls(1000), false);
   assert.equal(f.sent.length, 0);
+  replayClock = 500;
   bridge.renderRemotePlayers(1);
-  assert.equal(f.players.find(player => player.team === 'blue' && player.slotIndex === 0).pos.x, 4);
+  assert.equal(f.players.find(player => player.team === 'blue' && player.slotIndex === 0).pos.x, 2);
+  const replayFacing = f.players.find(player => player.team === 'blue' && player.slotIndex === 0).facing;
+  assert.ok(Math.abs(Math.abs(replayFacing) - Math.PI) < 0.01,
+    'le replay doit interpoler la rotation par le plus court arc');
   assert.equal(f.players.find(player => player.team === 'red' && player.slotIndex === 0).pos.z, -3);
   assert.equal(f.ball.pos.x, 4);
   bridge.applyState({
