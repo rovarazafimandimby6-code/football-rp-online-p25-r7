@@ -635,3 +635,70 @@ test('P27 soutien après reprise : le gardien ne devient pas la cible de récept
   assert.ok(Math.hypot(outfield.input.x, outfield.input.z) > 0,
     'le joueur de champ doit proposer la réception plutôt que le gardien');
 });
+
+
+test('P27 première touche : un ballon lent est amorti et produit un événement de contrôle', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const receiver = room.players.get(ctx.players[0].playerId);
+  for (const player of room.players.values()) {
+    player.input = { x: 0, z: 0, sprint: false };
+    if (player.id !== receiver.id) { player.x = 20; player.z = 12; }
+  }
+  receiver.x = 0.55; receiver.z = 0; receiver.facing = Math.PI / 2;
+  room.ball = {
+    x: 0, y: 0.36, z: 0, vx: 2, vy: 0, vz: 0,
+    ownerId: null, lastTouchTeam: 'red', pendingPasserId: null,
+  };
+  stepRoomSimulation(room, 0.05);
+  assert.equal(room.ball.ownerId, receiver.id);
+  assert.ok(Math.abs(room.ball.vx) < 0.2, 'la première touche doit amortir le ballon lent');
+  const touch = room.events.find(event => event.type === 'first-touch');
+  assert.ok(touch);
+  assert.equal(touch.playerId, receiver.id);
+  assert.ok(touch.quality > 0.7);
+});
+
+test('P27 récupération au tacle : l’historique de possession est actualisé et la passe en cours annulée', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const [a, b] = ctx.players;
+  const tackler = room.players.get(a.playerId);
+  const carrier = room.players.get(b.playerId);
+  tackler.x = 0; tackler.z = 0; tackler.facing = Math.PI / 2;
+  carrier.x = 1.2; carrier.z = 0;
+  room.ball.ownerId = carrier.id;
+  room.ball.lastTouchPlayerId = carrier.id;
+  room.ball.lastTouchTeam = carrier.team;
+  room.ball.pendingPasserId = carrier.id;
+  const result = ctx.manager.submitInput(ctx.room.id, a.token, {
+    x: 1, z: 0, action: 'tackle', sequence: 1,
+  });
+  assert.equal(result.actionAccepted, true);
+  assert.equal(room.ball.ownerId, tackler.id);
+  assert.equal(room.ball.lastTouchPlayerId, tackler.id);
+  assert.equal(room.ball.lastTouchTeam, tackler.team);
+  assert.equal(room.ball.previousTouchPlayerId, carrier.id);
+  assert.equal(room.ball.pendingPasserId, null);
+  const event = room.events.find(item => item.type === 'tackle');
+  assert.equal(event.opponentId, carrier.id);
+});
+
+test('P27 joueurs du système : un tacle réussi est ajouté aux statistiques du bot', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const carrier = room.players.get(ctx.players[0].playerId);
+  const bot = [...room.players.values()].find(player =>
+    player.team !== carrier.team && player.isBot && player.role !== 'GK'
+  );
+  assert.ok(bot);
+  carrier.x = 0; carrier.z = 0;
+  bot.x = -1.1; bot.z = 0;
+  room.ball.ownerId = carrier.id;
+  room.ball.lastTouchPlayerId = carrier.id;
+  room.ball.lastTouchTeam = carrier.team;
+  bot.stats.tackles = 0;
+  ctx.manager.updateBots(room);
+  assert.equal(room.ball.ownerId, bot.id);
+  assert.equal(bot.stats.tackles, 1);
+});
