@@ -113,3 +113,36 @@ test("P27 simulation : une sortie derrière la ligne produit corner ou six mètr
   assert.equal(goalKick.events.find(item => item.type === "ball-out")?.restartType, "goal-kick");
   assert.equal(goalKick.events.find(item => item.type === "ball-out")?.restartTeam, "red");
 });
+
+test("P27 simulation : prépare réellement les remises en jeu après la fenêtre d'arrêt", () => {
+  for (const restart of [
+    { type: "throw-in", team: "blue", x: 4, z: 17 },
+    { type: "corner", team: "blue", x: 28, z: 17 },
+    { type: "goal-kick", team: "red", x: -28, z: 0 }
+  ]) {
+    const room = makeRoom();
+    room.stoppageMs = 1;
+    room.stoppageRestart = { ...restart, at: room.elapsedMs };
+    stepRoomSimulation(room, 1 / 30);
+    assert.equal(room.stoppageMs, 0);
+    assert.equal(room.stoppageRestart.status, "ready");
+    assert.equal(room.ball.ownerId, room.stoppageRestart.takerId);
+    assert.equal(room.players.get(room.ball.ownerId)?.team, restart.team);
+    assert.ok(room.events.some(event =>
+      event.type === "restart-ready" &&
+      event.restartType === restart.type &&
+      event.team === restart.team
+    ));
+    assert.ok(Number.isFinite(room.ball.x) && Number.isFinite(room.ball.z));
+  }
+});
+
+test("P27 simulation : un six mètres est exécuté par le gardien disponible", () => {
+  const room = makeRoom();
+  room.stoppageMs = 1;
+  room.stoppageRestart = { type: "goal-kick", team: "blue", x: -28, z: 0, at: room.elapsedMs };
+  stepRoomSimulation(room, 1 / 30);
+  const taker = room.players.get(room.stoppageRestart.takerId);
+  assert.equal(taker?.role, "GK");
+  assert.equal(room.ball.ownerId, taker.id);
+});
