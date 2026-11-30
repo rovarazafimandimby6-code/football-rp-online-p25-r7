@@ -7,6 +7,24 @@ import { buildMatchPerformance } from './player-rating.js';
 import { createPeriodStoppageLedger, recordPeriodStoppage, getPeriodStoppage, closePeriodStoppage } from './match-clock.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+// Prévoit le premier point de retombée d'une passe en tenant compte
+// de la gravité autoritaire (24 m/s²) et de la traînée horizontale.
+function predictPassLanding(ball) {
+  const y = Number.isFinite(ball.y) ? ball.y : 0.36;
+  const vy = Number.isFinite(ball.vy) ? ball.vy : 0;
+  const height = Math.max(0, y - 0.36);
+  const flightSeconds = (vy + Math.sqrt(vy * vy + 48 * height)) / 24;
+  const horizon = clamp(Number.isFinite(flightSeconds) ? flightSeconds : 0.16, 0.12, 0.55);
+  const dragRate = -Math.log(0.84);
+  const travelFactor = (1 - Math.exp(-dragRate * horizon)) / dragRate;
+  return {
+    x: clamp(ball.x + (Number.isFinite(ball.vx) ? ball.vx : 0) * travelFactor, -27, 27),
+    z: clamp(ball.z + (Number.isFinite(ball.vz) ? ball.vz : 0) * travelFactor, -16, 16),
+    horizon,
+  };
+}
+
 const EXTRA_TIME_PERIOD_MS = 40_000;
 const EXTRA_TIME_BREAK_MS = 15_000;
 
@@ -405,9 +423,9 @@ export class RoomManager {
         // Après une reprise, les joueurs lisent la trajectoire de la première passe :
         // un partenaire attaque le point de réception, les autres ouvrent des solutions.
         const passer = room.players.get(ball.pendingPasserId);
-        const leadSeconds = clamp(ball.y / 5, 0.12, 0.34);
-        const receiveX = clamp(ball.x + ball.vx * leadSeconds, -27, 27);
-        const receiveZ = clamp(ball.z + ball.vz * leadSeconds, -16, 16);
+        const landing = predictPassLanding(ball);
+        const receiveX = landing.x;
+        const receiveZ = landing.z;
         if (bot.team === passer.team) {
           const receiver = playersByTeam[bot.team]
             .filter(mate => mate.id !== passer.id)
