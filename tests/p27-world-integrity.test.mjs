@@ -962,3 +962,19 @@ test('P27 contrat système : détecte une rupture dans un ancien renouvellement 
  const result=auditP27World(input);
  assert.ok(result.errors.some(item=>item.code==='SYSTEM_CONTRACT_RENEWAL_HISTORY_MISMATCH'));
 });
+
+
+test('P27 contrat système : refuse une date de début de paie du club invalide',()=>{
+ const input=cleanWorld();
+ input.clubs[0].roster[0].contract={...input.clubs[0].roster[0].contract,clubJoinedAt:'not-a-date'};
+ const result=auditP27World(input);
+ assert.ok(result.errors.some(item=>item.code==='SYSTEM_CONTRACT_CLUB_JOIN_DATE_INVALID'));
+});
+
+test('P27 contrat système : rapproche la date d’arrivée et la date de transfert',()=>{
+ const input=cleanWorld(),at=Date.UTC(2090,0,1);
+ input.clubs[0].roster[0].contract={...input.clubs[0].roster[0].contract,
+  clubJoinedAt:new Date(at).toISOString(),transferredAt:new Date(at+1000).toISOString()};
+ const result=auditP27World(input);
+ assert.ok(result.errors.some(item=>item.code==='SYSTEM_CONTRACT_TRANSFER_DATE_MISMATCH'));
+});
