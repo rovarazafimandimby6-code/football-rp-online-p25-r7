@@ -33,7 +33,7 @@ function prepareBallRestart(room) {
   );
   const taker = restart.type === 'goal-kick'
     ? active.find(player => player.role === 'GK') || active[0]
-    : active.filter(player => player.role !== 'GK).sort((a, b) =>
+    : active.filter(player => player.role !== 'GK').sort((a, b) =>
         Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)
       )[0] || active[0];
   if (!taker) {
@@ -47,7 +47,7 @@ function prepareBallRestart(room) {
   }
   taker.x = x;
   taker.z = z;
-  taker.facing = Math.atan2(-Math.sin(0), direction);
+  taker.facing = direction * Math.PI / 2;
   resetBall(room, x, z);
   room.ball.ownerId = taker.id;
   room.ball.lastTouchTeam = team;
