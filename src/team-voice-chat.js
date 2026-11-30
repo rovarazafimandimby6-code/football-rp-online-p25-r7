@@ -10,6 +10,7 @@ export class TeamVoiceChat {
     this.stream = null;
     this.peers = new Map();
     this.senders = new Map();
+    this.pendingCandidates = new Map();
     this.audioElements = new Map();
     this.eligiblePeers = new Set();
     this.pollTimer = null;
@@ -32,6 +33,7 @@ export class TeamVoiceChat {
         connection.close();
         this.peers.delete(id);
         this.senders.delete(id);
+        this.pendingCandidates.delete(id);
         this.audioElements.get(id)?.remove();
         this.audioElements.delete(id);
       }
@@ -55,7 +57,7 @@ export class TeamVoiceChat {
       if (!this.pollTimer) this.pollTimer = setInterval(() => { void this.pollSignals(); }, 300);
       this.onStatus('Micro prêt · maintenez pour parler');
       return true;
-    })().finally(() => { this.starting = null; });
+    })().catch(error => { this.stopCapture(); throw error; }).finally(() => { this.starting = null; });
     return this.starting;
   }
 
@@ -136,16 +138,32 @@ export class TeamVoiceChat {
     try {
       if (item.type === 'offer') {
         await pc.setRemoteDescription(item.signal);
+        await this.flushCandidates(peerId, pc);
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         await this.sendSignal(peerId, 'answer', pc.localDescription);
       } else if (item.type === 'answer') {
-        if (pc.signalingState === 'have-local-offer') await pc.setRemoteDescription(item.signal);
+        if (pc.signalingState === 'have-local-offer') {
+          await pc.setRemoteDescription(item.signal);
+          await this.flushCandidates(peerId, pc);
+        }
       } else if (pc.remoteDescription) {
         await pc.addIceCandidate(item.signal);
+      } else {
+        const pending = this.pendingCandidates.get(peerId) || [];
+        if (pending.length < 32) pending.push(item.signal);
+        this.pendingCandidates.set(peerId, pending);
       }
       return true;
     } catch { return false; }
+  }
+
+  async flushCandidates(peerId, pc) {
+    const pending = this.pendingCandidates.get(peerId) || [];
+    this.pendingCandidates.delete(peerId);
+    for (const candidate of pending) {
+      try { await pc.addIceCandidate(candidate); } catch { /* Ignore invalid or stale ICE candidates. */ }
+    }
   }
 
   dispose() {
@@ -156,6 +174,7 @@ export class TeamVoiceChat {
     for (const pc of this.peers.values()) pc.close();
     this.peers.clear();
     this.senders.clear();
+    this.pendingCandidates.clear();
     for (const audio of this.audioElements.values()) { audio.pause?.(); audio.srcObject = null; audio.remove(); }
     this.audioElements.clear();
     for (const track of this.stream?.getTracks?.() || []) track.stop();
