@@ -691,8 +691,8 @@ export class RoomManager {
       }
       if (room.phase === 'playing') {
         room.updatedAt = now;
-        if (room.goalPauseMs <= 0) this.updateBots(room);
-        if (room.goalPauseMs <= 0) this.captureReplayFrame(room);
+        if (room.goalPauseMs <= 0 && room.stoppageMs <= 0) this.updateBots(room);
+        if (room.goalPauseMs <= 0 && room.stoppageMs <= 0) this.captureReplayFrame(room);
         const scoreBeforeStep = { ...room.score };
         const priorReplayEvents = new Set(room.events.filter(event => ['save', 'goalpost', 'crossbar', 'one-on-one-miss', 'goal-line-clearance'].includes(event.type)));
         const goalPauseBeforeStep = room.goalPauseMs;
@@ -887,14 +887,14 @@ export class RoomManager {
     room.rotationRequests.push(request);
     room.events.push({ type: 'rotation-request', team: player.team, playerId: player.id, at: room.elapsedMs });
     room.updatedAt = this.now();
-    if (room.phase === 'halftime' || (room.phase === 'playing' && room.goalPauseMs > 0)) this.processRotationRequests(room);
+    if (room.phase === 'halftime' || (room.phase === 'playing' && (room.goalPauseMs > 0 || room.stoppageMs > 0))) this.processRotationRequests(room);
     room.sequence++;
     this.persistRoom(room);
     return { queued: room.rotationRequests.some(item => item.playerId === player.id), request: { ...request }, state: this.publicState(room) };
   }
 
   processRotationRequests(room) {
-    if (room.phase !== 'halftime' && !(room.phase === 'playing' && room.goalPauseMs > 0)) return 0;
+    if (room.phase !== 'halftime' && !(room.phase === 'playing' && (room.goalPauseMs > 0 || room.stoppageMs > 0))) return 0;
     let processed = 0;
     for (const request of [...room.rotationRequests]) {
       const incoming = room.players.get(request.playerId);
