@@ -35,6 +35,14 @@ test('online bridge applies authoritative players and ball without local simulat
   assert.equal(f.ball.previousTouchPlayerId,'bot-1');
   assert.equal(f.ball.previousTouchTeam,'red');
   assert.equal(f.ball.pendingPasserId,'human-1');
+  assert.equal(bridge.applyState({
+    ...state, sequence: 5,
+    ball: { ...state.ball, lastTouchPlayerId: null, previousTouchPlayerId: null, previousTouchTeam: null, pendingPasserId: null }
+  }), true);
+  assert.equal(f.ball.lastTouchPlayerId, null);
+  assert.equal(f.ball.previousTouchPlayerId, null);
+  assert.equal(f.ball.previousTouchTeam, null);
+  assert.equal(f.ball.pendingPasserId, null);
   bridge.renderRemotePlayers(2.2);
   assert.equal(f.players.find(p=>p.team==='red'&&p.slotIndex===1).pos.x,-3);
 });
