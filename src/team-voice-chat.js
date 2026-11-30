@@ -110,7 +110,7 @@ export class TeamVoiceChat {
   }
 
   async pollSignals() {
-    if (this.polling || this.disposed || !this.stream) return;
+    if (this.polling || this.disposed) return;
     this.polling = true;
     try {
       const result = await this.client.pollTeamVoiceSignals();
