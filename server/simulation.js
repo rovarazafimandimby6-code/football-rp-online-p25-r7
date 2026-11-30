@@ -189,9 +189,18 @@ export function applyPlayerAction(room, player, action, now) {
     const facing = distance > 0.001 ? (fx * dx + fz * dz) / distance : 1;
     if (facing < -0.25) return false;
     player.lastActionAt = now;
+    room.ball.previousTouchPlayerId = room.ball.lastTouchPlayerId || owner.id;
+    room.ball.previousTouchTeam = room.ball.lastTouchTeam || owner.team;
+    room.ball.previousTouchAt = room.elapsedMs;
     room.ball.ownerId = player.id;
+    room.ball.lastTouchPlayerId = player.id;
     room.ball.lastTouchTeam = player.team;
-    room.events.push({ type: 'tackle', team: player.team, playerId: player.id, at: room.elapsedMs });
+    // Une récupération au duel termine la chaîne de passe précédente.
+    room.ball.pendingPasserId = null;
+    room.events.push({
+      type: 'tackle', team: player.team, playerId: player.id,
+      opponentId: owner.id, at: room.elapsedMs,
+    });
     return true;
   }
   if (room.ball.ownerId !== player.id) return false;
@@ -430,7 +439,24 @@ export function stepRoomSimulation(room, dt) {
         ball.previousTouchAt = room.elapsedMs;
         ball.lastTouchPlayerId = nearest.id;
         ball.lastTouchTeam = nearest.team;
-        ball.vx *= 0.2; ball.vy = 0; ball.vz *= 0.2;
+        // Première touche : amortir davantage un ballon lent et abordé de face,
+        // sans neutraliser brutalement une passe rapide ou mal maîtrisée.
+        const incomingSpeed = Math.hypot(ball.vx, ball.vz);
+        const incomingX = incomingSpeed > 0.001 ? -ball.vx / incomingSpeed : Math.sin(nearest.facing || 0);
+        const incomingZ = incomingSpeed > 0.001 ? -ball.vz / incomingSpeed : Math.cos(nearest.facing || 0);
+        const facingDot = clamp(
+          Math.sin(nearest.facing || 0) * incomingX + Math.cos(nearest.facing || 0) * incomingZ,
+          -1, 1,
+        );
+        const orientationQuality = (facingDot + 1) * 0.5;
+        const speedQuality = clamp(1 - incomingSpeed / 16, 0.2, 1);
+        const touchQuality = speedQuality * (0.75 + orientationQuality * 0.25);
+        const damping = clamp(0.06 + (1 - touchQuality) * 0.32, 0.06, 0.38);
+        ball.vx *= damping; ball.vy = 0; ball.vz *= damping;
+        room.events.push({
+          type: 'first-touch', team: nearest.team, playerId: nearest.id,
+          quality: Number(touchQuality.toFixed(3)), at: room.elapsedMs,
+        });
         room.events.push({ type: 'possession', team: nearest.team, playerId: nearest.id, at: room.elapsedMs });
       }
     }
