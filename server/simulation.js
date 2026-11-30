@@ -72,9 +72,9 @@ function prepareBallRestart(room) {
       const depth = (2 - Math.abs(lane)) * 1.7;
       player.x = direction * (FIELD.halfLength - (player.team === team ? 4.2 : 5.8) - depth);
       player.z = lane * (player.team === team ? 2.25 : 2.05);
-      player.facing = player.team === team
-        ? direction * Math.PI / 2
-        : Math.atan2(x - player.x, z - player.z);
+      // Les deux lignes regardent le point de corner pour suivre le ballon
+      // et garder une orientation cohérente pendant la remise en jeu.
+      player.facing = Math.atan2(x - player.x, z - player.z);
     } else {
       if (player.team === team) {
         const depth = player.role === 'DEF' ? 17 : player.role === 'MID' ? 10 : 4;
