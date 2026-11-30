@@ -336,3 +336,39 @@ test('P27 reprise : le pipeline réseau refuse aussi le tacle adverse avant le c
   assert.equal(opponent.lastActionAt, previousActionAt);
   assert.equal(opponent.stats.tackles, 0);
 });
+
+
+test('P27 reprise prête : le mouvement reste bloqué mais la direction de passe est conservée', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const takerJoin = ctx.players[0];
+  const taker = room.players.get(takerJoin.playerId);
+  taker.x = 4;
+  taker.z = 3;
+  room.stoppageMs = 0;
+  room.stoppageRestart = {
+    type: 'corner', team: taker.team, status: 'ready', takerId: taker.id, x: 4, z: 3
+  };
+  room.ball = {
+    ...room.ball, x: 4, y: 0.36, z: 3, vx: 0, vy: 0, vz: 0, ownerId: taker.id
+  };
+
+  const before = { x: taker.x, z: taker.z };
+  const aim = ctx.manager.submitInput(ctx.room.id, takerJoin.token, {
+    x: 1, z: 0, sequence: 1
+  });
+  assert.equal(aim.accepted, true);
+  ctx.advance(50);
+  assert.deepEqual({ x: taker.x, z: taker.z }, before,
+    'le tireur ne doit pas se déplacer pendant la préparation');
+  assert.ok(Math.abs(taker.facing - Math.PI / 2) < 0.001,
+    'la direction choisie pour la remise doit rester disponible');
+
+  const action = ctx.manager.submitInput(ctx.room.id, takerJoin.token, {
+    x: 0, z: 0, action: 'pass', sequence: 2
+  });
+  assert.equal(action.actionAccepted, true);
+  assert.equal(room.stoppageRestart.status, 'taken');
+  assert.ok(room.ball.vx > 13.9,
+    'la passe doit partir dans la direction choisie, sans déplacement préalable du tireur');
+});
