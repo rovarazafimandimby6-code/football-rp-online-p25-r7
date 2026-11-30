@@ -111,6 +111,15 @@ export function stepRoomSimulation(room, dt) {
     }
     return;
   }
+  if (room.stoppageMs > 0) {
+    room.stoppageMs = Math.max(0, room.stoppageMs - safeDt * 1000);
+    for (const player of room.players.values()) {
+      player.input = { x: 0, z: 0, sprint: false };
+      player.vx = 0; player.vz = 0;
+    }
+    room.ball.vx = 0; room.ball.vy = 0; room.ball.vz = 0;
+    return;
+  }
   const players = [...room.players.values()].filter(p => p.isOnPitch !== false && (p.connected || p.aiControlled));
   for (const p of players) {
     const speed = p.aiControlled ? 4.6 : (p.input.sprint ? 7.2 : 5.2);
@@ -191,6 +200,27 @@ export function stepRoomSimulation(room, dt) {
       resetBall(room);
       room.goalPauseMs = 1800;
     } else if (!postContact && !crossbarContact && (Math.abs(ball.x) > FIELD.halfLength + 1 || Math.abs(ball.z) > FIELD.halfWidth + 1)) {
+      const lastTouchTeam = ball.lastTouchTeam || null;
+      const crossedSideLine = Math.abs(ball.z) > FIELD.halfWidth + 1;
+      const endSide = ball.x >= 0 ? 'right' : 'left';
+      const attackingTeam = endSide === 'right'
+        ? (room.attackDirection?.blue === 1 ? 'blue' : 'red')
+        : (room.attackDirection?.red === -1 ? 'red' : 'blue');
+      const defendingTeam = attackingTeam === 'blue' ? 'red' : 'blue';
+      const restart = crossedSideLine
+        ? { type: 'throw-in', team: lastTouchTeam ? (lastTouchTeam === 'blue' ? 'red' : 'blue') : null }
+        : lastTouchTeam === defendingTeam
+          ? { type: 'corner', team: attackingTeam }
+          : { type: 'goal-kick', team: defendingTeam };
+      room.stoppageMs = 2_500;
+      room.stoppageRestart = {
+        ...restart, at: room.elapsedMs,
+        x: clamp(ball.x, -FIELD.halfLength, FIELD.halfLength),
+        z: clamp(ball.z, -FIELD.halfWidth, FIELD.halfWidth),
+      };
+      resetBall(room, room.stoppageRestart.x, room.stoppageRestart.z);
+      room.ball.lastTouchTeam = lastTouchTeam;
+      room.events.push({ type: 'ball-out', restartType: restart.type, restartTeam: restart.team, lastTouchTeam, at: room.elapsedMs });
       const shooter = room.players.get(ball.lastShotPlayerId);
       const shotAge = room.elapsedMs - (Number.isFinite(ball.lastShotAt) ? ball.lastShotAt : -Infinity);
       const attackDirection = room.attackDirection?.[ball.lastShotTeam] || (ball.lastShotTeam === 'red' ? -1 : 1);
