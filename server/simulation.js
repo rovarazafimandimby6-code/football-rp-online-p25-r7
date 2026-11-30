@@ -237,7 +237,7 @@ export function stepRoomSimulation(room, dt) {
         type: 'one-on-one-miss', shooterId: shooter.id, team: shooter.team,
         shotAt: ball.lastShotAt, x: ball.x, y: ball.y, z: ball.z, at: room.elapsedMs,
       });
-      resetBall(room);
+      // The restart ball and its stoppage window were already established above.
     } else if (!postContact && !crossbarContact && ball.y < 1.5) {
       let nearest = null, nearestDistance = Infinity;
       for (const p of players) {
