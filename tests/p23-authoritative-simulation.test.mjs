@@ -570,7 +570,7 @@ test('P27 trajectoire de reprise : le placement anticipe la retombée réelle d�
   )[0];
   const towardLanding = nearestMate.input.x * (landing.x - nearestMate.x) +
     nearestMate.input.z * (landing.z - nearestMate.z);
-  assert.ok(flight > 0.3 && flight < 0.55, 'la durée de vol doit suivre la parabole du ballon');
+  assert.ok(flight > 0.3 && flight <= 0.55, 'la durée de vol doit suivre la parabole du ballon et sa limite de prédiction');
   assert.ok(towardLanding > 0, 'le partenaire le mieux placé doit anticiper la retombée');
 });
 
