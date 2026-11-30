@@ -15,6 +15,7 @@ export class TeamVoiceChat {
     this.polling = false;
     this.disposed = false;
     this.starting = null;
+    this.pttPressed = false;
   }
 
   syncPeers(players = []) {
@@ -51,14 +52,17 @@ export class TeamVoiceChat {
   }
 
   async beginTalking() {
-    await this.start();
-    if (this.disposed) return false;
+    this.pttPressed = true;
+    try { await this.start(); }
+    catch (error) { this.pttPressed = false; throw error; }
+    if (this.disposed || !this.pttPressed) return false;
     for (const track of this.stream.getAudioTracks()) track.enabled = true;
     this.onStatus('Transmission à votre équipe');
     return true;
   }
 
   endTalking() {
+    this.pttPressed = false;
     for (const track of this.stream?.getAudioTracks?.() || []) track.enabled = false;
     if (!this.disposed) this.onStatus('Micro coupé');
   }
@@ -131,6 +135,7 @@ export class TeamVoiceChat {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.pttPressed = false;
     clearInterval(this.pollTimer);
     for (const pc of this.peers.values()) pc.close();
     this.peers.clear();
