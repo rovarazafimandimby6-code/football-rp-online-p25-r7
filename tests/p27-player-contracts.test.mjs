@@ -103,3 +103,28 @@ test('P27 contrats IA : recrutement d’un joueur libre persiste après redémar
  assert.equal(audit.errors.length,0,JSON.stringify(audit.errors));
  assert.equal(audit.warnings.some(item=>item.code==='FREE_AGENT_ARCHIVE_DUPLICATE_SNAPSHOTS'),false);
 });
+
+
+test('P27 contrats : conserve l’historique complet des renouvellements après transfert de club',()=>{
+ const manager=new ClubManager();
+ const source=manager.getClub('antananarivo-fc');
+ const target=manager.getClub('toamasina-united');
+ const player=source.roster.find(item=>item.playerType==='system');
+ assert.ok(player);
+ const signedAt=Date.UTC(2090,0,1);
+ assert.equal(manager.setSystemPlayerContractTerm(source.id,player.id,{signedAt,durationWeeks:8}).ok,true);
+ const renewedAt=signedAt+7*7*86400000;
+ const renewed=manager.renewSystemPlayerContract(source.id,player.id,{now:renewedAt,durationWeeks:26,weeklyWage:777});
+ assert.equal(renewed.ok,true);
+ assert.equal(manager.removePlayer(target.id,target.roster[0].id),true);
+ const moved=manager.transferPlayer(source.id,target.id,player.id);
+ assert.equal(moved.ok,true);
+ const transferred=manager.getClub(target.id).roster.find(item=>item.id===player.id);
+ assert.equal(transferred.contract.clubId,target.id);
+ assert.equal(transferred.contract.renewalCount,1);
+ assert.deepEqual(transferred.contract.termHistory,renewed.contract.termHistory);
+ assert.equal(transferred.contract.expiresAt,renewed.contract.expiresAt);
+ assert.equal(transferred.contract.renewedAt,renewed.contract.renewedAt);
+ const audit=auditP27World({clubs:manager.listClubs(),expectedClubCount:0});
+ assert.equal(audit.errors.length,0,JSON.stringify(audit.errors));
+});
