@@ -43,7 +43,7 @@ export class UIManager {
     this.voiceButton.setAttribute('aria-label', 'Maintenir pour parler à votre équipe');
     this.voiceButton.title = 'Maintenir pour parler à votre équipe';
     this.voiceButton.hidden = callbacks.isOnline !== true;
-    this.voiceButton.style.cssText = 'width:42px;height:42px;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(8,13,20,.88);color:#fff;font:700 18px system-ui,sans-serif;touch-action:none;';
+    this.voiceButton.style.cssText = 'position:absolute;right:4px;bottom:clamp(140px,28vw,190px);z-index:12;width:42px;height:42px;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(8,13,20,.88);color:#fff;font:700 18px system-ui,sans-serif;touch-action:none;pointer-events:auto;';
     this.voiceButton.addEventListener('pointerdown', event => {
       event.preventDefault();
       this.voiceButton.setPointerCapture?.(event.pointerId);
@@ -67,7 +67,7 @@ export class UIManager {
     window.addEventListener('blur', stopVoice, this.listenerOptions);
     document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice(); }, this.listenerOptions);
     this.voiceButton.addEventListener('contextmenu', event => event.preventDefault(), this.listenerOptions);
-    document.getElementById('match-top-actions')?.appendChild(this.voiceButton);
+    document.getElementById('action-buttons')?.appendChild(this.voiceButton);
     this.pauseActionsEl = document.createElement('div');
     this.pauseActionsEl.className = 'pause-actions';
     this.overlay.querySelector('.overlay-card')?.appendChild(this.pauseActionsEl);
