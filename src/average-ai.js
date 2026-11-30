@@ -42,11 +42,11 @@ export function averageAiMovement(player, elapsedMs, x, z) {
 export function roleTacticalOffset(role, slot = 2, phase = 'attack') {
   const laneIndex = Math.max(-2, Math.min(2, (Number.isInteger(slot) ? slot : 2) - 2));
   if (role === 'GK') return { depth: -24, lane: laneIndex * 0.25 };
-  const profiles = phase === 'defend'
-    ? { DEF: { depth: -3.2, width: 3.8 }, MID: { depth: -6.2, width: 3.1 }, FWD: { depth: 2.4, width: 2.8 } }
-    : phase === 'loose'
-      ? { DEF: { depth: -2.8, width: 4.0 }, MID: { depth: 1.5, width: 3.2 }, FWD: { depth: 4.8, width: 2.7 } }
-      : { DEF: { depth: -2.0, width: 4.2 }, MID: { depth: 3.6, width: 3.4 }, FWD: { depth: 7.4, width: 2.8 } };
+  const profiles = {
+    defend: { DEF: { depth: -3.2, width: 3.8 }, MID: { depth: -6.2, width: 3.1 }, FWD: { depth: 2.4, width: 2.8 } },
+    loose: { DEF: { depth: -2.8, width: 4.0 }, MID: { depth: 1.5, width: 3.2 }, FWD: { depth: 4.8, width: 2.7 } },
+    attack: { DEF: { depth: -2.0, width: 4.2 }, MID: { depth: 3.6, width: 3.4 }, FWD: { depth: 7.4, width: 2.8 } },
+  };
   const profile = profiles[phase]?.[role] || profiles.attack.MID;
   return { depth: profile.depth, lane: laneIndex * profile.width };
 }
