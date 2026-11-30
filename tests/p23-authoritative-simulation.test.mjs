@@ -305,7 +305,7 @@ test('P27 reprise : un appel de passe pendant un arrêt de jeu ne crée pas un �
     x: 0, z: 0, callForPass: true, sequence: 1
   });
   assert.equal(result.accepted, true);
-  assert.equal(room.players.get(player.playerId).callForPassUntil, undefined);
+  assert.equal(room.players.get(player.playerId).callForPassUntil, 0);
   assert.equal(room.events.some(event =>
     event.type === 'call-for-pass' && event.playerId === player.playerId
   ), false);
