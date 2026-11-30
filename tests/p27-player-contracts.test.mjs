@@ -135,7 +135,7 @@ test('P27 transfert système : conserve les dates de paie et le motif d’archiv
  const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
  const key='p27-transfer-tenure-restart';
  const manager=new ClubManager(undefined,storage,key);
- const source=manager.getClub('antananarivo-fc'),target=manager.getClub('toamasina-united');
+ const source=manager.clubs.get('antananarivo-fc'),target=manager.clubs.get('toamasina-united');
  const player=source.roster.find(item=>item.playerType==='system');
  assert.ok(player);
  assert.equal(manager.removePlayer(target.id,target.roster[0].id),true);
