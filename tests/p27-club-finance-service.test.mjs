@@ -453,3 +453,25 @@ test('P27 journal financier : refuse les checkpoints de transfert incohérents',
   }
  } finally {f.cleanup();}
 });
+
+
+test('P27 finances : signale les événements de transfert invalides au lieu de les ignorer',()=>{
+ const club=DEFAULT_CLUBS[0],other=DEFAULT_CLUBS[1];
+ const events=[
+  {id:'transfer-missing-destination',type:'transfer',fromClubId:club.id,toClubId:'unknown-club',fee:100},
+  {id:'transfer-same-club',type:'transfer',fromClubId:club.id,toClubId:club.id,fee:100},
+  {id:'transfer-invalid-fee',type:'transfer',fromClubId:club.id,toClubId:other.id,fee:-10},
+  {type:'transfer',fromClubId:club.id,toClubId:other.id,fee:100},
+  {id:'transfer-free',type:'transfer',fromClubId:club.id,toClubId:other.id,fee:0}
+ ];
+ const f=setup({events});
+ try {
+  const result=f.service.syncRecordedTransferFees();
+  assert.equal(result.ok,false);
+  assert.equal(result.unpaid,4);
+  assert.equal(result.transfers.length,4);
+  assert.ok(result.transfers.every(item=>item.ok===false&&item.reason==='invalid-transfer-event'));
+  assert.equal(f.service.store.getAccount(club.id).totalExpenses,0);
+  assert.equal(f.service.store.getAccount(other.id).totalIncome,0);
+ } finally {f.cleanup();}
+});
