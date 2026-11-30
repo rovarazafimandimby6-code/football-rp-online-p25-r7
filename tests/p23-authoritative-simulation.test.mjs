@@ -372,3 +372,19 @@ test('P27 reprise prête : le mouvement reste bloqué mais la direction de passe
   assert.ok(room.ball.vx > 13.9,
     'la passe doit partir dans la direction choisie, sans déplacement préalable du tireur');
 });
+
+
+test('P27 pause de but : un appel de passe ne traverse pas la célébration', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const player = ctx.players[0];
+  room.goalPauseMs = 1_200;
+  const result = ctx.manager.submitInput(ctx.room.id, player.token, {
+    x: 0, z: 0, callForPass: true, sequence: 1
+  });
+  assert.equal(result.accepted, true);
+  assert.equal(room.players.get(player.playerId).callForPassUntil, 0);
+  assert.equal(room.events.some(event =>
+    event.type === 'call-for-pass' && event.playerId === player.playerId
+  ), false);
+});
