@@ -26,11 +26,15 @@ test('online bridge applies authoritative players and ball without local simulat
   const state = { sequence:4, players:[
     {id:'human-1',team:'blue',slot:0,name:'Rova',x:4,z:2,vx:1,vz:0,facing:1},
     {id:'bot-1',team:'red',slot:1,name:'Bot',x:-3,z:1,vx:0,vz:2,facing:0.5}
-  ], ball:{x:1,y:0.5,z:2,vx:3,vy:0,vz:1,ownerId:'human-1',lastTouchTeam:'blue'} };
+  ], ball:{x:1,y:0.5,z:2,vx:3,vy:0,vz:1,ownerId:'human-1',lastTouchTeam:'blue',lastTouchPlayerId:'human-1',previousTouchPlayerId:'bot-1',previousTouchTeam:'red',pendingPasserId:'human-1'} };
   assert.equal(bridge.applyState(state),true);
   assert.equal(bridge.applyState({...state,sequence:3}),false);
   assert.equal(f.ball.pos.x,1);
   assert.equal(f.ball.owner,f.players.find(p=>p.team==='blue'&&p.slotIndex===0));
+  assert.equal(f.ball.lastTouchPlayerId,'human-1');
+  assert.equal(f.ball.previousTouchPlayerId,'bot-1');
+  assert.equal(f.ball.previousTouchTeam,'red');
+  assert.equal(f.ball.pendingPasserId,'human-1');
   bridge.renderRemotePlayers(2.2);
   assert.equal(f.players.find(p=>p.team==='red'&&p.slotIndex===1).pos.x,-3);
 });
