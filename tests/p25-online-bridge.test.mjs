@@ -282,3 +282,30 @@ test('P27 replay mobile : la scène rejoue les positions serveur et bloque les c
   assert.equal(await bridge.sendControls(1100), true);
   assert.equal(f.sent.length, 1);
 });
+
+
+test('P27 reprises en ligne : une action réellement postérieure retrouve son animation normale', () => {
+  for (const restart of [
+    { type: 'throw-in', animation: 'throwin', duration: 0.58 },
+    { type: 'corner', animation: 'corner', duration: 0.48 },
+    { type: 'goal-kick', animation: 'goalkick', duration: 0.52 }
+  ]) {
+    const f = fixture();
+    const bridge = new OnlineMatchBridge({ ...f, now: () => 1000 });
+    bridge.bindJoin({ playerId: 'human-1' });
+    const state = { sequence: 1, players: [
+      { id: 'human-1', team: 'blue', slot: 0, x: 0, z: 0, vx: 0, vz: 0, facing: 0 }
+    ], ball: null };
+    bridge.applyState(state, [
+      { type: 'restart-taken', restartType: restart.type, playerId: 'human-1', action: 'pass', at: 1200 }
+    ]);
+    bridge.applyState({ ...state, sequence: 2 }, [
+      { type: 'pass', playerId: 'human-1', at: 1234 }
+    ]);
+    const taker = f.players.find(player => player.team === 'blue' && player.slotIndex === 0);
+    assert.deepEqual(taker.animations, [
+      [restart.animation, restart.duration],
+      ['pass', 0.34]
+    ], `${restart.type}: une passe ultérieure ne doit pas être absorbée par la reprise précédente`);
+  }
+});
