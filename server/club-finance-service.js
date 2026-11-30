@@ -114,7 +114,7 @@ export class JsonClubFinanceService {
           ['active', 'expired'].includes(player.contract?.status) &&
           player.contract.clubId === club.id && player.contract.playerId === player.id)
         .map(({ player, releasedAt }) => {
-          const signedAt = Date.parse(player.contract.signedAt);
+          const signedAt = Date.parse(player.contract.clubJoinedAt || player.contract.signedAt);
           const expiresAt = Date.parse(player.contract.expiresAt);
           const endAt = Number.isFinite(releasedAt)
             ? (Number.isFinite(expiresAt) ? Math.min(releasedAt, expiresAt) : releasedAt)
