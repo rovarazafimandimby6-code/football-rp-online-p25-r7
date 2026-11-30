@@ -246,7 +246,7 @@ export function stepRoomSimulation(room, dt) {
       ball.ownerId = null;
       room.events.push({ type: 'crossbar', side: ball.x > 0 ? 'right' : 'left', shooterId: shotIsRecent ? ball.lastShotPlayerId || null : null, shotAt: shotIsRecent ? ball.lastShotAt : null, at: room.elapsedMs });
     }
-    if (!postContact && !crossbarContact && Math.abs(ball.x) > FIELD.halfLength && Math.abs(ball.z) < FIELD.goalHalfWidth && ball.y < FIELD.goalHeight - FIELD.ballRadius) {
+    if (!postContact && !crossbarContact && crossedGoalLine && Math.abs(ball.x) > FIELD.halfLength && Math.abs(ball.z) < FIELD.goalHalfWidth && ball.y < FIELD.goalHeight - FIELD.ballRadius) {
       const scorer = ball.x > 0 ? (room.attackDirection?.blue === 1 ? 'blue' : 'red') : (room.attackDirection?.red === -1 ? 'red' : 'blue');
       room.score[scorer]++;
       const scorerPlayer = room.players.get(ball.lastTouchPlayerId);
