@@ -12,11 +12,13 @@ const squad = (team = 'blue') => ({
   substitutes: Array.from({ length: 3 }, (_, i) => ({ id: `b${i}`, team })),
 });
 
-test('P27 rotation V1 : feuille 5v5 avec 2 à 5 remplaçants', () => {
+test('P27 rotation V1 : feuille 5v5 avec 3 à 7 remplaçants', () => {
   assert.equal(validateMatchSheet(squad()).ok, true);
-  assert.equal(validateMatchSheet({ starters: squad().starters, substitutes: [squad().substitutes[0]] }).code, 'invalid-substitutes-count');
-  assert.equal(validateMatchSheet({ starters: squad().starters, substitutes: Array.from({ length: 6 }, (_, i) => ({ id: `b${i}` })) }).code, 'invalid-substitutes-count');
+  assert.equal(validateMatchSheet({ starters: squad().starters, substitutes: [squad().substitutes[0], squad().substitutes[1]] }).code, 'invalid-substitutes-count');
+  assert.equal(validateMatchSheet({ starters: squad().starters, substitutes: Array.from({ length: 8 }, (_, i) => ({ id: `b${i}` })) }).code, 'invalid-substitutes-count');
   assert.equal(ROTATION_RULES_V1.playersOnPitchPerTeam, 5);
+  assert.equal(ROTATION_RULES_V1.minimumSubstitutesPerTeam, 3);
+  assert.equal(ROTATION_RULES_V1.maximumSubstitutesPerTeam, 7);
 });
 
 test('P27 rotation V1 : refuse les doublons et les joueurs sans identifiant', () => {
