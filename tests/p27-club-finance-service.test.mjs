@@ -363,7 +363,7 @@ test('P27 journal financier : reprend un salaire humain après panne du checkpoi
 test('P27 paie système : un transfert à la clôture hebdomadaire sépare les salaires vendeur et acheteur',()=>{
  const start=Date.UTC(2027,0,1);let now=start;
  const storage={value:null,getItem(){return this.value;},setItem(_key,value){this.value=value;}};
- const manager=new ClubManager(DEFAULT_CLUBS.slice(0,2),storage,'p27-payroll-transfer');
+ const manager=new ClubManager(undefined,storage,'p27-payroll-transfer');
  const source=manager.getClub(DEFAULT_CLUBS[0].id),target=manager.getClub(DEFAULT_CLUBS[1].id);
  const player=source.roster.find(item=>item.playerType==='system');
  assert.ok(player);
