@@ -167,3 +167,33 @@ test('P27 transfert système : restaure l’effectif et retire l’archive si la
  assert.equal(target.roster.some(item=>item.id===player.id),false);
  assert.equal(source.releasedPlayers.some(item=>item.reason==='transferred'&&item.player.id===player.id),false);
 });
+
+
+test('P27 audit transferts : vérifie la chaîne d’archives après deux transferts successifs',()=>{
+ const manager=new ClubManager();
+ const source=manager.clubs.get('antananarivo-fc');
+ const middle=manager.clubs.get('toamasina-united');
+ const destination=manager.clubs.get('dakar-milan-union');
+ const player=source.roster.find(item=>item.playerType==='system');
+ assert.ok(player);
+ for (const club of [middle,destination]) assert.equal(manager.removePlayer(club.id,club.roster[0].id),true);
+ const firstAt=Date.UTC(2029,0,10,12);
+ const secondAt=firstAt+86400000;
+ assert.equal(manager.transferPlayer(source.id,middle.id,player.id,{now:firstAt}).ok,true);
+ assert.equal(manager.transferPlayer(middle.id,destination.id,player.id,{now:secondAt}).ok,true);
+ const audit=auditP27World({clubs:manager.listClubs(),expectedClubCount:0});
+ assert.equal(audit.errors.length,0,JSON.stringify(audit.errors));
+});
+
+test('P27 audit transferts : détecte une archive dont le contrat ne correspond pas au club vendeur',()=>{
+ const manager=new ClubManager();
+ const source=manager.clubs.get('antananarivo-fc');
+ const target=manager.clubs.get('toamasina-united');
+ const player=source.roster.find(item=>item.playerType==='system');
+ assert.ok(player);
+ assert.equal(manager.removePlayer(target.id,target.roster[0].id),true);
+ assert.equal(manager.transferPlayer(source.id,target.id,player.id,{now:Date.UTC(2029,0,10)}).ok,true);
+ source.releasedPlayers.find(item=>item.reason==='transferred'&&item.player.id===player.id).player.contract.clubId='wrong-club';
+ const audit=auditP27World({clubs:manager.listClubs(),expectedClubCount:0});
+ assert.ok(audit.errors.some(item=>item.code==='TRANSFER_ARCHIVE_SNAPSHOT_INVALID'&&item.playerId===player.id));
+});
