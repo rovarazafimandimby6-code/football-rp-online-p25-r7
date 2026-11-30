@@ -106,7 +106,7 @@ export class ClubFinanceStore {
     const id=cleanId(clubId),account=this.accounts.get(id),sponsor=normalizeSponsor(input);
     if(!account)return {ok:false,reason:'account-not-found'};
     if(!sponsor)return {ok:false,reason:'invalid-sponsor-contract'};
-    if(account.sponsors.some(x=>x.id===sponsor.id))return {ok:false,reason:'sponsor-id-exists'};
+    if([...this.accounts.values()].some(item=>item.sponsors.some(x=>x.id===sponsor.id)))return {ok:false,reason:'sponsor-id-exists'};
     const snapshot=clone(account);
     account.sponsors.push(sponsor);
     if(sponsor.contractValue!==undefined){
