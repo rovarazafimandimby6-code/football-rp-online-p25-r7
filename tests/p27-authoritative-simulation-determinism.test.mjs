@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { stepRoomSimulation } from "../server/simulation.js";
+import { applyPlayerAction, prepareRoomKickoff, stepRoomSimulation } from "../server/simulation.js";
 
 function makeRoom() {
   const players = new Map();
@@ -135,6 +135,35 @@ test("P27 simulation : prépare réellement les remises en jeu après la fenêtr
     ));
     assert.ok(Number.isFinite(room.ball.x) && Number.isFinite(room.ball.z));
   }
+});
+
+test("P27 simulation : la première passe du tireur valide la reprise et clôt son état", () => {
+  const room = makeRoom();
+  room.stoppageMs = 0;
+  room.stoppageRestart = { type: "throw-in", team: "blue", x: 0, z: 15.9, status: "ready", takerId: "p2" };
+  room.ball.ownerId = "p2";
+  room.ball.x = 0;
+  room.ball.z = 15.9;
+  const taker = room.players.get("p2");
+  assert.equal(applyPlayerAction(room, taker, "pass", 1_000), true);
+  assert.equal(room.stoppageRestart.status, "taken");
+  assert.equal(room.stoppageRestart.action, "pass");
+  assert.equal(room.ball.ownerId, null);
+  assert.ok(room.events.some(event =>
+    event.type === "restart-taken" &&
+    event.restartType === "throw-in" &&
+    event.playerId === "p2" &&
+    event.action === "pass"
+  ));
+});
+
+test("P27 simulation : un nouveau coup d'envoi efface la reprise précédente", () => {
+  const room = makeRoom();
+  room.stoppageMs = 0;
+  room.stoppageRestart = { type: "corner", team: "blue", status: "taken", takerId: "p2" };
+  assert.equal(prepareRoomKickoff(room, "red"), true);
+  assert.equal(room.stoppageMs, 0);
+  assert.equal(room.stoppageRestart, null);
 });
 
 test("P27 simulation : un six mètres est exécuté par le gardien disponible", () => {
