@@ -305,7 +305,9 @@ export class RoomManager {
       const now = this.now();
       let targetX = ball.x, targetZ = ball.z;
       const attackDir = room.attackDirection[bot.team] || (bot.team === 'blue' ? 1 : -1);
-      if (bot.role === 'GK') {
+      const isGoalKickTaker = room.stoppageRestart?.status === 'ready' &&
+        room.stoppageRestart.type === 'goal-kick' && room.stoppageRestart.takerId === bot.id;
+      if (bot.role === 'GK' && !isGoalKickTaker) {
         // Le gardien protège d'abord sa ligne et ne sort que sur un ballon proche.
         const goalX = -attackDir * 25.6;
         const danger = (ball.x - goalX) * attackDir < 11 && Math.abs(ball.z) < 10;
