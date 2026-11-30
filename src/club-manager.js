@@ -40,7 +40,7 @@ const normalizeRosterPlayer = (player, club, index = 0) => {
     contract: player?.playerType !== 'human'
       ? {
           ...createSystemPlayerContract({ clubId: club.id, playerId: safeId(player?.id), division: club.division, rating: safeRating }),
-          ...(player?.contract && typeof player.contract === 'object' ? Object.fromEntries(['reviewCount','reviewedAt','signedAt','durationWeeks','expiresAt','transferredAt','previousClubId','renewalCount','renewedAt','termHistory','renewalDecision','renewalDeclinedAt','renewalDeclineReason'].filter(key => player.contract[key] !== undefined).map(key => [key,player.contract[key]])) : {})
+          ...(player?.contract && typeof player.contract === 'object' ? Object.fromEntries(['reviewCount','reviewedAt','signedAt','durationWeeks','expiresAt','transferredAt','clubJoinedAt','previousClubId','renewalCount','renewedAt','termHistory','renewalDecision','renewalDeclinedAt','renewalDeclineReason'].filter(key => player.contract[key] !== undefined).map(key => [key,player.contract[key]])) : {})
         }
       : player?.contract && typeof player.contract === 'object' && player.contract.status === 'active' &&
         Number.isSafeInteger(Number(player.contract.weeklyWage ?? player.contract.salary)) &&
@@ -254,7 +254,7 @@ export class ClubManager {
           for (const player of migratedRoster) mergedRoster.set(player.id, player);
           club.roster = [...mergedRoster.values()].slice(0, club.capacity);
         }
-        club.releasedPlayers = Array.isArray(saved.releasedPlayers) ? saved.releasedPlayers.filter(item => item && item.player && typeof item.player === 'object').slice(-100).map(item => ({ player:{ ...item.player, contract:item.player.contract ? { ...item.player.contract } : null }, releasedAt:typeof item.releasedAt === 'string' ? item.releasedAt : null, reason:item.reason === 'contract-expired' ? item.reason : 'released' })) : [];
+        club.releasedPlayers = Array.isArray(saved.releasedPlayers) ? saved.releasedPlayers.filter(item => item && item.player && typeof item.player === 'object').slice(-100).map(item => ({ player:{ ...item.player, contract:item.player.contract ? { ...item.player.contract } : null }, releasedAt:typeof item.releasedAt === 'string' ? item.releasedAt : null, reason:['contract-expired','contract-not-renewed','transferred','player-departed'].includes(item.reason) ? item.reason : 'released' })) : [];
         club.managerId = saved.managerId ? safeId(saved.managerId) : null;
         club.control = club.managerId ? 'player' : (club.humanAdmission === 'system-only' ? 'ai' : (club.control === 'open' ? 'open' : 'ai'));
       }
@@ -459,9 +459,12 @@ export class ClubManager {
     const assignedNumber = availableShirtNumber(to, player.number);
     if (!assignedNumber) return { ok: false, reason: 'shirt-numbers-full' };
     from.roster.splice(sourceIndex, 1);
+    let archivedTransfer = false;
     if (player.playerType === 'system') {
+      from.releasedPlayers = Array.isArray(from.releasedPlayers) ? from.releasedPlayers : [];
       from.releasedPlayers.push({ player:clonePlayer(player), releasedAt:transferredAt, reason:'transferred' });
       from.releasedPlayers = from.releasedPlayers.slice(-100);
+      archivedTransfer = true;
     }
     const transferred = {
       ...player,
@@ -489,7 +492,7 @@ export class ClubManager {
       transferred.contract = {
         ...transferred.contract,
         clubId: to.id,
-        transferredAt: new Date().toISOString(),
+        transferredAt,
         previousClubId: from.id
       };
     }
@@ -497,6 +500,11 @@ export class ClubManager {
     if (!this.saveSeason()) {
       to.roster.pop();
       from.roster.splice(sourceIndex, 0, player);
+      if (archivedTransfer) {
+        const archiveIndex = from.releasedPlayers.findIndex(item =>
+          item.reason === 'transferred' && item.releasedAt === transferredAt && item.player?.id === player.id);
+        if (archiveIndex >= 0) from.releasedPlayers.splice(archiveIndex, 1);
+      }
       return { ok:false, reason:'roster-persistence-failed' };
     }
     return { ok: true, fromRosterSize: from.roster.length, toRosterSize: to.roster.length, number: assignedNumber };
