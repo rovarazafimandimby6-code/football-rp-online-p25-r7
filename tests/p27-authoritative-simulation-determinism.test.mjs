@@ -242,3 +242,55 @@ test("P27 simulation : préserve les données du tir manqué après la remise à
   assert.equal(chance?.x, 29.2);
   assert.equal(room.stoppageRestart?.type, "goal-kick");
 });
+
+
+test("P27 reprises : les placements restent cohérents quand l'équipe rouge attaque vers la gauche", () => {
+  for (const restart of [
+    { type: "throw-in", team: "red", x: -40, z: -17, expectedX: -27, expectedZ: -15.9 },
+    { type: "corner", team: "red", x: -28, z: -17, expectedX: -27.2, expectedZ: -16.2 },
+    { type: "goal-kick", team: "red", x: 28, z: 0, expectedX: 23, expectedZ: 0 }
+  ]) {
+    const room = makeRoom();
+    room.attackDirection = { blue: 1, red: -1 };
+    room.stoppageMs = 1;
+    room.stoppageRestart = { ...restart, at: room.elapsedMs };
+    stepRoomSimulation(room, 1 / 30);
+    const prepared = room.stoppageRestart;
+    assert.equal(prepared.status, "ready", restart.type);
+    assert.equal(prepared.team, "red");
+    assert.ok(Math.abs(prepared.x - restart.expectedX) < 0.001, `${restart.type}: position X`);
+    assert.ok(Math.abs(prepared.z - restart.expectedZ) < 0.001, `${restart.type}: position Z`);
+    const taker = room.players.get(prepared.takerId);
+    assert.equal(taker.team, "red");
+    assert.equal(room.ball.ownerId, taker.id);
+    if (restart.type === "goal-kick") assert.equal(taker.role, "GK");
+    const expectedFacing = restart.type === "throw-in"
+      ? Math.PI
+      : restart.type === "corner"
+        ? Math.atan2(1, 1)
+        : -Math.PI / 2;
+    const facingError = Math.atan2(
+      Math.sin(taker.facing - expectedFacing),
+      Math.cos(taker.facing - expectedFacing)
+    );
+    assert.ok(Math.abs(facingError) < 0.001, `${restart.type}: orientation du tireur`);
+  }
+});
+
+test("P27 reprises : une équipe sans tireur disponible ne reçoit pas un tireur adverse", () => {
+  const room = makeRoom();
+  for (const player of room.players.values()) {
+    if (player.team === "blue") {
+      player.connected = false;
+      player.aiControlled = false;
+      player.isBot = false;
+    }
+  }
+  room.stoppageMs = 1;
+  room.stoppageRestart = { type: "corner", team: "blue", x: 28, z: 17, at: room.elapsedMs };
+  stepRoomSimulation(room, 1 / 30);
+  assert.equal(room.stoppageRestart.status, "no-taker");
+  assert.equal(room.stoppageRestart.takerId, undefined);
+  assert.equal(room.ball.ownerId, null);
+  assert.ok(!room.events.some(event => event.type === "restart-ready" && event.team === "blue"));
+});
