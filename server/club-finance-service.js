@@ -114,12 +114,17 @@ export class JsonClubFinanceService {
           ['active', 'expired'].includes(player.contract?.status) &&
           player.contract.clubId === club.id && player.contract.playerId === player.id)
         .map(({ player, releasedAt }) => {
-          const signedAt = Date.parse(player.contract.clubJoinedAt || player.contract.signedAt);
+          const signedAt = Date.parse(player.contract.signedAt);
+          const joinedAt = Date.parse(player.contract.clubJoinedAt);
           const expiresAt = Date.parse(player.contract.expiresAt);
+          const startAt = Math.max(
+            Number.isFinite(signedAt) ? signedAt : Number.NEGATIVE_INFINITY,
+            Number.isFinite(joinedAt) ? joinedAt : Number.NEGATIVE_INFINITY
+          );
           const endAt = Number.isFinite(releasedAt)
             ? (Number.isFinite(expiresAt) ? Math.min(releasedAt, expiresAt) : releasedAt)
             : (Number.isFinite(expiresAt) ? expiresAt : Number.POSITIVE_INFINITY);
-          return { player, signedAt: Number.isFinite(signedAt) ? signedAt : Number.NEGATIVE_INFINITY, endAt };
+          return { player, signedAt:startAt, endAt };
         });
       const entries = [];
       const uniqueEntries = new Set();
