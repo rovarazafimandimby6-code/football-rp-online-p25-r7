@@ -427,8 +427,13 @@ export class RoomManager {
         const receiveX = landing.x;
         const receiveZ = landing.z;
         if (bot.team === passer.team) {
-          const receiver = playersByTeam[bot.team]
-            .filter(mate => mate.id !== passer.id)
+          const outfieldMates = playersByTeam[bot.team]
+            .filter(mate => mate.id !== passer.id && mate.role !== 'GK');
+          const receiverPool = outfieldMates.length
+            ? outfieldMates
+            : playersByTeam[bot.team].filter(mate => mate.id !== passer.id);
+          const receiver = receiverPool
+            .slice()
             .sort((a, b) =>
               Math.hypot(a.x - receiveX, a.z - receiveZ) -
               Math.hypot(b.x - receiveX, b.z - receiveZ)
@@ -438,8 +443,10 @@ export class RoomManager {
             targetZ = receiveZ;
           } else {
             const lane = (Number.isInteger(bot.slot) ? bot.slot : 2) - 2;
-            targetX = receiveX + attackDir * (bot.role === 'FWD' ? 4.5 : -1.5);
-            targetZ = clamp(receiveZ + lane * 2.1, -14, 14);
+            const depth = bot.role === 'FWD' ? 5.5 : bot.role === 'DEF' ? -3.5 : 1.8;
+            const width = bot.role === 'FWD' ? 2.6 : bot.role === 'DEF' ? 3 : 2.2;
+            targetX = receiveX + attackDir * depth;
+            targetZ = clamp(receiveZ + lane * width, -14, 14);
           }
         } else {
           const fieldDefenders = opponents.filter(player => player.role !== 'GK');
