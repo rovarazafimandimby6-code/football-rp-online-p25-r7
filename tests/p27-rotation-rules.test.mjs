@@ -65,3 +65,32 @@ test('P27 rotation V1 : échange les joueurs sans quota et conserve le poste tac
   assert.equal(result.substitutes[0].lastSubstitutedOutAt, 2400);
   assert.equal(result.substitutionsUsed, null);
 });
+
+test('P27 rotation V1 : applyRotation refuse un remplacement pendant le jeu sans muter les listes', () => {
+  const { starters, substitutes } = squad();
+  const beforeStarters = structuredClone(starters);
+  const beforeSubstitutes = structuredClone(substitutes);
+  const result = applyRotation({
+    starters, substitutes, outgoingId: 's2', incomingId: 'b0',
+    elapsedMatchSeconds: 2400, phase: 'playing'
+  });
+  assert.equal(result.code, 'not-a-stoppage');
+  assert.deepEqual(starters, beforeStarters);
+  assert.deepEqual(substitutes, beforeSubstitutes);
+});
+
+test('P27 rotation V1 : protège le joueur de carrière même via la fonction de mutation', () => {
+  const { starters, substitutes } = squad();
+  starters[0] = { ...starters[0], isControlled: true };
+  const result = applyRotation({
+    starters, substitutes, outgoingId: 's0', incomingId: 'b0',
+    elapsedMatchSeconds: 2400, phase: 'paused'
+  });
+  assert.equal(result.code, 'controlled-player-protected');
+});
+
+test('P27 rotation V1 : refuse une feuille mélangée entre clubs', () => {
+  const { starters, substitutes } = squad();
+  substitutes[0].team = 'red';
+  assert.equal(validateMatchSheet({ starters, substitutes }).code, 'mixed-team-sheet');
+});
