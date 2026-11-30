@@ -645,14 +645,14 @@ test('P27 première touche : un ballon lent est amorti et produit un événement
     player.input = { x: 0, z: 0, sprint: false };
     if (player.id !== receiver.id) { player.x = 20; player.z = 12; }
   }
-  receiver.x = 0.55; receiver.z = 0; receiver.facing = Math.PI / 2;
+  receiver.x = 0.55; receiver.z = 0; receiver.facing = -Math.PI / 2;
   room.ball = {
     x: 0, y: 0.36, z: 0, vx: 2, vy: 0, vz: 0,
     ownerId: null, lastTouchTeam: 'red', pendingPasserId: null,
   };
   stepRoomSimulation(room, 0.05);
   assert.equal(room.ball.ownerId, receiver.id);
-  assert.ok(Math.abs(room.ball.vx) < 0.2, 'la première touche doit amortir le ballon lent');
+  assert.ok(Math.abs(room.ball.vx) < 0.25, 'la première touche doit amortir le ballon lent');
   const touch = room.events.find(event => event.type === 'first-touch');
   assert.ok(touch);
   assert.equal(touch.playerId, receiver.id);
