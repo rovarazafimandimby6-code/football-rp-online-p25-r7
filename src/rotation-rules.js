@@ -4,7 +4,7 @@ export const ROTATION_RULES_V1 = Object.freeze({
   maximumSubstitutesPerTeam: 7,
   returnCooldownMatchSeconds: 10 * 60,
   substitutionsLimit: Infinity,
-  allowedPhases: Object.freeze(['stoppage', 'paused', 'halftime']),
+  allowedPhases: Object.freeze(['stoppage', 'paused', 'halftime', 'goal']),
 });
 
 const fail = (code, message) => ({ ok: false, code, message });
