@@ -135,6 +135,10 @@ export class OnlineMatchBridge {
       const owner = serverBall.ownerId ? this.remoteIds.get(serverBall.ownerId) : null;
       this.ball.owner = owner || null;
       this.ball.lastTouchTeam = serverBall.lastTouchTeam || null;
+      this.ball.lastTouchPlayerId = serverBall.lastTouchPlayerId || null;
+      this.ball.previousTouchPlayerId = serverBall.previousTouchPlayerId || null;
+      this.ball.previousTouchTeam = serverBall.previousTouchTeam || null;
+      this.ball.pendingPasserId = serverBall.pendingPasserId || null;
       this.ball.syncVisual?.(0);
     }
     this.lastState = state;
