@@ -1,0 +1,53 @@
+# P27 V1 — règles Online / Offline
+
+## Modes de match
+Les trois entrées de match sont Saison, Coupe et Match amical. Chacune peut être jouée hors ligne ou en ligne selon les participants humains réels.
+
+## Connexion
+- Un seul humain participant au match : connexion facultative ; les autres postes sont occupés par les joueurs du système.
+- Deux humains ou plus participant réellement au même match : connexion Internet obligatoire.
+- La présence d'humains dans un effectif ou un club ne rend pas le match en ligne obligatoire. Un humain indisponible est simplement écarté de la composition du match.
+- Un joueur humain ne peut pas participer simultanément à deux matchs.
+
+## Univers partagé
+Les clubs et joueurs du système appartiennent au même univers persistant en ligne et hors ligne. Les effectifs ne sont pas dupliqués selon le mode. Les clubs continuent de fonctionner et les joueurs du système complètent les postes non occupés.
+
+## Disponibilité humaine
+États : disponible, occupé, indisponible et déconnecté. Un joueur indisponible ou absent ne bloque jamais son club ni un match amical contre ce club.
+
+## Déconnexion pendant un match en ligne
+1. Dès que la déconnexion est détectée, le système prend temporairement le contrôle du footballeur humain avec des capacités réduites, sans bonus artificiel.
+2. Le délai de reconnexion est de 15 secondes.
+3. Si le joueur revient avant la fin du délai, il reprend son avatar et le contrôle humain.
+4. À expiration du délai, un joueur du système le remplace. La sélection privilégie le même poste et un niveau comparable.
+5. Le joueur humain qui revient après remplacement est rétabli sur le banc ; il peut demander sa réentrée selon les règles normales de substitution et de réentrée.
+6. Le match continue sans interruption. L'interface signale discrètement le relais, le compte à rebours et le remplacement.
+
+Le délai de détection d'une connexion perdue (heartbeat) reste distinct de la fenêtre de reconnexion de 15 secondes.
+
+## Hors ligne
+Un joueur seul peut jouer Saison, Coupe et Match amical contre les joueurs du système sans connexion. Les données locales sont enregistrées même sans accès au serveur. Les fonctions nécessitant des données serveur récentes restent indisponibles jusqu'au retour de la connexion.
+
+## Synchronisation et intégrité
+- Mettre les résultats et changements locaux en attente dans une file persistante.
+- Synchroniser automatiquement au retour d'Internet.
+- Dédupliquer les opérations à l'aide d'identifiants uniques.
+- Vérifier les versions et conflits avant application.
+- Ne jamais écraser une progression locale plus récente avec un instantané serveur ancien.
+- Conserver un historique limité de sauvegardes de sécurité.
+- Les résultats officiels partagés et classements sont actualisés après validation serveur.
+
+## Équilibrage et comportement
+Les joueurs du système respectent leur poste, leurs attributs, leur niveau, leur forme et leur fatigue. Le relais temporaire d'un avatar déconnecté utilise les capacités réduites déjà prévues ; le remplaçant permanent suit les capacités normales de son profil système. Les remplacements privilégient le même poste et évitent les déséquilibres artificiels.
+
+## Déconnexions abusives
+Enregistrer les abandons et déconnexions répétées. Prévoir des sanctions progressives en cas d'abus avéré, sans pénaliser automatiquement une coupure réseau occasionnelle ni attribuer une défaite sans validation du résultat.
+
+## États d'interface
+Afficher sobrement : Connecté, Hors ligne, Synchronisation en attente, Disponible, Occupé, Indisponible, Déconnecté, Contrôle temporaire par le système, Reconnexion et Remplacé.
+
+## Évolution
+La V1 privilégie la disponibilité des matchs malgré une faible population humaine. Le matchmaking et la proportion d'humains peuvent évoluer avec la communauté sans séparer les univers Online et Offline.
+
+## Statut d'implémentation
+Ce document décrit la cible produit. Le module src/match-connectivity.js formalise les règles de connectivité, de disponibilité et de sélection d'une réserve. server/room-manager.js gère le relais temporaire et le remplacement après expiration du délai. Les flux complets de carrière hors ligne, l'interface des trois modes, la file de synchronisation des résultats hors ligne et les sanctions d'abandon restent à vérifier/intégrer séparément avant de les déclarer terminés.
