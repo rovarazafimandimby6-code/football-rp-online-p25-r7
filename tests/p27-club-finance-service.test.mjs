@@ -391,3 +391,23 @@ test('P27 paie système : un transfert à la clôture hebdomadaire sépare les s
   assert.equal(targetEntries[0].createdAt,now);
  } finally {rmSync(finance.directory,{recursive:true,force:true});}
 });
+
+
+test('P27 paie système : bloque un doublon d’identifiant de contrat avant toute écriture',()=>{
+ const start=Date.UTC(2027,0,1);let now=start;
+ const club={id:'duplicate-payroll-club',budget:1000,roster:[
+  {id:'duplicate-player-a',name:'Joueur A',playerType:'system',contract:{id:'duplicate-contract',clubId:'duplicate-payroll-club',playerId:'duplicate-player-a',status:'active',weeklyWage:100,salary:100}},
+  {id:'duplicate-player-b',name:'Joueur B',playerType:'system',contract:{id:'duplicate-contract',clubId:'duplicate-payroll-club',playerId:'duplicate-player-b',status:'active',weeklyWage:150,salary:150}}
+ ]};
+ const directory=mkdtempSync(path.join(os.tmpdir(),'fpro-duplicate-payroll-'));
+ try {
+  const service=new JsonClubFinanceService(directory,{clubs:[club],now:()=>now});
+  now=start+7*86400000;
+  const result=service.settleSystemPayroll(now);
+  assert.equal(result.ok,false);
+  assert.equal(result.reason,'duplicate-contract-payroll-id');
+  assert.equal(result.contractId,'duplicate-contract');
+  assert.equal(service.store.getAccount(club.id).totalExpenses,0);
+  assert.equal(service.payrollSchedule[club.id],start);
+ } finally {rmSync(directory,{recursive:true,force:true});}
+});
