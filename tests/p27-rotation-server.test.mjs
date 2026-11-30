@@ -49,15 +49,16 @@ test('P27 reprises serveur : les bots exécutent un corner et un six mètres par
     const created = manager.create();
     manager.join(created.id, { displayName: 'Joueur test', preferredTeam: 'blue' });
     const room = manager.rooms.get(created.id);
+    const restartTeam = restartType === 'corner' ? 'blue' : 'red';
     const taker = [...room.players.values()].find(player =>
-      player.team === 'blue' &&
+      player.team === restartTeam &&
       player.isBot &&
       player.isOnPitch !== false &&
       (restartType === 'goal-kick' ? player.role === 'GK' : player.role !== 'GK')
     );
     assert.ok(taker, `tireur disponible pour ${restartType}`);
     if (restartType === 'corner') taker.role = 'FWD';
-    taker.x = restartType === 'corner' ? 27.2 : -23;
+    taker.x = restartType === 'corner' ? 27.2 : 23;
     taker.z = restartType === 'corner' ? 16.2 : 0;
     taker.facing = restartType === 'corner' ? -Math.PI / 4 : Math.PI / 2;
     room.ball.ownerId = taker.id;
@@ -65,7 +66,7 @@ test('P27 reprises serveur : les bots exécutent un corner et un six mètres par
     room.ball.z = taker.z;
     room.stoppageRestart = {
       type: restartType,
-      team: 'blue',
+      team: restartTeam,
       status: 'ready',
       takerId: taker.id,
       x: taker.x,
