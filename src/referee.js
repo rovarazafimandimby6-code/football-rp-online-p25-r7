@@ -7,7 +7,7 @@ function readVelocity(player) {
   return player?.vel && typeof player.vel === 'object' ? player.vel : player;
 }
 
-export function classifyTackle({ tackler, victim, distance, closingSpeed = 0 }) {
+export function classifyTackle({ tackler, victim, distance, closingSpeed = null }) {
   if (!tackler || !victim || tackler.team === victim.team) return { foul: false, reason: 'no-contact' };
   const tacklerPos = readPosition(tackler);
   const victimPos = readPosition(victim);
