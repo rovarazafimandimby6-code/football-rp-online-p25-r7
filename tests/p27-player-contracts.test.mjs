@@ -295,3 +295,29 @@ test('P27 contrats : restaure les joueurs et archives si la sauvegarde des fins 
  assert.equal(club.roster.some(item=>item.id===player.id),true);
  assert.equal(club.releasedPlayers.some(item=>item.player.id===player.id&&item.reason==='contract-expired'),false);
 });
+
+
+test('P27 contrats : signale un renouvellement partiel si une sauvegarde échoue au milieu du lot',()=>{
+ const manager=new ClubManager();
+ const club=manager.getClub('antananarivo-fc');
+ const players=club.roster.filter(item=>item.playerType==='system').slice(0,2);
+ assert.equal(players.length,2);
+ const signedAt=Date.UTC(2033,0,1);
+ for (const player of players) {
+  player.age=25;
+  player.rating=Math.max(1,club.rating);
+  player.loyalty={clubLoyalty:90,transferWillingness:5,departurePolicy:'loyal'};
+  player.contract=createContractTerm(player.contract,{signedAt,durationWeeks:4}).contract;
+ }
+ let writes=0;
+ manager.saveSeason=()=>++writes===1;
+ const result=manager.processSystemContractRenewals({
+  now:signedAt+1,weeklyWageBudgets:{[club.id]:1_000_000_000}
+ });
+ assert.equal(result.ok,false);
+ assert.equal(result.reason,'contract-persistence-failed');
+ assert.equal(result.renewed.length,1);
+ assert.ok(result.declined.some(item=>item.reason==='contract-persistence-failed'));
+ assert.ok(Date.parse(players[0].contract.expiresAt)>signedAt+28*86400000);
+ assert.equal(players[1].contract.expiresAt,new Date(signedAt+28*86400000).toISOString());
+});
