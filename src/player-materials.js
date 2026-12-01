@@ -55,3 +55,19 @@ export function cloneHairMaterials(source, appearance = null) {
   });
   return Array.isArray(source) ? cloned : cloned[0];
 }
+
+
+/**
+ * Libère uniquement les ressources possédées par une instance de joueur.
+ * Les géométries du GLTF source sont partagées par le cache et ne doivent
+ * jamais être détruites lors de la suppression d'un clone.
+ */
+export function disposePlayerVisualResources(model) {
+  if (!model?.traverse) return;
+  model.traverse((node) => {
+    if (!node.isMesh) return;
+    if (node.userData?.p27OwnsGeometry) node.geometry?.dispose?.();
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    materials.forEach((material) => material?.dispose?.());
+  });
+}
