@@ -16,7 +16,7 @@ test('P27 home hub: all eight primary destinations are present and actionable', 
   assert.match(main, /data-hub-coins/);
 });
 
-test('P27 home hub: landscape grid stays three columns and three rows', () => {
+test('P27 home hub: landscape grid renders three visual columns with two hero tiles', () => {
   assert.match(css, /@media \(orientation: landscape\)[\s\S]*?\.home-hub-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(css, /grid-template-rows:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(css, /\.menu-sidebar\s*\{\s*display:\s*none\s*!important/);
