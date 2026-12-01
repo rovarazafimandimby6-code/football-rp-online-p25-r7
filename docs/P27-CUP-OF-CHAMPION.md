@@ -72,6 +72,7 @@ L'événement **Défi match libre** n'est pas inclus dans cette étape. Il sera 
 - Classements de groupes, qualification des 64 clubs, tirage des 32es, progression des tours et attribution du trophée : implémentés dans server/competition-store.js.
 - Audit des 156 clubs, pots, groupes, matchs, qualifiés et progression : auditCupOfChampion.
 - Exposition du calendrier alterné : snapshot().alternatingCalendar.
+- Interface COC : affichage des 26 groupes avec classements et cinq journées repliables, des 64 qualifiés et des six tours à élimination directe ; le compteur de progression utilise le nombre réel de fixtures du tableau.
 - Migration d'une ancienne coupe active sans résultat : remplacée par la COC. Une ancienne coupe comportant déjà des résultats terminés n'est pas écrasée automatiquement.
 - Le moteur de match sait prolonger automatiquement un match COC à élimination directe lorsque le score est nul après le temps réglementaire ; les buts sont séparés par période et transmis au store.
 - Le store accepte les scores de tirs au but après une prolongation à égalité, mais la séquence jouable de tirs au but et son API de soumission restent à développer.
