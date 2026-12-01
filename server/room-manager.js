@@ -215,6 +215,8 @@ export class RoomManager {
       competitionFixture = this.competitionStore?.getFixture(competitionFixtureId);
       if (!competitionFixture) throw new Error('COMPETITION_FIXTURE_NOT_FOUND');
       if (!['scheduled','replay-required'].includes(competitionFixture.status)) throw new Error('COMPETITION_FIXTURE_NOT_READY');
+      if ([...this.rooms.values()].some(room => room.competitionFixtureId === competitionFixture.id && !room.result))
+        throw new Error('COMPETITION_FIXTURE_ALREADY_ASSIGNED');
       if (!blueClub || blueClub.id !== competitionFixture.homeClubId || redClub.id !== competitionFixture.awayClubId) throw new Error('COMPETITION_FIXTURE_MISMATCH');
     }
     const roomId = randomBytes(6).toString('hex');
