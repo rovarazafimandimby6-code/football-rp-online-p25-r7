@@ -8,11 +8,20 @@ function fakeDb({identity=true}={}) {
  return {rows,prepare(sql){return {bind(...args){this.args=args;return this;},async first(){
   if(sql.includes("FROM p27_player_identities"))return identity?{valid:1}:null;
   if(sql.includes("SELECT player_id,match_id,review_status"))return rows.get(this.args[1])||null;
+  if(sql.includes("SELECT account_id, player_id, match_id, review_status, evidence_json"))return rows.get(this.args[0])||null;
   if(sql.includes("SELECT account_id FROM p27_offline_match_submissions"))return [...rows.values()].find(r=>r.player_id===this.args[0]&&r.match_id===this.args[1])||null;
+  if(sql.includes("SELECT review_status FROM p27_offline_match_submissions"))return rows.get(this.args[0])||null;
   return null;
- },async run(){const [accountId,playerId,operationId,matchId,submittedAt,evidence]=this.args;
+ },async all(){return {results:[...rows.values()].filter(r=>r.review_status==="pending_review")};},
+ async run(){
+  if(sql.startsWith("UPDATE p27_offline_match_submissions")){
+   const [status,reviewedAt,note,operationId]=this.args,row=rows.get(operationId);
+   if(!row||row.review_status!=="pending_review")return {meta:{changes:0}};
+   row.review_status=status;row.reviewed_at=reviewedAt;row.review_note=note;return {meta:{changes:1}};
+  }
+  const [accountId,playerId,operationId,matchId,submittedAt,evidence]=this.args;
   if([...rows.values()].some(r=>r.player_id===playerId&&r.match_id===matchId)||rows.has(operationId))return {meta:{changes:0}};
-  rows.set(operationId,{account_id:accountId,player_id:playerId,operation_id:operationId,match_id:matchId,submitted_at:submittedAt,review_status:'pending_review',evidence_json:evidence});return {meta:{changes:1}};
+  rows.set(operationId,{account_id:accountId,player_id:playerId,operation_id:operationId,match_id:matchId,submitted_at:submittedAt,review_status:"pending_review",evidence_json:evidence});return {meta:{changes:1}};
  }};}};
 }
 const sample={operationId:"offline-operation-000001",matchId:"offline-match-0001",result:"win",source:"offline-unverified",stats:{passes:5,completedPasses:8,goals:2},rating:8.3};
@@ -41,4 +50,22 @@ test("official match repository remains untouched by offline evidence",async()=>
  await repo.submit(account,player,sample);
  assert.equal(db.rows.size,1);
  assert.equal([...db.rows.values()][0].review_status,"pending_review");
+});
+
+test("admin acceptance promotes only reviewed evidence through the trusted career repository",async()=>{
+ const db=fakeDb(),repo=new D1OfflineMatchSubmissionRepository(db,{now:()=>456});
+ await repo.submit(account,player,sample);
+ let calls=0;
+ const career={recordFinalizedMatch:async(a,p,m)=>{calls++;assert.equal(a,account);assert.equal(p,player);assert.equal(m.matchId,sample.matchId);}};
+ assert.deepEqual(await repo.review(sample.operationId,"accept","manually checked",career),{reviewed:true,duplicate:false,status:"accepted"});
+ assert.equal(calls,1);assert.equal(db.rows.get(sample.operationId).review_status,"accepted");
+ assert.deepEqual(await repo.review(sample.operationId,"accept","",career),{reviewed:true,duplicate:true,status:"accepted"});
+ assert.equal(calls,1);
+});
+test("admin rejection leaves canonical career unchanged",async()=>{
+ const db=fakeDb(),repo=new D1OfflineMatchSubmissionRepository(db);
+ await repo.submit(account,player,sample);
+ let calls=0;
+ assert.deepEqual(await repo.review(sample.operationId,"reject","evidence invalid",{recordFinalizedMatch:async()=>calls++}),{reviewed:true,duplicate:false,status:"rejected"});
+ assert.equal(calls,0);assert.equal(db.rows.get(sample.operationId).review_status,"rejected");
 });
