@@ -10,9 +10,9 @@ function fakeDb({identity=true}={}) {
   if(sql.includes("SELECT player_id,match_id,review_status"))return rows.get(this.args[1])||null;
   if(sql.includes("SELECT account_id FROM p27_offline_match_submissions"))return [...rows.values()].find(r=>r.player_id===this.args[0]&&r.match_id===this.args[1])||null;
   return null;
- },async run(){const [accountId,playerId,operationId,matchId,submittedAt,status,evidence]=this.args;
+ },async run(){const [accountId,playerId,operationId,matchId,submittedAt,evidence]=this.args;
   if([...rows.values()].some(r=>r.player_id===playerId&&r.match_id===matchId)||rows.has(operationId))return {meta:{changes:0}};
-  rows.set(operationId,{account_id:accountId,player_id:playerId,operation_id:operationId,match_id:matchId,submitted_at:submittedAt,review_status:status,evidence_json:evidence});return {meta:{changes:1}};
+  rows.set(operationId,{account_id:accountId,player_id:playerId,operation_id:operationId,match_id:matchId,submitted_at:submittedAt,review_status:'pending_review',evidence_json:evidence});return {meta:{changes:1}};
  }};}};
 }
 const sample={operationId:"offline-operation-000001",matchId:"offline-match-0001",result:"win",source:"offline-unverified",stats:{passes:5,completedPasses:8,goals:2},rating:8.3};
