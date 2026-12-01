@@ -979,6 +979,15 @@ export class Game {
         this.ball.lastTouchTeam = taker.team;
       }
     }
+      if (ev.type === 'penalty') {
+        const direction = this.ai.attackDirection[ev.team] || (ev.team === 'blue' ? 1 : -1);
+        const keeper = this.players.find(p => p.team !== ev.team && p.role === 'GK');
+        if (keeper) {
+          keeper.pos.x = -direction * (PITCH.HALF_L - 0.8); keeper.pos.z = 0;
+          keeper.vel.x = 0; keeper.vel.z = 0;
+          keeper.facing = Math.atan2(ev.x - keeper.pos.x, ev.z - keeper.pos.z);
+        }
+      }
   }
 
   start() {
