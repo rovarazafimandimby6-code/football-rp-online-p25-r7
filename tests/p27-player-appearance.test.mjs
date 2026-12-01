@@ -139,3 +139,16 @@ test('GLTF player materials apply hair colour and eye shape without tinting the 
   assert.equal(body.material.color.value, null);
 });
 
+
+test('eye-shape application is idempotent when the appearance preview is refreshed', () => {
+  const eyes = { isMesh: true, name: 'Eyes', material: null, scale: { x: 1.2, y: 0.9, z: 1.1 } };
+  const model = { traverse(fn) { fn(eyes); } };
+  const appearance = { eyeShape: 'hooded' };
+  setKitMaterials(model, 'blue', false, appearance);
+  const first = { ...eyes.scale };
+  setKitMaterials(model, 'blue', false, appearance);
+  assert.deepEqual(eyes.scale, first);
+  assert.equal(eyes.scale.x, 1.2 * 1.02);
+  assert.equal(eyes.scale.y, 0.9 * 0.7);
+  assert.equal(eyes.scale.z, 1.1);
+});
