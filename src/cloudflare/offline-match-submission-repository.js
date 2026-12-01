@@ -7,7 +7,7 @@ export class D1OfflineMatchSubmissionRepository {
  if(!UUID.test(accountId||"")||!PLAYER.test(playerId||""))throw Error("INVALID_OFFLINE_SUBMISSION_IDENTITY");
  if(!input||typeof input!=="object"||Array.isArray(input)||typeof input.operationId!=="string"||!/^[a-z0-9_-]{16,128}$/i.test(input.operationId)||typeof input.matchId!=="string"||!input.matchId.trim()||input.matchId.length>64||!["win","draw","loss"].includes(input.result))throw Error("INVALID_OFFLINE_SUBMISSION");
  const stats={};for(const k of ["goals","assists","shots","passes","completedPasses","tackles","interceptions","saves"])stats[k]=count(input.stats?.[k]);stats.completedPasses=Math.min(stats.completedPasses,stats.passes);
- return {operationId:input.operationId,matchId:input.matchId.trim(),source:"offline-unverified",result:input.result,finalizedAt:Number.isSafeInteger(input.finalizedAt)&&input.finalizedAt>=0?input.finalizedAt:null,teamName:clean(input.teamName,48),opponent:clean(input.opponent,48),role:["GK","DEF","MID","FWD"].includes(input.role)?input.role:"MID",minutesPlayedMs:Math.min(600000,count(input.minutesPlayedMs)),rating:Number.isFinite(input.rating)?Math.round(Math.max(1,Math.min(10,input.rating))*10)/10:null,cleanSheet:input.cleanSheet===true,stats};
+ return {operationId:input.operationId,matchId:input.matchId.trim(),source:"offline-unverified",result:input.result,finalizedAt:Number.isSafeInteger(input.finalizedAt)&&input.finalizedAt>=0?input.finalizedAt:null,teamName:clean(input.teamName,48),opponent:clean(input.opponent,48),role:["GK","DEF","MID","FWD"].includes(input.role)?input.role:"MID",minutesPlayedMs:Math.min(600000,count(input.minutesPlayedMs)),rating:Number.isFinite(input.rating)?Math.round(Math.max(1,Math.min(10,input.rating))*10)/10:null,cleanSheet:input.cleanSheet===true,playerOfMatch:input.playerOfMatch===true,stats};
  }
  async submit(accountId,playerId,input){
  const ev=this.normalize(accountId,playerId,input),ident=await this.db.prepare("SELECT 1 AS valid FROM p27_player_identities WHERE account_id = ? AND player_id = ?").bind(accountId,playerId).first();
@@ -39,7 +39,6 @@ export class D1OfflineMatchSubmissionRepository {
       "SELECT account_id, player_id, match_id, review_status, evidence_json FROM p27_offline_match_submissions WHERE operation_id = ?"
     ).bind(operationId).first();
     if (!row) throw new Error("OFFLINE_SUBMISSION_NOT_FOUND");
-    const target = action === "accept" ? "accepted" : "rejected";
 
     // A decision is committed with a conditional state transition BEFORE
     // promotion. This makes accept/reject mutually exclusive under races.
@@ -66,7 +65,7 @@ export class D1OfflineMatchSubmissionRepository {
         matchId: evidence.matchId, result: evidence.result, finalizedAt: evidence.finalizedAt,
         name: "", teamName: evidence.teamName, opponent: evidence.opponent, role: evidence.role,
         minutesPlayedMs: evidence.minutesPlayedMs, rating: evidence.rating, cleanSheet: evidence.cleanSheet,
-        stats: evidence.stats,
+        playerOfMatch: evidence.playerOfMatch, stats: evidence.stats,
       });
       return { reviewed: true, duplicate: row.review_status === "accepted", status: "accepted" };
     }
