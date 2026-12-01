@@ -54,3 +54,13 @@ test('mobile mesh render policy is applied after hair and beard are attached', a
   assert.ok(hair >= 0 && beard > hair && policy > beard,
     'the render policy must include optional hairstyle and beard meshes');
 });
+
+
+test('humanoid procedural animation covers throw-ins, set pieces and skill moves', async () => {
+  const source = await readFile(new URL('../src/player-models.js', import.meta.url), 'utf8');
+  for (const state of ["throwin", "corner", "goalkick", "skill"]) {
+    assert.ok(source.includes(`state === '${state}'`), `missing humanoid pose for ${state}`);
+  }
+  assert.match(source, /preferredFoot === 'left'/);
+  assert.match(source, /action\.phase/);
+});
