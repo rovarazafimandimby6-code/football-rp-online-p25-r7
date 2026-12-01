@@ -1,4 +1,4 @@
-import { firstTouchRetention, dribbleLead, dribbleTouchOffset, spinAcceleration } from './gameplay-tuning.js';
+import { firstTouchRetention, dribbleLead, dribbleTouchOffset, dribbleControlProfile, spinAcceleration } from './gameplay-tuning.js';
 import { PITCH } from './pitch.js';
 
 export class PhysicsEngine {
@@ -18,11 +18,35 @@ export class PhysicsEngine {
       const speed = Math.hypot(p.vel.x, p.vel.z);
       const touchOffset = dribbleTouchOffset(p, p.dribblePhase, speed);
       const sprintingWithBall = p.dribbleSprintHeld === true;
-      const lead = dribbleLead(p, speed, sprintingWithBall) + touchOffset.forward;
-      const targetX = p.pos.x + fx * lead + Math.cos(p.facing) * touchOffset.lateral;
-      const targetZ = p.pos.z + fz * lead - Math.sin(p.facing) * touchOffset.lateral;
-      // En sprint, le ballon reste devant le porteur avec des touches moins fréquentes.
-      const touchRate = sprintingWithBall ? (p.role === 'GK' ? 11 : 9.5) : (p.role === 'GK' ? 15 : 13);
+      // La pression est mesurée sur les adversaires proches, dans le repère du porteur.
+      let nearestOpponent = null;
+      let nearestDistance = 3.6;
+      for (const opponent of players || []) {
+        if (!opponent || opponent === p || opponent.team === p.team || opponent.isOnPitch === false) continue;
+        const dx = opponent.pos.x - p.pos.x;
+        const dz = opponent.pos.z - p.pos.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestOpponent = { dx, dz, distance };
+        }
+      }
+      const pressure = nearestOpponent
+        ? Math.max(0, Math.min(1, (3.6 - nearestOpponent.distance) / 2.8))
+        : 0;
+      const pressureSide = nearestOpponent
+        ? nearestOpponent.dx * Math.cos(p.facing) - nearestOpponent.dz * Math.sin(p.facing)
+        : 0;
+      const controlProfile = dribbleControlProfile(p, speed, pressure, pressureSide, sprintingWithBall);
+      p.dribblePressure = controlProfile.pressure;
+      const lead = dribbleLead(p, speed, sprintingWithBall) * controlProfile.leadScale + touchOffset.forward;
+      const lateral = touchOffset.lateral + controlProfile.shieldOffset;
+      const targetX = p.pos.x + fx * lead + Math.cos(p.facing) * lateral;
+      const targetZ = p.pos.z + fz * lead - Math.sin(p.facing) * lateral;
+      // Les touches deviennent plus compactes sous pression ; la qualité technique
+      // limite la perte de contrôle, tandis que le sprint allonge naturellement le toucher.
+      const baseTouchRate = sprintingWithBall ? (p.role === 'GK' ? 11 : 9.5) : (p.role === 'GK' ? 15 : 13);
+      const touchRate = baseTouchRate * controlProfile.touchRateScale;
       const touch = Math.min(1, dt * touchRate);
       ball.pos.x += (targetX - ball.pos.x) * touch;
       ball.pos.z += (targetZ - ball.pos.z) * touch;
