@@ -150,18 +150,33 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
           rotate(`upperarm_${side}`, 0.2 * pulse, 0, -0.22 * pulse);
           rotate(`upperarm_${other}`, -0.45 * pulse, 0, 0.2 * pulse);
         } else if (state === 'control') {
-          // Conduite de balle procédurale : alternance des appuis et contre-mouvement des bras.
+          // Réception animée selon le pied de contact et la qualité de la première touche.
           const phase = Number.isFinite(action.phase) ? action.phase : 0;
           const stride = Math.sin(phase);
           const lift = Math.max(0, Math.cos(phase));
-          rotate('pelvis', 0.2 + lift * 0.12, 0, stride * 0.055);
-          rotate('spine_02', -0.16 - lift * 0.06, 0, -stride * 0.045);
-          rotate('thigh_l', -0.22 - stride * 0.24, 0, 0);
-          rotate('calf_l', 0.18 + lift * 0.42, 0, 0);
-          rotate('thigh_r', 0.08 + stride * 0.24, 0, 0);
-          rotate('calf_r', 0.12 + Math.max(0, -Math.cos(phase)) * 0.38, 0, 0);
-          rotate('upperarm_l', 0.18 + stride * 0.12, 0, -0.12);
-          rotate('upperarm_r', -0.18 - stride * 0.12, 0, 0.12);
+          const foot = action.firstTouchFoot === 'left' ? 'l' : 'r';
+          const other = foot === 'l' ? 'r' : 'l';
+          const quality = THREE.MathUtils.clamp(action.firstTouchQuality ?? 0.5, 0, 1);
+          const weak = action.firstTouchWeakFoot === true;
+          const poorReception = 1 - quality;
+          const contactLift = 0.28 + (1 - poorReception) * 0.3;
+          rotate('pelvis', 0.12 + poorReception * 0.2 + lift * 0.06, 0, stride * 0.035);
+          rotate('spine_02', -0.08 - poorReception * 0.18, 0, -stride * 0.035);
+          rotate(`thigh_${foot}`, -0.18 - contactLift * 0.42, 0, 0);
+          rotate(`calf_${foot}`, 0.12 + contactLift * 0.5, 0, 0);
+          rotate(`thigh_${other}`, 0.08 + stride * 0.12, 0, 0);
+          rotate(`calf_${other}`, 0.08 + lift * 0.18, 0, 0);
+          rotate('upperarm_l', 0.12 + poorReception * 0.24, 0, -0.12 - poorReception * 0.1);
+          rotate('upperarm_r', -0.12 - poorReception * 0.24, 0, 0.12 + poorReception * 0.1);
+          if (weak) {
+            rotate(`thigh_${foot}`, -0.12, 0, foot === 'l' ? -0.08 : 0.08);
+            rotate('spine_02', 0.04, 0, foot === 'l' ? 0.06 : -0.06);
+          }
+          if (action.firstTouchPressure > 0.55) {
+            rotate('pelvis', 0.04, 0, foot === 'l' ? -0.08 : 0.08);
+            rotate('upperarm_l', 0.12, 0, -0.08);
+            rotate('upperarm_r', -0.12, 0, 0.08);
+          }
         } else if (state === 'tackle' || state === 'dive') {
           const direction = (action.diveDir || 1) * (state === 'dive' ? 1 : 0.45);
           rotate('pelvis', -0.72 * pulse, 0, direction * 0.9 * pulse);
