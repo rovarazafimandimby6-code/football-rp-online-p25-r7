@@ -82,3 +82,17 @@ test("offline review API requires the configured admin bearer token", async () =
  assert.equal(allowed.status,503);
  assert.equal((await allowed.json()).error,"D1_BINDING_MISSING");
 });
+
+test("offline review rejects malformed percent-encoded operation IDs with a client error", async () => {
+  const token = "a".repeat(40);
+  const response = await worker.fetch(request("/internal/offline-match-submissions/%E0%A4%A/review", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ action: "accept" }),
+  }), { P27_ADMIN_TOKEN: token, P27_DB: { prepare() { throw new Error("should not reach D1"); } } });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "INVALID_OPERATION_ID" });
+});
