@@ -600,6 +600,11 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
       const body = await readBody(req);
       return json(res, 200, manager.rotate(rotationMatch[1], bearer(req), body));
     }
+    const penaltyInputMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{12})\/penalty-input$/);
+    if (req.method === 'POST' && penaltyInputMatch) {
+      const body = await readBody(req);
+      return json(res, 200, manager.submitPenaltyInput(penaltyInputMatch[1], bearer(req), body));
+    }
     const inputMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{12})\/input$/);
     if (req.method === 'POST' && inputMatch) {
       const body = await readBody(req);
