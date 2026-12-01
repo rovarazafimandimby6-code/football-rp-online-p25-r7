@@ -165,3 +165,7 @@ Le personnage humanoïde dispose désormais de poses procédurales dédiées aux
 
 ### Lot 35 — signatures corporelles distinctes des gestes techniques
 Le moteur transmet désormais l'identifiant du geste choisi (roulette, stepover, double-touch ou body-feint) au modèle humanoïde. Chaque geste possède une pose spécifique : rotation du bassin et contre-rotation du tronc pour la roulette, trajectoire alternée des jambes pour le passement de jambes, touches rapides alternées pour le double contact et transfert latéral pour la feinte de corps. La progression temporelle de l'action pilote ces poses afin qu'elles restent bornées à la durée du geste. Les tests verrouillent la transmission de l'identifiant et la présence des quatre signatures. Il s'agit de poses procédurales complémentaires ; elles ne remplacent pas encore une animation mocap complète ni un test visuel sur téléphone.
+
+
+### Lot 36 — locomotion orientée et appuis contextuels
+La vitesse est maintenant décomposée dans le repère du footballeur (avant/arrière et latéral) avant de calculer la démarche. Le profil d'animation distingue sprint, freinage, marche arrière et pas chassés ; il ajuste cadence, amplitude, flexion de genou, inclinaison du torse et contre-rotation tête/torse pendant les changements de direction. Les entrées sont bornées pour éviter les poses extrêmes. Cette couche ne modifie pas la simulation autoritaire du déplacement ni les collisions : elle améliore uniquement la lecture visuelle des mouvements. Les tests couvrent les quatre situations et les valeurs extrêmes.
