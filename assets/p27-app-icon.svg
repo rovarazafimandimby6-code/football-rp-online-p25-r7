@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="104" fill="#111d2b"/>
+  <path d="M54 320 142 94h70l-88 226zm154 0 88-226h70l-88 226zm154 0 88-226h16v180l-18 46z" fill="#e9eef4" opacity=".16"/>
+  <path d="M256 72 404 158v196l-148 86-148-86V158z" fill="none" stroke="#82c8f4" stroke-width="18" stroke-linejoin="round"/>
+  <path d="m256 166 56 40-21 66h-70l-21-66z" fill="#f18a92" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
+  <path d="m256 166-18-60m74 100 58-20m-79 86 34 54m-90-54-34 54m13-120-58-20" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+  <text x="256" y="410" font-family="Arial,sans-serif" font-size="44" font-weight="800" text-anchor="middle" fill="#fff">FRP</text>
+</svg>
