@@ -457,7 +457,7 @@ export function stepRoomSimulation(room, dt) {
       const assistAge = room.elapsedMs - (Number.isFinite(ball.previousTouchAt) ? ball.previousTouchAt : -Infinity);
       if (assistPlayer && assistPlayer.team === scorer && assistPlayer.id !== ball.lastTouchPlayerId && assistAge >= 0 && assistAge <= 12_000) { assistPlayer.stats ||= {}; assistPlayer.stats.assists = (assistPlayer.stats.assists || 0) + 1; }
       const creditedAssist = assistPlayer && assistPlayer.team === scorer && assistPlayer.id !== ball.lastTouchPlayerId && assistAge >= 0 && assistAge <= 12_000 ? assistPlayer : null;
-      room.events.push({ type: 'goal', team: scorer, playerId: scorerPlayer?.id || null, assistPlayerId: creditedAssist?.id || null, score: { ...room.score }, at: room.elapsedMs });
+      room.events.push({ type: 'goal', team: scorer, period: room.period || 1, playerId: scorerPlayer?.id || null, assistPlayerId: creditedAssist?.id || null, score: { ...room.score }, at: room.elapsedMs });
       room.nextKickoffTeam = scorer === 'blue' ? 'red' : 'blue';
       resetBall(room);
       room.goalPauseMs = 1800;
