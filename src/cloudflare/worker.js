@@ -116,7 +116,15 @@ async function readJson(request) {
   }
 }
 
-function errorResponse(error) {
+function adminTokenMatches(provided, configured) {
+  if (typeof provided !== "string" || typeof configured !== "string" || configured.length < 32) return false;
+  const left = new TextEncoder().encode(provided), right = new TextEncoder().encode(configured);
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let i = 0; i < left.length; i++) difference |= left[i] ^ right[i];
+  return difference === 0;
+}
+\nfunction errorResponse(error) {
   const code = String(error?.message || "INTERNAL_ERROR");
   const status =
     code === "INVALID_LOCAL_PROFILE_KEY" ||
@@ -494,6 +502,28 @@ export default {
         if (!identity?.player_id) return json(409, { error: "PLAYER_IDENTITY_MISSING" });
         const result = await new D1OfflineMatchSubmissionRepository(env.P27_DB).submit(account.id, identity.player_id, body);
         return json(202, result);
+      } catch (error) { return errorResponse(error); }
+    }
+
+    if (url.pathname === "/internal/offline-match-submissions" || url.pathname.startsWith("/internal/offline-match-submissions/")) {
+      if (!["GET", "POST"].includes(request.method)) return json(405, { error: "METHOD_NOT_ALLOWED" });
+      if (!adminTokenMatches(request.headers.get("authorization")?.replace(/^Bearer\\s+/i, ""), env.P27_ADMIN_TOKEN)) {
+        return json(401, { error: "ADMIN_UNAUTHORIZED" });
+      }
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error: "D1_BINDING_MISSING" });
+      const repository = new D1OfflineMatchSubmissionRepository(env.P27_DB);
+      if (request.method === "GET" && url.pathname === "/internal/offline-match-submissions") {
+        try { return json(200, { submissions: await repository.pendingReview({ limit: 50 }) }); }
+        catch (error) { return errorResponse(error); }
+      }
+      if (request.method !== "POST") return json(404, { error: "ROUTE_NOT_FOUND" });
+      const operationId = decodeURIComponent(url.pathname.slice("/internal/offline-match-submissions/".length).replace(/\\/review$/, ""));
+      if (!/^[a-z0-9_-]{16,128}$/i.test(operationId) || !url.pathname.endsWith("/review")) return json(400, { error: "INVALID_OPERATION_ID" });
+      try {
+        const body = await readJson(request);
+        if (!["accept", "reject"].includes(body.action)) return json(400, { error: "INVALID_REVIEW_ACTION" });
+        const result = await repository.review(operationId, body.action, body.note || "", new D1PlayerCareerRepository(env.P27_DB));
+        return json(200, result);
       } catch (error) { return errorResponse(error); }
     }
 
