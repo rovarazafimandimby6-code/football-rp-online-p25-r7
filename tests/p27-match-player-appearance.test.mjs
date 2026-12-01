@@ -12,7 +12,8 @@ test('P27 : les joueurs humains distants conservent leur apparence reçue à leu
 });
 
 test('P27 : chaque instance de joueur reçoit une identité visuelle stable avant la création 3D', () => {
-  assert.match(player, /this\.appearance = resolvePlayerAppearance\(\{ playerId: id, number, team, appearance \}\)/);
+  assert.match(player, /this\.appearance = resolvePlayerAppearance\(\{ playerId: stablePlayerId, number, team, appearance \}\)/);
+  assert.match(player, /resolveStablePlayerId\(\{ playerId: id, team, role, number, slotIndex \}\)/);
   assert.match(player, /appearance: this\.appearance/);
-  assert.match(player, /playerId: id/);
+  assert.match(player, /playerId: stablePlayerId/);
 });
