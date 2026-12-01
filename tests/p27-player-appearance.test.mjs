@@ -87,3 +87,30 @@ test('explicit football jersey materials receive team colours without changing s
   assert.equal(jersey.material.color.value, '#112233');
   assert.equal(skin.material.color.value, null);
 });
+test('expanded hair colours are valid, persistent appearance choices', () => {
+  for (const hairColor of ['dark', 'black', 'brown', 'auburn', 'blond', 'gray']) {
+    const result = resolvePlayerAppearance({ playerId: 'hair-' + hairColor, appearance: { hairColor } });
+    assert.equal(result.hairColor, hairColor);
+    assert.ok(PLAYER_APPEARANCE_OPTIONS.hairColors.includes(hairColor));
+  }
+});
+
+test('GLTF hair materials are cloned and tinted without mutating shared source materials', async () => {
+  const { cloneHairMaterials } = await import('../src/player-models.js');
+  const makeMaterial = () => ({
+    color: { value: '#ffffff', set(value) { this.value = value; } },
+    roughness: 0.4,
+    clone() { return makeMaterial(); }
+  });
+  const source = makeMaterial();
+  const first = cloneHairMaterials(source, { hairColor: 'auburn' });
+  const second = cloneHairMaterials(source, { hairColor: 'gray' });
+  assert.notEqual(first, source);
+  assert.notEqual(second, source);
+  assert.notEqual(first, second);
+  assert.equal(first.color.value, '#713b24');
+  assert.equal(second.color.value, '#888b91');
+  assert.equal(source.color.value, '#ffffff');
+  assert.equal(first.roughness, 0.78);
+});
+
