@@ -70,3 +70,12 @@ Le moteur de compétition refuse déjà un résultat éliminatoire COC à égali
 Une correction complémentaire aligne désormais le résultat du match et les conséquences carrière sur ce vainqueur : si le score du match reste à égalité mais que les tirs au but départagent les clubs, le résultat public du salon indique le club gagnant et les joueurs reçoivent une victoire ou une défaite dans leur historique carrière. Le score de jeu reste distinct du score de la séance.
 
 **Limite fonctionnelle conservée :** l'interface et la séquence interactive de tirs au but (choix du tireur, direction/hauteur du tir, action du gardien, alternance des tentatives et mort subite) ne sont pas encore implémentées. Le champ serveur ne doit pas être considéré comme une séance jouable. Aucun score de tirs au but ne doit être fabriqué par le client ou par le moteur de match ordinaire.
+
+
+## Renforcement des tests de frontière (décembre 2026)
+
+- Le salon COC ne finalise pas une fixture si le score de tirs au but est lui-même à égalité ; le résultat reste non validé et la fixture reste disponible pour une reprise contrôlée.
+- Un score de tirs au but injecté dans un salon sans fixture COC n'est pas exposé comme vainqueur et ne transforme pas un match nul ordinaire en victoire.
+- La file hors ligne ignore les champs d'autorité que le client pourrait tenter d'ajouter (fixtureId, compétition, clubs, score collectif ou nombre de participants humains). Elle ne conserve que le rapport individuel normalisé et étiqueté non vérifié.
+
+Ces tests renforcent la frontière de confiance, mais ne remplacent pas l'affectation opaque côté serveur décrite plus haut. Ils ne rendent donc pas les résultats COC hors ligne officiels.
