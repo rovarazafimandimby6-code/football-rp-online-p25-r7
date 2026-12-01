@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { setKitMaterials, cloneHairMaterials } from './player-materials.js';
+import { setKitMaterials, cloneHairMaterials, disposePlayerVisualResources } from './player-materials.js';
 
 const loader = new GLTFLoader();
 const BASE_URL = './assets/players/';
@@ -53,6 +53,7 @@ function attachHair(model, hairGltf, appearance) {
     const bones = source.skeleton.bones.map((bone) => modelBones.get(bone.name));
     if (bones.some((bone) => !bone)) continue;
     const hair = new THREE.SkinnedMesh(source.geometry.clone(), cloneHairMaterials(source.material, appearance));
+    hair.userData.p27OwnsGeometry = true;
     hair.name = `Custom_${source.name || 'Hair'}`;
     hair.position.copy(source.position); hair.quaternion.copy(source.quaternion); hair.scale.copy(source.scale);
     hair.bind(new THREE.Skeleton(bones, source.skeleton.boneInverses.map((matrix) => matrix.clone())), source.bindMatrix.clone());
@@ -86,13 +87,7 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     // The visual may have been removed while optional accessories were loading.
     // Never attach a late GLTF to a disposed match/player instance.
     if (root?.userData?.disposed) {
-      model.traverse((node) => {
-        if (node.isSkinnedMesh) {
-          node.geometry?.dispose?.();
-          const materials = Array.isArray(node.material) ? node.material : [node.material];
-          materials.forEach((material) => material?.dispose?.());
-        }
-      });
+      disposePlayerVisualResources(model);
       return null;
     }
     attachHair(model, hair, appearance);
@@ -113,6 +108,9 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
       activeAction?.fadeOut(0.18);
       activeAction = next;
     };
+    // Keep the fallback visible until the first update activates the GLTF.
+    // This avoids showing both representations in the same frame.
+    model.visible = false;
     root.add(model);
     fallbackBody.visible = true;
     const update = (dt, state, speed = 0, action = {}) => {
@@ -180,7 +178,7 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
       lastState = state;
     };
     onReady?.({ model, mixer, actions });
-    return { model, mixer, update, dispose() { mixer.stopAllAction(); model.traverse((node) => { if (node.isSkinnedMesh) { node.geometry?.dispose?.(); const mats = Array.isArray(node.material) ? node.material : [node.material]; mats.forEach((mat) => mat?.dispose?.()); } }); } };
+    return { model, mixer, update, dispose() { mixer.stopAllAction(); model.visible = false; model.removeFromParent(); disposePlayerVisualResources(model); } };
   } catch (error) {
     console.warn('P25 humanoid model unavailable; procedural fallback retained.', error);
     return null;
