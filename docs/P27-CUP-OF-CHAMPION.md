@@ -1,0 +1,76 @@
+# P27 — CUP OF CHAMPION (COC)
+
+## Format V1 installé dans le moteur
+
+- 156 clubs engagés, chaque club une seule fois.
+- Classement sportif préalable et 6 pots de 26 clubs.
+- Tirage aléatoire des pots vers 26 groupes nommés A à Z.
+- Chaque groupe reçoit exactement un club de chaque pot.
+- Le répartiteur de tirage cherche à limiter les concentrations de clubs d'une même division dans un groupe. Cette contrainte reste souple : la validité du tirage et la présence d'un club de chaque pot priment.
+- Phase de groupes en aller simple : chaque club joue les cinq autres une fois.
+- 5 journées par groupe, 15 matchs par groupe, soit 390 matchs au total.
+- Barème : victoire 3 points, nul 1 point, défaite 0 point. Un nul en groupe reste un nul, sans prolongation ni tirs au but.
+- Qualification : les 26 premiers, les 26 deuxièmes et les 12 meilleurs troisièmes, soit 64 clubs.
+- Élimination directe : 32es, 16es, quarts, demi-finales et finale, en match unique. 63 matchs à élimination directe ; 453 matchs sur l'ensemble de la compétition.
+- En phase à élimination directe, une égalité après le temps réglementaire se décide par prolongation, puis tirs au but si nécessaire.
+
+## Coefficient et tirage
+
+Le moteur utilise un coefficient technique V1 gelé dans le dossier du tirage :
+- poids de division : D1 5 000 ; D2 4 000 ; D3 3 000 ; D4 2 000 ; D5 1 000 ;
+- ajout de la note du club multipliée par 10 ;
+- classement décroissant, puis identifiant du club pour stabiliser les égalités ;
+- découpage consécutif du classement en six pots de 26.
+
+Cette formule est la règle technique actuellement codée, et non une formule de coefficient historique déjà validée sur plusieurs saisons. Le tirage conserve sa graine (drawSeed) pour permettre l'audit et la reproduction du résultat. Le tirage des clubs au sein des pots est aléatoire.
+
+## Classements et égalités
+
+Dans un groupe :
+1. Points.
+2. Confrontations directes entre les clubs à égalité : mini-classement (points, différence de buts, buts marqués).
+3. Différence de buts générale.
+4. Buts marqués.
+5. Moins de buts encaissés.
+6. Fair-play (valeur la plus basse favorisée).
+7. Rang de tirage aléatoire enregistré.
+
+Pour comparer les troisièmes de groupes différents, le moteur compare les points, la différence de buts, les buts marqués, les buts encaissés (moins est mieux), le fair-play, le coefficient sportif, puis la lettre du groupe comme dernier départage stable.
+
+Les valeurs de fair-play peuvent être fournies avec le résultat du match (fairPlay.home et fairPlay.away). Si elles ne sont pas fournies, elles restent à zéro ; le barème disciplinaire des cartons doit encore être raccordé aux événements de match.
+
+## Tirage des phases finales
+
+Les 64 qualifiés sont mélangés pour former 32 affiches. Le moteur évite une confrontation entre deux clubs issus du même groupe en 32es de finale. Le tirage est conservé avec les rencontres et les qualifiés pour permettre l'audit. Les tours suivants reçoivent les vainqueurs des rencontres précédentes.
+
+## Calendrier partagé avec le championnat
+
+Le planificateur src/competition-calendar-scheduler.js reçoit les journées de championnat et les journées/tours COC comme événements distincts :
+- alternance automatique championnat puis COC, puis championnat, puis COC tant que les deux compétitions ont des rencontres à programmer ;
+- les cinq journées de groupes précèdent les tours à élimination directe ;
+- aucun club ne peut être programmé deux fois dans le même créneau ;
+- au moins un créneau complet de repos est laissé entre deux matchs officiels d'un même club ;
+- une rencontre en conflit est reportée au prochain créneau disponible.
+
+Les créneaux sont un ordre logique de programmation. Leur conversion en dates/heures réelles de la saison reste à raccorder au calendrier global et à ses disponibilités.
+
+## Connexion et hors ligne
+
+La règle s'applique match par match, indépendamment du type de club :
+- exactement un joueur humain participant : match jouable hors ligne, les autres joueurs étant des joueurs du système ;
+- deux joueurs humains ou plus participant réellement au même match : connexion Internet obligatoire.
+
+Un résultat COC joué hors ligne est conservé localement comme preuve non vérifiée. Il est synchronisé au retour d'Internet et ne devient officiel qu'après validation serveur.
+
+## Périmètre différé
+
+L'événement **Défi match libre** n'est pas inclus dans cette étape. Il sera traité après stabilisation du système de coupe.
+
+## Statut technique
+
+- Création des pots, groupes, tirage, journées et rencontres : implémentée dans src/cup-of-champion.js.
+- Classements de groupes, qualification des 64 clubs, tirage des 32es, progression des tours et attribution du trophée : implémentés dans server/competition-store.js.
+- Audit des 156 clubs, pots, groupes, matchs, qualifiés et progression : auditCupOfChampion.
+- Exposition du calendrier alterné : snapshot().alternatingCalendar.
+- Migration d'une ancienne coupe active sans résultat : remplacée par la COC. Une ancienne coupe comportant déjà des résultats terminés n'est pas écrasée automatiquement.
+- Le raccordement des événements de cartons au calcul automatique du fair-play et la conversion des créneaux en dates/heures réelles restent à terminer.
