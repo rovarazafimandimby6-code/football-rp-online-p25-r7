@@ -752,3 +752,19 @@ test('P27 récupération libre : l’événement possession conserve le porteur 
   assert.equal(possession.previousPlayerId, 'previous-player');
   assert.equal(possession.previousTeam, 'red');
 });
+
+test('P27 pénalty : une faute dans la surface produit un penalty mark, pas un coup franc', () => {
+  const ctx = startedRoom();
+  const room = ctx.manager.rooms.get(ctx.room.id);
+  const tackler = room.players.get(ctx.players[0].playerId);
+  const victim = [...room.players.values()].find(player => player.team === 'red' && player.role !== 'GK');
+  tackler.x = -19.2; tackler.z = 0; tackler.facing = Math.PI / 2; tackler.vx = 10; tackler.vz = 0;
+  victim.x = -20; victim.z = 0; victim.facing = -Math.PI / 2; victim.vx = 0; victim.vz = 0;
+  room.ball.ownerId = victim.id;
+  const result = ctx.manager.submitInput(room.id, ctx.players[0].token, { x: 0, z: 0, action: 'tackle', sequence: 1 });
+  assert.equal(result.actionAccepted, true);
+  assert.equal(room.stoppageRestart.type, 'penalty');
+  assert.equal(room.stoppageRestart.team, 'red');
+  assert.equal(room.stoppageRestart.x, -17);
+  assert.equal(room.stoppageRestart.z, 0);
+});
