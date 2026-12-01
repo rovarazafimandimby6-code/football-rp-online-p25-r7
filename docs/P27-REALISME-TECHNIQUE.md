@@ -143,3 +143,8 @@ Les promesses de chargement du modèle de base, des animations, de la barbe et d
 ## 18. Propriété des ressources et transition de rendu
 
 La suppression d'une instance de joueur ne doit pas libérer les géométries GLTF partagées par le cache, car d'autres clones peuvent encore les utiliser. Les matériaux clonés par instance sont libérés, tandis que seules les géométries explicitement créées pour les accessoires (cheveux/barbe) sont détruites. Le test de régression vérifie cette séparation. Lors du montage, le modèle GLTF reste masqué jusqu'à la première mise à jour d'animation : le corps de secours reste visible pendant cette transition, ce qui évite le chevauchement des deux représentations sur une frame.
+
+
+## 19. Propriété explicite des matériaux clonés
+
+La libération est désormais fondée sur une propriété explicite : seuls les matériaux effectivement clonés pour une instance portent le marqueur `p27OwnedByPlayer`. Un matériau source partagé ou non clonable n'est jamais détruit par le nettoyage d'un joueur. La routine de libération est idempotente, afin qu'un double appel de suppression ne déclenche pas une seconde destruction des ressources. Le test couvre à la fois les matériaux partagés et les matériaux détenus par l'instance.
