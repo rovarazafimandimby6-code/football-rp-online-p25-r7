@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolvePlayerAppearance, resolveStablePlayerId, PLAYER_APPEARANCE_OPTIONS } from '../src/player-appearance.js';
 import { validateProfile } from '../src/player-profile.js';
+import { setKitMaterials, cloneHairMaterials } from '../src/player-materials.js';
 
 test('all match players receive a stable visual identity based on persistent player ID', () => {
   const first = resolvePlayerAppearance({ playerId: 'club-a-ai-01', number: 1, team: 'blue' });
@@ -64,7 +65,6 @@ test('persistent human IDs keep the same appearance across teams and match insta
 
 
 test('GLTF superhero atlas is not tinted with team kit colours and materials are isolated per player', async () => {
-  const { setKitMaterials } = await import('../src/player-models.js');
   const makeMaterial = name => ({ name, roughness: 0.4, color: { value: null, set(value) { this.value = value; } }, map: { texture: true }, clone() { return makeMaterial(name); } });
   const original = makeMaterial('MI_Superhero_Male');
   const meshA = { isMesh: true, material: original };
@@ -97,7 +97,6 @@ test('expanded hair colours are valid, persistent appearance choices', () => {
 });
 
 test('GLTF hair materials are cloned and tinted without mutating shared source materials', async () => {
-  const { cloneHairMaterials } = await import('../src/player-models.js');
   const makeMaterial = () => ({
     color: { value: '#ffffff', set(value) { this.value = value; } },
     roughness: 0.4,
