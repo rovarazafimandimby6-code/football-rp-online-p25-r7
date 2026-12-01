@@ -6,6 +6,7 @@ import {
   getPenaltyShootoutScore,
   getPenaltyShootoutTurn,
   resolvePenaltyAttempt,
+  evaluatePenaltyKick,
 } from '../src/penalty-shootout.js';
 
 const kickers = prefix => Array.from({ length: 5 }, (_, index) => `${prefix}-${index + 1}`);
@@ -69,4 +70,25 @@ test('P27 penalties: missing human goalkeeper falls back to system control', () 
 test('P27 penalties: invalid rosters and duplicate kickers are rejected', () => {
   assert.throws(() => createPenaltyShootout({ blueKickers: ['same','same'], redKickers: kickers('r') }), /PENALTY_FIVE_KICKERS_REQUIRED|PENALTY_INVALID_KICKERS/);
   assert.throws(() => createPenaltyShootout({ blueKickers: kickers('b'), redKickers: kickers('r'), blueKeeperId: 'b-1' }), /PENALTY_KEEPER_CANNOT_BE_KICKER/);
+});
+
+test('P27 penalties: outcome is calculated server-side from aim, power and keeper dive', () => {
+  const saved = evaluatePenaltyKick({
+    shot: { x: 0, y: 0.5, power: 0.65 },
+    dive: { x: 0, y: 0.5 },
+    goalkeeperAttributes: { reflexes: 99 },
+    random: () => 0.1,
+  });
+  assert.equal(saved.scored, false);
+  assert.equal(saved.outcome, 'saved');
+  const goal = evaluatePenaltyKick({
+    shot: { x: 0.95, y: 0.5, power: 0.95 },
+    dive: { x: -0.95, y: 0.5 },
+    goalkeeperAttributes: { reflexes: 10 },
+    shooterAttributes: { shooting: 90, control: 90 },
+    random: () => 0.99,
+  });
+  assert.equal(goal.scored, true);
+  assert.equal(goal.outcome, 'goal');
+  assert.throws(() => evaluatePenaltyKick({ shot: { x: 2, y: 0.5 }, dive: { x: 0, y: 0.5 } }), /PENALTY_INVALID_TRAJECTORY/);
 });
