@@ -167,6 +167,11 @@ export class Game {
             }
           }
           else if (state.phase === 'halftime') this.match.phase = 'halftime';
+          else if (state.phase === 'penalty-shootout') {
+            this.match.phase = 'penalty-shootout';
+            const turn = state.penaltyShootout && state.penaltyShootout.turn;
+            if (turn) this.ui.setStatus('TIRS AU BUT · ' + (turn.team === 'blue' ? 'BLEU' : 'ROUGE') + ' · ' + turn.attemptNumber + (turn.suddenDeath ? ' · MORT SUBITE' : ''));
+          }
           else if (state.phase === 'playing') this.match.phase = 'playing';
         }
       });
