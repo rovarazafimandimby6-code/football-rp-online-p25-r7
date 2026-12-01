@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { D1OfflineMatchSubmissionRepository } from "../src/cloudflare/offline-match-submission-repository.js";
+
+const account="11111111-1111-4111-8111-111111111111", player="FRP-123456";
+function fakeDb({identity=true}={}) {
+ const rows=new Map();
+ return {rows,prepare(sql){return {bind(...args){this.args=args;return this;},async first(){
+  if(sql.includes("FROM p27_player_identities"))return identity?{valid:1}:null;
+  if(sql.includes("SELECT player_id,match_id,review_status"))return rows.get(this.args[1])||null;
+  if(sql.includes("SELECT account_id FROM p27_offline_match_submissions"))return [...rows.values()].find(r=>r.player_id===this.args[0]&&r.match_id===this.args[1])||null;
+  return null;
+ },async run(){const [accountId,playerId,operationId,matchId,submittedAt,status,evidence]=this.args;
+  if([...rows.values()].some(r=>r.player_id===playerId&&r.match_id===matchId)||rows.has(operationId))return {meta:{changes:0}};
+  rows.set(operationId,{account_id:accountId,player_id:playerId,operation_id:operationId,match_id:matchId,submitted_at:submittedAt,review_status:status,evidence_json:evidence});return {meta:{changes:1}};
+ }};}};
+}
+const sample={operationId:"offline-operation-000001",matchId:"offline-match-0001",result:"win",source:"offline-unverified",stats:{passes:5,completedPasses:8,goals:2},rating:8.3};
+test("offline submission persists as pending review and sanitizes evidence",async()=>{
+ const db=fakeDb(),repo=new D1OfflineMatchSubmissionRepository(db,{now:()=>123});
+ const result=await repo.submit(account,player,sample);
+ assert.deepEqual(result,{acceptedForReview:true,duplicate:false,status:"pending_review"});
+ const row=db.rows.get(sample.operationId),evidence=JSON.parse(row.evidence_json);
+ assert.equal(row.review_status,"pending_review");assert.equal(row.submitted_at,123);
+ assert.equal(evidence.source,"offline-unverified");assert.equal(evidence.stats.completedPasses,5);
+ assert.equal(db.rows.size,1);
+});
+test("submission retries are idempotently acknowledged",async()=>{
+ const db=fakeDb(),repo=new D1OfflineMatchSubmissionRepository(db);
+ await repo.submit(account,player,sample);
+ assert.deepEqual(await repo.submit(account,player,sample),{acceptedForReview:true,duplicate:true,status:"pending_review"});
+ assert.equal(db.rows.size,1);
+});
+test("submission rejects unbound identity and malformed operation",async()=>{
+ const repo=new D1OfflineMatchSubmissionRepository(fakeDb({identity:false}));
+ await assert.rejects(repo.submit(account,player,sample),/PLAYER_IDENTITY_MISMATCH/);
+ await assert.rejects(repo.submit(account,player,{...sample,operationId:"short"}),/INVALID_OFFLINE_SUBMISSION/);
+});
+test("official match repository remains untouched by offline evidence",async()=>{
+ const db=fakeDb(),repo=new D1OfflineMatchSubmissionRepository(db);
+ await repo.submit(account,player,sample);
+ assert.equal(db.rows.size,1);
+ assert.equal([...db.rows.values()][0].review_status,"pending_review");
+});
