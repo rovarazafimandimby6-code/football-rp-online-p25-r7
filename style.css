@@ -2100,3 +2100,28 @@ html, body {
 @media (max-height:430px) {
   .network-status { bottom:5px; padding:6px 10px; font-size:11px; }
 }
+
+
+/* P27 LOT 21 — joueur : rubriques compactes façon jeu de football, sans page interminable. */
+#menu-content.has-player-tabs { display:flex; flex-direction:column; gap:10px; min-height:0; overflow:hidden; }
+.game-screen-tabs { display:flex; flex:0 0 auto; gap:7px; padding:3px 0 7px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
+.game-screen-tabs::-webkit-scrollbar { display:none; }
+.game-screen-tab { flex:0 0 auto; min-width:100px; min-height:36px; padding:8px 14px; border:1px solid rgba(214,226,239,.16); border-radius:7px; background:linear-gradient(180deg,rgba(39,54,70,.94),rgba(19,31,45,.96)); color:#c4d1df; font-size:9px; font-weight:950; letter-spacing:.08em; cursor:pointer; }
+.game-screen-tab.active { border-color:#e2bd65; background:linear-gradient(180deg,#b78b3c,#765323); color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.2); }
+.game-screen-tab:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.game-screen-panels { flex:1 1 auto; min-height:0; overflow:hidden; }
+.game-screen-panel { width:100%; height:100%; min-height:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; padding:1px 3px 12px 1px; scrollbar-width:thin; scrollbar-color:rgba(207,178,111,.5) transparent; }
+.game-screen-panel[hidden] { display:none !important; }
+.game-screen-panel > :first-child { margin-top:0; }
+.game-screen-panel .competition-panel,.game-screen-panel .profile-editor { margin-top:0; }
+.game-screen-panel .google-protection-card { margin-top:0; }
+.game-screen-panel .player-stats-panel { margin-top:0; }
+.game-screen-panel .profile-editor { margin-top:0; }
+@media (orientation:landscape) and (max-height:460px) {
+  .game-screen-tabs { gap:5px; padding-bottom:4px; }
+  .game-screen-tab { min-height:30px; padding:5px 11px; font-size:8px; }
+  #menu-content.has-player-tabs { gap:5px; }
+}
+@media (orientation:landscape) and (max-width:760px) {
+  .game-screen-tab { min-width:82px; min-height:32px; padding:6px 9px; font-size:8px; }
+}
