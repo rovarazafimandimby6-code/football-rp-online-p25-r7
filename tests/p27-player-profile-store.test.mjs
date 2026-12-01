@@ -11,7 +11,7 @@ test('P27 profil cloud : conserve identité et apparence par compte après redé
     const store = new JsonPlayerProfileStore(directory);
     store.save('account-a', {
       identity: { displayName: 'Rova', number: 17, preferredFoot: 'left', role: 'FWD' },
-      appearance: { kit: 'crimson', skinTone: 'dark', hairStyle: 'fade', hairColor: 'brown', bodyBuild: 'lean' },
+      appearance: { kit: 'crimson', skinTone: 'dark', hairStyle: 'fade', hairColor: 'brown', bodyBuild: 'lean', faceShape: 'angular', eyeShape: 'deep-set' },
       progression: { level: 99, coins: 999999, attributes: { pace: 99 } }
     });
     const restored = new JsonPlayerProfileStore(directory);
@@ -20,6 +20,8 @@ test('P27 profil cloud : conserve identité et apparence par compte après redé
     assert.equal(profile.identity.number, 17);
     assert.equal(profile.appearance.kit, 'crimson');
     assert.equal(profile.appearance.hairStyle, 'fade');
+    assert.equal(profile.appearance.faceShape, 'angular');
+    assert.equal(profile.appearance.eyeShape, 'deep-set');
     assert.equal(Object.hasOwn(profile, 'progression'), false);
     assert.equal(restored.get('account-b'), null);
   } finally { rmSync(directory, { recursive: true, force: true }); }
