@@ -87,3 +87,20 @@ export function disposePlayerVisualResources(model) {
     });
   });
 }
+
+
+/**
+ * Réglages de rendu prudents pour les appareils mobiles.
+ * Le corps animé peut projeter une ombre, mais les meshes ne reçoivent pas
+ * chacun les ombres de toute la scène. Les accessoires restent non-casters.
+ */
+export function configurePlayerMeshPerformance(model) {
+  if (!model?.traverse) return;
+  model.traverse((node) => {
+    if (!node.isMesh) return;
+    const isAccessory = /^custom_/i.test(node.name || '');
+    node.castShadow = node.isSkinnedMesh === true && !isAccessory;
+    node.receiveShadow = false;
+    if (node.isSkinnedMesh) node.frustumCulled = false;
+  });
+}
