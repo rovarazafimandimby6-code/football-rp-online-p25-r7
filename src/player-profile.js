@@ -17,7 +17,7 @@ export function createDefaultProfile() {
   return {
     schemaVersion: 1,
     identity: { displayName: 'Nouveau joueur', number: 10, preferredFoot: 'right', role: 'MID' },
-    appearance: { kit: 'emerald', skinTone: 'medium', hairStyle: 'short', hairColor: 'dark', bodyBuild: 'athletic', faceShape: 'oval', eyeShape: 'almond' },
+    appearance: { kit: 'emerald', skinTone: 'medium', hairStyle: 'short', hairColor: 'dark', bodyBuild: 'athletic', faceShape: 'oval', eyeShape: 'almond', beardStyle: 'none' },
     progression: { level: 1, experience: 0, coins: 250, trainingPoints: 0, attributes: { ...DEFAULT_ATTRIBUTES } },
     appliedMatchIds: [],
     createdAt: new Date().toISOString(),
@@ -47,7 +47,8 @@ export function validateProfile(input) {
       hairColor: ['dark', 'black', 'brown', 'auburn', 'blond', 'gray'].includes(appearance.hairColor) ? appearance.hairColor : 'dark',
       bodyBuild: ['lean', 'athletic', 'strong'].includes(appearance.bodyBuild) ? appearance.bodyBuild : 'athletic',
       faceShape: ['oval','round','angular','long','square'].includes(appearance.faceShape) ? appearance.faceShape : 'oval',
-      eyeShape: ['almond','round','deep-set','hooded'].includes(appearance.eyeShape) ? appearance.eyeShape : 'almond'
+      eyeShape: ['almond','round','deep-set','hooded'].includes(appearance.eyeShape) ? appearance.eyeShape : 'almond',
+      beardStyle: ['none','beard'].includes(appearance.beardStyle) ? appearance.beardStyle : 'none'
     },
     progression: {
       level: Math.round(clamp(progression.level, 1, 99)),
