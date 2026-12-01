@@ -11,8 +11,18 @@ export function setKitMaterials(model, team, isGK, appearance) {
   const eyeScale = { almond: [1, 0.78], round: [1.12, 1.12], 'deep-set': [0.92, 0.86], hooded: [1.02, 0.7] }[appearance?.eyeShape] || [1, 1];
   model.traverse((object) => {
     if (/^eyes?$/i.test(object.name || '')) {
-      object.scale.x *= eyeScale[0];
-      object.scale.y *= eyeScale[1];
+      // Keep the imported GLTF scale as the immutable baseline: reapplying
+      // appearance (preview refresh, profile restore) must not compound it.
+      object.userData ||= {};
+      if (!object.userData.p27BaseEyeScale) {
+        object.userData.p27BaseEyeScale = object.scale.clone
+          ? object.scale.clone()
+          : { x: object.scale.x, y: object.scale.y, z: object.scale.z };
+      }
+      const base = object.userData.p27BaseEyeScale;
+      object.scale.x = base.x * eyeScale[0];
+      object.scale.y = base.y * eyeScale[1];
+      object.scale.z = base.z;
     }
     if (!object.isMesh || !object.material) return;
     // Clone every material per mesh to isolate player instances and shared GLTF resources.
