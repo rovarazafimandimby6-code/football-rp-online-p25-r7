@@ -1,3 +1,4 @@
+import { resolvePlayerAppearance } from '../src/player-appearance.js';
 import { randomBytes, createHash } from 'node:crypto';
 import { applyPlayerAction, stepRoomSimulation, resetRoomBall, prepareRoomKickoff } from './simulation.js';
 import { resolveMatchClub, cloneMatchTeams } from './club-catalog.js';
@@ -235,7 +236,7 @@ export class RoomManager {
     return this.publicState(room);
   }
 
-  join(roomId, { displayName = 'Joueur', preferredTeam = 'auto', role = null, accountId = null, careerPlayerId = null, careerAttributes = null } = {}) {
+  join(roomId, { displayName = 'Joueur', preferredTeam = 'auto', role = null, accountId = null, careerPlayerId = null, careerAttributes = null, appearance = null } = {}) {
     const room = this.rooms.get(roomId);
     if (!room) throw new Error('ROOM_NOT_FOUND');
     if (room.phase === 'fulltime') throw new Error('MATCH_ALREADY_FINISHED');
@@ -279,6 +280,7 @@ export class RoomManager {
       team, slot, x: team === 'blue' ? -18 + slot * 2 : 18 - slot * 2,
       z: -12 + slot * 6, vx: 0, vz: 0, facing: team === 'blue' ? Math.PI / 2 : -Math.PI / 2,
       role: ['GK','DEF','MID','FWD'].includes(role) ? role : (['GK','DEF','MID','FWD','FWD'][slot] || 'FWD'), isBot: false,
+      appearance: resolvePlayerAppearance({ playerId: careerPlayerId || (accountId ? `human-${accountId}` : null) || 'human-' + slot, number: slot + 1, team, appearance }),
       isOnPitch: true, matchTimePlayedMs: 0, lastSubstitutedOutAt: null,
       input: { x: 0, z: 0, sprint: false }, lastInputSequence: -1, lastActionAt: 0, lastCallForPassAt: -Infinity, callForPassUntil: 0,
       connected: true, controlMode: 'human', aiControlled: false, lastSeen: this.now(), disconnectedAt: null,
@@ -307,6 +309,7 @@ export class RoomManager {
           team, slot, x: team === 'blue' ? -18 + slot * 2 : 18 - slot * 2,
           z: -12 + slot * 6, vx: 0, vz: 0, facing: team === 'blue' ? Math.PI / 2 : -Math.PI / 2,
           role: rosterPlayer?.role || ['GK', 'DEF', 'MID', 'FWD', 'FWD'][slot] || 'MID', isBot: true,
+          appearance: resolvePlayerAppearance({ playerId: rosterPlayer?.id || id, number: rosterPlayer?.number || slot + 1, team, appearance: rosterPlayer?.appearance }),
           isOnPitch: true, matchTimePlayedMs: 0, lastSubstitutedOutAt: null,
           input: { x: 0, z: 0, sprint: false }, lastInputSequence: -1, lastActionAt: 0,
           connected: true, controlMode: 'ai', aiControlled: false, lastSeen: this.now(), disconnectedAt: null,
@@ -323,6 +326,7 @@ export class RoomManager {
           team, slot, x: team === 'blue' ? -18 + benchCount * 3 : 18 - benchCount * 3,
           z: -19.5, vx: 0, vz: 0, facing: team === 'blue' ? Math.PI / 2 : -Math.PI / 2,
           role: ['DEF', 'MID', 'FWD', 'FWD', 'GK'][benchCount] || 'MID', isBot: true,
+          appearance: resolvePlayerAppearance({ playerId: id, number: slot + 1, team }),
           isOnPitch: false, matchTimePlayedMs: 0, lastSubstitutedOutAt: null,
           input: { x: 0, z: 0, sprint: false }, lastInputSequence: -1, lastActionAt: 0,
           connected: true, controlMode: 'bench', aiControlled: false, lastSeen: this.now(), disconnectedAt: null,
