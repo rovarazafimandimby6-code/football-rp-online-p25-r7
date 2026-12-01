@@ -1056,10 +1056,18 @@ export class RoomManager {
     }));
     const performance = buildMatchPerformance(players);
     const blue = room.score.blue, red = room.score.red;
+    const shootout = room.penaltyShootoutResult;
+    const shootoutValid = room.competitionFixtureId &&
+      this.competitionStore?.getFixture(room.competitionFixtureId)?.stage === 'knockout' &&
+      shootout && Number.isSafeInteger(shootout.blue) && shootout.blue >= 0 &&
+      Number.isSafeInteger(shootout.red) && shootout.red >= 0 && shootout.blue !== shootout.red;
+    const decidedTeam = blue !== red ? (blue > red ? 'blue' : 'red')
+      : shootoutValid ? (shootout.blue > shootout.red ? 'blue' : 'red') : null;
     const finalizedResult = Object.freeze({
       roomId: room.id, phase: 'fulltime', score: Object.freeze({ blue, red }),
+      ...(shootoutValid ? { penaltyShootout: Object.freeze({ ...shootout }) } : {}),
       teams: Object.freeze(cloneMatchTeams(room.teams)),
-      outcome: blue === red ? 'draw' : blue > red ? 'blue' : 'red',
+      outcome: decidedTeam || 'draw',
       durationMs: room.elapsedMs, durationMinutes: room.durationMinutes,
       awards: Object.freeze(performance.awards),
       finalizedAt: room.finalizedAt, players: Object.freeze(performance.players.map(player => Object.freeze({ ...player, stats: Object.freeze({ ...player.stats }) }))),
@@ -1098,7 +1106,7 @@ export class RoomManager {
       for (const player of performance.players) {
         const livePlayer = room.players.get(player.playerId);
         if (!player.careerPlayerId || player.minutesPlayedMs < 15_000) continue;
-        const outcome = blue === red ? 'draw' : (player.team === (blue > red ? 'blue' : 'red') ? 'win' : 'loss');
+        const outcome = finalizedResult.outcome === 'draw' ? 'draw' : (player.team === finalizedResult.outcome ? 'win' : 'loss');
         const teamName = room.teams[player.team]?.name || '';
         const opponentTeam = player.team === 'blue' ? 'red' : 'blue';
         const careerInput = {
@@ -1119,7 +1127,7 @@ export class RoomManager {
     for (const player of performance.players) {
       const livePlayer = room.players.get(player.playerId);
       if (!livePlayer?.accountId || player.isBot || player.minutesPlayedMs < 15_000) continue;
-      const outcome = blue === red ? 'draw' : (player.team === (blue > red ? 'blue' : 'red') ? 'win' : 'loss');
+      const outcome = finalizedResult.outcome === 'draw' ? 'draw' : (player.team === finalizedResult.outcome ? 'win' : 'loss');
       this.progressionStore?.grantMatchReward(livePlayer.accountId, { matchId: room.id, result: outcome, minutesPlayedMs: player.minutesPlayedMs, rating: player.rating });
     }
     this.resultStore?.save(committedResult);
