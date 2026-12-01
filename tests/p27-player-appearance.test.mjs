@@ -42,3 +42,23 @@ test('invalid legacy appearance fields are safely completed without losing valid
   assert.ok(PLAYER_APPEARANCE_OPTIONS.bodyBuilds.includes(result.bodyBuild));
   assert.deepEqual(result.kitColors, { primary: '#abcdef', secondary: '#123456', accent: '#fedcba' });
 });
+
+
+test('legacy system players without IDs receive distinct stable visual identities per squad slot', async () => {
+  const { Player } = await import('../src/player.js');
+  const make = (slotIndex) => new Player({ team: 'blue', number: 8, name: 'System player', role: 'MID', slotIndex, homePos: { x: slotIndex, z: 0 } });
+  const first = make(0);
+  const second = make(1);
+  const restored = make(0);
+  assert.notEqual(first.id, second.id);
+  assert.deepEqual(first.appearance, restored.appearance);
+  assert.notDeepEqual(first.appearance, second.appearance);
+  first.visual.dispose?.(); second.visual.dispose?.(); restored.visual.dispose?.();
+});
+
+test('persistent human IDs keep the same appearance across teams and match instances', () => {
+  const humanId = 'FRP-675757';
+  const first = resolvePlayerAppearance({ playerId: humanId, team: 'blue', number: 10 });
+  const laterMatch = resolvePlayerAppearance({ playerId: humanId, team: 'red', number: 27 });
+  assert.deepEqual(laterMatch, first);
+});
