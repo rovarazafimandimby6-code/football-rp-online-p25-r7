@@ -2075,3 +2075,28 @@ html, body {
 
 /* P27 LOT 20 — keep native fullscreen hooks for compatibility, never expose them in gameplay UI. */
 #menu-fullscreen[hidden], #match-fullscreen[hidden] { display:none !important; }
+
+/* P27 LOT 21 — quiet connectivity notice; never competes with the match HUD. */
+.network-status {
+  position:fixed;
+  z-index:10000;
+  left:50%;
+  bottom:max(12px,env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  width:max-content;
+  max-width:min(92vw,520px);
+  padding:9px 14px;
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:999px;
+  background:rgba(14,24,37,.94);
+  color:#f3f6fa;
+  box-shadow:0 8px 26px rgba(0,0,0,.34);
+  font:600 12px/1.35 system-ui,sans-serif;
+  text-align:center;
+  pointer-events:none;
+}
+.network-status[data-state="offline"] { border-color:rgba(242,178,105,.55); }
+.network-status[hidden] { display:none !important; }
+@media (max-height:430px) {
+  .network-status { bottom:5px; padding:6px 10px; font-size:11px; }
+}
