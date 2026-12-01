@@ -133,3 +133,8 @@ Inspection du GLTF `Superhero_Male_FullBody.gltf` et des accessoires capillaires
 - Le test `tests/p27-player-asset-compatibility.test.mjs` vérifie ces propriétés et rend visible toute modification future de l'asset. Il sert de garde-fou jusqu'à l'approbation d'un modèle de remplacement.
 
 Conséquence : ne pas présenter le modèle actuel comme réaliste ni annoncer que toutes les options du créateur modifient réellement ce personnage. L'intégration finale exige des matériaux PBR séparés, des morph targets faciaux/corporels ou une méthode équivalente validée, un rig retargetable et une vérification visuelle sur Android.
+
+
+## 17. Fiabilité du chargement asynchrone des personnages
+
+Les promesses de chargement du modèle de base, des animations, de la barbe et des coiffures sont désormais invalidées après un échec réseau/lecture. Une tentative ultérieure peut donc relancer le chargement au lieu de réutiliser éternellement une promesse rejetée. Le montage vérifie aussi si l'instance du joueur a été supprimée pendant le chargement des accessoires ; dans ce cas, le GLTF tardif n'est pas attaché à la scène et ses ressources géométriques/matérielles sont libérées. Les tests vérifient la présence de ces protections. Ce correctif améliore la robustesse du modèle provisoire, sans changer son statut visuel ni prétendre résoudre ses limites de réalisme.
