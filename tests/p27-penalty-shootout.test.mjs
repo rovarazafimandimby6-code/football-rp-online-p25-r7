@@ -16,7 +16,7 @@ test('P27 penalties: five initial alternating kicks, then sudden death', () => {
   for (let i = 0; i < 10; i++) {
     const turn = getPenaltyShootoutTurn(state);
     order.push(turn.team);
-    state = resolvePenaltyAttempt(state, { team: turn.team, scored: i % 2 === 0 });
+    state = resolvePenaltyAttempt(state, { team: turn.team, scored: true });
   }
   assert.deepEqual(order, ['blue','red','blue','red','blue','red','blue','red','blue','red']);
   assert.equal(getPenaltyShootoutTurn(state).suddenDeath, true);
@@ -27,7 +27,7 @@ test('P27 penalties: five initial alternating kicks, then sudden death', () => {
   assert.equal(state.phase, 'complete');
   assert.equal(state.winner, 'blue');
   assert.deepEqual(getPenaltyShootoutScore(state), {
-    blue: 4, red: 3, attempts: { blue: 6, red: 6 }, phase: 'complete', winner: 'blue',
+    blue: 6, red: 5, attempts: { blue: 6, red: 6 }, phase: 'complete', winner: 'blue',
   });
 });
 
