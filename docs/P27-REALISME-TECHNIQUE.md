@@ -169,3 +169,7 @@ Le moteur transmet désormais l'identifiant du geste choisi (roulette, stepover,
 
 ### Lot 36 — locomotion orientée et appuis contextuels
 La vitesse est maintenant décomposée dans le repère du footballeur (avant/arrière et latéral) avant de calculer la démarche. Le profil d'animation distingue sprint, freinage, marche arrière et pas chassés ; il ajuste cadence, amplitude, flexion de genou, inclinaison du torse et contre-rotation tête/torse pendant les changements de direction. Les entrées sont bornées pour éviter les poses extrêmes. Cette couche ne modifie pas la simulation autoritaire du déplacement ni les collisions : elle améliore uniquement la lecture visuelle des mouvements. Les tests couvrent les quatre situations et les valeurs extrêmes.
+
+
+### Lot 37 — conduite et protection du ballon sous pression
+La physique de conduite identifie maintenant l'adversaire le plus proche du porteur, mesure la pression dans le repère local du joueur et déplace légèrement la trajectoire de touche du côté opposé au défenseur. La qualité de contrôle, la vitesse et le sprint modulent l'allongement de la touche et sa cadence : un joueur technique conserve des touches plus compactes, tandis qu'un joueur moins précis expose davantage le ballon. L'effet reste progressif et borné ; il ne garantit pas la conservation de la possession et ne modifie pas les règles de duel ou les collisions. Des tests couvrent la pression latérale, les écarts de contrôle et les limites numériques.
