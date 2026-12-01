@@ -67,3 +67,39 @@ test('P27 COC : une fixture avec salon terminé mais résultat non validé reste
   assert.equal(store.getFixture(fixture.id).status,'scheduled');
  } finally {rmSync(directory,{recursive:true,force:true});}
 });
+
+
+test('P27 COC : le vainqueur aux tirs au but reçoit une victoire dans le résultat et la carrière',()=>{
+ const directory=mkdtempSync(path.join(os.tmpdir(),'fpro-coc-penalty-outcome-'));
+ try{
+  const store=new JsonCompetitionStore(directory,{seasonId:'coc-penalty-outcome-test',now:()=>12000});
+  const cup=store.activeSeason.competitions.find(item=>item.type==='cup');
+  for(const [index,fixture] of cup.fixtures.filter(item=>item.stage==='group').entries())
+   store.recordFixtureResult(fixture.id,{roomId:`group-${index}`,homeGoals:1,awayGoals:0,finalizedAt:13000+index});
+  const fixture=store.activeSeason.competitions.find(item=>item.type==='cup').fixtures.find(item=>item.stage==='knockout'&&item.round===1);
+  const careerResults=[];
+  const manager=new RoomManager({competitionStore:store,now:()=>14000,careerStore:{
+   recordFinalizedMatch(accountId,playerId,input){careerResults.push({accountId,playerId,input});}
+  }});
+  const created=manager.create({blueClubId:fixture.homeClubId,redClubId:fixture.awayClubId,competitionFixtureId:fixture.id});
+  const room=manager.rooms.get(created.id);
+  room.phase='fulltime';room.elapsedMs=320000;room.score={blue:2,red:2};
+  room.events=[
+   {type:'goal',team:'blue',period:1},{type:'goal',team:'red',period:1},
+   {type:'goal',team:'blue',period:2},{type:'goal',team:'red',period:2}
+  ];
+  room.penaltyShootoutResult={blue:5,red:4};
+  room.players.set('career-player',{
+   id:'career-player',careerPlayerId:'FRP-123456',name:'Joueur test',team:'blue',role:'FWD',
+   isBot:false,matchTimePlayedMs:60000,
+   stats:{passes:0,completedPasses:0,shots:2,tackles:0,goals:0,assists:0,saves:0,interceptions:0}
+  });
+  const result=manager.finalizeResult(room);
+  assert.equal(result.outcome,'blue');
+  assert.deepEqual(result.penaltyShootout,{blue:5,red:4});
+  assert.deepEqual(result.competition.result,{home:2,away:2,extraTime:{home:0,away:0},penalties:{home:5,away:4},finalizedAt:14000});
+  assert.equal(careerResults.length,1);
+  assert.equal(careerResults[0].input.result,'win');
+  assert.equal(store.getFixture(fixture.id).status,'completed');
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
