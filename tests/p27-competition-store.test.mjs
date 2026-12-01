@@ -302,6 +302,9 @@ test('P27 COC : simule les 453 rencontres jusqu’au champion et au trophée',()
  assert.equal(audit.ok,true,JSON.stringify(audit));
  assert.equal(audit.completedFixtures,453);
  assert.equal(f.store.activeSeason.trophies.filter(item=>item.competitionId===cup.id&&item.clubId===cup.championClubId).length,1);
+ const championRecord=f.store.clubHistoricalRecords().find(item=>item.clubId===cup.championClubId);
+ assert.equal(championRecord.cupTitles,1);
+ assert.equal(f.store.snapshot().historicalAudit.ok,true,JSON.stringify(f.store.snapshot().historicalAudit));
 }finally{f.cleanup();}});
 
 
