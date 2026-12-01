@@ -17,7 +17,9 @@ function assignGroups(pots,rng) {
   const draw=shuffle(pots[pot],rng);
   for(const club of draw) {
    const minimum=Math.min(...groups.map(group=>group.divisionCounts[club.division]||0));
-   const candidates=groups.filter(group=>(group.divisionCounts[club.division]||0)===minimum&&group.members.length<6&&!group.members.some(member=>member.pot===pot+1));
+   let candidates=groups.filter(group=>(group.divisionCounts[club.division]||0)===minimum&&group.members.length<6&&!group.members.some(member=>member.pot===pot+1));
+   if(!candidates.length)candidates=groups.filter(group=>group.members.length<6&&!group.members.some(member=>member.pot===pot+1));
+   if(!candidates.length)throw new Error('COC_POT_ASSIGNMENT_EXHAUSTED');
    const selected=candidates[Math.floor(rng()*candidates.length)];
    selected.members.push({...club,pot:pot+1});
    selected.divisionCounts[club.division]=(selected.divisionCounts[club.division]||0)+1;
