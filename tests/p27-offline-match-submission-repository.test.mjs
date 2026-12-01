@@ -25,7 +25,7 @@ function fakeDb({identity=true}={}) {
   rows.set(operationId,{account_id:accountId,player_id:playerId,operation_id:operationId,match_id:matchId,submitted_at:submittedAt,review_status:"pending_review",evidence_json:evidence});return {meta:{changes:1}};
  }};}};
 }
-const sample={operationId:"offline-operation-000001",matchId:"offline-match-0001",result:"win",source:"offline-unverified",stats:{passes:5,completedPasses:8,goals:2},rating:8.3};
+const sample={operationId:"offline-operation-000001",matchId:"offline-match-0001",result:"win",source:"offline-unverified",stats:{passes:5,completedPasses:8,goals:2},rating:8.3,playerOfMatch:true};
 test("offline submission persists as pending review and sanitizes evidence",async()=>{
  const db=fakeDb(),repo=new D1OfflineMatchSubmissionRepository(db,{now:()=>123});
  const result=await repo.submit(account,player,sample);
@@ -71,7 +71,7 @@ test("admin acceptance promotes only reviewed evidence through the trusted caree
   calls++;assert.equal(a,account);assert.equal(p,player);
   assert.deepEqual(m,{
    matchId:sample.matchId,result:"win",finalizedAt:null,name:"",teamName:"",opponent:"",
-   role:"MID",minutesPlayedMs:0,rating:8.3,cleanSheet:false,
+   role:"MID",minutesPlayedMs:0,rating:8.3,cleanSheet:false,playerOfMatch:true,
    stats:{goals:2,assists:0,shots:0,passes:5,completedPasses:5,tackles:0,interceptions:0,saves:0},
   });
  }};
