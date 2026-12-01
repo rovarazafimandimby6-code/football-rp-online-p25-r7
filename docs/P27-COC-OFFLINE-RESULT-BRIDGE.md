@@ -53,3 +53,11 @@ Il ne faut pas maintenir deux copies modifiables du classement officiel ni accep
 ## Statut
 
 Cette étape documente le contrat de sécurité et le choix d'architecture nécessaire. **Le raccordement fonctionnel n'est pas activé** : la file locale, l'API D1 et le store de compétition ne partagent pas encore une autorité de fixture. Les classements COC ne doivent donc pas être présentés comme synchronisés par les matchs COC hors ligne.
+
+## Progrès de l'intégration des matchs officiels en ligne
+
+Le serveur de match Node sait déjà rattacher un salon à une fixture officielle via `competitionFixtureId`. À la finalisation, il transmet le score réglementaire et, pour une phase éliminatoire COC, sépare les buts de prolongation à partir des événements horodatés par période. Le store COC applique ensuite les règles de phase et met à jour le classement ou le tableau.
+
+Une protection supplémentaire empêche désormais d'ouvrir deux salons non finalisés pour la même fixture. Le verrou reste actif si un salon est passé en fin de match mais que sa finalisation officielle a échoué ; il est libéré lorsque le résultat du salon est enregistré avec succès. Les tests couvrent également le crédit d'un match de groupe nul dans les deux classements du groupe.
+
+Cette intégration concerne les salons autoritaires en ligne. Elle ne change pas le statut des résultats COC joués entièrement hors ligne : leur affectation officielle et leur validation serveur restent à construire selon l'architecture décrite plus haut.
