@@ -161,3 +161,7 @@ La configuration de performance des meshes est maintenant exécutée après le c
 
 ### Lot 34 — poses procédurales des remises en jeu et gestes techniques
 Le personnage humanoïde dispose désormais de poses procédurales dédiées aux touches, corners, six mètres et gestes techniques. Les frappes sur coup de pied arrêté utilisent le pied préféré transmis par le joueur ; les gestes techniques produisent un transfert latéral du poids. Ces poses complètent le socle d'animations existant sans prétendre remplacer les clips mocap/animés finaux.
+
+
+### Lot 35 — signatures corporelles distinctes des gestes techniques
+Le moteur transmet désormais l'identifiant du geste choisi (roulette, stepover, double-touch ou body-feint) au modèle humanoïde. Chaque geste possède une pose spécifique : rotation du bassin et contre-rotation du tronc pour la roulette, trajectoire alternée des jambes pour le passement de jambes, touches rapides alternées pour le double contact et transfert latéral pour la feinte de corps. La progression temporelle de l'action pilote ces poses afin qu'elles restent bornées à la durée du geste. Les tests verrouillent la transmission de l'identifiant et la présence des quatre signatures. Il s'agit de poses procédurales complémentaires ; elles ne remplacent pas encore une animation mocap complète ni un test visuel sur téléphone.
