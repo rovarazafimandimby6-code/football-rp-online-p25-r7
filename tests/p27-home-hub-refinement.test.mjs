@@ -42,7 +42,9 @@ test('P27 install: web manifest launches fullscreen in landscape', () => {
 
 
 test('P27 mobile shell: no visible fullscreen exit controls are injected into the game UI', () => {
-  assert.doesNotMatch(html, /id="menu-fullscreen"|id="match-fullscreen"/);
+  assert.match(html, /id="menu-fullscreen"[^>]*hidden/);
+  assert.match(html, /id="match-fullscreen"[^>]*hidden/);
+  assert.match(css, /#menu-fullscreen\[hidden\], #match-fullscreen\[hidden\] \{ display:none !important; \}/);
   assert.match(html, /rel="manifest"/);
 });
 
