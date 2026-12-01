@@ -23,3 +23,13 @@ test('P27 offline shell: navigation falls back to cached app shell', () => {
   assert.match(worker, /cache\.match\(new URL\('\.\/index\.html'/);
   assert.match(main, /navigator\.serviceWorker\.register/);
 });
+
+test('P27 offline UX: connection state is announced accessibly outside the main header', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.match(html, /id="network-status"[^>]*role="status"[^>]*aria-live="polite"[^>]*hidden/);
+  assert.match(main, /addEventListener\('offline', updateNetworkStatus\)/);
+  assert.match(main, /addEventListener\('online', updateNetworkStatus\)/);
+  assert.match(main, /HORS LIGNE · progression locale/);
+  assert.match(css, /\.network-status\[hidden\] \{ display:none !important; \}/);
+});
