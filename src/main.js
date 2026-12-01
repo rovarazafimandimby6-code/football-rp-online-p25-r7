@@ -482,6 +482,7 @@ async function loadServerMercato(statusMessage = '') {
 
 function mountPlayerScreenTabs(content) {
   if (!content || content.querySelector('[data-player-screen-tabs]')) return;
+  content.classList.add('has-player-tabs');
   const groups = [
     { id: 'player', label: 'JOUEUR', selectors: ['.profile-layout', '.google-protection-card'] },
     { id: 'season', label: 'SAISON', selectors: ['.player-stats-panel'] },
@@ -546,6 +547,7 @@ function renderPage(page = 'home') {
   const content = document.getElementById('menu-content');
   const title = document.getElementById('menu-page-title');
   const subtitle = document.getElementById('menu-page-subtitle');
+  content.classList.remove('has-player-tabs');
   document.querySelectorAll('[data-page]').forEach(button => button.classList.toggle('active', button.dataset.page === page));
   document.querySelector('.menu-heading')?.classList.toggle('home-heading-hidden', page === 'home');
   const headerProgress = profileStore.profile.progression;
