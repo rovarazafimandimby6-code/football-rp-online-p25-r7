@@ -963,7 +963,7 @@ export class Game {
       this.ball.reset(ev.x, ev.z);
 
       // Sélection du bot qui exécute la reprise ; le contrôle humain reste attaché à son avatar.
-      let taker = null;
+      let taker = ev.type === 'penalty' && this.activePlayer && this.activePlayer.team === ev.team && this.activePlayer.role !== 'GK' ? this.activePlayer : null;
       let bestDist = Infinity;
       for (const p of this.players) {
         if (p.team !== ev.team) continue;
