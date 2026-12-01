@@ -47,7 +47,8 @@ function prepareBallRestart(room) {
   );
   const taker = restart.type === 'goal-kick'
     ? active.find(player => player.role === 'GK') || active[0]
-    : active.filter(player => player.role !== 'GK').sort((a, b) =>
+    : restart.type === 'penalty'
+      ? active.filter(player => !player.isBot && player.connected && player.role !== 'GK').sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] || active.filter(player => player.role !== 'GK').sort((a, b) =>
         Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)
       )[0] || active[0];
   if (!taker) {
