@@ -27,7 +27,7 @@ export function createPlayerVisual({ team, isGK, number, playerId, appearance = 
   const skinByTone = { light: 0xf1c27d, olive: 0xc99a6b, tan: 0xb98255, medium: 0xa86f45, brown: 0x8d5524, dark: 0x6f432d, deep: 0x4b2e22 };
   const skinColor = appearance && skinByTone[appearance.skinTone] ? skinByTone[appearance.skinTone] : skinPalette[(Math.abs(number * 7) + (team === 'red' ? 2 : 0)) % skinPalette.length];
   const hairPalette = [0x171311, 0x332219, 0x4a2f1d, 0x5b3824, 0x201d1b];
-  const hairByColor = { dark: 0x171311, brown: 0x4a2f1d, blond: 0xc6a35b };
+  const hairByColor = { dark: 0x171311, black: 0x090909, brown: 0x4a2f1d, auburn: 0x713b24, blond: 0xc6a35b, gray: 0x888b91 };
   const hairColor = appearance && hairByColor[appearance.hairColor] ? hairByColor[appearance.hairColor] : hairPalette[(Math.abs(number * 3) + (team === 'red' ? 1 : 0)) % hairPalette.length];
   const bodyBuild = ['lean', 'athletic', 'strong'].includes(appearance?.bodyBuild) ? appearance.bodyBuild : (number % 3 === 0 ? 'strong' : number % 3 === 1 ? 'lean' : 'athletic');
   const buildScale = bodyBuild === 'strong' ? { torsoX: 1.12, torsoY: 1.02, limb: 1.08, shoulder: 1.08 } : bodyBuild === 'lean' ? { torsoX: 0.91, torsoY: 1.02, limb: 0.94, shoulder: 0.94 } : { torsoX: 1, torsoY: 1, limb: 1, shoulder: 1 };
