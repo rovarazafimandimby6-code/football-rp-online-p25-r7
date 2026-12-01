@@ -46,7 +46,7 @@ test("submission rejects operation IDs that the admin review route cannot addres
 });
 test("evidence text strips markup and ASCII control characters",async()=>{
  const db=fakeDb(),repo=new D1OfflineMatchSubmissionRepository(db);
- await repo.submit(account,player,{...sample,teamName:"<Club>\\u0000 A"});
+ await repo.submit(account,player,{...sample,teamName:"<Club>"+String.fromCharCode(0)+" A"});
  const evidence=JSON.parse(db.rows.get(sample.operationId).evidence_json);
  assert.equal(evidence.teamName,"Club A");
 });
