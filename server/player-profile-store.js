@@ -18,10 +18,12 @@ function normalize(input = {}) {
     },
     appearance: {
       kit: oneOf(appearance.kit, ['emerald','crimson','gold','violet','monochrome'], 'emerald'),
-      skinTone: oneOf(appearance.skinTone, ['light','medium','dark'], 'medium'),
-      hairStyle: oneOf(appearance.hairStyle, ['short','curly','shaved','fade','afro'], 'short'),
+      skinTone: oneOf(appearance.skinTone, ['light','olive','tan','medium','brown','dark','deep'], 'medium'),
+      hairStyle: oneOf(appearance.hairStyle, ['short','curly','shaved','fade','afro','long','buns'], 'short'),
       hairColor: oneOf(appearance.hairColor, ['dark','brown','blond'], 'dark'),
-      bodyBuild: oneOf(appearance.bodyBuild, ['lean','athletic','strong'], 'athletic')
+      bodyBuild: oneOf(appearance.bodyBuild, ['lean','athletic','strong'], 'athletic'),
+      faceShape: oneOf(appearance.faceShape, ['oval','round','angular','long','square'], 'oval'),
+      eyeShape: oneOf(appearance.eyeShape, ['almond','round','deep-set','hooded'], 'almond')
     },
     updatedAt: new Date().toISOString()
   };
