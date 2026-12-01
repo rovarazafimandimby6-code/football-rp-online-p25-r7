@@ -27,7 +27,13 @@ export function setKitMaterials(model, team, isGK, appearance) {
     if (!object.isMesh || !object.material) return;
     // Clone every material per mesh to isolate player instances and shared GLTF resources.
     const sourceMaterials = Array.isArray(object.material) ? object.material : [object.material];
-    const materials = sourceMaterials.map(material => material?.clone ? material.clone() : material);
+    const materials = sourceMaterials.map((material) => {
+      if (!material?.clone) return material;
+      const owned = material.clone();
+      owned.userData ||= {};
+      owned.userData.p27OwnedByPlayer = true;
+      return owned;
+    });
     object.material = Array.isArray(object.material) ? materials : materials[0];
     for (const material of materials) {
       const name = (material?.name || '').toLowerCase();
@@ -49,6 +55,10 @@ export function cloneHairMaterials(source, appearance = null) {
   const cloned = list.map((material) => {
     if (!material) return material;
     const copy = material.clone ? material.clone() : material;
+    if (copy !== material) {
+      copy.userData ||= {};
+      copy.userData.p27OwnedByPlayer = true;
+    }
     copy.color?.set?.(hairColor);
     if (copy.roughness !== undefined) copy.roughness = Math.max(copy.roughness, 0.78);
     return copy;
@@ -63,11 +73,17 @@ export function cloneHairMaterials(source, appearance = null) {
  * jamais être détruites lors de la suppression d'un clone.
  */
 export function disposePlayerVisualResources(model) {
-  if (!model?.traverse) return;
+  if (!model?.traverse || model.userData?.p27ResourcesDisposed) return;
+  model.userData ||= {};
+  model.userData.p27ResourcesDisposed = true;
   model.traverse((node) => {
     if (!node.isMesh) return;
     if (node.userData?.p27OwnsGeometry) node.geometry?.dispose?.();
     const materials = Array.isArray(node.material) ? node.material : [node.material];
-    materials.forEach((material) => material?.dispose?.());
+    materials.forEach((material) => {
+      if (!material?.userData?.p27OwnedByPlayer) return;
+      material.dispose?.();
+      material.userData.p27OwnedByPlayer = false;
+    });
   });
 }
