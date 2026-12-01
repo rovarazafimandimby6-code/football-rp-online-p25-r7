@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));\nconst appIcon = readFileSync(new URL('../assets/p27-app-icon.svg', import.meta.url), 'utf8');
 
 test('P27 home hub: all eight primary destinations are present and actionable', () => {
   for (const key of ['online-menu', 'choose-match', 'player', 'competitions', 'mercato', 'rankings', 'clubs', 'results']) {
@@ -34,5 +34,5 @@ test('P27 install: web manifest launches fullscreen in landscape', () => {
   assert.match(html, /rel="manifest" href="manifest\.webmanifest"/);
   assert.equal(manifest.display, 'fullscreen');
   assert.equal(manifest.orientation, 'landscape');
-  assert.equal(manifest.start_url, './');
+  assert.equal(manifest.start_url, './');\n  assert.ok(manifest.icons.some(icon => icon.src === 'assets/p27-app-icon.svg'));\n  assert.match(appIcon, /<svg[\\s\\S]*viewBox="0 0 512 512"/);
 });
