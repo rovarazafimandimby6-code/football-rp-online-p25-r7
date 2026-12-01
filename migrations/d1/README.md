@@ -9,7 +9,9 @@ SQL migrations are applied in CI against Wrangler's local SQLite-backed D1 emula
 - `0003_google_oidc_session_binding.sql`: binds an in-flight Google account-link operation to the initiating P27 session using its SHA-256 token hash.
 - `0004_player_profiles.sql`: versioned player profile snapshots.
 - `0005_player_progression.sql`: persistent player attributes and progression spending.
-- `0006_player_career.sql`: append-only finalized-match history, private and public aggregate totals, indexes and atomic aggregate-maintenance triggers.\n- `0007_offline_match_review.sql`: authenticated offline result evidence, idempotency keys and review status.\n- `0008_offline_operation_global_id.sql`: global uniqueness for reviewer operation IDs.
+- `0006_player_career.sql`: append-only finalized-match history, private and public aggregate totals, indexes and atomic aggregate-maintenance triggers.
+- `0007_offline_match_review.sql`: authenticated offline result evidence, idempotency keys and review status.
+- `0008_offline_operation_global_id.sql`: global uniqueness for reviewer operation IDs.
 
 ## Career write boundary
 
