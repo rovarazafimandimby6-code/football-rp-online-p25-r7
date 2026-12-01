@@ -583,8 +583,11 @@ export class JsonCompetitionStore {
     const leagueRounds = Array.from(new Set(season.competitions.filter(item=>item.type==='league').flatMap(item=>item.fixtures.filter(fixture=>fixture.status==='scheduled').map(fixture=>fixture.round))))
       .sort((a,b)=>a-b).map(round=>({round,fixtures:season.competitions.filter(item=>item.type==='league').flatMap(item=>item.fixtures.filter(fixture=>fixture.status==='scheduled'&&fixture.round===round))}));
     const cup = season.competitions.find(item=>item.type==='cup');
-    const cupRounds = Array.from(new Set((cup?.fixtures||[]).filter(fixture=>fixture.status==='scheduled').map(fixture=>fixture.round)))
-      .sort((a,b)=>a-b).map(round=>({round,fixtures:(cup?.fixtures||[]).filter(fixture=>fixture.status==='scheduled'&&fixture.round===round)}));
+    const cupRoundKeys = [...new Map((cup?.fixtures||[]).filter(fixture=>fixture.status==='scheduled')
+      .map(fixture=>[`${fixture.stage||'knockout'}:${fixture.round}`,{stage:fixture.stage||'knockout',round:fixture.round}])).values()]
+      .sort((a,b)=>(a.stage==='group'?0:1)-(b.stage==='group'?0:1)||a.round-b.round);
+    const cupRounds = cupRoundKeys.map(({stage,round})=>({stage,round,fixtures:(cup?.fixtures||[])
+      .filter(fixture=>fixture.status==='scheduled'&&(fixture.stage||'knockout')===stage&&fixture.round===round)}));
     const alternatingCalendar = buildAlternatingCompetitionCalendar({leagueRounds,cupRounds,minimumRestSlots:1});
     return {season:{id:season.id,status:season.status,startedAt:season.startedAt},competitions:season.competitions.map(item=>({...clone(item),fixtures:item.fixtures.map(f=>({...f}))})),trophies:clone(season.trophies),movementPreview,scheduleAudit,cupAudit,alternatingCalendar,timelineAudit,archiveAudit,historicalAudit,competitionHistoryAudit};
   }
