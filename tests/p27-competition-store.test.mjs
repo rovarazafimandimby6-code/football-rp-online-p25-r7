@@ -247,90 +247,61 @@ test('P27 migration calendrier : convertit une ancienne saison active en aller-r
  }finally{f.cleanup();}
 });
 
-test('P27 coupe : expose un audit structurel valide du tableau complet de 156 clubs',()=>{const f=setup();try{
- const cup=f.store.snapshot().competitions.find(item=>item.type==='cup');
+test('P27 COC : audit structurel valide les 156 clubs, six pots et 26 groupes',()=>{const f=setup();try{
+ const cup=f.store.activeSeason.competitions.find(item=>item.type==='cup'),audit=f.store.snapshot().cupAudit;
+ assert.equal(audit.ok,true,JSON.stringify(audit));
+ assert.deepEqual({clubs:audit.clubs,pots:audit.pots,groups:audit.groups,groupFixtures:audit.groupFixtures},{clubs:156,pots:6,groups:26,groupFixtures:390});
+ cup.pots[0].clubIds[0]=cup.pots[1].clubIds[0];
+ const broken=f.store.snapshot().cupAudit;
+ assert.equal(broken.ok,false);
+ assert.equal(broken.reason,'invalid-coc-pot-coverage');
+}finally{f.cleanup();}});
+test('P27 COC : audit refuse un même club deux fois dans un groupe',()=>{const f=setup();try{
+ const cup=f.store.activeSeason.competitions.find(item=>item.type==='cup');
+ cup.groups[0].members[0].id=cup.groups[0].members[1].id;
+ const audit=f.store.snapshot().cupAudit;
+ assert.equal(audit.ok,false);
+ assert.equal(audit.reason,'invalid-coc-groups');
+}finally{f.cleanup();}});
+test('P27 COC : audit vérifie les 64 qualifiés et les 32 affiches de seizièmes',()=>{const f=setup();try{
+ const cup=f.store.activeSeason.competitions.find(item=>item.type==='cup');
+ for(const [index,match] of cup.fixtures.filter(item=>item.stage==='group').entries())
+  assert.equal(f.store.recordFixtureResult(match.id,{roomId:`qualify-${index}`,homeGoals:2,awayGoals:1}).ok,true);
+ assert.equal(cup.stage,'knockout');
  const audit=f.store.snapshot().cupAudit;
  assert.equal(audit.ok,true,JSON.stringify(audit));
- assert.deepEqual({participants:audit.participants,preliminaryMatches:audit.preliminaryMatches,byes:audit.byes,rounds:audit.rounds,fixtures:audit.fixtures},{participants:156,preliminaryMatches:28,byes:100,rounds:8,fixtures:155});
+ assert.equal(audit.qualifiers,64);
+ assert.equal(cup.fixtures.filter(item=>item.stage==='knockout'&&item.round===1).length,32);
 }finally{f.cleanup();}});
-test('P27 coupe : détecte un club engagé deux fois dans le tableau initial',()=>{const f=setup();try{
- const cup=f.store.activeSeason.competitions.find(item=>item.type==='cup');
- cup.fixtures.find(item=>item.round===1).homeClubId=cup.fixtures.filter(item=>item.round===1)[1].homeClubId;
- const audit=f.store.snapshot().cupAudit;
- assert.equal(audit.ok,false);
- assert.equal(audit.reason,'invalid-cup-preliminary-entrants');
-}finally{f.cleanup();}});
-
-test('P27 coupe : audit vérifie que le vainqueur de chaque barrage rejoint le tour principal',()=>{const f=setup();try{
- const cup=f.store.activeSeason.competitions.find(item=>item.type==='cup');
- const first=cup.fixtures.find(item=>item.round===1);
- assert.equal(f.store.recordFixtureResult(first.id,{roomId:'cup-audit-prelim',homeGoals:2,awayGoals:0}).ok,true);
- const winner=first.result.home>first.result.away?first.homeClubId:first.awayClubId;
- const target=cup.fixtures.find(item=>item.round===2&&(item.homeClubId===winner||item.awayClubId===winner));
- assert.ok(target);
- if(target.homeClubId===winner)target.homeClubId=first.awayClubId;else target.awayClubId=first.awayClubId;
- const audit=f.store.snapshot().cupAudit;
- assert.equal(audit.ok,false);
- assert.equal(audit.reason,'cup-preliminary-advancement-mismatch');
-}finally{f.cleanup();}});
-test('P27 coupe : audit vérifie la transmission des vainqueurs entre les tours',()=>{const f=setup();try{
- const cup=f.store.activeSeason.competitions.find(item=>item.type==='cup');
- for(const round of [1,2]){
-  for(const fixture of cup.fixtures.filter(item=>item.round===round&&item.status==='scheduled'))
-   assert.equal(f.store.recordFixtureResult(fixture.id,{roomId:`cup-advance-${round}-${fixture.id}`,homeGoals:2,awayGoals:1}).ok,true);
- }
- const feeder=cup.fixtures.find(item=>item.round===2&&item.status==='completed');
- const winner=feeder.result.home>feeder.result.away?feeder.homeClubId:feeder.awayClubId;
- const loser=feeder.result.home>feeder.result.away?feeder.awayClubId:feeder.homeClubId;
- const target=cup.fixtures.find(item=>item.round===3&&(item.homeClubId===winner||item.awayClubId===winner));
- assert.ok(feeder&&target);
- if(target.homeClubId===winner)target.homeClubId=loser;else target.awayClubId=loser;
- const audit=f.store.snapshot().cupAudit;
- assert.equal(audit.ok,false);
- assert.equal(audit.reason,'cup-round-advancement-mismatch');
-}finally{f.cleanup();}});
-test('P27 coupe : audit refuse un trophée attribué avant une finale valide',()=>{const f=setup();try{
+test('P27 COC : un trophée ne peut pas être attribué avant une finale valide',()=>{const f=setup();try{
  const cup=f.store.activeSeason.competitions.find(item=>item.type==='cup');
  cup.championClubId=cup.members[0].id;
  const audit=f.store.snapshot().cupAudit;
  assert.equal(audit.ok,false);
- assert.equal(audit.reason,'cup-champion-before-completion');
+ assert.equal(audit.reason,'coc-champion-before-completion');
 }finally{f.cleanup();}});
-
-
-test('P27 coupe : dispute un match nul en rejouant le même barrage sans faire avancer un club',()=>{const f=setup();try{
- const cup=f.store.activeSeason.competitions.find(item=>item.type==='cup');
- const first=cup.fixtures.find(item=>item.round===1);
- const draw=f.store.recordFixtureResult(first.id,{roomId:'cup-replay-draw',homeGoals:1,awayGoals:1});
- assert.equal(draw.ok,true);
- assert.equal(draw.fixture.status,'replay-required');
- assert.equal(f.store.snapshot().cupAudit.ok,true,JSON.stringify(f.store.snapshot().cupAudit));
- const replay=f.store.recordFixtureResult(first.id,{roomId:'cup-replay-decider',homeGoals:2,awayGoals:1});
- assert.equal(replay.ok,true);
- assert.equal(replay.fixture.status,'completed');
- assert.equal(f.store.snapshot().cupAudit.ok,true,JSON.stringify(f.store.snapshot().cupAudit));
-}finally{f.cleanup();}});
-
-test('P27 coupe : simule les 155 rencontres jusqu’au champion et au trophée',()=>{const f=setup();try{
+test('P27 COC : simule les 453 rencontres jusqu’au champion et au trophée',()=>{const f=setup();try{
  const cup=f.store.activeSeason.competitions.find(item=>item.type==='cup');
  let played=0;
- for(let round=1;round<=8;round++){
-  const ready=cup.fixtures.filter(item=>item.round===round&&item.status==='scheduled');
+ for(const fixture of [...cup.fixtures.filter(item=>item.stage==='group')]){
+  const result=f.store.recordFixtureResult(fixture.id,{roomId:`coc-g-${fixture.id}`,homeGoals:2,awayGoals:1});
+  assert.equal(result.ok,true,JSON.stringify(result));played++;
+ }
+ for(let round=1;round<=6;round++){
+  const ready=cup.fixtures.filter(item=>item.stage==='knockout'&&item.round===round&&item.status==='scheduled');
   for(const fixture of ready){
-   const result=f.store.recordFixtureResult(fixture.id,{roomId:`cup-complete-${round}-${fixture.id}`,homeGoals:2,awayGoals:1});
-   assert.equal(result.ok,true,JSON.stringify(result));
-   played++;
+   const result=f.store.recordFixtureResult(fixture.id,{roomId:`coc-k-${fixture.id}`,homeGoals:2,awayGoals:1});
+   assert.equal(result.ok,true,JSON.stringify(result));played++;
   }
  }
  const audit=f.store.snapshot().cupAudit;
- assert.equal(played,155);
- assert.equal(cup.fixtures.filter(item=>item.status==='completed').length,155);
+ assert.equal(played,453);
+ assert.equal(cup.fixtures.filter(item=>item.status==='completed').length,453);
  assert.equal(cup.status,'completed');
  assert.ok(cup.championClubId);
  assert.equal(audit.ok,true,JSON.stringify(audit));
- assert.equal(audit.completedFixtures,155);
- assert.equal(audit.championClubId,cup.championClubId);
- assert.ok(f.store.activeSeason.trophies.some(item=>item.competitionId===cup.id&&item.clubId===cup.championClubId));
+ assert.equal(audit.completedFixtures,453);
+ assert.equal(f.store.activeSeason.trophies.filter(item=>item.competitionId===cup.id&&item.clubId===cup.championClubId).length,1);
 }finally{f.cleanup();}});
 
 
