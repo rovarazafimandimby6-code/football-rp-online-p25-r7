@@ -7,7 +7,13 @@ export function setKitMaterials(model, team, isGK, appearance) {
   const primary = palette?.primary || (team === 'blue' ? '#2676f2' : '#e03d35');
   const secondary = palette?.secondary || (team === 'blue' ? '#123269' : '#1b1d24');
   const accent = palette?.accent || '#f4f7fb';
+  const hairColor = HAIR_COLOR_HEX[appearance?.hairColor] || HAIR_COLOR_HEX.dark;
+  const eyeScale = { almond: [1, 0.78], round: [1.12, 1.12], 'deep-set': [0.92, 0.86], hooded: [1.02, 0.7] }[appearance?.eyeShape] || [1, 1];
   model.traverse((object) => {
+    if (/^eyes?$/i.test(object.name || '')) {
+      object.scale.x *= eyeScale[0];
+      object.scale.y *= eyeScale[1];
+    }
     if (!object.isMesh || !object.material) return;
     // Clone every material per mesh to isolate player instances and shared GLTF resources.
     const sourceMaterials = Array.isArray(object.material) ? object.material : [object.material];
@@ -17,7 +23,9 @@ export function setKitMaterials(model, team, isGK, appearance) {
       const name = (material?.name || '').toLowerCase();
       // Only explicitly named football garments may receive club colours.
       // Never tint generic body/superhero materials: their atlas includes skin.
-      if (/shirt|jersey|cloth|uniform|kit/.test(name) && !/skin|hair|eye/.test(name)) {
+      if (/hair|eyebrow|brow/.test(name)) {
+        material.color?.set(hairColor);
+      } else if (/shirt|jersey|cloth|uniform|kit/.test(name) && !/skin|hair|eye/.test(name)) {
         material.color?.set(isGK ? accent : primary);
         if (material.roughness !== undefined) material.roughness = 0.82;
       } else if (/short|pant|trouser/.test(name)) material.color?.set(secondary);
