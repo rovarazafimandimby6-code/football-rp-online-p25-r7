@@ -78,3 +78,18 @@ test('skill animation receives the selected move and differentiates its four sig
   assert.ok(models.includes("action.skillMoveId || 'body-feint'"), 'missing body-feint fallback pose');
   assert.ok(models.includes('Math.sin(progress * Math.PI * 2)'));
 });
+
+
+test('player visual update forwards first-touch context to the humanoid animation rig', async () => {
+  const [player, models] = await Promise.all([
+    readFile(new URL('../src/player.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/player-models.js', import.meta.url), 'utf8')
+  ]);
+  for (const field of ['firstTouchFoot', 'firstTouchWeakFoot', 'firstTouchQuality', 'firstTouchApproach', 'firstTouchPressure']) {
+    assert.ok(player.includes(field + ': this.' + field), 'missing animation payload field ' + field);
+  }
+  assert.ok(models.includes("action.firstTouchFoot === 'left'"));
+  assert.ok(models.includes('action.firstTouchWeakFoot === true'));
+  assert.ok(models.includes('action.firstTouchPressure > 0.55'));
+  assert.ok(models.includes('const poorReception = 1 - quality'));
+});
