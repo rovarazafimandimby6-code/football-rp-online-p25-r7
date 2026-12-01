@@ -86,7 +86,7 @@ test('offline result queue fails closed on corrupt persisted state', () => {
 });
 
 test('offline pending delivery is restricted to the exact local account and career player', () => {
-  const queue = make();
+  const queue = make(memoryStorage(), () => 1000);
   const item = queue.enqueue({ playerId, accountId, match: match() }).operation;
   assert.equal(queue.pendingForIdentity({ playerId, accountId }).length, 1);
   assert.equal(queue.pendingForIdentity({ playerId: 'FRP-654321', accountId }).length, 0);
