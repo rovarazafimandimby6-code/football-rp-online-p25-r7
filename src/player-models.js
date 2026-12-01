@@ -169,6 +169,31 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
           rotate('upperarm_l', -1.25 * pulse, 0, -0.5 * pulse);
           rotate('upperarm_r', -1.25 * pulse, 0, 0.5 * pulse);
           rotate('thigh_l', -0.5 * pulse, 0, 0); rotate('thigh_r', 0.45 * pulse, 0, 0);
+        } else if (state === 'throwin') {
+          // Remise en jeu : bras levés derrière la tête, tronc légèrement arqué.
+          rotate('spine_02', -0.2 * pulse, 0, 0);
+          rotate('upperarm_l', -2.55 * pulse, 0, -0.18);
+          rotate('upperarm_r', -2.55 * pulse, 0, 0.18);
+          rotate('thigh_l', 0.08 * pulse, 0, 0); rotate('thigh_r', 0.08 * pulse, 0, 0);
+        } else if (state === 'corner' || state === 'goalkick') {
+          // Course d'élan et frappe sur coup de pied arrêté.
+          const power = state === 'goalkick' ? 0.92 : 0.72;
+          rotate('pelvis', 0.16 * pulse, 0, -0.08 * pulse);
+          rotate('spine_02', -0.12 * pulse, 0, 0.1 * pulse);
+          rotate(`thigh_${side}`, -power * pulse, 0, 0);
+          rotate(`calf_${side}`, 0.68 * pulse, 0, 0);
+          rotate(`thigh_${other}`, 0.2 * pulse, 0, 0);
+          rotate('upperarm_l', -0.5 * pulse, 0, -0.28 * pulse);
+          rotate('upperarm_r', -0.5 * pulse, 0, 0.28 * pulse);
+        } else if (state === 'skill') {
+          // Feinte courte : transfert latéral du poids et contre-mouvement du buste.
+          const direction = action.diveDir === -1 ? -1 : 1;
+          rotate('pelvis', 0.08 * pulse, 0, direction * 0.32 * pulse);
+          rotate('spine_02', -0.08 * pulse, 0, -direction * 0.2 * pulse);
+          rotate('thigh_l', -0.18 * pulse, 0, direction * 0.16 * pulse);
+          rotate('thigh_r', -0.18 * pulse, 0, direction * 0.16 * pulse);
+          rotate('upperarm_l', -0.22 * pulse, 0, -direction * 0.22 * pulse);
+          rotate('upperarm_r', -0.22 * pulse, 0, -direction * 0.22 * pulse);
         } else if (state === 'celebrate') {
           rotate('spine_02', -0.12, 0, 0);
           rotate('upperarm_l', -2.1, 0, -0.25);
