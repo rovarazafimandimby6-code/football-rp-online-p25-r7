@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolvePlayerAppearance, resolveStablePlayerId, PLAYER_APPEARANCE_OPTIONS } from '../src/player-appearance.js';
+import { validateProfile } from '../src/player-profile.js';
 
 test('all match players receive a stable visual identity based on persistent player ID', () => {
   const first = resolvePlayerAppearance({ playerId: 'club-a-ai-01', number: 1, team: 'blue' });
@@ -112,5 +113,18 @@ test('GLTF hair materials are cloned and tinted without mutating shared source m
   assert.equal(second.color.value, '#888b91');
   assert.equal(source.color.value, '#ffffff');
   assert.equal(first.roughness, 0.78);
+});
+
+test('player profile validation preserves the expanded creator appearance fields', () => {
+  const profile = validateProfile({
+    identity: { displayName: 'Testeur', number: 9, preferredFoot: 'left', role: 'FWD' },
+    appearance: { skinTone: 'olive', hairStyle: 'long', hairColor: 'auburn', bodyBuild: 'lean', faceShape: 'angular', eyeShape: 'hooded' }
+  });
+  assert.equal(profile.appearance.skinTone, 'olive');
+  assert.equal(profile.appearance.hairStyle, 'long');
+  assert.equal(profile.appearance.hairColor, 'auburn');
+  assert.equal(profile.appearance.bodyBuild, 'lean');
+  assert.equal(profile.appearance.faceShape, 'angular');
+  assert.equal(profile.appearance.eyeShape, 'hooded');
 });
 
