@@ -48,6 +48,33 @@ export function firstTouchRetention(player, ballSpeed, approach = 0) {
   return clamp(0.035 + (100 - control) / 100 * 0.22 + speedPenalty + bodyPenalty, 0.025, 0.82);
 }
 
+/**
+ * First-touch response for a moving ball.
+ * approach is body-facing alignment (-1 behind, +1 in front); pressureSide
+ * is the nearest defender's lateral position in the receiver's local frame.
+ */
+export function firstTouchProfile(player, ballSpeed, approach = 0, pressure = 0, pressureSide = 0, contactFoot = 'right') {
+  const control = attr(player, 'control');
+  const technique = control / 100;
+  const preferred = player?.preferredFoot || player?.profile?.identity?.preferredFoot || 'right';
+  const weakFoot = contactFoot && preferred !== contactFoot;
+  const threat = clamp(pressure, 0, 1);
+  const side = clamp(pressureSide, -1, 1);
+  const orientation = clamp(approach, -1, 1);
+  const baseRetention = firstTouchRetention(player, ballSpeed, orientation);
+  // A pressured or poorly oriented reception is less clean; technical players
+  // absorb more of the incoming pace and can redirect the ball more deliberately.
+  const retention = clamp(
+    baseRetention + threat * (0.075 + (1 - technique) * 0.075) + (weakFoot ? 0.045 : 0),
+    0.025, 0.9
+  );
+  const redirect = clamp((0.1 + technique * 0.16) * (1 - Math.max(0, orientation) * 0.25)
+    * (weakFoot ? 0.72 : 1), 0.06, 0.28);
+  // Small lateral outlet moves the first touch away from the nearest opponent.
+  const lateralOutlet = side === 0 ? 0 : -Math.sign(side) * threat * (0.035 + technique * 0.075);
+  return { retention, redirect, lateralOutlet, pressure: threat, weakFoot: Boolean(weakFoot) };
+}
+
 export function dribbleLead(player, speed = 0, sprinting = false) {
   const control = attr(player, 'control');
   const base = 0.48 + control / 100 * 0.38 + Math.max(0, speed) * 0.018;
