@@ -40,6 +40,16 @@ test("submission retries are idempotently acknowledged",async()=>{
  assert.deepEqual(await repo.submit(account,player,sample),{acceptedForReview:true,duplicate:true,status:"pending_review"});
  assert.equal(db.rows.size,1);
 });
+test("submission rejects operation IDs that the admin review route cannot address",async()=>{
+ const repo=new D1OfflineMatchSubmissionRepository(fakeDb());
+ await assert.rejects(repo.submit(account,player,{...sample,operationId:"bad operation id 123"}),/INVALID_OFFLINE_SUBMISSION/);
+});
+test("evidence text strips markup and ASCII control characters",async()=>{
+ const db=fakeDb(),repo=new D1OfflineMatchSubmissionRepository(db);
+ await repo.submit(account,player,{...sample,teamName:"<Club>\\u0000 A"});
+ const evidence=JSON.parse(db.rows.get(sample.operationId).evidence_json);
+ assert.equal(evidence.teamName,"Club A");
+});
 test("submission rejects unbound identity and malformed operation",async()=>{
  const repo=new D1OfflineMatchSubmissionRepository(fakeDb({identity:false}));
  await assert.rejects(repo.submit(account,player,sample),/PLAYER_IDENTITY_MISMATCH/);
