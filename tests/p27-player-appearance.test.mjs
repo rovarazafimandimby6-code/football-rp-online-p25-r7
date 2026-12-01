@@ -128,3 +128,14 @@ test('player profile validation preserves the expanded creator appearance fields
   assert.equal(profile.appearance.beardStyle, 'beard');
 });
 
+test('GLTF player materials apply hair colour and eye shape without tinting the skin atlas', () => {
+  const makeMaterial = name => ({ name, color: { value: null, set(value) { this.value = value; } }, clone() { return makeMaterial(name); } });
+  const hair = { isMesh: true, name: 'Hair', material: makeMaterial('MI_Hair_1'), scale: { x: 1, y: 1 } };
+  const eyes = { isMesh: true, name: 'Eyes', material: makeMaterial('MI_Eyes'), scale: { x: 1, y: 1 } };
+  const body = { isMesh: true, name: 'SuperHero_Male', material: makeMaterial('MI_Superhero_Male'), scale: { x: 1, y: 1 } };
+  setKitMaterials({ traverse(fn) { fn(hair); fn(eyes); fn(body); } }, 'blue', false, { hairColor: 'auburn', eyeShape: 'hooded', kitColors: { primary: '#112233', secondary: '#223344', accent: '#334455' } });
+  assert.equal(hair.material.color.value, '#713b24');
+  assert.equal(eyes.scale.y, 0.7);
+  assert.equal(body.material.color.value, null);
+});
+
