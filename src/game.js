@@ -111,7 +111,7 @@ export class Game {
             role: ['GK','DEF','MID','FWD'].includes(remote.role) ? remote.role : 'MID',
             name: String(remote.name || 'Réserviste').slice(0, 20),
             number: Number.isInteger(remote.slot) ? remote.slot + 1 : 12,
-            appearance: remote.team === 'blue' ? { kitColors: callbacks.homeKitColors } : { kitColors: callbacks.awayKitColors }
+            appearance: { ...(remote.appearance && typeof remote.appearance === 'object' ? remote.appearance : {}), ...(remote.team === 'blue' ? { kitColors: callbacks.homeKitColors } : { kitColors: callbacks.awayKitColors }) }
           });
           reserve.serverPlayerId = remote.id;
           reserve.isOnPitch = remote.isOnPitch !== false;
