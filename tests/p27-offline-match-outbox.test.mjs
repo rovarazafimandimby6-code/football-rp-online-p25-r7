@@ -105,3 +105,15 @@ test('offline match outbox rejects unsafe acknowledgement inputs without clearin
   assert.equal(queue.acknowledge(a.operationId), true);
   assert.deepEqual(queue.pending().map(row => row.operationId), [b.operationId]);
 });
+
+
+test('offline outbox rejects operation IDs that the server cannot accept', () => {
+  const invalid = new OfflineMatchOutbox({ storage: memoryStorage(), operationIdFactory: () => 'bad operation id 123' });
+  assert.throws(() => invalid.enqueue({ playerId, accountId, match: match() }), /OPERATION_ID_INVALID/);
+  const storage = memoryStorage();
+  storage.setItem('fpro.offline-match-outbox.v1', JSON.stringify({ version: 1, operations: [{
+    operationId: 'bad operation id 123', playerId, accountId, source: 'offline-unverified',
+    createdAt: 1, attempts: 0, nextAttemptAt: 0, match: match()
+  }] }));
+  assert.throws(() => new OfflineMatchOutbox({ storage }).pending(), /OUTBOX_CORRUPT/);
+});
