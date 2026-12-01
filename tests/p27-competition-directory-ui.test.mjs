@@ -58,6 +58,8 @@ test('P27 compétitions UI : affiche le résultat du contrôle structurel de la 
  assert.match(main,/TABLEAU CONTRÔLÉ/);
  assert.match(main,/ANOMALIE DU TABLEAU/);
  assert.match(main,/completedFixtures/);
+ assert.match(main,/cup\\?\\.fixtures\\?\\.length\\|\\|0/);
+ assert.doesNotMatch(main,/155 rencontres terminées/);
  assert.match(main,/Vainqueur :/);
 });
 
