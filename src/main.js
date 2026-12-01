@@ -494,6 +494,9 @@ function renderPage(page = 'home') {
   const headerLevel = document.querySelector('[data-hub-level]');
   const headerCoins = document.querySelector('[data-hub-coins]');
   const headerXp = document.querySelector('[data-hub-xp]');
+  const headerStars = document.querySelector('[data-hub-stars]');
+  const starCount = Math.min(5, Math.max(1, Math.ceil(headerProgress.level / 20)));
+  if (headerStars) { headerStars.textContent = '★'.repeat(starCount) + '☆'.repeat(5 - starCount); headerStars.setAttribute('aria-label', `Progression ${starCount} étoiles sur 5`); }
   if (headerLevel) headerLevel.textContent = `NIVEAU ${headerProgress.level}`;
   if (headerCoins) headerCoins.textContent = Number(headerProgress.coins || 0).toLocaleString('fr-FR');
   if (headerXp) headerXp.style.width = `${headerProgress.level >= 99 ? 100 : Math.max(0, Math.min(100, headerProgress.experience / Math.max(1, headerProgress.level * 100) * 100))}%`;
@@ -528,17 +531,20 @@ function renderPage(page = 'home') {
           <span class="hub-tile-ribbon">MATCH AMICAL <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">🏟</span>
           <b>ENTRER SUR LE TERRAIN</b><small>Lancer une rencontre amicale et tester votre équipe.</small>
         </button>
-        <button class="hub-tile hub-tile-player" data-page="player"><span class="hub-tile-ribbon">MON JOUEUR <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">◉</span><b>PROFIL & PROGRESSION</b></button>
-        <button class="hub-tile hub-tile-competitions" data-page="competitions"><span class="hub-tile-ribbon">COMPÉTITIONS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">♜</span><b>CALENDRIER & COUPES</b></button>
-        <button class="hub-tile hub-tile-market" data-page="mercato"><span class="hub-tile-ribbon">MERCATO <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">⇄</span><b>CONTRATS & TRANSFERTS</b></button>
-        <button class="hub-tile hub-tile-rankings" data-page="rankings"><span class="hub-tile-ribbon">CLASSEMENTS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">▤</span><b>HIÉRARCHIE DES CLUBS</b></button>
-        <button class="hub-tile hub-tile-clubs" data-page="clubs"><span class="hub-tile-ribbon">CLUBS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">⬟</span><b>ÉQUIPES & EFFECTIFS</b></button>
-        <button class="hub-tile hub-tile-results" data-page="results"><span class="hub-tile-ribbon">RÉSULTATS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">▣</span><b>RENCONTRES DISPUTÉES</b></button>
+        <button class="hub-tile hub-tile-player" data-page="player"><span class="hub-tile-ribbon">MON JOUEUR <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">◉</span><b>PROFIL & PROGRESSION</b><small>Attributs, expérience et statistiques.</small></button>
+        <button class="hub-tile hub-tile-competitions" data-page="competitions"><span class="hub-tile-ribbon">COMPÉTITIONS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">♜</span><b>CALENDRIER & COUPES</b><small>Suivre vos rendez-vous officiels.</small></button>
+        <button class="hub-tile hub-tile-market" data-page="mercato"><span class="hub-tile-ribbon">MERCATO <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">⇄</span><b>CONTRATS & TRANSFERTS</b><small>Joueurs, clubs et négociations.</small></button>
+        <button class="hub-tile hub-tile-rankings" data-page="rankings"><span class="hub-tile-ribbon">CLASSEMENTS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">▤</span><b>HIÉRARCHIE DES CLUBS</b><small>Consulter les positions de saison.</small></button>
+        <button class="hub-tile hub-tile-clubs" data-page="clubs"><span class="hub-tile-ribbon">CLUBS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">⬟</span><b>ÉQUIPES & EFFECTIFS</b><small>Découvrir les clubs et leurs joueurs.</small></button>
+        <button class="hub-tile hub-tile-results" data-page="results"><span class="hub-tile-ribbon">RÉSULTATS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">▣</span><b>RENCONTRES DISPUTÉES</b><small>Retrouver les scores et les bilans.</small></button>
       </nav>`;
     const hubLevel = document.querySelector('[data-hub-level]');
     const hubCoins = document.querySelector('[data-hub-coins]');
     const hubXp = document.querySelector('[data-hub-xp]');
     if (hubLevel) hubLevel.textContent = `NIVEAU ${level}`;
+    const hubStars = document.querySelector('[data-hub-stars]');
+    const hubStarCount = Math.min(5, Math.max(1, Math.ceil(level / 20)));
+    if (hubStars) { hubStars.textContent = '★'.repeat(hubStarCount) + '☆'.repeat(5 - hubStarCount); hubStars.setAttribute('aria-label', `Progression ${hubStarCount} étoiles sur 5`); }
     if (hubCoins) hubCoins.textContent = Number(profile.progression.coins || 0).toLocaleString('fr-FR');
     if (hubXp) hubXp.style.width = `${progress}%`;
   } else if (page === 'player') {
