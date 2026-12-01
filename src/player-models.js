@@ -186,14 +186,46 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
           rotate('upperarm_l', -0.5 * pulse, 0, -0.28 * pulse);
           rotate('upperarm_r', -0.5 * pulse, 0, 0.28 * pulse);
         } else if (state === 'skill') {
-          // Feinte courte : transfert latéral du poids et contre-mouvement du buste.
+          // Chaque geste technique possède maintenant sa propre signature corporelle.
+          // La progression de l'action pilote le mouvement, pas une oscillation permanente.
           const direction = action.diveDir === -1 ? -1 : 1;
-          rotate('pelvis', 0.08 * pulse, 0, direction * 0.32 * pulse);
-          rotate('spine_02', -0.08 * pulse, 0, -direction * 0.2 * pulse);
-          rotate('thigh_l', -0.18 * pulse, 0, direction * 0.16 * pulse);
-          rotate('thigh_r', -0.18 * pulse, 0, direction * 0.16 * pulse);
-          rotate('upperarm_l', -0.22 * pulse, 0, -direction * 0.22 * pulse);
-          rotate('upperarm_r', -0.22 * pulse, 0, -direction * 0.22 * pulse);
+          const moveId = action.skillMoveId || 'body-feint';
+          const cycle = Math.sin(progress * Math.PI * 2);
+          if (moveId === 'roulette') {
+            rotate('pelvis', 0.12 * pulse, direction * 0.42 * pulse, direction * 0.3 * pulse);
+            rotate('spine_02', -0.1 * pulse, -direction * 0.24 * pulse, -direction * 0.18 * pulse);
+            rotate('thigh_l', -0.42 * pulse + cycle * 0.16, 0, direction * 0.12 * pulse);
+            rotate('thigh_r', 0.34 * pulse - cycle * 0.14, 0, direction * 0.12 * pulse);
+            rotate('calf_l', 0.48 * pulse, 0, 0);
+            rotate('calf_r', 0.34 * pulse, 0, 0);
+            rotate('upperarm_l', -0.72 * pulse, 0, -direction * 0.34 * pulse);
+            rotate('upperarm_r', -0.72 * pulse, 0, direction * 0.34 * pulse);
+          } else if (moveId === 'stepover') {
+            rotate('pelvis', 0.06 * pulse, 0, direction * 0.12 * pulse);
+            rotate('spine_02', -0.06 * pulse, 0, -direction * 0.1 * pulse);
+            rotate('thigh_l', -0.24 * pulse + cycle * 0.58, 0, direction * 0.12 * pulse);
+            rotate('thigh_r', 0.12 * pulse - cycle * 0.42, 0, direction * 0.1 * pulse);
+            rotate('calf_l', Math.max(0, cycle) * 0.55, 0, 0);
+            rotate('calf_r', Math.max(0, -cycle) * 0.5, 0, 0);
+            rotate('upperarm_l', -0.3 * pulse, 0, -0.2 * pulse);
+            rotate('upperarm_r', -0.3 * pulse, 0, 0.2 * pulse);
+          } else if (moveId === 'double-touch') {
+            rotate('pelvis', 0.08 * pulse, 0, direction * 0.2 * pulse);
+            rotate('spine_02', -0.08 * pulse, 0, -direction * 0.12 * pulse);
+            rotate('thigh_l', -0.36 * pulse + cycle * 0.22, 0, direction * 0.14 * pulse);
+            rotate('thigh_r', 0.2 * pulse - cycle * 0.3, 0, direction * 0.12 * pulse);
+            rotate('calf_l', 0.28 * pulse + Math.max(0, cycle) * 0.28, 0, 0);
+            rotate('calf_r', 0.18 * pulse + Math.max(0, -cycle) * 0.34, 0, 0);
+            rotate('upperarm_l', -0.42 * pulse, 0, -direction * 0.24 * pulse);
+            rotate('upperarm_r', -0.26 * pulse, 0, direction * 0.2 * pulse);
+          } else {
+            rotate('pelvis', 0.08 * pulse, 0, direction * 0.32 * pulse);
+            rotate('spine_02', -0.08 * pulse, 0, -direction * 0.2 * pulse);
+            rotate('thigh_l', -0.18 * pulse, 0, direction * 0.16 * pulse);
+            rotate('thigh_r', -0.18 * pulse, 0, direction * 0.16 * pulse);
+            rotate('upperarm_l', -0.22 * pulse, 0, -direction * 0.22 * pulse);
+            rotate('upperarm_r', -0.22 * pulse, 0, direction * 0.22 * pulse);
+          }
         } else if (state === 'celebrate') {
           rotate('spine_02', -0.12, 0, 0);
           rotate('upperarm_l', -2.1, 0, -0.25);
