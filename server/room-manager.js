@@ -1068,7 +1068,27 @@ export class RoomManager {
     });
     let committedResult = finalizedResult;
     if (room.competitionFixtureId) {
-      const competitionResult = this.competitionStore?.recordFixtureResult(room.competitionFixtureId, { roomId: room.id, homeGoals: blue, awayGoals: red, finalizedAt: finalizedResult.finalizedAt });
+      const fixture=this.competitionStore?.getFixture(room.competitionFixtureId);
+      const competitionInput={roomId:room.id,homeGoals:blue,awayGoals:red,finalizedAt:finalizedResult.finalizedAt};
+      if(fixture?.stage==='knockout'&&fixture.extraTimeEnabled) {
+        const periodScores={regulation:{blue:0,red:0},extraTime:{blue:0,red:0}};
+        for(const event of room.events||[])if(event.type==='goal'&&['blue','red'].includes(event.team)) {
+          const period=Number.isSafeInteger(event.period)?event.period:1;
+          periodScores[period>=3?'extraTime':'regulation'][event.team]++;
+        }
+        const counted=periodScores.regulation.blue+periodScores.regulation.red+
+          periodScores.extraTime.blue+periodScores.extraTime.red;
+        if(counted===blue+red) {
+          competitionInput.homeGoals=periodScores.regulation.blue;
+          competitionInput.awayGoals=periodScores.regulation.red;
+          if(periodScores.regulation.blue===periodScores.regulation.red) {
+            competitionInput.extraTime={home:periodScores.extraTime.blue,away:periodScores.extraTime.red};
+            if(room.penaltyShootoutResult?.blue!==undefined&&room.penaltyShootoutResult?.red!==undefined)
+              competitionInput.penalties={home:room.penaltyShootoutResult.blue,away:room.penaltyShootoutResult.red};
+          }
+        }
+      }
+      const competitionResult = this.competitionStore?.recordFixtureResult(room.competitionFixtureId, competitionInput);
       if (!competitionResult?.ok || !competitionResult.fixture?.result) throw new Error(competitionResult?.reason || 'COMPETITION_RESULT_REJECTED');
       committedResult = Object.freeze({ ...finalizedResult, competition: { fixtureId: room.competitionFixtureId, result: competitionResult.fixture.result } });
     }
