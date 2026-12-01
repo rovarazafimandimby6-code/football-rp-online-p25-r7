@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import { setKitMaterials, cloneHairMaterials } from './player-materials.js';
 
 const loader = new GLTFLoader();
 const BASE_URL = './assets/players/';
@@ -22,48 +23,6 @@ function loadHair(style) {
   if (!file) return Promise.resolve(null);
   if (!hairPromises.has(file)) hairPromises.set(file, loader.loadAsync(`${BASE_URL}hairstyles/${file}.gltf`));
   return hairPromises.get(file);
-}
-
-export function setKitMaterials(model, team, isGK, appearance) {
-  const palette = appearance?.kitColors;
-  const primary = palette?.primary || (team === 'blue' ? '#2676f2' : '#e03d35');
-  const secondary = palette?.secondary || (team === 'blue' ? '#123269' : '#1b1d24');
-  const accent = palette?.accent || '#f4f7fb';
-  model.traverse((object) => {
-    if (!object.isMesh || !object.material) return;
-    // SkeletonUtils.clone can retain shared material references. Clone per mesh so
-    // one club/player can never recolor another player's skin or kit.
-    const sourceMaterials = Array.isArray(object.material) ? object.material : [object.material];
-    const materials = sourceMaterials.map(material => material?.clone ? material.clone() : material);
-    object.material = Array.isArray(object.material) ? materials : materials[0];
-    for (const material of materials) {
-      const name = (material?.name || '').toLowerCase();
-      // Only explicitly named football garments may receive club colours.
-      // Never tint generic body/superhero materials: their atlas includes skin.
-      if (/shirt|jersey|cloth|uniform|kit/.test(name) && !/skin|hair|eye/.test(name)) {
-        material.color?.set(isGK ? accent : primary);
-        if (material.roughness !== undefined) material.roughness = 0.82;
-      } else if (/short|pant|trouser/.test(name)) material.color?.set(secondary);
-    }
-  });
-}
-
-const HAIR_COLOR_HEX = Object.freeze({
-  dark: '#171311', black: '#090909', brown: '#4a2f1d', auburn: '#713b24', blond: '#c6a35b', gray: '#888b91'
-});
-
-export function cloneHairMaterials(source, appearance = null) {
-  const hairColor = HAIR_COLOR_HEX[appearance?.hairColor] || HAIR_COLOR_HEX.dark;
-  const list = Array.isArray(source) ? source : [source];
-  const cloned = list.map((material) => {
-    if (!material) return material;
-    const copy = material.clone ? material.clone() : material;
-    // Hair is a separate asset: tint only its own material, never the shared body atlas.
-    copy.color?.set?.(hairColor);
-    if (copy.roughness !== undefined) copy.roughness = Math.max(copy.roughness, 0.78);
-    return copy;
-  });
-  return Array.isArray(source) ? cloned : cloned[0];
 }
 
 function attachHair(model, hairGltf, appearance) {
