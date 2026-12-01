@@ -966,7 +966,7 @@ export class Game {
       let taker = ev.type === 'penalty' && this.activePlayer && this.activePlayer.team === ev.team && this.activePlayer.role !== 'GK' ? this.activePlayer : null;
       let bestDist = Infinity;
       for (const p of this.players) {
-        if (p.team !== ev.team) continue;
+        if (p.team !== ev.team || (taker && ev.type === 'penalty')) continue;
         if (ev.type === 'goalkick' && p.role === 'GK') { taker = p; break; }
         if (ev.type !== 'goalkick' && p.role === 'GK') continue;
         const d = Math.hypot(p.pos.x - ev.x, p.pos.z - ev.z);
