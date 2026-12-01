@@ -125,7 +125,7 @@ export function qualifyCocTeams(competition) {
  const winners=groupRanks.map(rows=>({...rows[0],qualification:'group-winner'}));
  const runners=groupRanks.map(rows=>({...rows[1],qualification:'runner-up'}));
  const thirds=groupRanks.map(rows=>({...rows[2],qualification:'third-place'}))
-  .sort((a,b)=>b.points-a.points||(b.goalsFor-b.goalsAgainst)-(a.goalsFor-a.goalsAgainst)||b.goalsFor-a.goalsFor||a.goalsAgainst-b.goalsAgainst||a.fairPlay-b.fairPlay||b.sportingCoefficient-a.sportingCoefficient||a.groupId.localeCompare(b.groupId))
+  .sort((a,b)=>b.points-a.points||(b.goalsFor-b.goalsAgainst)-(a.goalsFor-a.goalsAgainst)||b.goalsFor-a.goalsFor||a.goalsAgainst-b.goalsAgainst||a.fairPlay-b.fairPlay||b.sportingCoefficient-a.sportingCoefficient||a.drawRank-b.drawRank||a.groupId.localeCompare(b.groupId))
   .slice(0,12);
  const qualifiers=[...winners,...runners,...thirds];
  if(qualifiers.length!==64||new Set(qualifiers.map(item=>item.id)).size!==64)throw new Error('COC_QUALIFIER_COUNT_INVALID');
