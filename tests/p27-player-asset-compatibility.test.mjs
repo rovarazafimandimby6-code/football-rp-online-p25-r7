@@ -44,3 +44,13 @@ test('humanoid asset loader can retry transient failures and cancels disposed in
   assert.ok((source.match(/root\?\.userData\?\.disposed/g) || []).length >= 2,
     'disposed player roots must be checked before and after asynchronous accessory loading');
 });
+
+
+test('mobile mesh render policy is applied after hair and beard are attached', async () => {
+  const source = await readFile(new URL('../src/player-models.js', import.meta.url), 'utf8');
+  const hair = source.indexOf('attachHair(model, hair, appearance)');
+  const beard = source.indexOf('attachHair(model, beard, appearance)');
+  const policy = source.indexOf('configurePlayerMeshPerformance(model)', beard);
+  assert.ok(hair >= 0 && beard > hair && policy > beard,
+    'the render policy must include optional hairstyle and beard meshes');
+});
