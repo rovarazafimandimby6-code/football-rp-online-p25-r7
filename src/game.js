@@ -786,9 +786,14 @@ export class Game {
       player.triggerAnim('tackle', 0.36);
       this.match.stats[player.team].fouls++;
       this.match.recordEvent('foul', player.team, player.name);
-      this.ui.setStatus(`FAUTE — COUP FRANC ${victim.team === 'blue' ? 'BLEU' : 'ROUGE'}`);
+      const direction = this.ai.attackDirection[victim.team] || (victim.team === 'blue' ? 1 : -1);
+      const distanceToGoal = PITCH.HALF_L - direction * victim.pos.x;
+      const penaltyAwarded = distanceToGoal >= 0 && distanceToGoal <= 16.5 && Math.abs(victim.pos.z) <= 10.5;
+      const restartX = penaltyAwarded ? direction * (PITCH.HALF_L - 11) : victim.pos.x;
+      const restartZ = penaltyAwarded ? 0 : victim.pos.z;
+      this.ui.setStatus((penaltyAwarded ? 'PÉNALTY' : 'FAUTE — COUP FRANC') + ' ' + (victim.team === 'blue' ? 'BLEU' : 'ROUGE'));
       this.playTone(540, 0.16);
-      this.handleBallEvent({ type: 'freekick', team: victim.team, foulingTeam: player.team, x: victim.pos.x, z: victim.pos.z });
+      this.handleBallEvent({ type: penaltyAwarded ? 'penalty' : 'freekick', team: victim.team, foulingTeam: player.team, x: restartX, z: restartZ });
       return;
     }
 
