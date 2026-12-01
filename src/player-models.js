@@ -11,22 +11,35 @@ const hairPromises = new Map();
 let beardPromise;
 
 function loadBase() {
-  if (!basePromise) basePromise = loader.loadAsync(`${BASE_URL}base/Superhero_Male_FullBody.gltf`);
+  if (!basePromise) {
+    basePromise = loader.loadAsync(`${BASE_URL}base/Superhero_Male_FullBody.gltf`)
+      .catch((error) => { basePromise = null; throw error; });
+  }
   return basePromise;
 }
 function loadAnimations() {
-  if (!animationPromise) animationPromise = loader.loadAsync(`${BASE_URL}animations/UAL1_Standard.glb`);
+  if (!animationPromise) {
+    animationPromise = loader.loadAsync(`${BASE_URL}animations/UAL1_Standard.glb`)
+      .catch((error) => { animationPromise = null; throw error; });
+  }
   return animationPromise;
 }
 function loadBeard() {
-  if (!beardPromise) beardPromise = loader.loadAsync(`${BASE_URL}hairstyles/Hair_Beard.gltf`);
+  if (!beardPromise) {
+    beardPromise = loader.loadAsync(`${BASE_URL}hairstyles/Hair_Beard.gltf`)
+      .catch((error) => { beardPromise = null; throw error; });
+  }
   return beardPromise;
 }
 function loadHair(style) {
   const files = { buzzed: 'Hair_Buzzed', shaved: 'Hair_Buzzed', fade: 'Hair_Buzzed', short: 'Hair_SimpleParted', curly: 'Hair_SimpleParted', afro: 'Hair_Buns', long: 'Hair_Long', buns: 'Hair_Buns' };
   const file = files[style];
   if (!file) return Promise.resolve(null);
-  if (!hairPromises.has(file)) hairPromises.set(file, loader.loadAsync(`${BASE_URL}hairstyles/${file}.gltf`));
+  if (!hairPromises.has(file)) {
+    const pending = loader.loadAsync(`${BASE_URL}hairstyles/${file}.gltf`)
+      .catch((error) => { hairPromises.delete(file); throw error; });
+    hairPromises.set(file, pending);
+  }
   return hairPromises.get(file);
 }
 
@@ -51,7 +64,7 @@ function attachHair(model, hairGltf, appearance) {
 export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appearance, onReady }) {
   try {
     const [base, animationSource] = await Promise.all([loadBase(), loadAnimations()]);
-    if (!root?.parent && root?.userData?.disposed) return null;
+    if (root?.userData?.disposed) return null;
     const model = cloneSkeleton(base.scene);
     model.name = 'P27_Provisional_Male_Humanoid';
     model.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
@@ -70,6 +83,18 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
       loadHair(hairStyle).catch(() => null),
       appearance?.beardStyle === 'beard' ? loadBeard().catch(() => null) : Promise.resolve(null)
     ]);
+    // The visual may have been removed while optional accessories were loading.
+    // Never attach a late GLTF to a disposed match/player instance.
+    if (root?.userData?.disposed) {
+      model.traverse((node) => {
+        if (node.isSkinnedMesh) {
+          node.geometry?.dispose?.();
+          const materials = Array.isArray(node.material) ? node.material : [node.material];
+          materials.forEach((material) => material?.dispose?.());
+        }
+      });
+      return null;
+    }
     attachHair(model, hair, appearance);
     attachHair(model, beard, appearance);
 
