@@ -953,12 +953,12 @@ export class Game {
       }
     }
 
-    if (ev.type === 'throwin' || ev.type === 'corner' || ev.type === 'goalkick' || ev.type === 'freekick') {
+    if (ev.type === 'throwin' || ev.type === 'corner' || ev.type === 'goalkick' || ev.type === 'freekick' || ev.type === 'penalty') {
       if (ev.type === 'throwin') this.match.stats[ev.team].throwIns++;
       if (ev.type === 'corner') this.match.stats[ev.team].corners++;
       if (ev.type === 'goalkick') this.match.stats[ev.team].goalKicks++;
       this.match.recordEvent(ev.type, ev.team, ev.foulingTeam || '');
-      const labelMap = { throwin: 'TOUCHE', corner: 'CORNER', goalkick: 'SIX MÈTRES', freekick: 'COUP FRANC' };
+      const labelMap = { throwin: 'TOUCHE', corner: 'CORNER', goalkick: 'SIX MÈTRES', freekick: 'COUP FRANC', penalty: 'PÉNALTY' };
       this.ui.setStatus(`${labelMap[ev.type]} — ${ev.team === 'blue' ? 'BLEU' : 'ROUGE'}`);
       this.ball.reset(ev.x, ev.z);
 
