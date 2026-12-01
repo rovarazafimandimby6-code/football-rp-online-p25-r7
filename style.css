@@ -2125,3 +2125,15 @@ html, body {
 @media (orientation:landscape) and (max-width:760px) {
   .game-screen-tab { min-width:82px; min-height:32px; padding:6px 9px; font-size:8px; }
 }
+
+
+/* P27 LOT 22 — divisions de clubs : accordéons de championnat au lieu d’une liste verticale géante. */
+details.club-division { padding:0; border:1px solid rgba(216,230,240,.13); border-radius:10px; background:linear-gradient(145deg,rgba(24,39,53,.82),rgba(9,20,31,.94)); }
+details.club-division > summary.club-division-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; padding:12px 14px; border:0; cursor:pointer; list-style:none; }
+details.club-division > summary.club-division-heading::-webkit-details-marker { display:none; }
+details.club-division > summary.club-division-heading:after { content:"＋"; flex:0 0 auto; color:#e5c16c; font-size:17px; font-weight:800; }
+details.club-division[open] > summary.club-division-heading { border-bottom:1px solid rgba(220,232,241,.12); background:rgba(255,255,255,.035); }
+details.club-division[open] > summary.club-division-heading:after { content:"−"; }
+details.club-division > .club-grid { padding:10px; }
+details.club-division.hidden { display:none !important; }
+.club-discovery-toolbar { position:sticky; top:0; z-index:4; padding:10px; border-radius:9px; background:rgba(8,18,28,.97); backdrop-filter:blur(10px); }
