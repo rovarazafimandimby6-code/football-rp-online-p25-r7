@@ -1583,3 +1583,26 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     });
   }, { once: true });
 }
+
+/* P27 LOT 21 — report connectivity without exposing account or sync internals. */
+const networkStatusNotice = document.getElementById('network-status');
+function updateNetworkStatus() {
+  if (!networkStatusNotice) return;
+  if (!navigator.onLine) {
+    networkStatusNotice.textContent = 'HORS LIGNE · progression locale';
+    networkStatusNotice.dataset.state = 'offline';
+    networkStatusNotice.hidden = false;
+    return;
+  }
+  if (networkStatusNotice.dataset.state === 'offline') {
+    networkStatusNotice.textContent = 'CONNEXION RÉTABLIE';
+    networkStatusNotice.dataset.state = 'online';
+    networkStatusNotice.hidden = false;
+    window.setTimeout(() => {
+      if (networkStatusNotice.dataset.state === 'online') networkStatusNotice.hidden = true;
+    }, 2200);
+  }
+}
+window.addEventListener('offline', updateNetworkStatus);
+window.addEventListener('online', updateNetworkStatus);
+updateNetworkStatus();
