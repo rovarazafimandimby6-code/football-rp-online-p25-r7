@@ -84,3 +84,24 @@ test('offline result queue fails closed on corrupt persisted state', () => {
   const queue = make(storage);
   assert.throws(() => queue.pending(), /OUTBOX_CORRUPT/);
 });
+
+test('offline pending delivery is restricted to the exact local account and career player', () => {
+  const queue = make();
+  const item = queue.enqueue({ playerId, accountId, match: match() }).operation;
+  assert.equal(queue.pendingForIdentity({ playerId, accountId }).length, 1);
+  assert.equal(queue.pendingForIdentity({ playerId: 'FRP-654321', accountId }).length, 0);
+  assert.equal(queue.pendingForIdentity({ playerId, accountId: '123e4567-e89b-42d3-a456-426614174001' }).length, 0);
+  queue.markAttempt(item.operationId);
+  assert.equal(queue.pendingForIdentity({ playerId, accountId, at: 1_000 }).length, 0);
+  assert.equal(queue.pendingForIdentity({ playerId, accountId, at: 100_000 }).length, 1);
+});
+
+test('offline match outbox rejects unsafe acknowledgement inputs without clearing other rows', () => {
+  const queue = make();
+  const a = queue.enqueue({ playerId, accountId, match: match() }).operation;
+  const b = queue.enqueue({ playerId, accountId, match: match({ matchId: 'offline-match-0002' }) }).operation;
+  assert.equal(queue.acknowledge('not-a-real-operation'), false);
+  assert.equal(queue.status().pending, 2);
+  assert.equal(queue.acknowledge(a.operationId), true);
+  assert.deepEqual(queue.pending().map(row => row.operationId), [b.operationId]);
+});
