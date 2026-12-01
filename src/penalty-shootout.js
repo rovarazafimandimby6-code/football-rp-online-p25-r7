@@ -51,8 +51,6 @@ export function createPenaltyShootout({
   if (!TEAMS.includes(firstTeam)) throw new Error('PENALTY_INVALID_FIRST_TEAM');
   const blue = normalizeKickers(blueKickers, 'blue');
   const red = normalizeKickers(redKickers, 'red');
-  if (blueKeeperId && blue.includes(blueKeeperId)) throw new Error('PENALTY_KEEPER_CANNOT_BE_KICKER');
-  if (redKeeperId && red.includes(redKeeperId)) throw new Error('PENALTY_KEEPER_CANNOT_BE_KICKER');
   return {
     phase: 'active',
     firstTeam,
