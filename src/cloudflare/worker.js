@@ -507,7 +507,7 @@ export default {
 
     if (url.pathname === "/internal/offline-match-submissions" || url.pathname.startsWith("/internal/offline-match-submissions/")) {
       if (!["GET", "POST"].includes(request.method)) return json(405, { error: "METHOD_NOT_ALLOWED" });
-      if (!adminTokenMatches(request.headers.get("authorization")?.replace(/^Bearer\\s+/i, ""), env.P27_ADMIN_TOKEN)) {
+      if (!adminTokenMatches(request.headers.get("authorization")?.replace(/^Bearer\s+/i, ""), env.P27_ADMIN_TOKEN)) {
         return json(401, { error: "ADMIN_UNAUTHORIZED" });
       }
       if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error: "D1_BINDING_MISSING" });
