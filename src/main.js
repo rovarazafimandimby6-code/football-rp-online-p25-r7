@@ -884,21 +884,29 @@ async function startMatch(online = null) {
         const seasonEntry = seasonStats.recordMatch({ matchId, result: outcome, stats: { ...result.playerStats, cleanSheet }, minutesPlayedMs: result.playerStats?.minutesPlayedMs, role: profileStore.profile.identity.role });
         // Keep solo/offline match evidence on-device for a later authenticated review.
         // It remains unverified and must never be treated as an official online result.
-        if (!reward.duplicate && !seasonEntry.duplicate && localPlayerIdentity?.id) {
-          offlineMatchOutbox.enqueue({
-            playerId: localPlayerIdentity.id,
-            accountId: localPlayerIdentity.accountId || null,
-            match: {
-              matchId, result: outcome, finalizedAt: Date.now(),
-              teamName: clubs.getClub(career.clubId)?.name || '',
-              opponent: selectedMatchup?.away || selectedMatchup?.home || '',
-              role: profileStore.profile.identity.role,
-              minutesPlayedMs: result.playerStats?.minutesPlayedMs,
-              rating: result.playerStats?.rating,
-              cleanSheet,
-              stats: result.playerStats || {}
-            }
-          });
+        if (localPlayerIdentity?.id && matchId) {
+          try {
+            // The outbox deduplicates independently of career-stat processing.
+            // This also repairs a missing queue entry if a previous enqueue failed.
+            offlineMatchOutbox.enqueue({
+              playerId: localPlayerIdentity.id,
+              accountId: localPlayerIdentity.accountId || null,
+              match: {
+                matchId, result: outcome, finalizedAt: Date.now(),
+                teamName: clubs.getClub(career.clubId)?.name || '',
+                opponent: selectedMatchup?.away || selectedMatchup?.home || '',
+                role: profileStore.profile.identity.role,
+                minutesPlayedMs: result.playerStats?.minutesPlayedMs,
+                rating: result.playerStats?.rating,
+                cleanSheet,
+                stats: result.playerStats || {}
+              }
+            });
+          } catch (error) {
+            // Preserve the completed local match even if browser storage is full
+            // or unavailable; expose the queue failure for diagnostics.
+            console.warn('[Football RP Online] Résultat hors ligne non mis en file :', error);
+          }
         }
       }
     });
