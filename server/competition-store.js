@@ -189,7 +189,10 @@ export class JsonCompetitionStore {
       if(fixture.status==='completed') return fixture.roomId===room ? {ok:true,duplicate:true,fixture:clone(fixture)} : {ok:false,reason:'fixture-already-completed'};
       if(!['scheduled','replay-required'].includes(fixture.status)||!fixture.homeClubId||!fixture.awayClubId) return {ok:false,reason:'fixture-not-ready'};
       let winnerId=null;
-      if(competition.type==='cup'&&fixture.stage==='knockout') {
+      const isCocKnockout=competition.type==='cup'&&fixture.stage==='knockout';
+      if(!isCocKnockout&&(extra||shootout))return {ok:false,reason:'tiebreak-not-allowed-for-fixture'};
+      if(isCocKnockout) {
+        if(home!==away&&(extra||shootout))return {ok:false,reason:'tiebreak-not-allowed-after-regulation-winner'};
         let decisiveHome=home,decisiveAway=away;
         if(home===away) {
           if(!extra)return {ok:false,reason:'coc-extra-time-required'};
@@ -197,7 +200,10 @@ export class JsonCompetitionStore {
           if(decisiveHome===decisiveAway) {
             if(!shootout||shootout.home===shootout.away)return {ok:false,reason:'coc-penalty-shootout-required'};
             winnerId=shootout.home>shootout.away?fixture.homeClubId:fixture.awayClubId;
-          } else winnerId=decisiveHome>decisiveAway?fixture.homeClubId:fixture.awayClubId;
+          } else {
+            if(shootout)return {ok:false,reason:'coc-penalties-not-allowed-after-extra-time-winner'};
+            winnerId=decisiveHome>decisiveAway?fixture.homeClubId:fixture.awayClubId;
+          }
         } else winnerId=home>away?fixture.homeClubId:fixture.awayClubId;
       }
       if(fixture.result) fixture.replays=[...(fixture.replays||[]),fixture.result];
