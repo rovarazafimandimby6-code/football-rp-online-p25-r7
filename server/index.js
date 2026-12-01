@@ -580,11 +580,13 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
       // Progression is read from the server-owned store; never trust attributes
       // supplied by the joining client.
       const careerAttributes = account ? progressionStore.get(account.id).attributes : null;
+      const playerAppearance = account ? playerProfileStore.get(account.id)?.appearance || null : null;
       return json(res, 200, manager.join(joinMatch[1], {
         ...body,
         accountId: account?.id || null,
         careerPlayerId: playerIdentity?.playerId || null,
-        careerAttributes
+        careerAttributes,
+        appearance: playerAppearance
       }));
     }
     const entryRequestMatch = url.pathname.match(/^\/api\/rooms\/([a-f0-9]{12})\/entry-request$/);
