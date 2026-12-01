@@ -128,7 +128,10 @@ function adminTokenMatches(provided, configured) {
 function errorResponse(error) {
   const code = String(error?.message || "INTERNAL_ERROR");
   const status =
-    code === "INVALID_OFFLINE_REVIEW" ||\n    code === "INVALID_OFFLINE_SUBMISSION" ||\n    code === "INVALID_OFFLINE_SUBMISSION_IDENTITY" ||\n    code === "INVALID_LOCAL_PROFILE_KEY" ||
+    code === "INVALID_OFFLINE_REVIEW" ||
+    code === "INVALID_OFFLINE_SUBMISSION" ||
+    code === "INVALID_OFFLINE_SUBMISSION_IDENTITY" ||
+    code === "INVALID_LOCAL_PROFILE_KEY" ||
     code === "INVALID_LOCAL_PROFILE_PROOF" ||
     code === "INVALID_PLAYER_ID_GENERATOR" ||
     code === "INVALID_PLAYER_PROFILE" ||
@@ -146,7 +149,12 @@ function errorResponse(error) {
     code === "LOCAL_PROFILE_PROOF_INVALID" ||
     code === "GOOGLE_IDENTITY_NOT_VERIFIED" ||
     code === "SESSION_EXPIRED" ? 401 :
-    code === "PLAYER_IDENTITY_RATE_LIMITED" ? 429 :\n    code === "OFFLINE_SUBMISSION_NOT_FOUND" ? 404 :\n    code === "OFFLINE_SUBMISSION_ALREADY_REVIEWED" ||\n    code === "OFFLINE_REVIEW_CONCURRENT_UPDATE" ||\n    code === "OFFLINE_SUBMISSION_IDENTITY_CONFLICT" ||\n    code === "OFFLINE_SUBMISSION_DUPLICATE_CONFLICT" ? 409 :
+    code === "PLAYER_IDENTITY_RATE_LIMITED" ? 429 :
+    code === "OFFLINE_SUBMISSION_NOT_FOUND" ? 404 :
+    code === "OFFLINE_SUBMISSION_ALREADY_REVIEWED" ||
+    code === "OFFLINE_REVIEW_CONCURRENT_UPDATE" ||
+    code === "OFFLINE_SUBMISSION_IDENTITY_CONFLICT" ||
+    code === "OFFLINE_SUBMISSION_DUPLICATE_CONFLICT" ? 409 :
     code === "LOCAL_PROFILE_REPLICA_LIMIT" ||
     code === "GOOGLE_IDENTITY_ALREADY_LINKED" ||
     code === "PROFILE_REVISION_CONFLICT" ||
