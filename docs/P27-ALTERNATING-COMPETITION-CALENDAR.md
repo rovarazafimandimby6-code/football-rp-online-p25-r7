@@ -34,6 +34,6 @@ L'événement **Défi match libre** est hors périmètre de cette étape. Il ser
 
 ## État technique
 
-Le module `src/competition-calendar-scheduler.js` construit et audite les créneaux alternés. `server/competition-store.js` expose ce plan dans `snapshot().alternatingCalendar`. Les tests couvrent l'alternance, les conflits de clubs, le repos et l'exposition depuis le store.
+Le module `src/competition-calendar-scheduler.js` construit et audite les créneaux alternés. `server/competition-store.js` expose ce plan dans `snapshot().alternatingCalendar`. Les journées de groupes de la COC et les tours à élimination directe sont des événements distincts, afin que leurs numéros de journée/tour ne soient pas confondus. Les tests couvrent l'alternance, les conflits de clubs, le repos et l'exposition depuis le store.
 
-**Limite à ne pas masquer :** le modèle de coupe actuellement présent dans le store est encore l'ancien tableau à élimination directe. Le nouveau format CUP OF CHAMPION (156 clubs, 6 pots de 26, 26 groupes de 6, phase de groupes puis 64 qualifiés) doit être installé avant que ce calendrier soit considéré comme entièrement raccordé à la COC V1. Les créneaux exposés ici constituent le socle du planificateur, pas la preuve que le nouveau format de coupe est déjà opérationnel.
+Le nouveau format COC est installé dans `src/cup-of-champion.js` et raccordé au `competition-store` : 156 clubs, six pots, 26 groupes, 390 matchs de groupes, 64 qualifiés et 63 matchs à élimination directe. Le calendrier reste un ordre logique de créneaux ; les dates/heures réelles et la gestion des reports dans l'agenda de saison restent à raccorder.
