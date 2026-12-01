@@ -9,7 +9,7 @@ test('P27 clubs : les divisions locales et serveur sont des accordéons compacts
   assert.match(main, /<details class="club-division" data-division=/);
   assert.match(main, /return '<details class="club-division" data-division=/);
   assert.match(main, /group\.open=hasMatches/);
-  assert.match(main, /group\.division==='D1'\?' open':''/);
+  assert.match(main, /group\.division==='D1'\?'open':''/);
 });
 
 test('P27 clubs : le filtrage ouvre les divisions utiles et masque les divisions vides', () => {
