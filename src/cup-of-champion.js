@@ -7,7 +7,7 @@ const shuffle = (items,rng) => { const out=[...items]; for(let i=out.length-1;i>
 const coefficientOf = club => DIVISION_WEIGHT[club.division] + Math.max(0,Math.min(99,Math.round(Number(club.rating)||0)))*10;
 const fixture = (competitionId,id,stage,round,home,away,groupId=null) => ({
  id,competitionId,type:'cup',stage,round,groupId,homeClubId:home?.id||null,awayClubId:away?.id||null,
- status:home&&away?'scheduled':'waiting',result:null,roomId:null
+ status:home&&away?'scheduled':'waiting',extraTimeEnabled:stage==='knockout',result:null,roomId:null
 });
 const blankStanding = member => ({...member,played:0,wins:0,draws:0,losses:0,goalsFor:0,goalsAgainst:0,points:0,fairPlay:0});
 
