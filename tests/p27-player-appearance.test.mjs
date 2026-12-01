@@ -80,7 +80,6 @@ test('GLTF superhero atlas is not tinted with team kit colours and materials are
 });
 
 test('explicit football jersey materials receive team colours without changing skin materials', async () => {
-  const { setKitMaterials } = await import('../src/player-models.js');
   const makeMaterial = name => ({ name, color: { value: null, set(value) { this.value = value; } }, clone() { return makeMaterial(name); } });
   const jersey = { isMesh: true, material: makeMaterial('MI_Jersey') };
   const skin = { isMesh: true, material: makeMaterial('MI_Skin') };
