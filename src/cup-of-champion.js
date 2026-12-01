@@ -162,32 +162,91 @@ export function advanceCocKnockout(competition,match,winnerId,awardedAt=Date.now
 export function auditCupOfChampion(competition) {
  const fail=(reason,details={})=>({ok:false,reason,...details});
  if(!competition||competition.type!=='cup'||competition.name!=='CUP OF CHAMPION (COC)')return fail('invalid-coc-competition');
- if(competition.members?.length!==156||new Set(competition.members.map(item=>item.id)).size!==156)return fail('invalid-coc-members');
+ const members=Array.isArray(competition.members)?competition.members:[];
+ if(members.length!==156||members.some(item=>!item?.id)||new Set(members.map(item=>item.id)).size!==156)return fail('invalid-coc-members');
+ if(competition.coefficientRule!=='division-weighted-rating-v1'||typeof competition.drawSeed!=='string'||!competition.drawSeed)return fail('invalid-coc-draw-metadata');
  if(competition.pots?.length!==6||competition.pots.some((pot,index)=>pot.number!==index+1||pot.clubIds?.length!==26||new Set(pot.clubIds).size!==26))return fail('invalid-coc-pots');
  const potIds=competition.pots.flatMap(pot=>pot.clubIds);
- if(new Set(potIds).size!==156||competition.members.some(item=>!potIds.includes(item.id)))return fail('invalid-coc-pot-coverage');
- if(competition.groups?.length!==26||competition.groups.some((group,index)=>group.id!==GROUPS[index]||group.members?.length!==6||new Set(group.members.map(item=>item.id)).size!==6))return fail('invalid-coc-groups');
+ if(new Set(potIds).size!==156||members.some(item=>!potIds.includes(item.id)))return fail('invalid-coc-pot-coverage');
+ const memberById=new Map(members.map(item=>[item.id,item]));
+ if(competition.groups?.length!==26||competition.groups.some((group,index)=>group.id!==GROUPS[index]||group.members?.length!==6||new Set(group.members.map(item=>item.id)).size!==6||group.standings?.length!==6))return fail('invalid-coc-groups');
+ const groupedIds=[];
  for(const group of competition.groups) {
   const potNumbers=group.members.map(item=>item.pot);
   if(new Set(potNumbers).size!==6||[1,2,3,4,5,6].some(number=>!potNumbers.includes(number)))return fail('invalid-coc-group-pot-mix',{groupId:group.id});
- }
- if(competition.fixtures?.filter(item=>item.stage==='group').length!==390)return fail('invalid-coc-group-fixture-count');
- const groupFixtureIds=new Set();
- for(const group of competition.groups) {
-  const fixtures=competition.fixtures.filter(item=>item.stage==='group'&&item.groupId===group.id);
-  if(fixtures.length!==15)return fail('invalid-coc-group-fixtures',{groupId:group.id});
-  const seen=new Set();
-  for(const match of fixtures) {
-   const pair=[match.homeClubId,match.awayClubId].sort().join('|');
-   if(seen.has(pair)||!group.members.some(item=>item.id===match.homeClubId)||!group.members.some(item=>item.id===match.awayClubId))return fail('invalid-coc-group-pairing',{groupId:group.id});
-   seen.add(pair);groupFixtureIds.add(match.id);
+  for(const member of group.members) {
+   if(!memberById.has(member.id)||memberById.get(member.id).pot!==member.pot||!competition.pots[member.pot-1].clubIds.includes(member.id))return fail('invalid-coc-group-member-reference',{groupId:group.id,clubId:member.id});
+   groupedIds.push(member.id);
   }
+  const standingIds=group.standings.map(item=>item.id);
+  if(new Set(standingIds).size!==6||group.members.some(item=>!standingIds.includes(item.id)))return fail('invalid-coc-group-standings',{groupId:group.id});
  }
- const groupDone=competition.fixtures.filter(item=>item.stage==='group').every(item=>item.status==='completed');
- if(competition.stage==='group-stage'&&competition.fixtures.some(item=>item.stage==='knockout'))return fail('knockout-before-groups-complete');
- if(['knockout','completed'].includes(competition.stage)) {
+ if(groupedIds.length!==156||new Set(groupedIds).size!==156)return fail('invalid-coc-group-coverage');
+ const fixtures=Array.isArray(competition.fixtures)?competition.fixtures:[];
+ const ids=new Set();
+ for(const item of fixtures) {
+  if(!item?.id||ids.has(item.id)||item.type!=='cup'||item.competitionId!==competition.id||!['group','knockout'].includes(item.stage)||!['scheduled','waiting','completed'].includes(item.status))return fail('invalid-coc-fixture',{fixtureId:item?.id||null});
+  ids.add(item.id);
+  if(item.status==='scheduled'&&(!item.homeClubId||!item.awayClubId||item.homeClubId===item.awayClubId||item.result))return fail('invalid-coc-scheduled-fixture',{fixtureId:item.id});
+  if(item.status==='waiting'&&(item.homeClubId||item.awayClubId||item.result))return fail('invalid-coc-waiting-fixture',{fixtureId:item.id});
+  if(item.status==='completed'&&(!item.homeClubId||!item.awayClubId||!item.result||!Number.isSafeInteger(item.result.home)||!Number.isSafeInteger(item.result.away)||item.result.home<0||item.result.away<0))return fail('invalid-coc-completed-fixture',{fixtureId:item.id});
+ }
+ const groupFixtures=fixtures.filter(item=>item.stage==='group');
+ if(groupFixtures.length!==390)return fail('invalid-coc-group-fixture-count',{expected:390,actual:groupFixtures.length});
+ for(const group of competition.groups) {
+  const matches=groupFixtures.filter(item=>item.groupId===group.id);
+  if(matches.length!==15)return fail('invalid-coc-group-fixtures',{groupId:group.id});
+  const pairs=new Set(),roundCounts=new Map();
+  for(const match of matches) {
+   if(!group.members.some(item=>item.id===match.homeClubId)||!group.members.some(item=>item.id===match.awayClubId))return fail('invalid-coc-group-participants',{fixtureId:match.id});
+   const pair=[match.homeClubId,match.awayClubId].sort().join('|');
+   if(pairs.has(pair))return fail('invalid-coc-group-pairing',{groupId:group.id});
+   pairs.add(pair);roundCounts.set(match.round,(roundCounts.get(match.round)||0)+1);
+  }
+  if([...roundCounts.keys()].sort((a,b)=>a-b).join(',')!=='1,2,3,4,5'||[...roundCounts.values()].some(count=>count!==3))return fail('invalid-coc-group-matchdays',{groupId:group.id});
+ }
+ const groupDone=groupFixtures.every(item=>item.status==='completed');
+ const knockout=fixtures.filter(item=>item.stage==='knockout');
+ if(competition.stage==='group-stage') {
+  if(knockout.length||competition.qualifiers?.length||competition.championClubId)return fail('coc-knockout-or-champion-before-groups');
+ } else if(['knockout','completed'].includes(competition.stage)) {
   if(!groupDone||competition.qualifiers?.length!==64||new Set(competition.qualifiers.map(item=>item.id)).size!==64)return fail('invalid-coc-qualification-state');
-  if(competition.fixtures.filter(item=>item.stage==='knockout').length!==63)return fail('invalid-coc-knockout-fixture-count');
- }
- return {ok:true,clubs:156,pots:6,groups:26,groupFixtures:390,qualifiers:competition.qualifiers?.length||0,knockoutFixtures:competition.fixtures.filter(item=>item.stage==='knockout').length,completedFixtures:competition.fixtures.filter(item=>item.status==='completed').length,stage:competition.stage};
+  if(knockout.length!==63)return fail('invalid-coc-knockout-fixture-count',{expected:63,actual:knockout.length});
+  const expected={1:32,2:16,3:8,4:4,5:2,6:1};
+  for(const [round,count] of Object.entries(expected)) {
+   const actual=knockout.filter(item=>item.round===Number(round));
+   if(actual.length!==count)return fail('invalid-coc-knockout-round-count',{round:Number(round),expected:count,actual:actual.length});
+  }
+  const qualifierIds=new Set(competition.qualifiers.map(item=>item.id));
+  const firstRound=knockout.filter(item=>item.round===1);
+  const firstParticipants=firstRound.flatMap(item=>[item.homeClubId,item.awayClubId]);
+  if(firstParticipants.length!==64||new Set(firstParticipants).size!==64||firstParticipants.some(id=>!qualifierIds.has(id))||[...qualifierIds].some(id=>!firstParticipants.includes(id)))return fail('invalid-coc-first-knockout-entrants');
+  const qualifierGroup=new Map(competition.qualifiers.map(item=>[item.id,item.groupId]));
+  if(firstRound.some(item=>qualifierGroup.get(item.homeClubId)===qualifierGroup.get(item.awayClubId)))return fail('coc-same-group-rematch-in-round32');
+  for(let round=1;round<=5;round++) {
+   const winners=knockout.filter(item=>item.round===round&&item.status==='completed').map(item=>{
+    if(item.result.home!==item.result.away)return item.result.home>item.result.away?item.homeClubId:item.awayClubId;
+    const extra=item.result.extraTime;
+    if(!extra)return null;
+    const home=item.result.home+extra.home,away=item.result.away+extra.away;
+    if(home!==away)return home>away?item.homeClubId:item.awayClubId;
+    const pens=item.result.penalties;
+    return pens&&pens.home!==pens.away?(pens.home>pens.away?item.homeClubId:item.awayClubId):null;
+   });
+   if(winners.some(item=>!item))return fail('invalid-coc-knockout-winner',{round});
+   const nextPlayers=knockout.filter(item=>item.round===round+1).flatMap(item=>[item.homeClubId,item.awayClubId].filter(Boolean));
+   if(nextPlayers.length!==winners.length||new Set(nextPlayers).size!==winners.length||winners.some(id=>!nextPlayers.includes(id)))return fail('invalid-coc-knockout-progression',{round,expected:winners.length,actual:nextPlayers.length});
+  }
+  const allCompleted=fixtures.every(item=>item.status==='completed');
+  if(competition.stage==='completed') {
+   const final=knockout.find(item=>item.round===6);
+   if(!allCompleted||!final||!competition.championClubId)return fail('coc-completion-without-final');
+   const finalWinner=final.result.home!==final.result.away?(final.result.home>final.result.away?final.homeClubId:final.awayClubId):
+    final.result.home+final.result.extraTime.home!==final.result.away+final.result.extraTime.away?
+     (final.result.home+final.result.extraTime.home>final.result.away+final.result.extraTime.away?final.homeClubId:final.awayClubId):
+     (final.result.penalties.home>final.result.penalties.away?final.homeClubId:final.awayClubId);
+   if(finalWinner!==competition.championClubId)return fail('coc-final-champion-mismatch');
+  } else if(competition.championClubId)return fail('coc-champion-before-completion');
+ } else return fail('invalid-coc-stage',{stage:competition.stage});
+ return {ok:true,clubs:156,pots:6,groups:26,groupFixtures:390,qualifiers:competition.qualifiers?.length||0,knockoutFixtures:knockout.length,completedFixtures:fixtures.filter(item=>item.status==='completed').length,stage:competition.stage};
 }
