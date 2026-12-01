@@ -44,7 +44,7 @@ export function validateProfile(input) {
       kit: Object.hasOwn(KIT_PALETTES, appearance.kit) ? appearance.kit : 'emerald',
       skinTone: ['light','olive','tan','medium','brown','dark','deep'].includes(appearance.skinTone) ? appearance.skinTone : 'medium',
       hairStyle: ['short','curly','shaved','fade','afro','long','buns'].includes(appearance.hairStyle) ? appearance.hairStyle : 'short',
-      hairColor: ['dark', 'brown', 'blond'].includes(appearance.hairColor) ? appearance.hairColor : 'dark',
+      hairColor: ['dark', 'black', 'brown', 'auburn', 'blond', 'gray'].includes(appearance.hairColor) ? appearance.hairColor : 'dark',
       bodyBuild: ['lean', 'athletic', 'strong'].includes(appearance.bodyBuild) ? appearance.bodyBuild : 'athletic',
       faceShape: ['oval','round','angular','long','square'].includes(appearance.faceShape) ? appearance.faceShape : 'oval',
       eyeShape: ['almond','round','deep-set','hooded'].includes(appearance.eyeShape) ? appearance.eyeShape : 'almond'
