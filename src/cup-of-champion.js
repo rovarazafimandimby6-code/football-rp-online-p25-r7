@@ -1,12 +1,13 @@
 const DIVISION_WEIGHT = Object.freeze({ D1:5000, D2:4000, D3:3000, D4:2000, D5:1000 });
 const GROUPS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const KNOCKOUT_LABELS = Object.freeze({1:'32es de finale',2:'16es de finale',3:'8es de finale',4:'Quarts de finale',5:'Demi-finales',6:'Finale'});
 const clone = value => JSON.parse(JSON.stringify(value));
 const hashSeed = value => { let hash=2166136261; for(const char of String(value)){hash^=char.charCodeAt(0);hash=Math.imul(hash,16777619);} return hash>>>0 || 1; };
 const rngFor = seed => { let state=hashSeed(seed); return ()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296;}; };
 const shuffle = (items,rng) => { const out=[...items]; for(let i=out.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[out[i],out[j]]=[out[j],out[i]];} return out; };
 const coefficientOf = club => DIVISION_WEIGHT[club.division] + Math.max(0,Math.min(99,Math.round(Number(club.rating)||0)))*10;
 const fixture = (competitionId,id,stage,round,home,away,groupId=null) => ({
- id,competitionId,type:'cup',stage,round,groupId,homeClubId:home?.id||null,awayClubId:away?.id||null,
+ id,competitionId,type:'cup',stage,round,roundLabel:stage==='group'?`Journée ${round}`:KNOCKOUT_LABELS[round],groupId,homeClubId:home?.id||null,awayClubId:away?.id||null,
  status:home&&away?'scheduled':'waiting',extraTimeEnabled:stage==='knockout',result:null,roomId:null
 });
 const blankStanding = member => ({...member,played:0,wins:0,draws:0,losses:0,goalsFor:0,goalsAgainst:0,points:0,fairPlay:0});
