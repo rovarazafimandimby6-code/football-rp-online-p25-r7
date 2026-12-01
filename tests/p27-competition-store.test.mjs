@@ -6,6 +6,7 @@ import path from 'node:path';
 import {JsonCompetitionStore} from '../server/competition-store.js';
 import {auditLeagueSchedule} from '../src/league-schedule-audit.js';
 import {RoomManager} from '../server/room-manager.js';
+import {auditCupOfChampion} from '../src/cup-of-champion.js';
 const setup=()=>{const directory=mkdtempSync(path.join(os.tmpdir(),'fpro-competitions-'));return {directory,store:new JsonCompetitionStore(directory,{seasonId:'test-season',now:()=>1000}),cleanup:()=>rmSync(directory,{recursive:true,force:true})};};
 const finishPromotionPlayoffs=store=>{
  store.previewSeasonMovements();
@@ -37,6 +38,18 @@ test('P27 COC : refuse les prolongations et tirs au but incohérents ou hors pha
  assert.equal(f.store.recordFixtureResult(knockout.id,{roomId:'winner-with-et',homeGoals:2,awayGoals:1,extraTime:{home:0,away:0}}).reason,'tiebreak-not-allowed-after-regulation-winner');
  assert.equal(f.store.recordFixtureResult(knockout.id,{roomId:'et-winner-with-pens',homeGoals:1,awayGoals:1,extraTime:{home:1,away:0},penalties:{home:5,away:4}}).reason,'coc-penalties-not-allowed-after-extra-time-winner');
  assert.equal(f.store.recordFixtureResult(knockout.id,{roomId:'valid-et-winner',homeGoals:1,awayGoals:1,extraTime:{home:1,away:0}}).ok,true);
+}finally{f.cleanup();}});
+
+
+test('P27 COC : audit détecte un score final à égalité sans prolongation',()=>{const f=setup();try{
+ const cup=f.store.activeSeason.competitions.find(item=>item.type==='cup');
+ for(const fixture of cup.fixtures.filter(item=>item.stage==='group'))f.store.recordFixtureResult(fixture.id,{roomId:`audit-${fixture.id}`,homeGoals:1,awayGoals:0});
+ const knockout=f.store.activeSeason.competitions.find(item=>item.type==='cup');
+ const match=knockout.fixtures.find(item=>item.stage==='knockout'&&item.round===1);
+ match.status='completed';match.result={home:1,away:1,finalizedAt:9000};match.roomId='tampered-result';
+ const audit=auditCupOfChampion(knockout);
+ assert.equal(audit.ok,false);
+ assert.equal(audit.reason,'coc-extra-time-result-required');
 }finally{f.cleanup();}});
 
 test('P27 saisons : refuse de clôturer une saison incomplète',()=>{const f=setup();try{assert.equal(f.store.finalizeSeason({nextSeasonId:'2027-28'}).reason,'season-competitions-incomplete');assert.equal(f.store.seasonHistory().length,1);assert.equal(f.store.activeSeason.status,'active');}finally{f.cleanup();}});
