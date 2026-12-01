@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolvePlayerAppearance, resolveStablePlayerId, PLAYER_APPEARANCE_OPTIONS } from '../src/player-appearance.js';
 import { validateProfile } from '../src/player-profile.js';
-import { setKitMaterials, cloneHairMaterials } from '../src/player-materials.js';
+import { setKitMaterials, cloneHairMaterials, disposePlayerVisualResources } from '../src/player-materials.js';
 
 test('all match players receive a stable visual identity based on persistent player ID', () => {
   const first = resolvePlayerAppearance({ playerId: 'club-a-ai-01', number: 1, team: 'blue' });
@@ -151,4 +151,23 @@ test('eye-shape application is idempotent when the appearance preview is refresh
   assert.equal(eyes.scale.x, 1.2 * 1.02);
   assert.equal(eyes.scale.y, 0.9 * 0.7);
   assert.equal(eyes.scale.z, 1.1);
+});
+
+
+test('player disposal releases instance materials and owned accessory geometry only', () => {
+  const disposed = { baseGeometry: 0, hairGeometry: 0, baseMaterial: 0, hairMaterial: 0 };
+  const base = {
+    isMesh: true,
+    geometry: { dispose() { disposed.baseGeometry += 1; } },
+    material: { dispose() { disposed.baseMaterial += 1; } },
+    userData: {}
+  };
+  const hair = {
+    isMesh: true,
+    geometry: { dispose() { disposed.hairGeometry += 1; } },
+    material: [{ dispose() { disposed.hairMaterial += 1; } }],
+    userData: { p27OwnsGeometry: true }
+  };
+  disposePlayerVisualResources({ traverse(fn) { fn(base); fn(hair); } });
+  assert.deepEqual(disposed, { baseGeometry: 0, hairGeometry: 1, baseMaterial: 1, hairMaterial: 1 });
 });
