@@ -19,4 +19,50 @@ export class D1OfflineMatchSubmissionRepository {
  const same=await this.db.prepare("SELECT account_id FROM p27_offline_match_submissions WHERE player_id=? AND match_id=?").bind(playerId,ev.matchId).first();
  if(same&&same.account_id!==accountId)throw Error("OFFLINE_SUBMISSION_IDENTITY_CONFLICT");throw Error("OFFLINE_SUBMISSION_DUPLICATE_CONFLICT");
  }
+  async pendingReview({ limit = 50 } = {}) {
+    const safeLimit = Number.isSafeInteger(limit) ? Math.max(1, Math.min(100, limit)) : 50;
+    const rows = await this.db.prepare(
+      "SELECT account_id, player_id, operation_id, match_id, submitted_at, review_status, evidence_json " +
+      "FROM p27_offline_match_submissions WHERE review_status = 'pending_review' ORDER BY submitted_at ASC LIMIT ?"
+    ).bind(safeLimit).all();
+    return (rows?.results || []).map(row => ({
+      accountId: row.account_id, playerId: row.player_id, operationId: row.operation_id,
+      matchId: row.match_id, submittedAt: Number(row.submitted_at), status: row.review_status,
+      evidence: JSON.parse(row.evidence_json),
+    }));
+  }
+
+  async review(operationId, action, note = "", careerRepository) {
+    if (typeof operationId !== "string" || !/^[a-z0-9_-]{16,128}$/i.test(operationId)
+      || !["accept", "reject"].includes(action)) throw new Error("INVALID_OFFLINE_REVIEW");
+    const row = await this.db.prepare(
+      "SELECT account_id, player_id, match_id, review_status, evidence_json FROM p27_offline_match_submissions WHERE operation_id = ?"
+    ).bind(operationId).first();
+    if (!row) throw new Error("OFFLINE_SUBMISSION_NOT_FOUND");
+    const target = action === "accept" ? "accepted" : "rejected";
+    if (row.review_status === target) return { reviewed: true, duplicate: true, status: target };
+    if (row.review_status !== "pending_review") throw new Error("OFFLINE_SUBMISSION_ALREADY_REVIEWED");
+    if (action === "accept") {
+      if (!careerRepository || typeof careerRepository.recordFinalizedMatch !== "function") throw new Error("CAREER_REPOSITORY_REQUIRED");
+      const evidence = JSON.parse(row.evidence_json);
+      // Idempotent canonical insertion happens before review-state promotion.
+      // If the status update fails, retrying acceptance safely hits the canonical match's unique key.
+      await careerRepository.recordFinalizedMatch(row.account_id, row.player_id, {
+        matchId: evidence.matchId, result: evidence.result, finalizedAt: evidence.finalizedAt,
+        name: "", teamName: evidence.teamName, opponent: evidence.opponent, role: evidence.role,
+        minutesPlayedMs: evidence.minutesPlayedMs, rating: evidence.rating, cleanSheet: evidence.cleanSheet,
+        stats: evidence.stats,
+      });
+    }
+    const updated = await this.db.prepare(
+      "UPDATE p27_offline_match_submissions SET review_status = ?, reviewed_at = ?, review_note = ? " +
+      "WHERE operation_id = ? AND review_status = 'pending_review'"
+    ).bind(target, this.now(), clean(note, 500), operationId).run();
+    if (Number(updated?.meta?.changes) !== 1) {
+      const current = await this.db.prepare("SELECT review_status FROM p27_offline_match_submissions WHERE operation_id = ?").bind(operationId).first();
+      if (current?.review_status !== target) throw new Error("OFFLINE_REVIEW_CONCURRENT_UPDATE");
+    }
+    return { reviewed: true, duplicate: false, status: target };
+  }
+
 }
