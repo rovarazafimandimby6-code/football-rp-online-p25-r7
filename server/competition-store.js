@@ -8,6 +8,7 @@ import { auditLeagueSchedules } from '../src/league-schedule-audit.js';
 import { auditCupBracket } from '../src/cup-bracket-audit.js';
 import { auditSeasonTimeline } from '../src/season-timeline-audit.js';
 import { auditSeasonArchives } from '../src/season-archive-audit.js';
+import { buildAlternatingCompetitionCalendar } from '../src/competition-calendar-scheduler.js';
 
 const clean = (value, max = 64) => String(value ?? '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, max);
 const scoreValue = value => Number.isSafeInteger(value) && value >= 0 && value <= 99 ? value : null;
@@ -569,6 +570,12 @@ export class JsonCompetitionStore {
     const archiveAudit = auditSeasonArchives(this.state);
     const historicalAudit = this.auditHistoricalRecords();
     const competitionHistoryAudit = this.auditCompetitionHistoricalRecords();
-    return {season:{id:season.id,status:season.status,startedAt:season.startedAt},competitions:season.competitions.map(item=>({...clone(item),fixtures:item.fixtures.map(f=>({...f}))})),trophies:clone(season.trophies),movementPreview,scheduleAudit,cupAudit,timelineAudit,archiveAudit,historicalAudit,competitionHistoryAudit};
+    const leagueRounds = Array.from(new Set(season.competitions.filter(item=>item.type==='league').flatMap(item=>item.fixtures.filter(fixture=>fixture.status==='scheduled').map(fixture=>fixture.round))))
+      .sort((a,b)=>a-b).map(round=>({round,fixtures:season.competitions.filter(item=>item.type==='league').flatMap(item=>item.fixtures.filter(fixture=>fixture.status==='scheduled'&&fixture.round===round))}));
+    const cup = season.competitions.find(item=>item.type==='cup');
+    const cupRounds = Array.from(new Set((cup?.fixtures||[]).filter(fixture=>fixture.status==='scheduled').map(fixture=>fixture.round)))
+      .sort((a,b)=>a-b).map(round=>({round,fixtures:(cup?.fixtures||[]).filter(fixture=>fixture.status==='scheduled'&&fixture.round===round)}));
+    const alternatingCalendar = buildAlternatingCompetitionCalendar({leagueRounds,cupRounds,minimumRestSlots:1});
+    return {season:{id:season.id,status:season.status,startedAt:season.startedAt},competitions:season.competitions.map(item=>({...clone(item),fixtures:item.fixtures.map(f=>({...f}))})),trophies:clone(season.trophies),movementPreview,scheduleAudit,cupAudit,alternatingCalendar,timelineAudit,archiveAudit,historicalAudit,competitionHistoryAudit};
   }
 }
