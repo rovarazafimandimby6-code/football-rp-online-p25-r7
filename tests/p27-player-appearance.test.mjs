@@ -159,15 +159,29 @@ test('player disposal releases instance materials and owned accessory geometry o
   const base = {
     isMesh: true,
     geometry: { dispose() { disposed.baseGeometry += 1; } },
-    material: { dispose() { disposed.baseMaterial += 1; } },
+    material: { userData: { p27OwnedByPlayer: true }, dispose() { disposed.baseMaterial += 1; } },
     userData: {}
   };
   const hair = {
     isMesh: true,
     geometry: { dispose() { disposed.hairGeometry += 1; } },
-    material: [{ dispose() { disposed.hairMaterial += 1; } }],
+    material: [{ userData: { p27OwnedByPlayer: true }, dispose() { disposed.hairMaterial += 1; } }],
     userData: { p27OwnsGeometry: true }
   };
   disposePlayerVisualResources({ traverse(fn) { fn(base); fn(hair); } });
   assert.deepEqual(disposed, { baseGeometry: 0, hairGeometry: 1, baseMaterial: 1, hairMaterial: 1 });
+});
+
+
+test('player disposal never destroys shared source materials and is idempotent', () => {
+  let sharedDisposals = 0;
+  let ownedDisposals = 0;
+  const shared = { dispose() { sharedDisposals += 1; } };
+  const owned = { userData: { p27OwnedByPlayer: true }, dispose() { ownedDisposals += 1; } };
+  const mesh = { isMesh: true, material: [shared, owned], geometry: null, userData: {} };
+  const model = { userData: {}, traverse(fn) { fn(mesh); } };
+  disposePlayerVisualResources(model);
+  disposePlayerVisualResources(model);
+  assert.equal(sharedDisposals, 0);
+  assert.equal(ownedDisposals, 1);
 });
