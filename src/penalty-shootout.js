@@ -130,3 +130,25 @@ export function getPenaltyShootoutScore(state) {
     winner: state?.winner || null,
   };
 }
+
+/** Server-side outcome calculation from a kick and a goalkeeper's dive.
+ * Inputs are normalized coordinates (-1..1 across goal width, 0..1 height).
+ * The browser submits aim/dive only; it never submits the scored outcome. */
+export function evaluatePenaltyKick({ shot, dive, shooterAttributes = {}, goalkeeperAttributes = {}, random = Math.random } = {}) {
+  const validPoint = point => point && Number.isFinite(point.x) && Number.isFinite(point.y) &&
+    point.x >= -1 && point.x <= 1 && point.y >= 0 && point.y <= 1;
+  if (!validPoint(shot) || !validPoint(dive)) throw new Error('PENALTY_INVALID_TRAJECTORY');
+  const power = Number.isFinite(shot.power) ? Math.max(0.25, Math.min(1, shot.power)) : 0.72;
+  // Shot placement drift is resolved on the server from the striker's control.
+  const control = Math.max(1, Math.min(99, Number(shooterAttributes.control) || 50));
+  const shooting = Math.max(1, Math.min(99, Number(shooterAttributes.shooting) || 50));
+  const drift = (1 - control / 100) * (0.18 + power * 0.2);
+  const actual = { x: shot.x + (random() * 2 - 1) * drift, y: shot.y + (random() * 2 - 1) * drift };
+  if (actual.x < -1 || actual.x > 1 || actual.y < 0.08 || actual.y > 0.96) return { scored: false, outcome: 'miss', actual };
+  const reflex = Math.max(1, Math.min(99, Number(goalkeeperAttributes.reflexes ?? goalkeeperAttributes.defense) || 50));
+  const reach = 0.16 + reflex / 99 * 0.32 + (1 - power) * 0.08;
+  const distance = Math.hypot(actual.x - dive.x, (actual.y - dive.y) * 1.15);
+  const saveChance = Math.max(0, Math.min(0.88, (reach - distance + 0.12) * (0.35 + reflex / 150)));
+  const scored = random() > saveChance;
+  return { scored, outcome: scored ? 'goal' : 'saved', actual, saveChance };
+}
