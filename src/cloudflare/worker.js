@@ -517,7 +517,7 @@ export default {
         catch (error) { return errorResponse(error); }
       }
       if (request.method !== "POST") return json(404, { error: "ROUTE_NOT_FOUND" });
-      const operationId = decodeURIComponent(url.pathname.slice("/internal/offline-match-submissions/".length).replace(/\\/review$/, ""));
+      const operationId = decodeURIComponent(url.pathname.slice("/internal/offline-match-submissions/".length).replace(/\/review$/, ""));
       if (!/^[a-z0-9_-]{16,128}$/i.test(operationId) || !url.pathname.endsWith("/review")) return json(400, { error: "INVALID_OPERATION_ID" });
       try {
         const body = await readJson(request);
