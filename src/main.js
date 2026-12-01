@@ -480,6 +480,64 @@ async function loadServerMercato(statusMessage = '') {
   }
 }
 
+function mountPlayerScreenTabs(content) {
+  if (!content || content.querySelector('[data-player-screen-tabs]')) return;
+  const groups = [
+    { id: 'player', label: 'JOUEUR', selectors: ['.profile-layout', '.google-protection-card'] },
+    { id: 'season', label: 'SAISON', selectors: ['.player-stats-panel'] },
+    { id: 'appearance', label: 'APPARENCE', selectors: ['#profile-editor'] },
+    { id: 'training', label: 'ENTRAÎNEMENT', selectors: ['.training-panel'] }
+  ];
+  const nav = document.createElement('nav');
+  nav.className = 'game-screen-tabs';
+  nav.dataset.playerScreenTabs = 'true';
+  nav.setAttribute('aria-label', 'Rubriques du joueur');
+  const panels = document.createElement('div');
+  panels.className = 'game-screen-panels';
+  let active = true;
+  for (const group of groups) {
+    const panel = document.createElement('section');
+    panel.className = 'game-screen-panel';
+    panel.dataset.playerPanel = group.id;
+    panel.hidden = true;
+    for (const selector of group.selectors) {
+      const node = content.querySelector(selector);
+      if (node && node.parentElement === content) panel.appendChild(node);
+    }
+    if (!panel.childElementCount) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'game-screen-tab';
+    button.dataset.playerTab = group.id;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-selected', String(active));
+    button.textContent = group.label;
+    if (active) {
+      button.classList.add('active');
+      panel.hidden = false;
+      active = false;
+    }
+    nav.appendChild(button);
+    panels.appendChild(panel);
+  }
+  if (!nav.childElementCount) return;
+  content.prepend(panels);
+  content.prepend(nav);
+}
+
+function selectPlayerScreenTab(content, id) {
+  const buttons = [...content.querySelectorAll('[data-player-tab]')];
+  const panels = [...content.querySelectorAll('[data-player-panel]')];
+  if (!buttons.some(button => button.dataset.playerTab === id)) return false;
+  for (const button of buttons) {
+    const selected = button.dataset.playerTab === id;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-selected', String(selected));
+  }
+  for (const panel of panels) panel.hidden = panel.dataset.playerPanel !== id;
+  return true;
+}
+
 function renderPage(page = 'home') {
   activeMenuPage = page;
   syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
@@ -570,12 +628,12 @@ ${renderGoogleProtectionCard({ compact: true })}
     const roleNames={GK:'Gardien',DEF:'Défenseur',MID:'Milieu',FWD:'Attaquant'};
     const average=rosterPlayers.length?Math.round(rosterPlayers.reduce((sum,p)=>sum+p.rating,0)/rosterPlayers.length):0;
     playerLibraryLimit=24;
-    title.textContent='Bibliothèque des joueurs';
-    subtitle.textContent='Explorez les joueurs sous contrat, libres et prêtés des effectifs connus.';
+    title.textContent='Effectif';
+    subtitle.textContent='Tous les joueurs, clubs et postes en un coup d’œil.';
     content.innerHTML=`<div class="player-library">
       <div class="player-library-overview"><div><b>${rosterPlayers.length}</b><span>JOUEURS RÉPERTORIÉS</span></div><div><b>${clubs.listClubs().length}</b><span>CLUBS COUVERTS</span></div><div><b>${average}</b><span>NOTE MOYENNE</span></div><div><b>${rosterPlayers.filter(p=>p.nationality==='MG').length}</b><span>JOUEURS MALGACHES</span></div></div>
       <div class="player-library-toolbar">
-        <label><span>RECHERCHE</span><input id="library-search" type="search" placeholder="Nom, archétype…" autocomplete="off"></label>
+        <label><span>JOUEUR</span><input id="library-search" type="search" placeholder="Nom, archétype…" autocomplete="off"></label>
         <label><span>CLUB</span><select id="library-club"><option value="all">Tous les clubs</option>${clubs.listClubs().map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join('')}</select></label>
         <label><span>DIVISION</span><select id="library-division"><option value="all">Toutes</option><option value="D1">D1</option><option value="D2">D2</option><option value="D3">D3</option><option value="D4">D4</option><option value="D5">D5</option></select></label>
         <label><span>STATUT</span><select id="library-status"><option value="all">Tous</option><option value="active">Sous contrat</option><option value="free">Libres</option><option value="loaned">Prêtés</option></select></label>
@@ -584,7 +642,7 @@ ${renderGoogleProtectionCard({ compact: true })}
         <label><span>TRI</span><select id="library-sort"><option value="rating">Note générale</option><option value="potential">Potentiel</option><option value="age">Âge</option><option value="name">Nom A–Z</option></select></label>
         <label><span>NOTE MIN.</span><select id="library-min-rating"><option value="0">Toutes</option><option value="60">60+</option><option value="70">70+</option><option value="80">80+</option></select></label>
       </div>
-      <div class="player-library-resultline"><span id="library-count">${rosterPlayers.length} joueurs</span><span>DONNÉES ISSUES DES EFFECTIFS LOCAUX</span></div>
+      <div class="player-library-resultline"><span id="library-count">${rosterPlayers.length} joueurs</span><span>EFFECTIF</span></div>
       <div class="player-library-grid" id="player-library-grid">${rosterPlayers.map((player,index)=>`<article class="player-library-card" role="button" tabindex="0" aria-label="Ouvrir le profil de ${escapeHTML(player.name)}" data-player-profile="${index}" data-library-card data-name="${escapeHTML(player.name.toLocaleLowerCase('fr'))}" data-archetype="${escapeHTML(player.archetype.toLocaleLowerCase('fr'))}" data-club="${escapeHTML(player.clubId||'')}" data-division="${escapeHTML(player.division||'')}" data-status="${player.status||'active'}" data-type="${player.playerType||'system'}" data-role="${player.role}" data-rating="${player.rating}" data-potential="${player.potential}" data-age="${player.age}" data-index="${index}">
         <div class="player-card-top"><span class="player-card-number">#${player.number}</span><span class="player-card-role">${roleNames[player.role]||player.role}</span><b class="player-card-rating">${player.rating}</b></div>
         <div class="player-card-identity"><span class="player-card-monogram">${escapeHTML(player.name.split(/\s+/).map(part=>part[0]).slice(0,2).join('').toUpperCase())}</span><div><h3>${escapeHTML(player.name)}</h3><p>${escapeHTML(player.clubName)}</p></div></div>
@@ -593,7 +651,7 @@ ${renderGoogleProtectionCard({ compact: true })}
         <div class="player-card-attributes">${[['pace','VIT'],['shooting','TIR'],['passing','PAS'],['defense','DEF'],['stamina','END'],['control','CTR']].map(([key,label])=>`<span><small>${label}</small><b>${player.attributes?.[key]??player.rating}</b></span>`).join('')}</div>
         <details class="player-card-details"><summary>Profil & archétype</summary><div><b>${escapeHTML(player.archetype)}</b><span>Pied préféré : ${player.preferredFoot==='left'?'Gauche':'Droit'}</span><span>Potentiel : ${player.potential}/99</span><span>Division : ${escapeHTML(player.clubDivision)}</span></div></details>
       </article>`).join('')}</div>
-      <div class="player-library-footer"><span id="library-visible-count">0 affiché</span><button class="small-action" data-action="players-load-more" id="library-load-more">CHARGER PLUS DE JOUEURS</button></div>
+      <div class="player-library-footer"><span id="library-visible-count">0 affiché</span><button class="small-action" data-action="players-load-more" id="library-load-more">AFFICHER 24 JOUEURS DE PLUS</button></div>
       <p class="notice">La bibliothèque utilise les effectifs locaux et les archives de libération disponibles. Les joueurs transférés ne sont pas reclassés comme libres ; un prêt est signalé uniquement si son statut est enregistré dans le contrat.</p>
     </div>`;
     filterPlayerLibrary();
@@ -606,7 +664,7 @@ ${renderGoogleProtectionCard({ compact: true })}
     title.textContent = player.name;
     subtitle.textContent = 'Fiche joueur · identité, statut contractuel et parcours disponible.';
     const initials = player.name.split(/\s+/).map(part=>part[0]).slice(0,2).join('').toUpperCase();
-    content.innerHTML = `<button class="text-cta" data-action="back-player-library">← RETOUR À LA BIBLIOTHÈQUE</button>
+    content.innerHTML = `<button class="text-cta" data-action="back-player-library">← RETOUR À L’EFFECTIF</button>
       <section class="player-career-hero">
         <div class="player-career-avatar"><span>#${player.number}</span><b>${escapeHTML(initials)}</b></div>
         <div class="player-career-identity"><span class="eyebrow">${escapeHTML(player.status==='free'?'JOUEUR LIBRE':player.status==='loaned'?'PRÊT EN COURS':player.clubDivision)} · ${escapeHTML(roleNames[player.role]||player.role)}</span><h2>${escapeHTML(player.name)}</h2><p>${escapeHTML(player.clubName)} · ${escapeHTML(nationalityNames[player.nationality]||player.nationality)} · ${player.age} ans</p><div class="player-career-tags"><span>NOTE ${player.rating}</span><span>POTENTIEL ${player.potential}</span><span>PIED ${player.preferredFoot==='left'?'GAUCHE':'DROIT'}</span></div></div>
@@ -1221,6 +1279,8 @@ async function performServerMercatoAction(action, target) {
 }
 
 menu.addEventListener('click', event => {
+  const playerTab = event.target.closest('[data-player-tab]');
+  if (playerTab) { selectPlayerScreenTab(document.getElementById('menu-content'), playerTab.dataset.playerTab); return; }
   const pageButton = event.target.closest('[data-page]');
   if (pageButton) { renderPage(pageButton.dataset.page); return; }
   const playerCard = event.target.closest('[data-player-profile]');
