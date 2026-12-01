@@ -98,6 +98,7 @@ export function createCupOfChampion({seasonId,clubs,drawSeed}={}) {
  const groupRecords=groups.map(group=>({
   id:group.id,members:group.members.map(item=>({id:item.id,name:item.name,division:item.division,pot:item.pot,sportingCoefficient:item.sportingCoefficient,drawRank:Math.floor(rng()*1000000)})),
   standings:group.members.map(item=>({...blankStanding(item),groupId:group.id,drawRank:Math.floor(rng()*1000000)}))
+   .sort((a,b)=>a.drawRank-b.drawRank)
  }));
  const fixtures=groups.flatMap(group=>groupFixtures(competitionId,group));
  const potRecords=pots.map((pot,index)=>({number:index+1,clubIds:pot.map(item=>item.id)}));
