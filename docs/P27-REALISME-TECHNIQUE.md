@@ -116,3 +116,8 @@ LOD par distance, textures compressées, nombre de matériaux/draw calls maîtri
 Un lot n'est validé que si le personnage n'est ni cartoon ni pixelisé, reste proportionné, si portrait et modèle correspondent, si la personnalisation est sauvegardée et restaurée, si les anciens profils et tous les types de joueurs (système et humains) restent compatibles, si les animations préservent le contrôle tactile, si aucun défaut critique de collision n'est introduit et si les tests automatisés ainsi qu'un test visuel sur appareil sont réalisés.
 
 Ce document fixe la cible de conception ; il ne prétend pas que les fonctions non développées sont déjà intégrées.
+
+
+## 15. Robustesse de l'aperçu morphologique
+
+L'application d'une forme d'yeux doit toujours repartir de l'échelle GLTF d'origine. Les rafraîchissements de l'aperçu, le chargement du profil et les changements successifs d'apparence ne doivent pas cumuler les transformations et déformer progressivement le visage. Le test automatisé vérifie que la transformation est idempotente.
