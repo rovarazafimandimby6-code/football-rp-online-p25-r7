@@ -2,6 +2,7 @@ const KEY = 'fpro.offline-match-outbox.v1';
 const PLAYER_ID = /^FRP-[0-9]{6}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RESULTS = new Set(['win', 'draw', 'loss']);
+const OPERATION_ID = /^[a-z0-9_-]{16,128}$/i;
 const STATS = ['goals', 'assists', 'shots', 'passes', 'completedPasses', 'tackles', 'interceptions', 'saves'];
 const count = value => Number.isSafeInteger(value) && value >= 0 ? Math.min(value, 1_000_000) : 0;
 const cleanText = (value, max) => typeof value === 'string'
@@ -45,7 +46,7 @@ export class OfflineMatchOutbox {
     }
     const ids = new Set(), matches = new Set();
     for (const row of parsed.operations) {
-      if (!row || typeof row.operationId !== 'string' || row.operationId.length < 16
+      if (!row || typeof row.operationId !== 'string' || !OPERATION_ID.test(row.operationId)
         || !PLAYER_ID.test(row.playerId || '') || !(row.accountId === null || UUID.test(row.accountId || ''))
         || !Number.isSafeInteger(row.createdAt) || !Number.isSafeInteger(row.attempts) || row.attempts < 0
         || !Number.isSafeInteger(row.nextAttemptAt) || row.nextAttemptAt < 0
@@ -76,7 +77,7 @@ export class OfflineMatchOutbox {
     }
     if (state.operations.length >= this.maxEntries) throw new Error('OFFLINE_MATCH_OUTBOX_FULL');
     const operationId = this.operationIdFactory();
-    if (typeof operationId !== 'string' || operationId.length < 16 || state.operations.some(row => row.operationId === operationId)) {
+    if (typeof operationId !== 'string' || !OPERATION_ID.test(operationId) || state.operations.some(row => row.operationId === operationId)) {
       throw new Error('OFFLINE_MATCH_OUTBOX_OPERATION_ID_INVALID');
     }
     const operation = { operationId, playerId, accountId, source: 'offline-unverified', createdAt: this.now(), attempts: 0, nextAttemptAt: 0, match: normalized };
