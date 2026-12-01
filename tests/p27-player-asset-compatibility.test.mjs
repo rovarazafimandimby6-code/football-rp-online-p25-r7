@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const readAsset = async path => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+const basePath = '../assets/players/base/Superhero_Male_FullBody.gltf';
+const beardPath = '../assets/players/hairstyles/Hair_Beard.gltf';
+const hairPath = '../assets/players/hairstyles/Hair_SimpleParted.gltf';
+
+function skinJointNames(gltf) {
+  const skin = gltf.skins?.[0];
+  assert.ok(skin, 'skinned player asset must expose a glTF skin');
+  return skin.joints.map(index => gltf.nodes[index]?.name);
+}
+
+test('provisional player, beard and hairstyle share the same named 65-bone rig', async () => {
+  const [base, beard, hair] = await Promise.all([readAsset(basePath), readAsset(beardPath), readAsset(hairPath)]);
+  const baseBones = skinJointNames(base);
+  assert.equal(baseBones.length, 65);
+  assert.ok(baseBones.includes('Head'));
+  assert.deepEqual(skinJointNames(beard), baseBones);
+  assert.deepEqual(skinJointNames(hair), baseBones);
+});
+
+test('provisional player asset limitations remain explicit until a realistic replacement is approved', async () => {
+  const base = await readAsset(basePath);
+  const materialNames = (base.materials || []).map(material => material.name || '');
+  const meshPrimitives = (base.meshes || []).flatMap(mesh => mesh.primitives || []);
+  const morphTargetCount = meshPrimitives.reduce((count, primitive) => count + (primitive.targets?.length || 0), 0);
+
+  assert.equal(morphTargetCount, 0, 'the provisional model has no facial/body morph targets');
+  assert.ok(!materialNames.some(name => /skin|jersey|shirt|short|trouser/i.test(name)),
+    'the provisional model must not be mistaken for a model with isolated skin and kit materials');
+  assert.ok(materialNames.includes('MI_Superhero_Male'), 'keep the known combined body atlas identified');
+  assert.ok((base.nodes || []).some(node => node.name === 'Head'), 'head bone must remain available for compatible accessories');
+});
