@@ -81,6 +81,11 @@ export class OnlineMatchClient {
     this.persistSession();
     return result;
   }
+  async sendPenaltyInput(input = {}) {
+    if (!this.roomId || !this.token) throw new Error('NOT_JOINED');
+    return this.request(`/api/rooms/${this.roomId}/penalty-input`, { method: 'POST', auth: true, body: input });
+  }
+
   async reconnectSession() {
     if (!this.roomId || !this.token) throw new Error('NOT_JOINED');
     const result = await this.request(`/api/rooms/${this.roomId}/reconnect`, { method: 'POST', auth: true });
