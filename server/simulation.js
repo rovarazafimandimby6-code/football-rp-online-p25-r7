@@ -251,18 +251,23 @@ export function applyPlayerAction(room, player, action, now) {
       room.ball.lastTouchTeam = owner.team;
       room.ball.pendingPasserId = null;
       room.stoppageMs = Math.max(Number(room.stoppageMs) || 0, 900);
+      const attackDirection = room.attackDirection?.[owner.team] || (owner.team === 'blue' ? 1 : -1);
+      const distanceToGoal = FIELD.halfLength - attackDirection * owner.x;
+      const penaltyAwarded = distanceToGoal >= 0 && distanceToGoal <= 16.5 && Math.abs(owner.z) <= 10.5;
       room.stoppageRestart = {
-        type: 'free-kick', team: owner.team, x: owner.x, z: owner.z,
+        type: penaltyAwarded ? 'penalty' : 'free-kick', team: owner.team,
+        x: penaltyAwarded ? attackDirection * (FIELD.halfLength - 11) : owner.x,
+        z: penaltyAwarded ? 0 : owner.z,
         foulingTeam: player.team, offenderId: player.id, victimId: owner.id,
         reason: foul.reason, at: room.elapsedMs, status: 'pending',
       };
       room.events.push({
         type: 'foul', team: player.team, playerId: player.id,
-        victimId: owner.id, reason: foul.reason, restartType: 'free-kick',
+        victimId: owner.id, reason: foul.reason, restartType: penaltyAwarded ? 'penalty' : 'free-kick',
         restartTeam: owner.team, at: room.elapsedMs,
       });
       room.events.push({
-        type: 'restart-awarded', restartType: 'free-kick', team: owner.team,
+        type: 'restart-awarded', restartType: penaltyAwarded ? 'penalty' : 'free-kick', team: owner.team,
         foulingTeam: player.team, playerId: owner.id, offenderId: player.id,
         x: owner.x, z: owner.z, at: room.elapsedMs,
       });
