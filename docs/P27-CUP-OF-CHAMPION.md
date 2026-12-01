@@ -11,7 +11,7 @@
 - 5 journées par groupe, 15 matchs par groupe, soit 390 matchs au total.
 - Barème : victoire 3 points, nul 1 point, défaite 0 point. Un nul en groupe reste un nul, sans prolongation ni tirs au but.
 - Qualification : les 26 premiers, les 26 deuxièmes et les 12 meilleurs troisièmes, soit 64 clubs.
-- Élimination directe : 32es, 16es, quarts, demi-finales et finale, en match unique. 63 matchs à élimination directe ; 453 matchs sur l'ensemble de la compétition.
+- Élimination directe : 32es de finale, 16es de finale, 8es de finale, quarts de finale, demi-finales et finale, en match unique. 63 matchs à élimination directe ; 453 matchs sur l'ensemble de la compétition.
 - En phase à élimination directe, une égalité après le temps réglementaire se décide par prolongation, puis tirs au but si nécessaire.
 
 ## Coefficient et tirage
