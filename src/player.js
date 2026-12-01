@@ -401,7 +401,12 @@ export function createPlayerVisual({ team, isGK, number, playerId, appearance = 
 
 export class Player {
   constructor({ id, team, number, name, role, specialty = 'balanced', slotIndex, homePos, appearance = null, attributes = null, preferredFoot = null }) {
-    this.id = id;
+    // Every footballer needs a stable visual identity, including legacy/system players
+    // whose older roster records may not yet carry a persistent ID.
+    const stablePlayerId = typeof id === 'string' && id.trim()
+      ? id.trim()
+      : `legacy-${String(team || 'unknown')}-${String(role || 'player')}-${Number.isInteger(number) ? number : 0}-${Number.isInteger(slotIndex) ? slotIndex : 0}`;
+    this.id = stablePlayerId;
     this.team = team;
     this.number = number;
     this.name = name;
@@ -410,7 +415,7 @@ export class Player {
     const defaults = { pace: 55, shooting: 50, passing: 50, defense: 45, stamina: 55, control: 50 };
     this.attributes = Object.fromEntries(Object.keys(defaults).map((key) => [key, Number.isFinite(Number(attributes?.[key])) ? Math.max(1, Math.min(99, Number(attributes[key]))) : defaults[key]]));
     this.preferredFoot = ['left', 'right'].includes(preferredFoot) ? preferredFoot : (number % 2 === 0 ? 'right' : 'left');
-    this.appearance = resolvePlayerAppearance({ playerId: id, number, team, appearance });
+    this.appearance = resolvePlayerAppearance({ playerId: stablePlayerId, number, team, appearance });
     this.slotIndex = slotIndex;
     this.homePos = { ...homePos };
 
@@ -438,7 +443,7 @@ export class Player {
       isGK: role === 'GK',
       number,
       appearance: this.appearance,
-      playerId: id
+      playerId: stablePlayerId
     });
   }
 
