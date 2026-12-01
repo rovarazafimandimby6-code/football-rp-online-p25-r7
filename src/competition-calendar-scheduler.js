@@ -62,8 +62,9 @@ export function buildAlternatingCompetitionCalendar({
           fixtureId: fixture.id,
           competitionType: fixture.type,
           competitionRound: fixture.round,
-          slot,
-          postponed: slot > assignments.length + 1
+          homeClubId: fixture.homeClubId,
+          awayClubId: fixture.awayClubId,
+          slot
         });
       }
       if (deferred.length === pending.length) {
