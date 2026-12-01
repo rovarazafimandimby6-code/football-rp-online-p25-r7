@@ -39,3 +39,20 @@ test('P27 install: web manifest launches fullscreen in landscape', () => {
   assert.ok(manifest.icons.some(icon => icon.src === 'assets/p27-app-icon.svg'));
   assert.match(appIcon, /<svg[\\s\\S]*viewBox="0 0 512 512"/);
 });
+
+
+test('P27 mobile shell: no visible fullscreen exit controls are injected into the game UI', () => {
+  assert.doesNotMatch(html, /id="menu-fullscreen"|id="match-fullscreen"/);
+  assert.match(html, /rel="manifest"/);
+});
+
+test('P27 terminology: player page uses Mon joueur and currency uses pièces', () => {
+  assert.match(main, /title\.textContent = 'Mon joueur'/);
+  assert.match(main, /<small>PIÈCES<\/small>/);
+});
+
+test('P27 hub: tactile visual hierarchy remains available in landscape', () => {
+  assert.match(css, /P27 LOT 19 — hub tactile renforcé/);
+  assert.match(css, /hub-tile-primary \.hub-tile-ribbon/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+});
