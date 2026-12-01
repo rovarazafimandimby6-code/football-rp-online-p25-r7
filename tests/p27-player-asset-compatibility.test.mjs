@@ -71,10 +71,10 @@ test('skill animation receives the selected move and differentiates its four sig
     readFile(new URL('../src/player-models.js', import.meta.url), 'utf8'),
     readFile(new URL('../src/player.js', import.meta.url), 'utf8')
   ]);
-  assert.match(player, /skillMoveId: this\\.skillMoveId/);
+  assert.ok(player.includes('skillMoveId: this.skillMoveId'));
   for (const move of ['roulette', 'stepover', 'double-touch']) {
     assert.ok(models.includes("moveId === '" + move + "'"), 'missing dedicated humanoid pose for ' + move);
   }
   assert.ok(models.includes("action.skillMoveId || 'body-feint'"), 'missing body-feint fallback pose');
-  assert.match(models, /Math\\.sin\\(progress \\* Math\\.PI \\* 2\\)/);
+  assert.ok(models.includes('Math.sin(progress * Math.PI * 2)'));
 });
