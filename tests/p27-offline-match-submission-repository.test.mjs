@@ -15,7 +15,8 @@ function fakeDb({identity=true}={}) {
  },async all(){return {results:[...rows.values()].filter(r=>r.review_status==="pending_review")};},
  async run(){
   if(sql.startsWith("UPDATE p27_offline_match_submissions")){
-   const [status,reviewedAt,note,operationId]=this.args,row=rows.get(operationId);
+   const status=sql.includes("review_status = 'accepted'")?"accepted":"rejected";
+   const [reviewedAt,note,operationId]=this.args,row=rows.get(operationId);
    if(!row||row.review_status!=="pending_review")return {meta:{changes:0}};
    row.review_status=status;row.reviewed_at=reviewedAt;row.review_note=note;return {meta:{changes:1}};
   }
@@ -70,7 +71,31 @@ test("admin acceptance promotes only reviewed evidence through the trusted caree
  assert.deepEqual(await repo.review(sample.operationId,"accept","manually checked",career),{reviewed:true,duplicate:false,status:"accepted"});
  assert.equal(calls,1);assert.equal(db.rows.get(sample.operationId).review_status,"accepted");
  assert.deepEqual(await repo.review(sample.operationId,"accept","",career),{reviewed:true,duplicate:true,status:"accepted"});
- assert.equal(calls,1);
+ assert.equal(calls,2,"retry re-runs the idempotent canonical insertion after accepted decision");
+});
+test("accepted decision can retry canonical promotion after a transient failure",async()=>{
+ const db=fakeDb(),repo=new D1OfflineMatchSubmissionRepository(db);
+ await repo.submit(account,player,sample);
+ let calls=0;
+ const career={recordFinalizedMatch:async()=>{calls++;if(calls===1)throw Error("temporary database failure");}};
+ await assert.rejects(repo.review(sample.operationId,"accept","",career),/temporary database failure/);
+ assert.equal(db.rows.get(sample.operationId).review_status,"accepted");
+ assert.deepEqual(await repo.review(sample.operationId,"accept","",career),{reviewed:true,duplicate:true,status:"accepted"});
+ assert.equal(calls,2);
+});
+test("accept and reject race cannot create conflicting official decision",async()=>{
+ const db=fakeDb(),repo=new D1OfflineMatchSubmissionRepository(db);
+ await repo.submit(account,player,sample);
+ let promotions=0;
+ const career={recordFinalizedMatch:async()=>{promotions++;}};
+ const results=await Promise.allSettled([
+  repo.review(sample.operationId,"accept","",career),
+  repo.review(sample.operationId,"reject","",career),
+ ]);
+ const finalStatus=db.rows.get(sample.operationId).review_status;
+ assert.ok(["accepted","rejected"].includes(finalStatus));
+ assert.equal(results.filter(x=>x.status==="fulfilled").length,1);
+ assert.equal(promotions,finalStatus==="accepted"?1:0);
 });
 test("admin rejection leaves canonical career unchanged",async()=>{
  const db=fakeDb(),repo=new D1OfflineMatchSubmissionRepository(db);
