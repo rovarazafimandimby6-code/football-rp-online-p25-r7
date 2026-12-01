@@ -61,3 +61,12 @@ Le serveur de match Node sait déjà rattacher un salon à une fixture officiell
 Une protection supplémentaire empêche désormais d'ouvrir deux salons non finalisés pour la même fixture. Le verrou reste actif si un salon est passé en fin de match mais que sa finalisation officielle a échoué ; il est libéré lorsque le résultat du salon est enregistré avec succès. Les tests couvrent également le crédit d'un match de groupe nul dans les deux classements du groupe.
 
 Cette intégration concerne les salons autoritaires en ligne. Elle ne change pas le statut des résultats COC joués entièrement hors ligne : leur affectation officielle et leur validation serveur restent à construire selon l'architecture décrite plus haut.
+
+
+## Résultat des tirs au but : cohérence du vainqueur
+
+Le moteur de compétition refuse déjà un résultat éliminatoire COC à égalité après prolongation tant qu'un score de tirs au but décisif n'est pas fourni. Le gestionnaire de salon transmet ce score au store officiel lorsqu'il est présent et valide.
+
+Une correction complémentaire aligne désormais le résultat du match et les conséquences carrière sur ce vainqueur : si le score du match reste à égalité mais que les tirs au but départagent les clubs, le résultat public du salon indique le club gagnant et les joueurs reçoivent une victoire ou une défaite dans leur historique carrière. Le score de jeu reste distinct du score de la séance.
+
+**Limite fonctionnelle conservée :** l'interface et la séquence interactive de tirs au but (choix du tireur, direction/hauteur du tir, action du gardien, alternance des tentatives et mort subite) ne sont pas encore implémentées. Le champ serveur ne doit pas être considéré comme une séance jouable. Aucun score de tirs au but ne doit être fabriqué par le client ou par le moteur de match ordinaire.
