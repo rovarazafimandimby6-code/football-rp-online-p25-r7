@@ -28,6 +28,8 @@ test('P27 salon : les joueurs du système reçoivent une apparence stable issue 
     blueClubId: 'antananarivo-fc',
     redClubId: 'manparis-sporting'
   });
+  const internalRoom = manager.rooms.get(room.id);
+  manager.ensureBotCoverage(internalRoom);
   const state = manager.get(room.id);
   const bots = state.players.filter(player => player.isBot);
   assert.ok(bots.length >= 8);
