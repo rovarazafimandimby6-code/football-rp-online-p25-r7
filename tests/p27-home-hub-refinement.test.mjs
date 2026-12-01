@@ -37,7 +37,7 @@ test('P27 install: web manifest launches fullscreen in landscape', () => {
   assert.equal(manifest.orientation, 'landscape');
   assert.equal(manifest.start_url, './');
   assert.ok(manifest.icons.some(icon => icon.src === 'assets/p27-app-icon.svg'));
-  assert.match(appIcon, /<svg[\\s\\S]*viewBox="0 0 512 512"/);
+  assert.match(appIcon, /<svg[\s\S]*viewBox="0 0 512 512"/);
 });
 
 
