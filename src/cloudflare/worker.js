@@ -10,6 +10,7 @@ import { D1PlayerProfileRepository } from "./player-profile-repository.js";
 import { D1PlayerProgressionRepository } from "./player-progression-repository.js";
 import { D1PlayerCareerRepository } from "./player-career-repository.js";
 import { verifyCareerIngestSignature } from "./career-ingest-auth.js";
+import { D1OfflineMatchSubmissionRepository } from "./offline-match-submission-repository.js";
 
 const MAX_BODY_BYTES = 8 * 1024;
 const OIDC_BINDING_COOKIE = "p27_google_oidc_binding";
@@ -476,6 +477,25 @@ export default {
       }
     }
 
+
+    if (url.pathname === "/api/offline-match-submissions") {
+      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
+      if (!env.P27_DB || typeof env.P27_DB.prepare !== "function") return json(503, { error: "D1_BINDING_MISSING" });
+      const origin = request.headers.get("origin");
+      if (origin) {
+        try { if (new URL(origin).origin !== new URL(request.url).origin) return json(403, { error: "ORIGIN_NOT_ALLOWED" }); }
+        catch { return json(403, { error: "ORIGIN_NOT_ALLOWED" }); }
+      }
+      const account = await new D1PasswordlessAccountRepository(env.P27_DB).resolve(sessionTokenFromRequest(request));
+      if (!account) return json(401, { error: "SESSION_EXPIRED" });
+      try {
+        const body = await readJson(request);
+        const identity = await env.P27_DB.prepare("SELECT player_id FROM p27_player_identities WHERE account_id = ?").bind(account.id).first();
+        if (!identity?.player_id) return json(409, { error: "PLAYER_IDENTITY_MISSING" });
+        const result = await new D1OfflineMatchSubmissionRepository(env.P27_DB).submit(account.id, identity.player_id, body);
+        return json(202, result);
+      } catch (error) { return errorResponse(error); }
+    }
 
     // Server-to-server ingestion; the HMAC secret is never exposed to clients.
     if (url.pathname === "/internal/matches/career") {
