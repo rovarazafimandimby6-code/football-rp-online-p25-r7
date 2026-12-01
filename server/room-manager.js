@@ -270,9 +270,10 @@ export class RoomManager {
     if (slot === undefined || (!reserve && room.players.size >= 10)) throw new Error('ROOM_FULL');
     if (reserve) room.players.delete(reserve.id);
     const token = randomBytes(24).toString('base64url');
+    const matchPlayerId = randomBytes(8).toString('hex');
     const trustedAttributes = accountId ? normalizeCareerAttributes(careerAttributes) : null;
     const player = {
-      id: randomBytes(8).toString('hex'), token,
+      id: matchPlayerId, token,
       ...(trustedAttributes ? { attributes: trustedAttributes } : {}),
       accountId: typeof accountId === 'string' && accountId.length <= 64 ? accountId : null,
       careerPlayerId: typeof careerPlayerId === 'string' && /^FRP-[0-9]{6}$/.test(careerPlayerId) ? careerPlayerId : null,
@@ -280,7 +281,7 @@ export class RoomManager {
       team, slot, x: team === 'blue' ? -18 + slot * 2 : 18 - slot * 2,
       z: -12 + slot * 6, vx: 0, vz: 0, facing: team === 'blue' ? Math.PI / 2 : -Math.PI / 2,
       role: ['GK','DEF','MID','FWD'].includes(role) ? role : (['GK','DEF','MID','FWD','FWD'][slot] || 'FWD'), isBot: false,
-      appearance: resolvePlayerAppearance({ playerId: careerPlayerId || (accountId ? `human-${accountId}` : null) || 'human-' + slot, number: slot + 1, team, appearance }),
+      appearance: resolvePlayerAppearance({ playerId: careerPlayerId || (typeof accountId === 'string' && accountId ? `human-${accountId}` : matchPlayerId), number: slot + 1, team, appearance }),
       isOnPitch: true, matchTimePlayedMs: 0, lastSubstitutedOutAt: null,
       input: { x: 0, z: 0, sprint: false }, lastInputSequence: -1, lastActionAt: 0, lastCallForPassAt: -Infinity, callForPassUntil: 0,
       connected: true, controlMode: 'human', aiControlled: false, lastSeen: this.now(), disconnectedAt: null,
