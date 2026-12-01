@@ -1574,3 +1574,12 @@ const filterClubRoster = event => {
 };
 menu.addEventListener('input', filterClubRoster);
 menu.addEventListener('change', filterClubRoster);
+
+/* P27 LOT 20 — installable offline shell; server/account endpoints stay network-only. */
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(new URL('../service-worker.js', import.meta.url)).catch(() => {
+      // Offline play remains available in the current tab if service-worker installation is unavailable.
+    });
+  }, { once: true });
+}
