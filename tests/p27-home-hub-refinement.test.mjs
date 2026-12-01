@@ -17,11 +17,12 @@ test('P27 home hub: all eight primary destinations are present and actionable', 
 });
 
 test('P27 home hub: landscape grid renders three visual columns with two hero tiles', () => {
-  assert.match(css, /@media \(orientation: landscape\)[\s\S]*?\.home-hub-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
-  assert.match(css, /grid-template-rows:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
-  assert.match(css, /\.menu-sidebar\s*\{\s*display:\s*none\s*!important/);
+  assert.match(css, /@media \\(orientation: landscape\\)[\\s\\S]*?\\.home-hub-grid\\s*\\{[\\s\\S]*?grid-template-columns:\\s*repeat\\(6,\\s*minmax\\(0,\\s*1fr\\)\\)/);
+  assert.match(css, /grid-template-rows:\\s*1\\.12fr \\.94fr \\.94fr/);
+  assert.match(css, /\\.hub-tile-primary \\{ grid-column: span 3; \\}/);
+  assert.match(css, /\\.hub-tile:not\\(\\.hub-tile-primary\\) \\{ grid-column: span 2; \\}/);
+  assert.match(css, /\\.menu-sidebar\\s*\\{\\s*display:\\s*none\\s*!important/);
 });
-
 test('P27 home hub: menu remains readable with touch targets and keyboard focus', () => {
   assert.match(css, /#main-menu \.hub-settings\s*\{\s*min-width:\s*40px;\s*min-height:\s*40px/);
   assert.match(css, /\.hub-tile:focus-visible/);
