@@ -5,6 +5,13 @@ const HAIR_COLORS = ['dark','brown','blond'];
 const FACE_SHAPES = ['oval','round','angular','long','square'];
 const EYE_SHAPES = ['almond','round','deep-set','hooded'];
 
+export function resolveStablePlayerId({ playerId, team = 'unknown', role = 'player', number = 0, slotIndex = 0 } = {}) {
+  if (typeof playerId === 'string' && playerId.trim()) return playerId.trim();
+  const safeNumber = Number.isInteger(number) ? number : 0;
+  const safeSlot = Number.isInteger(slotIndex) ? slotIndex : 0;
+  return `legacy-${String(team || 'unknown')}-${String(role || 'player')}-${safeNumber}-${safeSlot}`;
+}
+
 function hash(value) {
   let result = 2166136261;
   for (const character of String(value || 'anonymous-player')) {
