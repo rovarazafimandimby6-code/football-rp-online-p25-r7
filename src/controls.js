@@ -100,6 +100,10 @@ export class ControlsManager {
       return;
     }
     const assignment = (shootout.control || []).find(item => item.playerId === playerId)?.control || 'spectator';
+    if (this.penaltyMode !== assignment) {
+      this.pendingPass = null; this.pendingPress = false; this.pendingShoot = null; this.pendingLob = false;
+      this.pendingPenalty = null; this.keys.clear();
+    }
     this.penaltyMode = assignment;
     if (panel) panel.hidden = assignment === 'spectator';
     if (controls) controls.hidden = true;
@@ -234,7 +238,7 @@ export class ControlsManager {
       }
       // La moitié droite est réservée au geste, mais les commandes et panneaux restent prioritaires.
       if (e.clientX < window.innerWidth * 0.52 ||
-          e.target?.closest?.('#action-buttons, #stick-zone, #board, #match-top-actions, #overlay, #minimap, #stats-panel, button, input, select, textarea, a')) {
+          e.target?.closest?.('#action-buttons, #stick-zone, #board, #match-top-actions, #overlay, #minimap, #stats-panel, #penalty-panel, button, input, select, textarea, a')) {
         this.lastSkillTap = null;
         return;
       }
