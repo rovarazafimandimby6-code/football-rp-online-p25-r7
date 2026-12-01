@@ -9,6 +9,7 @@ import { auditCupBracket } from '../src/cup-bracket-audit.js';
 import { auditSeasonTimeline } from '../src/season-timeline-audit.js';
 import { auditSeasonArchives } from '../src/season-archive-audit.js';
 import { buildAlternatingCompetitionCalendar } from '../src/competition-calendar-scheduler.js';
+import { createCupOfChampion, applyCocGroupResult, qualifyCocTeams, createCocKnockout, advanceCocKnockout, auditCupOfChampion } from '../src/cup-of-champion.js';
 
 const clean = (value, max = 64) => String(value ?? '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, max);
 const scoreValue = value => Number.isSafeInteger(value) && value >= 0 && value <= 99 ? value : null;
@@ -72,35 +73,7 @@ function createSeason(seasonId, clubs, now) {
       standings: members.map(club => ({ ...club, played:0, wins:0, draws:0, losses:0, goalsFor:0, goalsAgainst:0, points:0 }))
     });
   }
-  const divisionOrder = { D1:1, D2:2, D3:3, D4:4, D5:5 };
-  const seededClubs = [...clubs].sort((a,b) =>
-    (divisionOrder[a.division] || 9) - (divisionOrder[b.division] || 9)
-    || Number(b.rating || 0) - Number(a.rating || 0)
-    || a.id.localeCompare(b.id)
-  );
-  const cupMembers = seededClubs.map(club => ({ id: club.id, name: club.name }));
-  const cupFixtures = [];
-  const playInClubs = seededClubs.slice(100);
-  const byeClubs = seededClubs.slice(0, 100);
-  // 56 clubs play 28 preliminary ties; 100 seeded clubs receive a bye.
-  for (let i = 0; i < playInClubs.length; i += 2) {
-    cupFixtures.push({ id:`${seasonId}-cup-r1-${i/2+1}`, competitionId:`${seasonId}-cup`, type:'cup', round:1,
-      homeClubId:playInClubs[i].id, awayClubId:playInClubs[i+1].id, status:'scheduled', result:null, roomId:null });
-  }
-  // Round of 128: 36 ties are fully seeded, 28 await a preliminary winner.
-  for (let i = 0; i < 64; i++) {
-    const home = i < 36 ? byeClubs[i*2] : byeClubs[72 + i - 36];
-    const away = i < 36 ? byeClubs[i*2+1] : null;
-    cupFixtures.push({ id:`${seasonId}-cup-r2-${i+1}`, competitionId:`${seasonId}-cup`, type:'cup', round:2,
-      homeClubId:home?.id || null, awayClubId:away?.id || null, status:away ? 'scheduled' : 'waiting', result:null, roomId:null });
-  }
-  let count = 64;
-  for (let round = 3; round <= 8; round++) {
-    count = Math.floor(count / 2);
-    for (let i = 0; i < count; i++) cupFixtures.push({ id:`${seasonId}-cup-r${round}-${i+1}`, competitionId:`${seasonId}-cup`, type:'cup', round,
-      homeClubId:null, awayClubId:null, status:'waiting', result:null, roomId:null });
-  }
-  season.competitions.push({ id:`${seasonId}-cup`, type:'cup', name:'Coupe des Clubs', status:'active', members:cupMembers, fixtures:cupFixtures, championClubId:null });
+  season.competitions.push(createCupOfChampion({seasonId,clubs,drawSeed:randomUUID()}));
   return season;
 }
 
@@ -154,6 +127,15 @@ export class JsonCompetitionStore {
     const season=this.state.seasons.find(item=>item.status==='active');
     if(!season)return false;
     let changed=false;
+    const existingCup=(season.competitions||[]).find(item=>item.type==='cup');
+    if(existingCup&&existingCup.name!=='CUP OF CHAMPION (COC)'&&
+      !(existingCup.fixtures||[]).some(item=>item.status==='completed')) {
+      const replacement=createCupOfChampion({seasonId:season.id,clubs:[...this.clubs.values()],drawSeed:randomUUID()});
+      const index=season.competitions.indexOf(existingCup);
+      season.competitions[index]=replacement;
+      season.trophies=(season.trophies||[]).filter(item=>item.competitionId!==existingCup.id);
+      changed=true;
+    }
     for(const competition of season.competitions||[]) {
       if(competition.type!=='league'||!['D1','D2','D3','D4','D5'].includes(competition.division))continue;
       const format=['D1','D2','D3'].includes(competition.division)?'home-away':'single-leg';
@@ -191,20 +173,46 @@ export class JsonCompetitionStore {
     return null;
   }
   recordFixtureResult(fixtureId, input = {}) { return this.transaction(() => this._recordFixtureResult(fixtureId, input)); }
-  _recordFixtureResult(fixtureId,{roomId,homeGoals,awayGoals,finalizedAt=this.now()}={}) {
+  _recordFixtureResult(fixtureId,{roomId,homeGoals,awayGoals,extraTime=null,penalties=null,finalizedAt=this.now()}={}) {
     const id=clean(fixtureId,96), room=clean(roomId,64), home=scoreValue(homeGoals), away=scoreValue(awayGoals);
     if(!id||!room||home===null||away===null||!Number.isFinite(finalizedAt)) return {ok:false,reason:'invalid-result'};
+    const validPair=value=>value&&scoreValue(value.home)!==null&&scoreValue(value.away)!==null
+      ? {home:scoreValue(value.home),away:scoreValue(value.away)} : null;
+    const extra=extraTime===null?null:validPair(extraTime);
+    const shootout=penalties===null?null:validPair(penalties);
+    if((extraTime!==null&&!extra)||(penalties!==null&&!shootout))return {ok:false,reason:'invalid-tiebreak-result'};
     for(const competition of this.activeSeason.competitions){
       const fixture=competition.fixtures.find(item=>item.id===id);
       if(!fixture) continue;
       if(fixture.status==='completed') return fixture.roomId===room ? {ok:true,duplicate:true,fixture:clone(fixture)} : {ok:false,reason:'fixture-already-completed'};
       if(!['scheduled','replay-required'].includes(fixture.status)||!fixture.homeClubId||!fixture.awayClubId) return {ok:false,reason:'fixture-not-ready'};
+      let winnerId=null;
+      if(competition.type==='cup'&&fixture.stage==='knockout') {
+        let decisiveHome=home,decisiveAway=away;
+        if(home===away) {
+          if(!extra)return {ok:false,reason:'coc-extra-time-required'};
+          decisiveHome+=extra.home;decisiveAway+=extra.away;
+          if(decisiveHome===decisiveAway) {
+            if(!shootout||shootout.home===shootout.away)return {ok:false,reason:'coc-penalty-shootout-required'};
+            winnerId=shootout.home>shootout.away?fixture.homeClubId:fixture.awayClubId;
+          } else winnerId=decisiveHome>decisiveAway?fixture.homeClubId:fixture.awayClubId;
+        } else winnerId=home>away?fixture.homeClubId:fixture.awayClubId;
+      }
       if(fixture.result) fixture.replays=[...(fixture.replays||[]),fixture.result];
-      fixture.roomId=room; fixture.result={home,away,finalizedAt};
+      fixture.roomId=room; fixture.result={home,away,...(extra?{extraTime:extra}:{}),...(shootout?{penalties:shootout}:{}),finalizedAt};
       fixture.status='completed';
       if(competition.type==='league') this.applyLeagueResult(competition,fixture);
       else if(competition.type==='promotion-playoff') advancePromotionPlayoff(competition,fixture);
-      else this.advanceCup(competition,fixture);
+      else if(competition.type==='cup'&&fixture.stage==='group') {
+        applyCocGroupResult(competition,fixture);
+        if(competition.fixtures.filter(item=>item.stage==='group').every(item=>item.status==='completed')) {
+          const qualifiers=qualifyCocTeams(competition);
+          createCocKnockout(competition,qualifiers);
+        }
+      } else if(competition.type==='cup'&&fixture.stage==='knockout') {
+        const trophy=advanceCocKnockout(competition,fixture,winnerId,finalizedAt);
+        if(trophy&&!this.activeSeason.trophies.some(item=>item.competitionId===competition.id))this.activeSeason.trophies.push(trophy);
+      } else this.advanceCup(competition,fixture);
       this.persist(); return {ok:true,duplicate:false,fixture:clone(fixture)};
     }
     return {ok:false,reason:'fixture-not-found'};
@@ -565,7 +573,9 @@ export class JsonCompetitionStore {
     const leagueTablesComplete = season.competitions.filter(item=>item.type==='league').length===9 && season.competitions.filter(item=>item.type==='league').every(item=>item.status==='completed');
     const movementPreview = leagueTablesComplete ? this.previewSeasonMovements() : null;
     const scheduleAudit = auditLeagueSchedules(season.competitions);
-    const cupAudit = auditCupBracket(season.competitions.find(item=>item.type==='cup'));
+    const cupCompetition=season.competitions.find(item=>item.type==='cup');
+    const cupAudit = cupCompetition?.name==='CUP OF CHAMPION (COC)'
+      ? auditCupOfChampion(cupCompetition) : auditCupBracket(cupCompetition);
     const timelineAudit = auditSeasonTimeline(this.state);
     const archiveAudit = auditSeasonArchives(this.state);
     const historicalAudit = this.auditHistoricalRecords();
