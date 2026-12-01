@@ -279,8 +279,15 @@ export class OnlineMatchBridge {
 
   async sendControls(at = this.now()) {
     if (this.activeReplay) { this.controls?.consumePass?.(); this.controls?.consumePress?.(); this.controls?.consumeShoot?.(); this.controls?.consumeLob?.(); this.controls?.consumeCallForPass?.(); return false; }
-    if (this.lastState?.phase === 'penalty-shootout') return false;
-    if (this.disposed || !this.localServerId || !this.controls || !this.localOnPitch || this.lastState?.phase !== 'playing' || at < this.nextReconnectAt || at - this.lastInputAt < this.inputIntervalMs) return false;
+    if (this.disposed || !this.localServerId || !this.controls || !this.localOnPitch || at < this.nextReconnectAt || at - this.lastInputAt < this.inputIntervalMs) return false;
+    if (this.lastState && this.lastState.phase === 'penalty-shootout') {
+      const penaltyCommand = this.controls.consumePenaltyCommand();
+      if (!penaltyCommand) return false;
+      this.lastInputAt = at;
+      try { await this.client.sendPenaltyInput(penaltyCommand); return true; }
+      catch (penaltyError) { this.onError(penaltyError); return false; }
+    }
+    if (!this.lastState || this.lastState.phase !== 'playing') return false;
     this.lastInputAt = at;
     const move = this.controls.getMoveVector();
     let action = null;
