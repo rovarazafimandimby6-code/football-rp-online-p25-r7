@@ -15,6 +15,7 @@ export function buildAlternatingCompetitionCalendar({
     const fixtures = Array.isArray(round?.fixtures) ? round.fixtures : [];
     return {
       type,
+      stage: round?.stage ?? null,
       round: round?.round ?? index + 1,
       fixtures: fixtures.map((fixture, fixtureIndex) => {
         const home = fixture?.homeClubId;
@@ -77,7 +78,7 @@ export function buildAlternatingCompetitionCalendar({
 
   return {
     mode: 'automatic-alternation',
-    order: sequence.map(item => ({ competitionType: item.type, round: item.round })),
+    order: sequence.map(item => ({ competitionType: item.type, ...(item.stage?{stage:item.stage}:{}), round: item.round })),
     assignments,
     slotCount: slot,
     audit: auditAlternatingCompetitionCalendar({ assignments, minimumRestSlots })
