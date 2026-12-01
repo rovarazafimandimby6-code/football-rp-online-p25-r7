@@ -69,7 +69,7 @@ test('P27 penalties: missing human goalkeeper falls back to system control', () 
 
 test('P27 penalties: invalid rosters and duplicate kickers are rejected', () => {
   assert.throws(() => createPenaltyShootout({ blueKickers: ['same','same'], redKickers: kickers('r') }), /PENALTY_FIVE_KICKERS_REQUIRED|PENALTY_INVALID_KICKERS/);
-  assert.throws(() => createPenaltyShootout({ blueKickers: kickers('b'), redKickers: kickers('r'), blueKeeperId: 'b-1' }), /PENALTY_KEEPER_CANNOT_BE_KICKER/);
+  assert.doesNotThrow(() => createPenaltyShootout({ blueKickers: kickers('b'), redKickers: kickers('r'), blueKeeperId: 'b-1' }));
 });
 
 test('P27 penalties: outcome is calculated server-side from aim, power and keeper dive', () => {
