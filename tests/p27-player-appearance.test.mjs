@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolvePlayerAppearance, PLAYER_APPEARANCE_OPTIONS } from '../src/player-appearance.js';
+import { resolvePlayerAppearance, resolveStablePlayerId, PLAYER_APPEARANCE_OPTIONS } from '../src/player-appearance.js';
 
 test('all match players receive a stable visual identity based on persistent player ID', () => {
   const first = resolvePlayerAppearance({ playerId: 'club-a-ai-01', number: 1, team: 'blue' });
@@ -44,16 +44,14 @@ test('invalid legacy appearance fields are safely completed without losing valid
 });
 
 
-test('legacy system players without IDs receive distinct stable visual identities per squad slot', async () => {
-  const { Player } = await import('../src/player.js');
-  const make = (slotIndex) => new Player({ team: 'blue', number: 8, name: 'System player', role: 'MID', slotIndex, homePos: { x: slotIndex, z: 0 } });
-  const first = make(0);
-  const second = make(1);
-  const restored = make(0);
-  assert.notEqual(first.id, second.id);
-  assert.deepEqual(first.appearance, restored.appearance);
-  assert.notDeepEqual(first.appearance, second.appearance);
-  first.visual.dispose?.(); second.visual.dispose?.(); restored.visual.dispose?.();
+test('legacy system players without IDs receive distinct stable identities per squad slot', () => {
+  const firstId = resolveStablePlayerId({ team: 'blue', role: 'MID', number: 8, slotIndex: 0 });
+  const secondId = resolveStablePlayerId({ team: 'blue', role: 'MID', number: 8, slotIndex: 1 });
+  const restoredId = resolveStablePlayerId({ team: 'blue', role: 'MID', number: 8, slotIndex: 0 });
+  assert.notEqual(firstId, secondId);
+  assert.equal(firstId, restoredId);
+  assert.match(firstId, /^legacy-blue-MID-8-0$/);
+  assert.notDeepEqual(resolvePlayerAppearance({ playerId: firstId }), resolvePlayerAppearance({ playerId: secondId }));
 });
 
 test('persistent human IDs keep the same appearance across teams and match instances', () => {
