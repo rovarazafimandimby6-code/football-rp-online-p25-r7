@@ -211,7 +211,8 @@ export function auditCupOfChampion(competition) {
  const groupDone=groupFixtures.every(item=>item.status==='completed');
  const knockout=fixtures.filter(item=>item.stage==='knockout');
  if(competition.stage==='group-stage') {
-  if(knockout.length||competition.qualifiers?.length||competition.championClubId)return fail('coc-knockout-or-champion-before-groups');
+  if(competition.championClubId)return fail('coc-champion-before-completion');
+  if(knockout.length||competition.qualifiers?.length)return fail('coc-knockout-before-groups-complete');
  } else if(['knockout','completed'].includes(competition.stage)) {
   if(!groupDone||competition.qualifiers?.length!==64||new Set(competition.qualifiers.map(item=>item.id)).size!==64)return fail('invalid-coc-qualification-state');
   if(knockout.length!==63)return fail('invalid-coc-knockout-fixture-count',{expected:63,actual:knockout.length});
