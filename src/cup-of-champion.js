@@ -116,7 +116,7 @@ export function applyCocGroupResult(competition,match) {
  home.played++;away.played++;home.goalsFor+=hg;home.goalsAgainst+=ag;away.goalsFor+=ag;away.goalsAgainst+=hg;
  home.fairPlay+=match.result.fairPlay?.home||0;away.fairPlay+=match.result.fairPlay?.away||0;
  if(hg>ag){home.wins++;home.points+=3;away.losses++;}else if(ag>hg){away.wins++;away.points+=3;home.losses++;}else{home.draws++;away.draws++;home.points++;away.points++;}
- group.standings.sort((a,b)=>b.points-a.points||(b.goalsFor-b.goalsAgainst)-(a.goalsFor-a.goalsAgainst)||b.goalsFor-a.goalsFor||a.goalsAgainst-b.goalsAgainst||a.fairPlay-b.fairPlay||a.drawRank-b.drawRank);
+ group.standings=rankedGroup(group,competition.fixtures,group.standings);
 }
 
 export function qualifyCocTeams(competition) {
@@ -215,6 +215,9 @@ export function auditCupOfChampion(competition) {
   if(knockout.length||competition.qualifiers?.length)return fail('coc-knockout-before-groups-complete');
  } else if(['knockout','completed'].includes(competition.stage)) {
   if(!groupDone||competition.qualifiers?.length!==64||new Set(competition.qualifiers.map(item=>item.id)).size!==64)return fail('invalid-coc-qualification-state');
+  const expectedQualifiers=qualifyCocTeams(competition);
+  const actualQualifierIds=new Set(competition.qualifiers.map(item=>item.id));
+  if(expectedQualifiers.some(item=>!actualQualifierIds.has(item.id))||actualQualifierIds.size!==expectedQualifiers.length)return fail('invalid-coc-qualification-ranking');
   if(knockout.length!==63)return fail('invalid-coc-knockout-fixture-count',{expected:63,actual:knockout.length});
   const expected={1:32,2:16,3:8,4:4,5:2,6:1};
   for(const [round,count] of Object.entries(expected)) {
