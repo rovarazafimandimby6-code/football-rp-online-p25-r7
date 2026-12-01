@@ -34,6 +34,7 @@ test('P27 penalties: five initial alternating kicks, then sudden death', () => {
 test('P27 penalties: an uncatchable lead ends the shootout before five kicks', () => {
   let state = createPenaltyShootout({ blueKickers: kickers('b'), redKickers: kickers('r') });
   for (const scored of [true, false, true, false, true, false, true]) {
+    if (state.phase !== 'active') break;
     const turn = getPenaltyShootoutTurn(state);
     state = resolvePenaltyAttempt(state, { team: turn.team, scored });
   }
