@@ -1945,12 +1945,13 @@ html, body {
   .menu-heading.home-heading-hidden { display: none; }
   #menu-content { min-height: 0; overflow: hidden; }
   .home-hub-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: 1.12fr .94fr .94fr;
     gap: clamp(7px, 1.2vw, 13px);
     height: 100%;
   }
-  .hub-tile-primary, .hub-tile:not(.hub-tile-primary) { grid-column: span 1; }
+  .hub-tile-primary { grid-column: span 3; }
+  .hub-tile:not(.hub-tile-primary) { grid-column: span 2; }
   .hub-tile { border-radius: 12px; padding: clamp(9px, 1.5vw, 16px); }
   .hub-tile-ribbon { width: 100%; max-width: none; font-size: clamp(9px, 1.15vw, 13px); padding: 7px 9px; }
   .hub-tile-visual { right: 9%; font-size: clamp(45px, 6.2vw, 82px); opacity: .82; }
