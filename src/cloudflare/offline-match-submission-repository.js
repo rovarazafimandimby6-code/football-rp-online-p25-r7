@@ -40,29 +40,49 @@ export class D1OfflineMatchSubmissionRepository {
     ).bind(operationId).first();
     if (!row) throw new Error("OFFLINE_SUBMISSION_NOT_FOUND");
     const target = action === "accept" ? "accepted" : "rejected";
-    if (row.review_status === target) return { reviewed: true, duplicate: true, status: target };
-    if (row.review_status !== "pending_review") throw new Error("OFFLINE_SUBMISSION_ALREADY_REVIEWED");
+
+    // A decision is committed with a conditional state transition BEFORE
+    // promotion. This makes accept/reject mutually exclusive under races.
+    // Accepted promotion is safe to retry because the canonical match key is unique.
     if (action === "accept") {
-      if (!careerRepository || typeof careerRepository.recordFinalizedMatch !== "function") throw new Error("CAREER_REPOSITORY_REQUIRED");
+      if (!careerRepository || typeof careerRepository.recordFinalizedMatch !== "function") {
+        throw new Error("CAREER_REPOSITORY_REQUIRED");
+      }
+      if (row.review_status === "rejected") throw new Error("OFFLINE_SUBMISSION_ALREADY_REVIEWED");
+      if (row.review_status === "pending_review") {
+        const updated = await this.db.prepare(
+          "UPDATE p27_offline_match_submissions SET review_status = 'accepted', reviewed_at = ?, review_note = ? " +
+          "WHERE operation_id = ? AND review_status = 'pending_review'"
+        ).bind(this.now(), clean(note, 500), operationId).run();
+        if (Number(updated?.meta?.changes) !== 1) {
+          const current = await this.db.prepare("SELECT review_status FROM p27_offline_match_submissions WHERE operation_id = ?").bind(operationId).first();
+          if (current?.review_status !== "accepted") throw new Error("OFFLINE_REVIEW_CONCURRENT_UPDATE");
+        }
+      } else if (row.review_status !== "accepted") {
+        throw new Error("OFFLINE_SUBMISSION_ALREADY_REVIEWED");
+      }
       const evidence = JSON.parse(row.evidence_json);
-      // Idempotent canonical insertion happens before review-state promotion.
-      // If the status update fails, retrying acceptance safely hits the canonical match's unique key.
       await careerRepository.recordFinalizedMatch(row.account_id, row.player_id, {
         matchId: evidence.matchId, result: evidence.result, finalizedAt: evidence.finalizedAt,
         name: "", teamName: evidence.teamName, opponent: evidence.opponent, role: evidence.role,
         minutesPlayedMs: evidence.minutesPlayedMs, rating: evidence.rating, cleanSheet: evidence.cleanSheet,
         stats: evidence.stats,
       });
+      return { reviewed: true, duplicate: row.review_status === "accepted", status: "accepted" };
     }
+
+    if (row.review_status === "accepted") throw new Error("OFFLINE_SUBMISSION_ALREADY_REVIEWED");
+    if (row.review_status === "rejected") return { reviewed: true, duplicate: true, status: "rejected" };
     const updated = await this.db.prepare(
-      "UPDATE p27_offline_match_submissions SET review_status = ?, reviewed_at = ?, review_note = ? " +
+      "UPDATE p27_offline_match_submissions SET review_status = 'rejected', reviewed_at = ?, review_note = ? " +
       "WHERE operation_id = ? AND review_status = 'pending_review'"
-    ).bind(target, this.now(), clean(note, 500), operationId).run();
+    ).bind(this.now(), clean(note, 500), operationId).run();
     if (Number(updated?.meta?.changes) !== 1) {
       const current = await this.db.prepare("SELECT review_status FROM p27_offline_match_submissions WHERE operation_id = ?").bind(operationId).first();
-      if (current?.review_status !== target) throw new Error("OFFLINE_REVIEW_CONCURRENT_UPDATE");
+      if (current?.review_status === "rejected") return { reviewed: true, duplicate: true, status: "rejected" };
+      throw new Error("OFFLINE_REVIEW_CONCURRENT_UPDATE");
     }
-    return { reviewed: true, duplicate: false, status: target };
+    return { reviewed: true, duplicate: false, status: "rejected" };
   }
 
 }
