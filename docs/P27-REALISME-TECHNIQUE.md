@@ -157,3 +157,7 @@ Le rendu des personnages applique une politique mobile mesurée par type de mesh
 
 ### Lot 33 — politique de rendu appliquée aux accessoires
 La configuration de performance des meshes est maintenant exécutée après le chargement et l'attachement des cheveux et de la barbe. Les accessoires asynchrones reçoivent donc les mêmes règles de rendu mobile que le corps. Un test d'intégration statique verrouille cet ordre afin d'éviter qu'un futur accessoire réintroduise des passes d'ombres coûteuses.
+
+
+### Lot 34 — poses procédurales des remises en jeu et gestes techniques
+Le personnage humanoïde dispose désormais de poses procédurales dédiées aux touches, corners, six mètres et gestes techniques. Les frappes sur coup de pied arrêté utilisent le pied préféré transmis par le joueur ; les gestes techniques produisent un transfert latéral du poids. Ces poses complètent le socle d'animations existant sans prétendre remplacer les clips mocap/animés finaux.
