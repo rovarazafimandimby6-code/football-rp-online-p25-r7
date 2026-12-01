@@ -68,7 +68,6 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     if (root?.userData?.disposed) return null;
     const model = cloneSkeleton(base.scene);
     model.name = 'P27_Provisional_Male_Humanoid';
-    configurePlayerMeshPerformance(model);
     setKitMaterials(model, team, isGK, appearance);
 
     const bounds = new THREE.Box3().setFromObject(model);
@@ -92,6 +91,8 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     }
     attachHair(model, hair, appearance);
     attachHair(model, beard, appearance);
+    // Apply the mobile render policy after all optional meshes are attached.
+    configurePlayerMeshPerformance(model);
 
     const mixer = new THREE.AnimationMixer(model);
     const bones = new Map();
