@@ -60,3 +60,30 @@ test('persistent human IDs keep the same appearance across teams and match insta
   const laterMatch = resolvePlayerAppearance({ playerId: humanId, team: 'red', number: 27 });
   assert.deepEqual(laterMatch, first);
 });
+
+
+test('GLTF superhero atlas is not tinted with team kit colours and materials are isolated per player', async () => {
+  const { setKitMaterials } = await import('../src/player-models.js');
+  const makeMaterial = name => ({ name, roughness: 0.4, color: { value: null, set(value) { this.value = value; } }, map: { texture: true }, clone() { return makeMaterial(name); } });
+  const original = makeMaterial('MI_Superhero_Male');
+  const meshA = { isMesh: true, material: original };
+  const meshB = { isMesh: true, material: original };
+  setKitMaterials({ traverse(fn) { fn(meshA); } }, 'blue', false, null);
+  setKitMaterials({ traverse(fn) { fn(meshB); } }, 'red', false, null);
+  assert.notEqual(meshA.material, original);
+  assert.notEqual(meshB.material, original);
+  assert.notEqual(meshA.material, meshB.material);
+  assert.equal(meshA.material.color.value, null);
+  assert.equal(meshB.material.color.value, null);
+  assert.deepEqual(meshA.material.map, { texture: true });
+});
+
+test('explicit football jersey materials receive team colours without changing skin materials', async () => {
+  const { setKitMaterials } = await import('../src/player-models.js');
+  const makeMaterial = name => ({ name, color: { value: null, set(value) { this.value = value; } }, clone() { return makeMaterial(name); } });
+  const jersey = { isMesh: true, material: makeMaterial('MI_Jersey') };
+  const skin = { isMesh: true, material: makeMaterial('MI_Skin') };
+  setKitMaterials({ traverse(fn) { fn(jersey); fn(skin); } }, 'blue', false, { kitColors: { primary: '#112233', secondary: '#223344', accent: '#334455' } });
+  assert.equal(jersey.material.color.value, '#112233');
+  assert.equal(skin.material.color.value, null);
+});
