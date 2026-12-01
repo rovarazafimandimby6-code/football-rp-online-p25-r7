@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolvePlayerAppearance, resolveStablePlayerId, PLAYER_APPEARANCE_OPTIONS } from '../src/player-appearance.js';
 import { validateProfile } from '../src/player-profile.js';
-import { setKitMaterials, cloneHairMaterials, disposePlayerVisualResources } from '../src/player-materials.js';
+import { setKitMaterials, cloneHairMaterials, disposePlayerVisualResources, configurePlayerMeshPerformance } from '../src/player-materials.js';
 
 test('all match players receive a stable visual identity based on persistent player ID', () => {
   const first = resolvePlayerAppearance({ playerId: 'club-a-ai-01', number: 1, team: 'blue' });
@@ -184,4 +184,21 @@ test('player disposal never destroys shared source materials and is idempotent',
   disposePlayerVisualResources(model);
   assert.equal(sharedDisposals, 0);
   assert.equal(ownedDisposals, 1);
+});
+
+
+test('player mesh rendering keeps body shadows but avoids accessory and receive-shadow cost', () => {
+  const body = { isMesh: true, isSkinnedMesh: true, name: 'SuperHero_Male', castShadow: false, receiveShadow: true, frustumCulled: true };
+  const hair = { isMesh: true, isSkinnedMesh: true, name: 'Custom_Hair', castShadow: true, receiveShadow: true, frustumCulled: true };
+  const staticDetail = { isMesh: true, isSkinnedMesh: false, name: 'Boot_Detail', castShadow: true, receiveShadow: true, frustumCulled: true };
+  configurePlayerMeshPerformance({ traverse(fn) { fn(body); fn(hair); fn(staticDetail); } });
+  assert.equal(body.castShadow, true);
+  assert.equal(body.receiveShadow, false);
+  assert.equal(body.frustumCulled, false);
+  assert.equal(hair.castShadow, false);
+  assert.equal(hair.receiveShadow, false);
+  assert.equal(hair.frustumCulled, false);
+  assert.equal(staticDetail.castShadow, false);
+  assert.equal(staticDetail.receiveShadow, false);
+  assert.equal(staticDetail.frustumCulled, true);
 });
