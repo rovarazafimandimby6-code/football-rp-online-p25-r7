@@ -1934,3 +1934,39 @@ html, body {
 #penalty-action{align-self:stretch;min-width:76px;border:0;border-radius:8px;background:linear-gradient(160deg,#d6a647,#92641d);color:#10151a;font-size:clamp(9px,1.1vw,12px);font-weight:950;letter-spacing:.06em;touch-action:manipulation}
 #penalty-action:active{filter:brightness(1.15);transform:scale(.98)}
 @media(orientation:landscape) and (max-height:460px){#penalty-panel{bottom:6px;padding:6px 8px;gap:4px 7px;width:min(38vw,350px)}#penalty-aim-pad{height:clamp(78px,18vh,112px);min-height:78px}#penalty-panel-help{font-size:7px}}
+
+
+/* P27 HUB REFINEMENT — compact 3-column landscape home, no sidebar/navigation duplication. */
+@media (orientation: landscape) {
+  #main-menu { overflow: hidden; }
+  .menu-topbar { flex: 0 0 56px; height: 56px; }
+  .menu-layout { padding: 10px clamp(10px, 2vw, 26px); }
+  .menu-main { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .menu-heading.home-heading-hidden { display: none; }
+  #menu-content { min-height: 0; overflow: hidden; }
+  .home-hub-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: clamp(7px, 1.2vw, 13px);
+    height: 100%;
+  }
+  .hub-tile-primary, .hub-tile:not(.hub-tile-primary) { grid-column: span 1; }
+  .hub-tile { border-radius: 12px; padding: clamp(9px, 1.5vw, 16px); }
+  .hub-tile-ribbon { width: 100%; max-width: none; font-size: clamp(9px, 1.15vw, 13px); padding: 7px 9px; }
+  .hub-tile-visual { right: 9%; font-size: clamp(45px, 6.2vw, 82px); opacity: .82; }
+  .hub-tile-primary .hub-tile-visual { right: 8%; font-size: clamp(58px, 8vw, 108px); }
+  .hub-tile > b { max-width: 88%; font-size: clamp(9px, 1.05vw, 12px); }
+  .hub-tile > small { max-width: 88%; font-size: clamp(8px, .9vw, 10px); }
+  .hub-tile-primary > b { font-size: clamp(10px, 1.3vw, 15px); }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  .menu-topbar { flex-basis: 44px; height: 44px; }
+  .menu-layout { padding-block: 6px; }
+  .home-hub-grid { gap: 6px; }
+  .hub-tile { padding: 6px 8px; border-radius: 8px; }
+  .hub-tile-ribbon { padding: 4px 6px; font-size: 8px; }
+  .hub-tile-visual { font-size: clamp(34px, 5vw, 56px); }
+  .hub-tile-primary .hub-tile-visual { font-size: clamp(42px, 6vw, 68px); }
+  .hub-tile > b { font-size: 8px; }
+  .hub-tile > small { font-size: 7px; }
+}
