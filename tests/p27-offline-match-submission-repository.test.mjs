@@ -8,9 +8,9 @@ function fakeDb({identity=true}={}) {
  return {rows,prepare(sql){return {bind(...args){this.args=args;return this;},async first(){
   if(sql.includes("FROM p27_player_identities"))return identity?{valid:1}:null;
   if(sql.includes("SELECT player_id,match_id,review_status"))return rows.get(this.args[1])||null;
-  if(sql.includes("SELECT account_id, player_id, match_id, review_status, evidence_json"))return rows.get(this.args[0])||null;
+  if(sql.includes("SELECT account_id, player_id, match_id, review_status, evidence_json")){const row=rows.get(this.args[0]);return row?{...row}:null;}
   if(sql.includes("SELECT account_id FROM p27_offline_match_submissions"))return [...rows.values()].find(r=>r.player_id===this.args[0]&&r.match_id===this.args[1])||null;
-  if(sql.includes("SELECT review_status FROM p27_offline_match_submissions"))return rows.get(this.args[0])||null;
+  if(sql.includes("SELECT review_status FROM p27_offline_match_submissions")){const row=rows.get(this.args[0]);return row?{review_status:row.review_status}:null;}
   return null;
  },async all(){return {results:[...rows.values()].filter(r=>r.review_status==="pending_review")};},
  async run(){
