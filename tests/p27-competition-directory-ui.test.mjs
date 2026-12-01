@@ -26,8 +26,14 @@ test('P27 compétitions UI : le barème approuvé et les mouvements de fin de sa
   assert.match(main,/qualificationStage==='playoff'/);
 });
 
-test('P27 compétitions UI : les barrages et la Coupe des Clubs ont des panneaux distincts',()=>{
-  assert.match(main,/Coupe des Clubs/);
+test('P27 compétitions UI : la COC affiche ses groupes, journées et phases finales',()=>{
+  assert.match(main,/CUP OF CHAMPION \(COC\)/);
+  assert.match(main,/cupGroupPanels/);
+  assert.match(main,/GROUPE /);
+  assert.match(main,/JOURNÉE /);
+  assert.match(main,/cupKnockoutPanels/);
+  assert.match(main,/64 CLUBS QUALIFIÉS/);
+  assert.match(main,/32es de finale/);
   assert.match(main,/cup\?\.members\?\.length/);
   assert.match(main,/cup\?\.fixtures\?\.length/);
   assert.match(main,/promotion-playoff/);
@@ -53,4 +59,14 @@ test('P27 compétitions UI : affiche le résultat du contrôle structurel de la 
  assert.match(main,/ANOMALIE DU TABLEAU/);
  assert.match(main,/completedFixtures/);
  assert.match(main,/Vainqueur :/);
+});
+
+
+test('P27 COC UI : les groupes et les tours restent repliables et lisibles sur mobile',()=>{
+  assert.match(main,/details class="coc-group-block"/);
+  assert.match(main,/details class="coc-matchday"/);
+  assert.match(main,/details class="coc-knockout-round"/);
+  assert.match(css,/\.coc-group-block/);
+  assert.match(css,/\.coc-group-block\[open\]/);
+  assert.match(css,/\.coc-group-block \.table-scroll/);
 });
