@@ -23,7 +23,12 @@ export class ControlsManager {
     this.role = null;
     this.benchMode = false;
     this.replayMode = false;
+    this.penaltyMode = null;
+    this.penaltyPoint = { x: 0, y: 0.5 };
+    this.pendingPenalty = null;
+    this.penaltyPressAt = 0;
     this.actionLabels = { shoot: document.querySelector('#shoot small'), pass: document.querySelector('#pass small'), defend: document.querySelector('#defend small') };
+    this.bindPenaltyPanel();
     this.bindJoystick();
     this.bindButtons();
     this.bindSkillDoubleTap();
@@ -82,6 +87,68 @@ export class ControlsManager {
     buttons?.setAttribute('aria-label', labels[this.role]);
     const sprintLabel = document.querySelector('#sprint');
     if (sprintLabel) sprintLabel.setAttribute('aria-label', this.role === 'GK' ? 'Déplacement rapide du gardien' : 'Maintenir pour sprinter');
+  }
+
+  setPenaltyMode(shootout, playerId) {
+    const panel = document.getElementById('penalty-panel');
+    const controls = document.getElementById('controls');
+    if (!shootout || shootout.phase !== 'active' || !shootout.turn) {
+      this.penaltyMode = null;
+      if (panel) panel.hidden = true;
+      if (controls) controls.hidden = this.benchMode || this.replayMode;
+      this.pendingPenalty = null;
+      return;
+    }
+    const assignment = (shootout.control || []).find(item => item.playerId === playerId)?.control || 'spectator';
+    this.penaltyMode = assignment;
+    if (panel) panel.hidden = assignment === 'spectator';
+    if (controls) controls.hidden = true;
+    const role = document.getElementById('penalty-panel-role');
+    const score = document.getElementById('penalty-panel-score');
+    const help = document.getElementById('penalty-panel-help');
+    const action = document.getElementById('penalty-action');
+    if (role) role.textContent = assignment === 'goalkeeper' ? 'GARDIEN · PLONGEON' : 'TIREUR · FRAPPE';
+    if (score) score.textContent = `${shootout.blue} — ${shootout.red}`;
+    if (help) help.textContent = assignment === 'goalkeeper'
+      ? 'Glisse vers la zone choisie, puis plonge.'
+      : 'Glisse pour viser, maintiens FRAPPER pour régler la puissance.';
+    if (action) action.textContent = assignment === 'goalkeeper' ? 'PLONGER' : 'FRAPPER';
+  }
+
+  bindPenaltyPanel() {
+    const pad = document.getElementById('penalty-aim-pad');
+    const dot = document.getElementById('penalty-aim-dot');
+    const action = document.getElementById('penalty-action');
+    if (pad) {
+      const update = event => {
+        const rect = pad.getBoundingClientRect();
+        const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+        const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+        this.penaltyPoint = { x: x * 2 - 1, y };
+        if (dot) { dot.style.left = `${x * 100}%`; dot.style.top = `${y * 100}%`; }
+      };
+      pad.addEventListener('pointerdown', event => { event.preventDefault(); pad.setPointerCapture?.(event.pointerId); update(event); }, this.listenerOptions);
+      pad.addEventListener('pointermove', event => { if (event.buttons) update(event); }, this.listenerOptions);
+    }
+    if (action) {
+      action.addEventListener('pointerdown', event => { event.preventDefault(); this.penaltyPressAt = performance.now(); action.setPointerCapture?.(event.pointerId); }, this.listenerOptions);
+      action.addEventListener('pointerup', event => {
+        event.preventDefault();
+        if (!['shooter','goalkeeper'].includes(this.penaltyMode)) return;
+        const held = Math.max(0, performance.now() - this.penaltyPressAt);
+        this.pendingPenalty = this.penaltyMode === 'shooter'
+          ? { shot: { ...this.penaltyPoint, power: Math.max(.25, Math.min(1, .35 + held / 1100)) } }
+          : { dive: { ...this.penaltyPoint } };
+        this.penaltyPressAt = 0;
+      }, this.listenerOptions);
+      action.addEventListener('pointercancel', () => { this.penaltyPressAt = 0; }, this.listenerOptions);
+    }
+  }
+
+  consumePenaltyCommand() {
+    const command = this.pendingPenalty;
+    this.pendingPenalty = null;
+    return command;
   }
 
   bindJoystick() {
@@ -223,6 +290,8 @@ export class ControlsManager {
   dispose() {
     this.abortController.abort();
     this.keys.clear();
+    this.pendingPenalty = null;
+    this.penaltyMode = null;
     this.sprintHeld = false;
     this.pendingSkillMove = false;
     this.lastSkillTap = null;
