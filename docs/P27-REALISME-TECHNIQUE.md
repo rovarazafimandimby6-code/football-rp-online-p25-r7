@@ -148,3 +148,8 @@ La suppression d'une instance de joueur ne doit pas libérer les géométries GL
 ## 19. Propriété explicite des matériaux clonés
 
 La libération est désormais fondée sur une propriété explicite : seuls les matériaux effectivement clonés pour une instance portent le marqueur `p27OwnedByPlayer`. Un matériau source partagé ou non clonable n'est jamais détruit par le nettoyage d'un joueur. La routine de libération est idempotente, afin qu'un double appel de suppression ne déclenche pas une seconde destruction des ressources. Le test couvre à la fois les matériaux partagés et les matériaux détenus par l'instance.
+
+
+## 20. Coût d'ombres et culling des meshes de joueur
+
+Le rendu des personnages applique une politique mobile mesurée par type de mesh : le corps skinné principal peut projeter l'ombre, les accessoires ne créent pas de passe d'ombre supplémentaire et aucun mesh de joueur ne reçoit les ombres de la scène. Le culling est désactivé sur les meshes skinnés pour éviter qu'une animation étende les membres au-delà d'une bounding sphere statique et fasse disparaître un joueur en bord de caméra. Cette politique réduit les passes d'ombre, mais doit encore être mesurée sur le ZTE Blade A33+ en match complet avant de fixer le profil graphique final.
