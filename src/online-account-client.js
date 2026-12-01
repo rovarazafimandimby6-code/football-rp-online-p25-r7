@@ -361,6 +361,33 @@ export class OnlineAccountClient {
     return result;
   }
 
+  async submitOfflineMatchEvidence(outbox, { localIdentity, limit = 20 } = {}) {
+    this.assertLocalIdentity(localIdentity);
+    if (!outbox || typeof outbox.pendingForIdentity !== "function"
+      || typeof outbox.markAttempt !== "function" || typeof outbox.acknowledge !== "function") {
+      throw new Error("OFFLINE_MATCH_OUTBOX_UNAVAILABLE");
+    }
+    const batch = outbox.pendingForIdentity({ playerId: localIdentity.id, accountId: localIdentity.accountId, limit });
+    const result = { submitted: 0, duplicates: 0, failed: 0, remaining: outbox.status().pending };
+    for (const operation of batch) {
+      try {
+        outbox.markAttempt(operation.operationId);
+        const accepted = await this.request("/api/offline-match-submissions", {
+          method: "POST", auth: true,
+          body: { ...operation.match, operationId: operation.operationId }
+        });
+        if (accepted?.acceptedForReview !== true) throw new Error("OFFLINE_EVIDENCE_NOT_ACKNOWLEDGED");
+        if (!outbox.acknowledge(operation.operationId)) throw new Error("OFFLINE_EVIDENCE_ACK_FAILED");
+        result.submitted++;
+        if (accepted.duplicate) result.duplicates++;
+      } catch {
+        result.failed++;
+      }
+    }
+    result.remaining = outbox.status().pending;
+    return result;
+  }
+
   async getProgression() {
     if (!this.hasSession) throw new Error('NOT_AUTHENTICATED');
     const result = await this.request('/api/progression/me', { auth: true });
