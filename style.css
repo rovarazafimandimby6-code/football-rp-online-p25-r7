@@ -2001,3 +2001,74 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   #main-menu .hub-tile, #main-menu .hub-tile:active { transition:none; transform:none; }
 }
+
+
+/* P27 LOT 19 — hub tactile renforcé, densité maîtrisée et identité premium. */
+#main-menu .menu-topbar {
+  justify-content: flex-end;
+  min-height: 48px;
+  border-bottom: 1px solid rgba(219,232,244,.11);
+  box-shadow: 0 5px 20px rgba(0,0,0,.16);
+}
+#main-menu .hub-level { margin-right: auto; }
+#main-menu .hub-coins {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid rgba(230,197,111,.2);
+  border-radius: 8px;
+  background: linear-gradient(135deg,rgba(230,197,111,.11),rgba(255,255,255,.025));
+}
+#main-menu .hub-settings {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.035));
+}
+#main-menu .hub-tile {
+  border-color: rgba(255,255,255,.2);
+  box-shadow: 0 9px 24px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.13);
+  transition: transform .16s ease,border-color .16s ease,filter .16s ease,box-shadow .16s ease;
+}
+#main-menu .hub-tile:before {
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  content:"";
+  background:linear-gradient(112deg,rgba(255,255,255,.12),transparent 42%,rgba(0,0,0,.12));
+  pointer-events:none;
+}
+#main-menu .hub-tile-primary {
+  min-height:0;
+  border-top-width:3px;
+}
+#main-menu .hub-tile-primary .hub-tile-ribbon {
+  max-width:min(76%,360px);
+  padding:8px 11px;
+}
+#main-menu .hub-tile-visual {
+  filter:drop-shadow(0 8px 12px rgba(0,0,0,.2));
+}
+#main-menu .hub-tile > b { text-shadow:0 2px 5px rgba(0,0,0,.35); }
+#main-menu .hub-tile > small { text-shadow:0 1px 4px rgba(0,0,0,.4); }
+#main-menu .hub-tile:focus-visible {
+  outline:3px solid #f0cc78;
+  outline-offset:2px;
+  z-index:2;
+}
+#main-menu .hub-tile:active {
+  transform:scale(.985);
+  filter:brightness(1.12);
+}
+@media (orientation:landscape) and (max-height:430px) {
+  #main-menu .hub-level-stars { font-size:8px; }
+  #main-menu .hub-settings { width:34px; height:34px; min-height:34px; }
+  #main-menu .hub-coins { min-height:30px; padding-inline:7px; }
+  #main-menu .hub-tile-primary .hub-tile-ribbon { padding:5px 7px; }
+}
+@media (orientation:landscape) and (min-width:900px) {
+  #main-menu .home-hub-grid { gap:14px; }
+  #main-menu .hub-tile { padding:clamp(14px,1.7vw,22px); }
+  #main-menu .hub-tile-primary .hub-tile-visual { font-size:clamp(78px,8vw,128px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  #main-menu .hub-tile { transition:none; }
+}
