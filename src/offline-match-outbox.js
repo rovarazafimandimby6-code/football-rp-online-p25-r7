@@ -89,6 +89,15 @@ export class OfflineMatchOutbox {
     return structuredClone(this.read().operations.slice(0, safeLimit));
   }
 
+  pendingForIdentity({ playerId, accountId = null, at = this.now(), limit = 50 } = {}) {
+    if (!PLAYER_ID.test(playerId || '') || !(accountId === null || UUID.test(accountId || ''))
+      || !Number.isSafeInteger(at) || at < 0) throw new Error('OFFLINE_MATCH_OUTBOX_IDENTITY_INVALID');
+    const safeLimit = Number.isSafeInteger(limit) ? Math.max(1, Math.min(200, limit)) : 50;
+    return structuredClone(this.read().operations
+      .filter(row => row.playerId === playerId && row.accountId === accountId && row.nextAttemptAt <= at)
+      .slice(0, safeLimit));
+  }
+
   markAttempt(operationId) {
     const state = this.read();
     const operations = state.operations.map(row => {
