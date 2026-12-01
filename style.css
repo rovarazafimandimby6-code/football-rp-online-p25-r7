@@ -2072,3 +2072,6 @@ html, body {
 @media (prefers-reduced-motion:reduce) {
   #main-menu .hub-tile { transition:none; }
 }
+
+/* P27 LOT 20 — keep native fullscreen hooks for compatibility, never expose them in gameplay UI. */
+#menu-fullscreen[hidden], #match-fullscreen[hidden] { display:none !important; }
