@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { KIT_PALETTES } from './player-profile.js';
 import { mountHumanoidPlayer } from './player-models.js';
 import { resolveGroundShadow } from './player-shadow.js';
+import { resolvePlayerAppearance } from './player-appearance.js';
 
 /**
  * Fabrique de personnage humanoïde articulé 3D (prête pour remplacement GLB/GLTF futur).
  * Orientation locale : l'avant du joueur pointe vers +Z.
  */
-export function createPlayerVisual({ team, isGK, number, appearance = null }) {
+export function createPlayerVisual({ team, isGK, number, playerId, appearance = null }) {
+  appearance = resolvePlayerAppearance({ playerId, number, team, appearance });
   const root = new THREE.Group();
   // Lisibilité à distance : légère augmentation purement visuelle, sans toucher aux collisions.
   root.scale.setScalar(1.08);
@@ -408,6 +410,7 @@ export class Player {
     const defaults = { pace: 55, shooting: 50, passing: 50, defense: 45, stamina: 55, control: 50 };
     this.attributes = Object.fromEntries(Object.keys(defaults).map((key) => [key, Number.isFinite(Number(attributes?.[key])) ? Math.max(1, Math.min(99, Number(attributes[key]))) : defaults[key]]));
     this.preferredFoot = ['left', 'right'].includes(preferredFoot) ? preferredFoot : (number % 2 === 0 ? 'right' : 'left');
+    this.appearance = resolvePlayerAppearance({ playerId: id, number, team, appearance });
     this.slotIndex = slotIndex;
     this.homePos = { ...homePos };
 
@@ -434,7 +437,8 @@ export class Player {
       team,
       isGK: role === 'GK',
       number,
-      appearance
+      appearance: this.appearance,
+      playerId: id
     });
   }
 
