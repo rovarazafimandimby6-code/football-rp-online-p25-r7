@@ -457,6 +457,12 @@ export class Player {
     this.tackleTimer = 0;
     this.stridePhase = Math.random() * Math.PI * 2;
     this.previousVisualSpeed = 0;
+    this.firstTouchFoot = 'right';
+    this.firstTouchWeakFoot = false;
+    this.firstTouchQuality = 0.5;
+    this.firstTouchApproach = 0;
+    this.firstTouchPressure = 0;
+
 
     this.visual = createPlayerVisual({
       team,
@@ -717,7 +723,12 @@ export class Player {
       diveDir: this.diveDir,
       preferredFoot: this.preferredFoot,
       phase: this.dribblePhase,
-      skillMoveId: this.skillMoveId
+      skillMoveId: this.skillMoveId,
+      firstTouchFoot: this.firstTouchFoot,
+      firstTouchWeakFoot: this.firstTouchWeakFoot,
+      firstTouchQuality: this.firstTouchQuality,
+      firstTouchApproach: this.firstTouchApproach,
+      firstTouchPressure: this.firstTouchPressure
     });
   }
 }
