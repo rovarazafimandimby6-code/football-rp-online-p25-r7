@@ -171,6 +171,6 @@ export function dribbleControlProfile(player, speed = 0, pressure = 0, pressureS
     0.62, 1.16
   );
   // Écarte légèrement le ballon du défenseur, sans le téléporter ni garantir sa protection.
-  const shieldOffset = -Math.sign(side) * threat * (0.025 + skill * 0.065);
+  const shieldOffset = side === 0 ? 0 : -Math.sign(side) * threat * (0.025 + skill * 0.065);
   return { leadScale, touchRateScale, shieldOffset, pressure: threat };
 }
