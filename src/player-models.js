@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { setKitMaterials, cloneHairMaterials, disposePlayerVisualResources } from './player-materials.js';
+import { setKitMaterials, cloneHairMaterials, disposePlayerVisualResources, configurePlayerMeshPerformance } from './player-materials.js';
 
 const loader = new GLTFLoader();
 const BASE_URL = './assets/players/';
@@ -68,7 +68,7 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     if (root?.userData?.disposed) return null;
     const model = cloneSkeleton(base.scene);
     model.name = 'P27_Provisional_Male_Humanoid';
-    model.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
+    configurePlayerMeshPerformance(model);
     setKitMaterials(model, team, isGK, appearance);
 
     const bounds = new THREE.Box3().setFromObject(model);
