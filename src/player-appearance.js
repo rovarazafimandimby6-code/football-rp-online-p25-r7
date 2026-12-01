@@ -1,7 +1,7 @@
 const SKIN_TONES = ['light','olive','tan','medium','brown','dark','deep'];
 const BODY_BUILDS = ['lean','athletic','strong'];
 const HAIR_STYLES = ['short','curly','shaved','fade','afro','long','buns'];
-const HAIR_COLORS = ['dark','brown','blond'];
+const HAIR_COLORS = ['dark','black','brown','auburn','blond','gray'];
 const FACE_SHAPES = ['oval','round','angular','long','square'];
 const EYE_SHAPES = ['almond','round','deep-set','hooded'];
 
