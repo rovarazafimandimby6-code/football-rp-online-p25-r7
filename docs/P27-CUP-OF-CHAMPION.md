@@ -60,7 +60,7 @@ La règle s'applique match par match, indépendamment du type de club :
 - exactement un joueur humain participant : match jouable hors ligne, les autres joueurs étant des joueurs du système ;
 - deux joueurs humains ou plus participant réellement au même match : connexion Internet obligatoire.
 
-Un résultat COC joué hors ligne est conservé localement comme preuve non vérifiée. Il est synchronisé au retour d'Internet et ne devient officiel qu'après validation serveur.
+La règle de connexion est conservée pour la COC, mais le raccordement entre un résultat de match COC joué hors ligne et l'identifiant de sa rencontre officielle n'est pas encore installé dans la file locale/D1. Il faut terminer cette liaison avant de considérer le classement COC comme synchronisé après une partie hors ligne.
 
 ## Périmètre différé
 
@@ -73,4 +73,6 @@ L'événement **Défi match libre** n'est pas inclus dans cette étape. Il sera 
 - Audit des 156 clubs, pots, groupes, matchs, qualifiés et progression : auditCupOfChampion.
 - Exposition du calendrier alterné : snapshot().alternatingCalendar.
 - Migration d'une ancienne coupe active sans résultat : remplacée par la COC. Une ancienne coupe comportant déjà des résultats terminés n'est pas écrasée automatiquement.
-- Le raccordement des événements de cartons au calcul automatique du fair-play et la conversion des créneaux en dates/heures réelles restent à terminer.
+- Le moteur de match sait prolonger automatiquement un match COC à élimination directe lorsque le score est nul après le temps réglementaire ; les buts sont séparés par période et transmis au store.
+- Le store accepte les scores de tirs au but après une prolongation à égalité, mais la séquence jouable de tirs au but et son API de soumission restent à développer.
+- Le raccordement des événements de cartons au calcul automatique du fair-play, la liaison des résultats COC hors ligne à leurs fixtures et la conversion des créneaux en dates/heures réelles restent à terminer.
