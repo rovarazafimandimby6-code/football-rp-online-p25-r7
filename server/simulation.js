@@ -32,6 +32,9 @@ function prepareBallRestart(room) {
   } else if (restart.type === 'goal-kick') {
     x = -direction * (FIELD.halfLength - 5);
     z = 0;
+  } else if (restart.type === 'penalty') {
+    x = direction * (FIELD.halfLength - 11);
+    z = 0;
   } else if (restart.type === 'free-kick') {
     x = clamp(x, -FIELD.halfLength + 2, FIELD.halfLength - 2);
     z = clamp(z, -FIELD.halfWidth + 2, FIELD.halfWidth - 2);
