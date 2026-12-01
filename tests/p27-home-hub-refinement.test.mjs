@@ -26,7 +26,7 @@ test('P27 home hub: menu remains readable with touch targets and keyboard focus'
   assert.match(css, /#main-menu \.hub-settings\s*\{\s*min-width:\s*40px;\s*min-height:\s*40px/);
   assert.match(css, /\.hub-tile:focus-visible/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
-  assert.match(main, /Progression \\d étoiles sur 5/);
+  assert.ok(main.includes("setAttribute('aria-label', `Progression ${hubStarCount} étoiles sur 5`)"));
 });
 
 test('P27 install: web manifest launches fullscreen in landscape', () => {
