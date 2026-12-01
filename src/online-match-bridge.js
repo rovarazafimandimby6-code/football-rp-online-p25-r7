@@ -142,6 +142,7 @@ export class OnlineMatchBridge {
       this.ball.syncVisual?.(0);
     }
     this.lastState = state;
+    this.controls?.setPenaltyMode?.(state.penaltyShootout || null, this.localServerId);
     const restartTakers = new Set();
     for (const event of events || []) {
       if (event?.type === 'goal') {
