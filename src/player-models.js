@@ -8,6 +8,7 @@ const BASE_URL = './assets/players/';
 let basePromise;
 let animationPromise;
 const hairPromises = new Map();
+let beardPromise;
 
 function loadBase() {
   if (!basePromise) basePromise = loader.loadAsync(`${BASE_URL}base/Superhero_Male_FullBody.gltf`);
@@ -16,6 +17,10 @@ function loadBase() {
 function loadAnimations() {
   if (!animationPromise) animationPromise = loader.loadAsync(`${BASE_URL}animations/UAL1_Standard.glb`);
   return animationPromise;
+}
+function loadBeard() {
+  if (!beardPromise) beardPromise = loader.loadAsync(`${BASE_URL}hairstyles/Hair_Beard.gltf`);
+  return beardPromise;
 }
 function loadHair(style) {
   const files = { buzzed: 'Hair_Buzzed', shaved: 'Hair_Buzzed', fade: 'Hair_Buzzed', short: 'Hair_SimpleParted', curly: 'Hair_SimpleParted', afro: 'Hair_Buns', long: 'Hair_Long', buns: 'Hair_Buns' };
@@ -61,8 +66,12 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
 
     const hairStyle = ({ shaved: 'buzzed', fade: 'buzzed', short: 'short', curly: 'short', afro: 'buns', buns: 'buns', long: 'long' })[appearance?.hairStyle] || 'short';
-    const hair = await loadHair(hairStyle).catch(() => null);
+    const [hair, beard] = await Promise.all([
+      loadHair(hairStyle).catch(() => null),
+      appearance?.beardStyle === 'beard' ? loadBeard().catch(() => null) : Promise.resolve(null)
+    ]);
     attachHair(model, hair, appearance);
+    attachHair(model, beard, appearance);
 
     const mixer = new THREE.AnimationMixer(model);
     const bones = new Map();
