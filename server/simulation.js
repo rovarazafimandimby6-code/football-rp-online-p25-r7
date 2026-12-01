@@ -45,10 +45,14 @@ function prepareBallRestart(room) {
   const active = [...room.players.values()].filter(player =>
     player.team === team && player.isOnPitch !== false && (player.connected || player.aiControlled || player.isBot)
   );
+  const penaltyHumanTaker = restart.type === 'penalty'
+    ? active.filter(player => !player.isBot && player.connected && player.role !== 'GK').sort((a, b) =>
+        Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)
+      )[0]
+    : null;
   const taker = restart.type === 'goal-kick'
     ? active.find(player => player.role === 'GK') || active[0]
-    : restart.type === 'penalty'
-      ? active.filter(player => !player.isBot && player.connected && player.role !== 'GK').sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] || active.filter(player => player.role !== 'GK').sort((a, b) =>
+    : penaltyHumanTaker || active.filter(player => player.role !== 'GK').sort((a, b) =>
         Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)
       )[0] || active[0];
   if (!taker) {
