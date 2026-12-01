@@ -27,11 +27,12 @@ test('different system and future human IDs receive varied, repeatable appearanc
 test('human custom appearance always takes precedence over generated defaults', () => {
   const custom = {
     skinTone: 'deep', bodyBuild: 'lean', hairStyle: 'long', hairColor: 'blond',
-    faceShape: 'square', eyeShape: 'hooded',
+    faceShape: 'square', eyeShape: 'hooded', beardStyle: 'beard',
     kitColors: { primary: '#112233', secondary: '#223344', accent: '#334455' }
   };
   const result = resolvePlayerAppearance({ playerId: 'FRP-675757', appearance: custom });
   for (const key of ['skinTone','bodyBuild','hairStyle','hairColor','faceShape','eyeShape']) assert.equal(result[key], custom[key]);
+  assert.equal(result.beardStyle, 'beard');
   assert.deepEqual(result.kitColors, custom.kitColors);
 });
 
@@ -116,7 +117,7 @@ test('GLTF hair materials are cloned and tinted without mutating shared source m
 test('player profile validation preserves the expanded creator appearance fields', () => {
   const profile = validateProfile({
     identity: { displayName: 'Testeur', number: 9, preferredFoot: 'left', role: 'FWD' },
-    appearance: { skinTone: 'olive', hairStyle: 'long', hairColor: 'auburn', bodyBuild: 'lean', faceShape: 'angular', eyeShape: 'hooded' }
+    appearance: { skinTone: 'olive', hairStyle: 'long', hairColor: 'auburn', bodyBuild: 'lean', faceShape: 'angular', eyeShape: 'hooded', beardStyle: 'beard' }
   });
   assert.equal(profile.appearance.skinTone, 'olive');
   assert.equal(profile.appearance.hairStyle, 'long');
@@ -124,5 +125,6 @@ test('player profile validation preserves the expanded creator appearance fields
   assert.equal(profile.appearance.bodyBuild, 'lean');
   assert.equal(profile.appearance.faceShape, 'angular');
   assert.equal(profile.appearance.eyeShape, 'hooded');
+  assert.equal(profile.appearance.beardStyle, 'beard');
 });
 
