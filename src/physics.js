@@ -214,6 +214,8 @@ export class PhysicsEngine {
             p.firstTouchPressure = touchProfile.pressure;
             p.firstTouchFoot = contactFoot;
             p.firstTouchWeakFoot = touchProfile.weakFoot;
+            p.firstTouchApproach = approach;
+            p.firstTouchQuality = clamp01(1 - touchProfile.retention);
             ball.owner = p;
             ball.lastTouchTeam = p.team;
             ball.lastTouchPlayer = p;
