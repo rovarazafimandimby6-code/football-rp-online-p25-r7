@@ -1,0 +1,12 @@
+{
+  "name": "Football RP Online — Player Life Football RP",
+  "short_name": "Football RP",
+  "description": "Carrière football RP mobile et matchs en 5 contre 5.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#080f19",
+  "theme_color": "#111d2b",
+  "categories": ["games", "sports"]
+}
