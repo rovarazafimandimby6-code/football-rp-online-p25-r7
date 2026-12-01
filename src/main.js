@@ -881,7 +881,7 @@ async function startMatch(online = null) {
         const reward = career.recordMatch({ matchId, result: outcome, goals: result.playerStats?.goals, assists: result.playerStats?.assists, cleanSheet });
         reward.matchId = matchId;
         profileStore.grantMatchRewards(reward);
-        const seasonEntry = seasonStats.recordMatch({ matchId, result: outcome, stats: { ...result.playerStats, cleanSheet }, minutesPlayedMs: result.playerStats?.minutesPlayedMs, role: profileStore.profile.identity.role });
+        seasonStats.recordMatch({ matchId, result: outcome, stats: { ...result.playerStats, cleanSheet }, minutesPlayedMs: result.playerStats?.minutesPlayedMs, role: profileStore.profile.identity.role });
         // Keep solo/offline match evidence on-device for a later authenticated review.
         // It remains unverified and must never be treated as an official online result.
         if (localPlayerIdentity?.id && matchId) {
