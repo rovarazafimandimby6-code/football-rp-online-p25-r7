@@ -1919,3 +1919,18 @@ html, body {
 .coc-groups-panel,.coc-knockout-panel{margin-top:14px}
 .coc-groups-panel>.division-table-title,.coc-knockout-panel>.division-table-title{margin:10px 0}
 @media(max-width:560px){.coc-group-block>summary,.coc-knockout-round>summary{padding:9px;font-size:8px}.coc-group-block .standings-table{min-width:440px}}
+
+/* P27 penalty phase: touch aiming and human goalkeeper dive, independent of match HUD. */
+#penalty-panel{position:absolute;z-index:25;left:50%;bottom:clamp(8px,3vh,28px);transform:translateX(-50%);width:min(42vw,460px);min-width:250px;padding:10px 12px;border:1px solid rgba(255,255,255,.24);border-radius:12px;background:rgba(8,15,23,.92);color:#f4f7fa;display:grid;grid-template-columns:1fr auto;gap:7px 10px;touch-action:none;backdrop-filter:blur(8px)}
+#penalty-panel[hidden]{display:none}
+#penalty-panel-heading{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:clamp(10px,1.5vw,16px);font-weight:900;letter-spacing:.08em}
+#penalty-panel-score{font-variant-numeric:tabular-nums;color:#f3c96b}
+#penalty-panel-help{grid-column:1/-1;margin:0;color:#c8d4df;font-size:clamp(8px,1vw,11px)}
+#penalty-aim-pad{position:relative;min-height:96px;height:clamp(96px,20vh,170px);border:1px solid rgba(255,255,255,.28);border-radius:8px;overflow:hidden;background:linear-gradient(180deg,rgba(41,118,83,.42),rgba(20,49,43,.5));touch-action:none}
+#penalty-aim-pad:before{content:"";position:absolute;inset:8% 7%;border:1px solid rgba(255,255,255,.28);border-bottom:0}
+#penalty-aim-pad:after{content:"";position:absolute;left:50%;top:8%;bottom:0;border-left:1px dashed rgba(255,255,255,.14)}
+.penalty-goal-mark{position:absolute;top:3px;left:50%;transform:translateX(-50%);font-size:7px;letter-spacing:.16em;color:rgba(255,255,255,.65)}
+#penalty-aim-dot{position:absolute;left:50%;top:50%;width:14px;height:14px;border:2px solid #fff;border-radius:50%;background:#e6b64b;box-shadow:0 0 0 5px rgba(230,182,75,.18);transform:translate(-50%,-50%);pointer-events:none}
+#penalty-action{align-self:stretch;min-width:76px;border:0;border-radius:8px;background:linear-gradient(160deg,#d6a647,#92641d);color:#10151a;font-size:clamp(9px,1.1vw,12px);font-weight:950;letter-spacing:.06em;touch-action:manipulation}
+#penalty-action:active{filter:brightness(1.15);transform:scale(.98)}
+@media(orientation:landscape) and (max-height:460px){#penalty-panel{bottom:6px;padding:6px 8px;gap:4px 7px;width:min(38vw,350px)}#penalty-aim-pad{height:clamp(78px,18vh,112px);min-height:78px}#penalty-panel-help{font-size:7px}}
