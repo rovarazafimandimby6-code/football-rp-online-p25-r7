@@ -1905,3 +1905,17 @@ html, body {
 }
 
 
+
+
+/* P27 — consultation compacte de la CUP OF CHAMPION */
+.coc-group-block,.coc-matchday,.coc-knockout-round,.coc-qualifiers{border:1px solid rgba(154,240,189,.15);border-radius:9px;background:rgba(8,20,14,.34);margin:7px 0;overflow:hidden}
+.coc-group-block>summary,.coc-matchday>summary,.coc-knockout-round>summary,.coc-qualifiers>summary{padding:10px 12px;color:#e5f2e8;font-size:9px;font-weight:900;letter-spacing:.07em;cursor:pointer;list-style-position:inside}
+.coc-group-block[open]>summary,.coc-knockout-round[open]>summary,.coc-qualifiers[open]>summary{border-bottom:1px solid rgba(154,240,189,.13);background:rgba(154,240,189,.055)}
+.coc-group-block .table-scroll{margin:0;padding:8px;overflow-x:auto}
+.coc-group-block .standings-table{min-width:470px}
+.coc-matchday{margin:6px 8px;background:rgba(0,0,0,.16)}
+.coc-matchday>summary{padding:8px 10px;color:#a9cbb4;font-size:8px}
+.coc-matchday .server-fixture-preview,.coc-knockout-round .server-fixture-preview,.coc-qualifiers .server-fixture-preview{padding:0 8px 8px}
+.coc-groups-panel,.coc-knockout-panel{margin-top:14px}
+.coc-groups-panel>.division-table-title,.coc-knockout-panel>.division-table-title{margin:10px 0}
+@media(max-width:560px){.coc-group-block>summary,.coc-knockout-round>summary{padding:9px;font-size:8px}.coc-group-block .standings-table{min-width:440px}}
