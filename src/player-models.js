@@ -48,7 +48,25 @@ export function setKitMaterials(model, team, isGK, appearance) {
   });
 }
 
-function attachHair(model, hairGltf) {
+const HAIR_COLOR_HEX = Object.freeze({
+  dark: '#171311', black: '#090909', brown: '#4a2f1d', auburn: '#713b24', blond: '#c6a35b', gray: '#888b91'
+});
+
+export function cloneHairMaterials(source, appearance = null) {
+  const hairColor = HAIR_COLOR_HEX[appearance?.hairColor] || HAIR_COLOR_HEX.dark;
+  const list = Array.isArray(source) ? source : [source];
+  const cloned = list.map((material) => {
+    if (!material) return material;
+    const copy = material.clone ? material.clone() : material;
+    // Hair is a separate asset: tint only its own material, never the shared body atlas.
+    copy.color?.set?.(hairColor);
+    if (copy.roughness !== undefined) copy.roughness = Math.max(copy.roughness, 0.78);
+    return copy;
+  });
+  return Array.isArray(source) ? cloned : cloned[0];
+}
+
+function attachHair(model, hairGltf, appearance) {
   if (!hairGltf?.scene) return;
   const modelBones = new Map();
   model.traverse((node) => { if (node.isBone && node.name) modelBones.set(node.name, node); });
@@ -57,7 +75,7 @@ function attachHair(model, hairGltf) {
   for (const source of sourceMesh) {
     const bones = source.skeleton.bones.map((bone) => modelBones.get(bone.name));
     if (bones.some((bone) => !bone)) continue;
-    const hair = new THREE.SkinnedMesh(source.geometry.clone(), source.material.clone());
+    const hair = new THREE.SkinnedMesh(source.geometry.clone(), cloneHairMaterials(source.material, appearance));
     hair.name = `Custom_${source.name || 'Hair'}`;
     hair.position.copy(source.position); hair.quaternion.copy(source.quaternion); hair.scale.copy(source.scale);
     hair.bind(new THREE.Skeleton(bones, source.skeleton.boneInverses.map((matrix) => matrix.clone())), source.bindMatrix.clone());
@@ -85,7 +103,7 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
 
     const hairStyle = ({ shaved: 'buzzed', fade: 'buzzed', short: 'short', curly: 'short', afro: 'buns', buns: 'buns', long: 'long' })[appearance?.hairStyle] || 'short';
     const hair = await loadHair(hairStyle).catch(() => null);
-    attachHair(model, hair);
+    attachHair(model, hair, appearance);
 
     const mixer = new THREE.AnimationMixer(model);
     const bones = new Map();
