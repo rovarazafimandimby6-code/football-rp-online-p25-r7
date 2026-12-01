@@ -168,6 +168,7 @@ test('P27 remises en jeu : les joueurs se replacent selon le type de reprise', (
     { type: 'throw-in', team: 'blue', x: 8, z: 16 },
     { type: 'corner', team: 'blue', x: 27, z: 16 },
     { type: 'goal-kick', team: 'blue', x: -23, z: 0 },
+    { type: 'penalty', team: 'blue', x: 17, z: 0 },
   ]) {
     const ctx = startedRoom();
     const room = ctx.manager.rooms.get(ctx.room.id);
