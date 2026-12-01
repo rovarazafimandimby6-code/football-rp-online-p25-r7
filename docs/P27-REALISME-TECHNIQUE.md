@@ -153,3 +153,7 @@ La libération est désormais fondée sur une propriété explicite : seuls les 
 ## 20. Coût d'ombres et culling des meshes de joueur
 
 Le rendu des personnages applique une politique mobile mesurée par type de mesh : le corps skinné principal peut projeter l'ombre, les accessoires ne créent pas de passe d'ombre supplémentaire et aucun mesh de joueur ne reçoit les ombres de la scène. Le culling est désactivé sur les meshes skinnés pour éviter qu'une animation étende les membres au-delà d'une bounding sphere statique et fasse disparaître un joueur en bord de caméra. Cette politique réduit les passes d'ombre, mais doit encore être mesurée sur le ZTE Blade A33+ en match complet avant de fixer le profil graphique final.
+
+
+### Lot 33 — politique de rendu appliquée aux accessoires
+La configuration de performance des meshes est maintenant exécutée après le chargement et l'attachement des cheveux et de la barbe. Les accessoires asynchrones reçoivent donc les mêmes règles de rendu mobile que le corps. Un test d'intégration statique verrouille cet ordre afin d'éviter qu'un futur accessoire réintroduise des passes d'ombres coûteuses.
