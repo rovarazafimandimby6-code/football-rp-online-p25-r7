@@ -173,7 +173,7 @@ export class JsonCompetitionStore {
     return null;
   }
   recordFixtureResult(fixtureId, input = {}) { return this.transaction(() => this._recordFixtureResult(fixtureId, input)); }
-  _recordFixtureResult(fixtureId,{roomId,homeGoals,awayGoals,extraTime=null,penalties=null,finalizedAt=this.now()}={}) {
+  _recordFixtureResult(fixtureId,{roomId,homeGoals,awayGoals,extraTime=null,penalties=null,fairPlay=null,finalizedAt=this.now()}={}) {
     const id=clean(fixtureId,96), room=clean(roomId,64), home=scoreValue(homeGoals), away=scoreValue(awayGoals);
     if(!id||!room||home===null||away===null||!Number.isFinite(finalizedAt)) return {ok:false,reason:'invalid-result'};
     const validPair=value=>value&&scoreValue(value.home)!==null&&scoreValue(value.away)!==null
@@ -181,6 +181,8 @@ export class JsonCompetitionStore {
     const extra=extraTime===null?null:validPair(extraTime);
     const shootout=penalties===null?null:validPair(penalties);
     if((extraTime!==null&&!extra)||(penalties!==null&&!shootout))return {ok:false,reason:'invalid-tiebreak-result'};
+    const fairPlayPoints=fairPlay===null?null:validPair(fairPlay);
+    if(fairPlay!==null&&!fairPlayPoints)return {ok:false,reason:'invalid-fair-play-result'};
     for(const competition of this.activeSeason.competitions){
       const fixture=competition.fixtures.find(item=>item.id===id);
       if(!fixture) continue;
@@ -199,7 +201,7 @@ export class JsonCompetitionStore {
         } else winnerId=home>away?fixture.homeClubId:fixture.awayClubId;
       }
       if(fixture.result) fixture.replays=[...(fixture.replays||[]),fixture.result];
-      fixture.roomId=room; fixture.result={home,away,...(extra?{extraTime:extra}:{}),...(shootout?{penalties:shootout}:{}),finalizedAt};
+      fixture.roomId=room; fixture.result={home,away,...(extra?{extraTime:extra}:{}),...(shootout?{penalties:shootout}:{}),...(fairPlayPoints?{fairPlay:fairPlayPoints}:{}),finalizedAt};
       fixture.status='completed';
       if(competition.type==='league') this.applyLeagueResult(competition,fixture);
       else if(competition.type==='promotion-playoff') advancePromotionPlayoff(competition,fixture);
@@ -420,7 +422,7 @@ export class JsonCompetitionStore {
         const record = records.get(trophy.clubId);
         if (!record) continue;
         record.trophies.push({ ...trophy, seasonId:season.id });
-        if (trophy.competitionId?.includes('-cup')) record.cupTitles++;
+        if (trophy.competitionId?.includes('-cup') || trophy.competitionId?.includes('-coc') || trophy.competitionName?.includes('CUP OF CHAMPION')) record.cupTitles++;
         else record.leagueTitles++;
       }
       for (const movement of season.movements || []) {
