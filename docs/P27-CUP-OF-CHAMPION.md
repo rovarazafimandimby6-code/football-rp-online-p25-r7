@@ -35,7 +35,7 @@ Dans un groupe :
 6. Fair-play (valeur la plus basse favorisée).
 7. Rang de tirage aléatoire enregistré.
 
-Pour comparer les troisièmes de groupes différents, le moteur compare les points, la différence de buts, les buts marqués, les buts encaissés (moins est mieux), le fair-play, le coefficient sportif, puis la lettre du groupe comme dernier départage stable.
+Pour comparer les troisièmes de groupes différents, le moteur compare les points, la différence de buts, les buts marqués, les buts encaissés (moins est mieux), le fair-play, le coefficient sportif, puis le rang de tirage aléatoire enregistré et la lettre du groupe comme ultime départage stable.
 
 Les valeurs de fair-play peuvent être fournies avec le résultat du match (fairPlay.home et fairPlay.away). Si elles ne sont pas fournies, elles restent à zéro ; le barème disciplinaire des cartons doit encore être raccordé aux événements de match.
 
