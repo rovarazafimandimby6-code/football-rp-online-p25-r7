@@ -195,6 +195,16 @@ export function auditCupOfChampion(competition) {
   if(item.status==='scheduled'&&(!item.homeClubId||!item.awayClubId||item.homeClubId===item.awayClubId||item.result))return fail('invalid-coc-scheduled-fixture',{fixtureId:item.id});
   if(item.status==='waiting'&&(item.homeClubId||item.awayClubId||item.result))return fail('invalid-coc-waiting-fixture',{fixtureId:item.id});
   if(item.status==='completed'&&(!item.homeClubId||!item.awayClubId||!item.result||!Number.isSafeInteger(item.result.home)||!Number.isSafeInteger(item.result.away)||item.result.home<0||item.result.away<0))return fail('invalid-coc-completed-fixture',{fixtureId:item.id});
+  if(item.status==='completed'&&item.stage==='group'&&(item.result.extraTime||item.result.penalties))return fail('coc-group-tiebreak-not-allowed',{fixtureId:item.id});
+  if(item.status==='completed'&&item.stage==='knockout') {
+   const {home,away,extraTime,penalties}=item.result;
+   if(home!==away&&(extraTime||penalties))return fail('coc-tiebreak-after-regulation-winner',{fixtureId:item.id});
+   if(home===away) {
+    if(!extraTime||!Number.isSafeInteger(extraTime.home)||!Number.isSafeInteger(extraTime.away)||extraTime.home<0||extraTime.away<0)return fail('coc-extra-time-result-required',{fixtureId:item.id});
+    if(extraTime.home===extraTime.away&&(!penalties||!Number.isSafeInteger(penalties.home)||!Number.isSafeInteger(penalties.away)||penalties.home<0||penalties.away<0||penalties.home===penalties.away))return fail('coc-penalty-result-required',{fixtureId:item.id});
+    if(extraTime.home!==extraTime.away&&penalties)return fail('coc-penalties-after-extra-time-winner',{fixtureId:item.id});
+   }
+  }
  }
  const groupFixtures=fixtures.filter(item=>item.stage==='group');
  if(groupFixtures.length!==390)return fail('invalid-coc-group-fixture-count',{expected:390,actual:groupFixtures.length});
