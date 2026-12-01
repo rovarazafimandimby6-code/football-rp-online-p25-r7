@@ -72,3 +72,13 @@ test("D1 account routes fail closed when persistent storage is missing", async (
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error, "D1_BINDING_MISSING");
 });
+
+test("offline review API requires the configured admin bearer token", async () => {
+ const path="/internal/offline-match-submissions";
+ const denied=await worker.fetch(request(path,{method:"GET",headers:{authorization:"Bearer wrong-token"}}),{P27_ADMIN_TOKEN:"a".repeat(40)});
+ assert.equal(denied.status,401);
+ assert.equal((await denied.json()).error,"ADMIN_UNAUTHORIZED");
+ const allowed=await worker.fetch(request(path,{method:"GET",headers:{authorization:"Bearer "+"a".repeat(40)}}),{P27_ADMIN_TOKEN:"a".repeat(40)});
+ assert.equal(allowed.status,503);
+ assert.equal((await allowed.json()).error,"D1_BINDING_MISSING");
+});
