@@ -46,7 +46,17 @@ Les choix personnalisés valides d'un humain ont toujours priorité sur les vale
 
 Le rendu doit être semi-réaliste à réaliste, avec une qualité ajustable selon le téléphone.
 
-## 5. Créateur de footballeur
+## 5. Piste de remplacement du modèle provisoire
+
+Le modèle actuel `Superhero_Male_FullBody.gltf` n'est pas homologué comme modèle final : son atlas de matériau unique mélange des zones corporelles et ne permet pas une personnalisation propre de la peau et de la tenue. Le moteur ne doit donc jamais teinter cet atlas entier avec la couleur du club. Les matériaux sont désormais clonés par instance afin d'éviter qu'un joueur recolore un autre joueur.
+
+Candidat de recherche prioritaire : **Ara 3D Gen / MakeHuman CC0** (https://github.com/TuriaArt/3d-gen-TU). Sa documentation annonce des personnages humains réalistes, 935 morph targets, 20 textures de peau photographiques, cheveux/barbes, vêtements, export GLB PBR et un squelette jeu 65 os à noms Mixamo. Le générateur est annoncé MIT et les données MakeHuman CC0 ; les ressources source demandent environ 420 Mo au premier setup et les assets générés environ 85 Mo. Ce candidat est prometteur, mais **pas encore intégré ni homologué**.
+
+Protocole obligatoire avant adoption : générer un footballeur masculin adulte en niveau Low (5–10k triangles) et Medium (30–40k), vérifier les textures PBR dans Three.js, les proportions et visages, comparer le squelette de 65 os au rig actuel, créer une table de retargeting vers les clips UAL1, tester coiffures/maillots/teints, puis mesurer mémoire et FPS sur Android 4 Go. Ne pas importer les 420 Mo de données de génération dans le jeu final : seuls les GLB optimisés validés doivent être livrés. Prévoir une version LOD pour les joueurs éloignés et une qualité supérieure pour le joueur contrôlé.
+
+Autres points à vérifier avant intégration : licence de chaque export, poids compressé, transparence des cheveux, draw calls, skinning, normal maps et stabilité du chargement. Aucun modèle ne devient le modèle officiel avant aperçu visuel et test réel sur appareil.
+
+## 6. Créateur de footballeur
 
 ### Visage
 Forme du visage, mâchoire, menton, nez, oreilles, yeux, sourcils, teint, détails de peau, coiffures, longueur, texture, couleur, barbe et moustache.
@@ -62,44 +72,46 @@ Aperçu 3D rotatif à 360°, zoom visage, vue en pied, mise à jour immédiate d
 
 Le schéma d'apparence doit évoluer sans casser les anciens profils : migration rétrocompatible et valeurs par défaut sûres.
 
-## 6. Portraits photographiques
+## 7. Portraits photographiques
 
 Le portrait est une ressource distincte du modèle 3D : cadrage sportif cohérent, image nette, éclairage naturel, apparence photographique et correspondance avec le footballeur 3D. Ne pas étirer une image 2D sur la tête du modèle. Respecter les droits d'utilisation des images.
 
 La fonctionnalité d'avatar photo du joueur humain reste liée à la décision déjà prise : déblocage après 20 matchs terminés, sous réserve de validation technique et de protection des données.
 
-## 7. Animations et locomotion
+## 8. Animations et locomotion
 
 Priorités : idle, marche, course, sprint, freinage, démarrage, pivots, changements de direction, réception, contrôle, passe, tir, centre, tête, tacle, saut, duel, chute, relevé et célébration.
 
 Critères : inertie, appuis crédibles, pieds ancrés autant que possible, transitions sans coupure, gestes adaptés à la vitesse, au poste et au pied dominant. Les commandes DLS doivent rester réactives.
 
-## 8. Physique et interactions
+## 9. Physique et interactions
 
 Ballon avec roulement, rebond, friction et trajectoires cohérents. Contrôle variable selon vitesse, posture, pied et pression. Contacts corps-corps et corps-ballon sans traversée visible. Protection de balle, duels aériens, fatigue progressive. Pas de téléportation ni d'immobilisation artificielle lors des collisions.
 
-## 9. Intelligence collective RP
+## 10. Intelligence collective RP
 
 Les joueurs humains et les joueurs du système partagent les règles spatiales : respect du poste, appels, démarquages, couverture, soutien, orientation avant réception, réaction aux pertes de balle et transitions. Les gardiens disposent d'un placement, d'une anticipation, de plongeons et de prises de balle crédibles. Le joueur humain garde le contrôle exclusif de son footballeur.
 
-## 10. Stade et retransmission
+## 11. Stade et retransmission
 
 Pelouse lisible, éclairage et ombres cohérents, public réactif, caméra TV 2.5D fluide, ralentis brefs sur les buts et actions exceptionnelles, interface sobre et aucune musique de fond.
 
-## 11. Performance Android
+## 12. Performance Android
 
 LOD par distance, textures compressées, nombre de matériaux/draw calls maîtrisé, ombres et post-traitement ajustables, animations et collisions mesurées, chargement asynchrone, libération des ressources et profils graphiques optimisé/équilibré/élevé. La fréquence d'images stable prime sur les effets visuels.
 
-## 12. Ordre de réalisation
+## 13. Ordre de réalisation
 
 - **P0 — couverture universelle :** vérifier tous les constructeurs et toutes les sources de joueurs (système existant, génération future, humains, transferts et prêts) ; garantir un identifiant visuel persistant.
+- **P0 — matériaux :** isoler les matériaux par instance ; ne jamais recolorer un atlas peau/corps entier pour simuler un maillot.
+- **P0 — modèle :** évaluer Ara 3D Gen/MakeHuman comme candidat, sans adoption avant tests Three.js, rig et Android.
 - **P0 — personnage :** inspecter et valider/remplacer le modèle provisoire ; vérifier squelette, proportions, matériaux et textures ; fiabiliser chargement et fallback.
 - **P0 — personnalisation :** étendre le profil d'apparence, aperçu visage/corps/tenue, sauvegarde et migration rétrocompatible.
 - **P0 — match :** locomotion, transitions, première touche, conduite, frappes, ballon et contacts.
 - **P1 — football :** gardiens, duels, animations contextuelles et intelligence collective.
 - **P2 — immersion :** stade, foule, éclairage, ralentis et optimisation finale.
 
-## 13. Critères d'acceptation
+## 14. Critères d'acceptation
 
 Un lot n'est validé que si le personnage n'est ni cartoon ni pixelisé, reste proportionné, si portrait et modèle correspondent, si la personnalisation est sauvegardée et restaurée, si les anciens profils et tous les types de joueurs (système et humains) restent compatibles, si les animations préservent le contrôle tactile, si aucun défaut critique de collision n'est introduit et si les tests automatisés ainsi qu'un test visuel sur appareil sont réalisés.
 
