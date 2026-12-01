@@ -121,3 +121,15 @@ Ce document fixe la cible de conception ; il ne prétend pas que les fonctions n
 ## 15. Robustesse de l'aperçu morphologique
 
 L'application d'une forme d'yeux doit toujours repartir de l'échelle GLTF d'origine. Les rafraîchissements de l'aperçu, le chargement du profil et les changements successifs d'apparence ne doivent pas cumuler les transformations et déformer progressivement le visage. Le test automatisé vérifie que la transformation est idempotente.
+
+
+## 16. Audit technique du modèle actuellement embarqué
+
+Inspection du GLTF `Superhero_Male_FullBody.gltf` et des accessoires capillaires :
+
+- Le modèle de base expose un rig de 65 os, dont `Head` ; la barbe et la coiffure `Hair_SimpleParted` utilisent les mêmes noms d'os et le même nombre de joints. Cela confirme une compatibilité structurelle de rig pour ces accessoires, pas une validation visuelle ou d'animation.
+- Le modèle de base possède trois matériaux (`MI_Hair_1`, `MI_Eyes`, `MI_Superhero_Male`). L'atlas `MI_Superhero_Male` regroupe le corps : aucun matériau indépendant clairement nommé peau, maillot, short ou pantalon n'est présent.
+- Les primitives du modèle ne déclarent aucun morph target. Les choix de forme du visage et de morphologie ne peuvent donc pas être considérés comme une personnalisation morphologique réelle sur ce GLTF.
+- Le test `tests/p27-player-asset-compatibility.test.mjs` vérifie ces propriétés et rend visible toute modification future de l'asset. Il sert de garde-fou jusqu'à l'approbation d'un modèle de remplacement.
+
+Conséquence : ne pas présenter le modèle actuel comme réaliste ni annoncer que toutes les options du créateur modifient réellement ce personnage. L'intégration finale exige des matériaux PBR séparés, des morph targets faciaux/corporels ou une méthode équivalente validée, un rig retargetable et une vérification visuelle sur Android.
