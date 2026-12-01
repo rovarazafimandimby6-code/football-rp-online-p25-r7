@@ -1,0 +1,55 @@
+# P27 — Liaison des résultats hors ligne à la CUP OF CHAMPION
+
+## Décision d'architecture
+
+**Aucun résultat COC hors ligne ne doit modifier le classement officiel sur la seule base d'un `fixtureId` envoyé par le navigateur.** La file locale et les preuves D1 sont contrôlées par le client ; elles ne constituent pas une autorité sportive.
+
+Le raccordement doit conserver la règle produit :
+- un match avec exactement un participant humain peut être joué hors ligne ; les autres joueurs sont des joueurs du système ;
+- à partir de deux participants humains dans le même match, Internet est obligatoire ;
+- cette règle dépend des participants réels du match, pas du type de club.
+
+## État vérifié dans le dépôt
+
+- `src/offline-match-outbox.js` conserve actuellement `matchId`, le résultat personnel et des statistiques individuelles. Il ne conserve ni identifiant de fixture officielle, ni score collectif domicile/extérieur, ni identité des deux clubs.
+- `src/online-account-client.js` envoie ces éléments à `POST /api/offline-match-submissions`.
+- `src/cloudflare/offline-match-submission-repository.js` enregistre une preuve D1 en `pending_review`. L'acceptation promeut actuellement la preuve vers la carrière individuelle via `D1PlayerCareerRepository`.
+- `server/competition-store.js` possède séparément les fixtures officielles et la méthode `recordFixtureResult`, qui exige notamment un identifiant de salle et applique les règles de résultat de la compétition.
+- `server/index.js` utilise le store JSON de compétition ; le Worker Cloudflare utilise D1. Aucun dépôt D1 de compétition ni pont transactionnel entre ces deux autorités n'est présent dans cette version.
+
+Conséquence : ajouter simplement `fixtureId` au payload de la file locale serait insuffisant et permettrait au client de tenter d'associer une preuve à une rencontre qu'il ne contrôle pas.
+
+## Architecture cible avant activation
+
+1. **Affectation officielle préalable.** Le serveur de compétition attribue au joueur une fixture éligible et émet un identifiant d'affectation opaque, à usage unique, lié côté serveur au joueur, à la fixture, aux deux clubs, à la saison et à une date d'expiration.
+2. **Contrôle de l'éligibilité hors ligne.** L'affectation est créée uniquement si le match est officiellement prévu, si le joueur est autorisé à représenter l'un des deux clubs et si le serveur confirme qu'un seul humain participera. Aucun second participant humain ne peut rejoindre cette affectation hors ligne.
+3. **Preuve minimale du résultat.** Le client conserve l'identifiant d'affectation, l'identifiant local de match et le rapport de score complet. Les noms de clubs ou le résultat individuel ne servent jamais à déterminer l'affiche officielle.
+4. **Validation serveur.** À la reconnexion, le serveur vérifie l'affectation, son propriétaire, son expiration, l'état encore ouvert de la fixture, la participation humaine unique, l'identité des clubs et l'absence de rejeu. Une affectation ne peut être consommée qu'une fois.
+5. **Autorité sportive unique.** Le résultat accepté est appliqué à la fixture par une seule autorité transactionnelle. Le classement, les qualifications et le tableau éliminatoire sont recalculés par le moteur officiel, jamais par le navigateur.
+6. **Idempotence et reprise.** Une répétition du même envoi retourne le résultat déjà enregistré. Une affectation consommée, expirée, annulée ou déjà clôturée ne peut pas déplacer une autre fixture.
+7. **Revue des preuves.** Les preuves suspectes ou incomplètes restent en attente de revue et ne changent aucun classement officiel.
+
+## Choix technique à trancher par l'implémentation
+
+Le Worker D1 et le store JSON Node de compétition sont deux systèmes distincts. Avant d'ouvrir les endpoints de résultat, il faut choisir et tester une seule stratégie d'autorité :
+- migrer l'état des compétitions et le calcul officiel vers D1, afin que l'affectation, la consommation de preuve et la mise à jour du classement puissent être coordonnées côté serveur ; ou
+- faire du serveur Node de compétition l'autorité pour les fixtures et fournir au Worker une intégration serveur-à-serveur authentifiée, avec idempotence et reprise explicites.
+
+Il ne faut pas maintenir deux copies modifiables du classement officiel ni accepter une synchronisation navigateur-vers-serveur comme preuve suffisante.
+
+## Tests de sécurité et de cohérence requis
+
+- un joueur ne peut pas soumettre une affectation appartenant à un autre joueur ;
+- un identifiant de fixture inventé ou une affectation expirée est refusé ;
+- une fixture déjà terminée ou reportée ne peut pas être consommée ;
+- deux humains dans le même match rendent l'affectation hors ligne invalide ;
+- une deuxième soumission identique est idempotente ;
+- deux soumissions concurrentes ne peuvent pas enregistrer deux scores ;
+- un rejet de revue ne change ni le classement COC ni le tableau ;
+- un résultat de groupe ne peut contenir ni prolongation ni tirs au but ;
+- un résultat éliminatoire nul au terme du temps réglementaire doit respecter la chaîne prolongation puis tirs au but ;
+- le résultat accepté met à jour exactement une fixture, ses classements et, si nécessaire, le tour suivant.
+
+## Statut
+
+Cette étape documente le contrat de sécurité et le choix d'architecture nécessaire. **Le raccordement fonctionnel n'est pas activé** : la file locale, l'API D1 et le store de compétition ne partagent pas encore une autorité de fixture. Les classements COC ne doivent donc pas être présentés comme synchronisés par les matchs COC hors ligne.
