@@ -37,3 +37,15 @@ test('P27 salon : les joueurs du système reçoivent une apparence stable issue 
     assert.ok(['oval','round','angular','long','square'].includes(player.appearance.faceShape));
   }
 });
+
+
+test('P27 salon : un nouvel humain sans ID de carrière reçoit une apparence distincte et stable dans son match', () => {
+  const manager = new RoomManager();
+  const room = manager.create();
+  const first = manager.join(room.id, { displayName: 'Humain A', preferredTeam: 'blue' });
+  const second = manager.join(room.id, { displayName: 'Humain B', preferredTeam: 'red' });
+  const firstPlayer = manager.get(room.id).players.find(player => player.id === first.playerId);
+  const secondPlayer = manager.get(room.id).players.find(player => player.id === second.playerId);
+  assert.ok(firstPlayer.appearance && secondPlayer.appearance);
+  assert.notDeepEqual(firstPlayer.appearance, secondPlayer.appearance);
+});
