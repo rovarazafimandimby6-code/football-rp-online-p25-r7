@@ -702,7 +702,8 @@ export class Player {
         : 0.5,
       diveDir: this.diveDir,
       preferredFoot: this.preferredFoot,
-      phase: this.dribblePhase
+      phase: this.dribblePhase,
+      skillMoveId: this.skillMoveId
     });
   }
 }
