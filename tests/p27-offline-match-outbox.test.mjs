@@ -117,3 +117,20 @@ test('offline outbox rejects operation IDs that the server cannot accept', () =>
   }] }));
   assert.throws(() => new OfflineMatchOutbox({ storage }).pending(), /OUTBOX_CORRUPT/);
 });
+
+
+test('offline outbox strips client-supplied official fixture and club authority fields',()=>{
+ const queue=make();
+ queue.enqueue({playerId,accountId,match:match({
+  fixtureId:'forged-official-fixture',competitionId:'forged-coc',homeClubId:'forged-home',
+  awayClubId:'forged-away',officialScore:{home:99,away:0},humanParticipants:2
+ })});
+ const operation=queue.pending()[0];
+ assert.equal(operation.source,'offline-unverified');
+ assert.equal(Object.hasOwn(operation.match,'fixtureId'),false);
+ assert.equal(Object.hasOwn(operation.match,'competitionId'),false);
+ assert.equal(Object.hasOwn(operation.match,'homeClubId'),false);
+ assert.equal(Object.hasOwn(operation.match,'awayClubId'),false);
+ assert.equal(Object.hasOwn(operation.match,'officialScore'),false);
+ assert.equal(Object.hasOwn(operation.match,'humanParticipants'),false);
+});
