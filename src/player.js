@@ -191,7 +191,7 @@ export function createPlayerVisual({ team, isGK, number, playerId, appearance = 
   jaw.scale.set(0.92 * faceScale[0], 0.66 * faceScale[1], 0.9 * faceScale[2]);
   head.castShadow = true;
 
-  const hairStyle = ['short', 'curly', 'shaved'].includes(appearance?.hairStyle) ? appearance.hairStyle : 'short';
+  const hairStyle = ['short', 'curly', 'shaved', 'fade', 'afro', 'long', 'buns'].includes(appearance?.hairStyle) ? appearance.hairStyle : 'short';
   const hair = new THREE.Mesh(
     new THREE.SphereGeometry(0.19, 28, 18, 0, Math.PI * 2, 0, hairStyle === 'shaved' ? Math.PI * 0.34 : hairStyle === 'fade' ? Math.PI * 0.43 : Math.PI * 0.58),
     matHair
@@ -247,6 +247,27 @@ export function createPlayerVisual({ team, isGK, number, playerId, appearance = 
     top.scale.set(1.1, 0.58, 0.92); top.position.set(0, 0.205, -0.005); headGroup.add(top);
   } else if (appearance?.hairStyle === 'shaved') {
     // La calotte courte ci-dessus représente la coupe rasée.
+  } else if (appearance?.hairStyle === 'long') {
+    const backHair = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), matHair);
+    backHair.scale.set(0.95, 1.35, 0.82);
+    backHair.position.set(0, 0.005, -0.105);
+    headGroup.add(backHair);
+    for (const side of [-1, 1]) {
+      const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.19, 4, 8), matHair);
+      lock.position.set(side * 0.14, -0.015, -0.005);
+      lock.rotation.z = side * -0.08;
+      headGroup.add(lock);
+    }
+  } else if (appearance?.hairStyle === 'buns') {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 9), matHair);
+    cap.scale.set(1.08, 0.62, 0.95);
+    cap.position.set(0, 0.19, -0.015);
+    headGroup.add(cap);
+    for (const side of [-1, 1]) {
+      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), matHair);
+      bun.position.set(side * 0.105, 0.19, -0.09);
+      headGroup.add(bun);
+    }
   } else if (appearance?.hairStyle === 'short') {
     const shortTop = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 7), matHair);
     shortTop.scale.set(1.1, 0.55, 0.9);
