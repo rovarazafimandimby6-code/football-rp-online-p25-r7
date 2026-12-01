@@ -495,7 +495,7 @@ export class JsonCompetitionStore {
       if (JSON.stringify(record.trophies) !== JSON.stringify(expected.trophies))
         return fail('historical-trophy-provenance-mismatch', { clubId:record.clubId });
     }
-    return { ok:true, clubs:records.length, completedSeasons:completedSeasonIds.size };
+    return { ok:true, clubs:records.length, completedSeasons:this.state.seasons.filter(season=>season.status==='completed').length };
   }
   competitionHistoricalRecords() {
     const records = [];
