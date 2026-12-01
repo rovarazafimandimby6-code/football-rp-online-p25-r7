@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolvePlayerAppearance, resolveStablePlayerId, PLAYER_APPEARANCE_OPTIONS } from '../src/player-appearance.js';
 import { validateProfile } from '../src/player-profile.js';
+import { gaitProfile } from '../src/animation-tuning.js';
 import { setKitMaterials, cloneHairMaterials, disposePlayerVisualResources, configurePlayerMeshPerformance } from '../src/player-materials.js';
 
 test('all match players receive a stable visual identity based on persistent player ID', () => {
@@ -201,4 +202,33 @@ test('player mesh rendering keeps body shadows but avoids accessory and receive-
   assert.equal(staticDetail.castShadow, false);
   assert.equal(staticDetail.receiveShadow, false);
   assert.equal(staticDetail.frustumCulled, true);
+});
+
+
+test('football gait distinguishes sprinting, braking, backpedaling and lateral movement', () => {
+  const sprint = gaitProfile(8, 1, 0.2, 3, 0.4, 7.8);
+  assert.equal(sprint.running, true);
+  assert.ok(sprint.footLift > 0.2);
+  const braking = gaitProfile(5, 0.9, 0, -10, 0, 5);
+  assert.ok(braking.braking > 0.8);
+  assert.ok(braking.accelerationLean < 0);
+  const backpedal = gaitProfile(3, 1, 0, 0, 0, -2.2);
+  assert.equal(backpedal.backpedaling, true);
+  assert.equal(backpedal.running, false);
+  assert.ok(backpedal.bodyLean < 0);
+  const lateral = gaitProfile(3, 1, 2.8, 0, 2, 0.4);
+  assert.equal(lateral.sideStepping, true);
+  assert.ok(Math.abs(lateral.counterRotation) <= 0.16);
+  assert.ok(Math.abs(lateral.lateralLean) <= 0.22);
+});
+
+test('gait profile remains finite and bounded at extreme inputs', () => {
+  for (const values of [[0, 0, 0, 0, 0, 0], [99, 0, 99, 99, 99, -99], [-4, 2, -40, -40, -40, 40]]) {
+    const profile = gaitProfile(...values);
+    for (const value of Object.values(profile)) {
+      if (typeof value === 'number') assert.ok(Number.isFinite(value));
+    }
+    assert.ok(profile.strideRate >= 0 && profile.strideRate <= 18);
+    assert.ok(Math.abs(profile.counterRotation) <= 0.16);
+  }
 });
