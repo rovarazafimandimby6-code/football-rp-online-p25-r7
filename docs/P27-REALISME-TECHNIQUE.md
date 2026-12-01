@@ -59,7 +59,7 @@ Autres points à vérifier avant intégration : licence de chaque export, poids 
 ## 6. Créateur de footballeur
 
 ### Visage
-Forme du visage, mâchoire, menton, nez, oreilles, yeux, sourcils, teint, détails de peau, coiffures, longueur, texture, couleur, barbe et moustache.
+Forme du visage, mâchoire, menton, nez, oreilles, yeux, sourcils, teint, détails de peau, coiffures, longueur, texture, couleur, barbe et moustache. La palette de cheveux enregistrée comprend désormais noir, brun, auburn, blond et gris, en plus de la teinte foncée par défaut. La couleur est appliquée à un matériau de cheveux isolé ; elle ne doit jamais recolorer la peau ni l'atlas du corps.
 
 ### Morphologie
 Taille, corpulence, largeur des épaules, volume du torse et proportions des membres, dans des plages anatomiquement crédibles. La morphologie reste cosmétique et ne donne aucun bonus artificiel.
