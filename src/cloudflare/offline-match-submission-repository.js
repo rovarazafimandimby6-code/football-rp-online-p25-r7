@@ -1,0 +1,22 @@
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i, PLAYER=/^FRP-[0-9]{6}$/;
+const clean=(v,n)=>typeof v==="string"?v.replace(/[<>\\u0000-\\u001f\\u007f]/g,"").trim().slice(0,n):"";
+const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000):0;
+export class D1OfflineMatchSubmissionRepository {
+ constructor(db,{now=()=>Date.now()}={}){if(!db||typeof db.prepare!=="function")throw Error("D1_DATABASE_BINDING_REQUIRED");this.db=db;this.now=now;}
+ normalize(accountId,playerId,input={}){
+ if(!UUID.test(accountId||"")||!PLAYER.test(playerId||""))throw Error("INVALID_OFFLINE_SUBMISSION_IDENTITY");
+ if(!input||typeof input!=="object"||Array.isArray(input)||typeof input.operationId!=="string"||input.operationId.length<16||input.operationId.length>128||typeof input.matchId!=="string"||!input.matchId.trim()||input.matchId.length>64||!["win","draw","loss"].includes(input.result))throw Error("INVALID_OFFLINE_SUBMISSION");
+ const stats={};for(const k of ["goals","assists","shots","passes","completedPasses","tackles","interceptions","saves"])stats[k]=count(input.stats?.[k]);stats.completedPasses=Math.min(stats.completedPasses,stats.passes);
+ return {operationId:input.operationId,matchId:input.matchId.trim(),source:"offline-unverified",result:input.result,finalizedAt:Number.isSafeInteger(input.finalizedAt)&&input.finalizedAt>=0?input.finalizedAt:null,teamName:clean(input.teamName,48),opponent:clean(input.opponent,48),role:["GK","DEF","MID","FWD"].includes(input.role)?input.role:"MID",minutesPlayedMs:Math.min(600000,count(input.minutesPlayedMs)),rating:Number.isFinite(input.rating)?Math.round(Math.max(1,Math.min(10,input.rating))*10)/10:null,cleanSheet:input.cleanSheet===true,stats};
+ }
+ async submit(accountId,playerId,input){
+ const ev=this.normalize(accountId,playerId,input),ident=await this.db.prepare("SELECT 1 AS valid FROM p27_player_identities WHERE account_id = ? AND player_id = ?").bind(accountId,playerId).first();
+ if(!ident)throw Error("PLAYER_IDENTITY_MISMATCH");
+ const ins=await this.db.prepare("INSERT INTO p27_offline_match_submissions(account_id,player_id,operation_id,match_id,submitted_at,review_status,evidence_json) VALUES(?,?,?,?,?,'pending_review',?) ON CONFLICT DO NOTHING").bind(accountId,playerId,ev.operationId,ev.matchId,this.now(),JSON.stringify(ev)).run();
+ if(Number(ins?.meta?.changes)===1)return {acceptedForReview:true,duplicate:false,status:"pending_review"};
+ const prior=await this.db.prepare("SELECT player_id,match_id,review_status FROM p27_offline_match_submissions WHERE account_id=? AND operation_id=?").bind(accountId,ev.operationId).first();
+ if(prior&&prior.player_id===playerId&&prior.match_id===ev.matchId)return {acceptedForReview:true,duplicate:true,status:prior.review_status};
+ const same=await this.db.prepare("SELECT account_id FROM p27_offline_match_submissions WHERE player_id=? AND match_id=?").bind(playerId,ev.matchId).first();
+ if(same&&same.account_id!==accountId)throw Error("OFFLINE_SUBMISSION_IDENTITY_CONFLICT");throw Error("OFFLINE_SUBMISSION_DUPLICATE_CONFLICT");
+ }
+}
