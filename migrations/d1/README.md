@@ -9,7 +9,7 @@ SQL migrations are applied in CI against Wrangler's local SQLite-backed D1 emula
 - `0003_google_oidc_session_binding.sql`: binds an in-flight Google account-link operation to the initiating P27 session using its SHA-256 token hash.
 - `0004_player_profiles.sql`: versioned player profile snapshots.
 - `0005_player_progression.sql`: persistent player attributes and progression spending.
-- `0006_player_career.sql`: append-only finalized-match history, private and public aggregate totals, indexes and atomic aggregate-maintenance triggers.
+- `0006_player_career.sql`: append-only finalized-match history, private and public aggregate totals, indexes and atomic aggregate-maintenance triggers.\n- `0007_offline_match_review.sql`: authenticated offline result evidence, idempotency keys and review status; does not affect official totals.
 
 ## Career write boundary
 
@@ -17,7 +17,7 @@ The Worker exposes authenticated private career reads at `GET /api/career` and p
 
 `D1PlayerCareerRepository.recordFinalizedMatch()` is an internal trusted-authority operation. It validates the account/player identity pair and inserts each match idempotently. The repository and schema are a persistence foundation only: the current Node `RoomManager` finalizer has not yet been connected to a Cloudflare Durable Object match authority or to this D1 write operation. Consequently, live online match results are not yet automatically persisted into Cloudflare career history.
 
-## Rules
+## Offline evidence boundary\n\n`POST /api/offline-match-submissions` requires the account session and matching D1 player identity. It stores sanitized, idempotent evidence with `pending_review`; this intake is not proof of match authenticity and does not modify canonical career rows, rankings, rewards, or totals. Automatic adjudication and approved-result promotion are not implemented.\n\n## Rules
 
 - Add forward-only, versioned SQL files. Do not edit a migration after it has been applied to a shared or production database.
 - Preserve unique constraints and foreign keys; test duplicate identities, duplicate match IDs and deletion behavior.
