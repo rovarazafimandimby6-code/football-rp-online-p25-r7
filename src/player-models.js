@@ -17,7 +17,7 @@ function loadAnimations() {
   return animationPromise;
 }
 function loadHair(style) {
-  const files = { buzzed: 'Hair_Buzzed', short: 'Hair_SimpleParted', long: 'Hair_Long', buns: 'Hair_Buns' };
+  const files = { buzzed: 'Hair_Buzzed', shaved: 'Hair_Buzzed', fade: 'Hair_Buzzed', short: 'Hair_SimpleParted', curly: 'Hair_SimpleParted', afro: 'Hair_Buns', long: 'Hair_Long', buns: 'Hair_Buns' };
   const file = files[style];
   if (!file) return Promise.resolve(null);
   if (!hairPromises.has(file)) hairPromises.set(file, loader.loadAsync(`${BASE_URL}hairstyles/${file}.gltf`));
@@ -78,7 +78,7 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     model.scale.setScalar(scale);
     model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
 
-    const hairStyle = ({ shaved: 'buzzed', fade: 'buzzed', short: 'short', curly: 'short', long: 'long' })[appearance?.hairStyle] || 'short';
+    const hairStyle = ({ shaved: 'buzzed', fade: 'buzzed', short: 'short', curly: 'short', afro: 'buns', buns: 'buns', long: 'long' })[appearance?.hairStyle] || 'short';
     const hair = await loadHair(hairStyle).catch(() => null);
     attachHair(model, hair);
 
