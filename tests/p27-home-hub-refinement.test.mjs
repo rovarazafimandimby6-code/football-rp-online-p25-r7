@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+
+test('P27 home hub: all eight primary destinations are present and actionable', () => {
+  for (const key of ['online-menu', 'choose-match', 'player', 'competitions', 'mercato', 'rankings', 'clubs', 'results']) {
+    assert.ok(main.includes(key), `destination manquante: ${key}`);
+  }
+  assert.match(main, /home-hub-grid/);
+  assert.match(main, /data-hub-stars/);
+  assert.match(main, /data-hub-coins/);
+});
+
+test('P27 home hub: landscape grid stays three columns and three rows', () => {
+  assert.match(css, /@media \(orientation: landscape\)[\s\S]*?\.home-hub-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /grid-template-rows:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /\.menu-sidebar\s*\{\s*display:\s*none\s*!important/);
+});
+
+test('P27 home hub: menu remains readable with touch targets and keyboard focus', () => {
+  assert.match(css, /#main-menu \.hub-settings\s*\{\s*min-width:\s*40px;\s*min-height:\s*40px/);
+  assert.match(css, /\.hub-tile:focus-visible/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(main, /Progression \\d étoiles sur 5/);
+});
+
+test('P27 install: web manifest launches fullscreen in landscape', () => {
+  assert.match(html, /rel="manifest" href="manifest\.webmanifest"/);
+  assert.equal(manifest.display, 'fullscreen');
+  assert.equal(manifest.orientation, 'landscape');
+  assert.equal(manifest.start_url, './');
+});
