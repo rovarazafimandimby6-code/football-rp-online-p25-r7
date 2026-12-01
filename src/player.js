@@ -441,6 +441,7 @@ export class Player {
     this.pos = { x: homePos.x, y: 0, z: homePos.z };
     this.vel = { x: 0, z: 0 };
     this.facing = team === 'blue' ? Math.PI / 2 : -Math.PI / 2;
+    this.previousFacing = this.facing;
 
     this.stamina = 1.0;
     this.decisionTimer = Math.random() * 0.25;
@@ -489,6 +490,9 @@ export class Player {
     v.root.position.set(this.pos.x, 0, this.pos.z);
     // Rotation amortie : évite les changements d'orientation instantanés.
     const angleDelta = Math.atan2(Math.sin(this.facing - v.root.rotation.y), Math.cos(this.facing - v.root.rotation.y));
+    const facingDelta = Math.atan2(Math.sin(this.facing - this.previousFacing), Math.cos(this.facing - this.previousFacing));
+    const turnRate = dt > 0.001 ? THREE.MathUtils.clamp(facingDelta / dt, -8, 8) : 0;
+    this.previousFacing = this.facing;
     v.root.rotation.y += angleDelta * (1 - Math.exp(-12 * Math.min(dt, 0.05)));
     v.ring.visible = this.isControlled;
 
@@ -534,8 +538,10 @@ export class Player {
       v.rightArm.shoulder.rotation.z = -0.14;
       v.headGroup.rotation.z = Math.sin(now * 0.0013 + this.number) * 0.025;
     } else if (state === 'walk' || state === 'run') {
-      const turnRate = dt > 0.001 ? THREE.MathUtils.clamp(angleDelta / dt, -8, 8) : 0;
-      const gait = gaitProfile(speed, this.stamina, this.vel.x, acceleration, turnRate);
+      // Décompose la vitesse dans le repère du footballeur : avant/arrière et latéral.
+      const forwardSpeed = this.vel.x * Math.sin(this.facing) + this.vel.z * Math.cos(this.facing);
+      const lateralSpeed = this.vel.x * Math.cos(this.facing) - this.vel.z * Math.sin(this.facing);
+      const gait = gaitProfile(speed, this.stamina, lateralSpeed, acceleration, turnRate, forwardSpeed);
       const isRun = gait.running;
       this.stridePhase += dt * gait.strideRate;
       const amp = gait.strideAmplitude;
@@ -544,14 +550,22 @@ export class Player {
 
       v.body.position.y = 0.92 + Math.abs(c) * (isRun ? 0.08 : 0.03);
       v.body.rotation.x = gait.bodyLean + gait.accelerationLean;
+      v.body.rotation.y = gait.counterRotation;
       // Inclinaison latérale discrète selon le déplacement, sans ajouter de géométrie.
       const lateral = gait.lateralLean;
       v.body.rotation.z = -lateral - gait.turnLean;
 
       v.leftLeg.hip.rotation.x = -s * amp;
       v.rightLeg.hip.rotation.x = s * amp;
-      v.leftLeg.knee.rotation.x = Math.max(0.05, s * amp * 1.05);
-      v.rightLeg.knee.rotation.x = Math.max(0.05, -s * amp * 1.05);
+      const leftSwing = Math.max(0, s);
+      const rightSwing = Math.max(0, -s);
+      v.leftLeg.knee.rotation.x = Math.max(0.05, leftSwing * (amp * 1.05 + gait.footLift));
+      v.rightLeg.knee.rotation.x = Math.max(0.05, rightSwing * (amp * 1.05 + gait.footLift));
+      // Les jambes se replient davantage en marche arrière et restent plus compactes en pas chassés.
+      if (gait.backpedaling) {
+        v.leftLeg.hip.rotation.x *= -0.72;
+        v.rightLeg.hip.rotation.x *= -0.72;
+      }
 
       v.leftArm.shoulder.rotation.x = s * amp * gait.armDrive;
       v.rightArm.shoulder.rotation.x = -s * amp * gait.armDrive;
@@ -560,7 +574,7 @@ export class Player {
       v.leftArm.elbow.rotation.x = isRun ? -0.95 : -0.45;
       v.rightArm.elbow.rotation.x = isRun ? -0.95 : -0.45;
       v.headGroup.rotation.x = isRun ? 0.035 : 0;
-      v.headGroup.rotation.y = THREE.MathUtils.clamp(-this.vel.x * 0.006, -0.07, 0.07);
+      v.headGroup.rotation.y = THREE.MathUtils.clamp(-turnRate * gait.headStability - lateralSpeed * 0.004, -0.09, 0.09);
     } else if (['pass', 'shoot', 'corner', 'goalkick'].includes(state)) {
       const isShot = state === 'shoot';
       const isCorner = state === 'corner';
