@@ -138,3 +138,8 @@ Conséquence : ne pas présenter le modèle actuel comme réaliste ni annoncer q
 ## 17. Fiabilité du chargement asynchrone des personnages
 
 Les promesses de chargement du modèle de base, des animations, de la barbe et des coiffures sont désormais invalidées après un échec réseau/lecture. Une tentative ultérieure peut donc relancer le chargement au lieu de réutiliser éternellement une promesse rejetée. Le montage vérifie aussi si l'instance du joueur a été supprimée pendant le chargement des accessoires ; dans ce cas, le GLTF tardif n'est pas attaché à la scène et ses ressources géométriques/matérielles sont libérées. Les tests vérifient la présence de ces protections. Ce correctif améliore la robustesse du modèle provisoire, sans changer son statut visuel ni prétendre résoudre ses limites de réalisme.
+
+
+## 18. Propriété des ressources et transition de rendu
+
+La suppression d'une instance de joueur ne doit pas libérer les géométries GLTF partagées par le cache, car d'autres clones peuvent encore les utiliser. Les matériaux clonés par instance sont libérés, tandis que seules les géométries explicitement créées pour les accessoires (cheveux/barbe) sont détruites. Le test de régression vérifie cette séparation. Lors du montage, le modèle GLTF reste masqué jusqu'à la première mise à jour d'animation : le corps de secours reste visible pendant cette transition, ce qui évite le chevauchement des deux représentations sur une frame.
