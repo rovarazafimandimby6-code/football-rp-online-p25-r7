@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { KIT_PALETTES } from './player-profile.js';
 import { mountHumanoidPlayer } from './player-models.js';
 import { resolveGroundShadow } from './player-shadow.js';
-import { resolvePlayerAppearance } from './player-appearance.js';
+import { resolvePlayerAppearance, resolveStablePlayerId } from './player-appearance.js';
 
 /**
  * Fabrique de personnage humanoïde articulé 3D (prête pour remplacement GLB/GLTF futur).
@@ -403,9 +403,7 @@ export class Player {
   constructor({ id, team, number, name, role, specialty = 'balanced', slotIndex, homePos, appearance = null, attributes = null, preferredFoot = null }) {
     // Every footballer needs a stable visual identity, including legacy/system players
     // whose older roster records may not yet carry a persistent ID.
-    const stablePlayerId = typeof id === 'string' && id.trim()
-      ? id.trim()
-      : `legacy-${String(team || 'unknown')}-${String(role || 'player')}-${Number.isInteger(number) ? number : 0}-${Number.isInteger(slotIndex) ? slotIndex : 0}`;
+    const stablePlayerId = resolveStablePlayerId({ playerId: id, team, role, number, slotIndex });
     this.id = stablePlayerId;
     this.team = team;
     this.number = number;
