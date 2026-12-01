@@ -67,7 +67,14 @@ test("admin acceptance promotes only reviewed evidence through the trusted caree
  const db=fakeDb(),repo=new D1OfflineMatchSubmissionRepository(db,{now:()=>456});
  await repo.submit(account,player,sample);
  let calls=0;
- const career={recordFinalizedMatch:async(a,p,m)=>{calls++;assert.equal(a,account);assert.equal(p,player);assert.equal(m.matchId,sample.matchId);}};
+ const career={recordFinalizedMatch:async(a,p,m)=>{
+  calls++;assert.equal(a,account);assert.equal(p,player);
+  assert.deepEqual(m,{
+   matchId:sample.matchId,result:"win",finalizedAt:null,name:"",teamName:"",opponent:"",
+   role:"MID",minutesPlayedMs:0,rating:8.3,cleanSheet:false,
+   stats:{goals:2,assists:0,shots:0,passes:5,completedPasses:5,tackles:0,interceptions:0,saves:0},
+  });
+ }};
  assert.deepEqual(await repo.review(sample.operationId,"accept","manually checked",career),{reviewed:true,duplicate:false,status:"accepted"});
  assert.equal(calls,1);assert.equal(db.rows.get(sample.operationId).review_status,"accepted");
  assert.deepEqual(await repo.review(sample.operationId,"accept","",career),{reviewed:true,duplicate:true,status:"accepted"});
