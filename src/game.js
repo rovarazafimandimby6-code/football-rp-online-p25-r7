@@ -729,11 +729,11 @@ export class Game {
     const dx = target.pos.x - player.pos.x;
     const dz = target.pos.z - player.pos.z;
     const d = Math.hypot(dx, dz) || 1;
-    player.facing = Math.atan2(dx, dz);
-    // Pression courte et contrôlée : rapproche l'avatar sans voler le contrôle.
+    player.facing = Math.atan2(diveDx, diveDz);
+    player.diveDir = Math.sign(diveDz) || Math.sign(ballDz) || 1;
     if (d > 1.45) {
-      player.vel.x = (dx / d) * 7.2;
-      player.vel.z = (dz / d) * 7.2;
+    player.vel.x = diveDx * 8.5 * reach;
+    player.vel.z = diveDz * 8.5 * reach;
       player.actionCooldown = 0.24;
       player.triggerAnim('run', 0.28);
     } else {
@@ -744,8 +744,15 @@ export class Game {
 
   tryGoalkeeperDive(player) {
     if (!player || player.role !== 'GK' || player.actionCooldown > 0) return false;
-    const dx = this.ball.pos.x - player.pos.x;
-    const dz = this.ball.pos.z - player.pos.z;
+    const ballDx = this.ball.pos.x - player.pos.x;
+    const ballDz = this.ball.pos.z - player.pos.z;
+    const ballDistance = Math.hypot(ballDx, ballDz);
+    const manualDive = this.controls.getMoveVector();
+    const manualMagnitude = Math.hypot(manualDive.x, manualDive.z);
+    const useManualDive = manualMagnitude > 0.18;
+    const diveDx = useManualDive ? manualDive.x / manualMagnitude : ballDx / Math.max(1, ballDistance);
+    const diveDz = useManualDive ? manualDive.z / manualMagnitude : ballDz / Math.max(1, ballDistance);
+    const distance = ballDistance
     const distance = Math.hypot(dx, dz);
     if (distance > 9 || this.ball.owner?.team === player.team) return false;
     player.facing = Math.atan2(dx, dz);
@@ -758,8 +765,10 @@ export class Game {
     const ballSpeed = Math.hypot(this.ball.vel.x, this.ball.vel.y, this.ball.vel.z);
     const saveReach = goalkeeperSaveReach(distance, player, ballSpeed);
     const approaching = (this.ball.vel.x * dx + this.ball.vel.z * dz) < 0;
-    if (distance < saveReach && this.ball.vel.y < 5.5 && (approaching || ballSpeed < 2.2)) {
-      this.ball.owner = player;
+    const ballDirectionX = ballDx / Math.max(1, ballDistance);
+    const ballDirectionZ = ballDz / Math.max(1, ballDistance);
+    const diveAlignment = Math.max(0, diveDx * ballDirectionX + diveDz * ballDirectionZ);
+    if (distance < saveReach * Math.max(0.12, diveAlignment) && diveAlignment > 0.28 && this.ball.vel.y < 5.5 && (approaching || ballSpeed < 2.2)) {
       this.ball.lastTouchTeam = player.team;
       this.ball.lastTouchPlayer = player;
       this.ball.vel.x = 0; this.ball.vel.y = 0; this.ball.vel.z = 0;
