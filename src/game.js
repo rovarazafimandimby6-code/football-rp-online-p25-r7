@@ -723,22 +723,19 @@ export class Game {
     const carrier = this.ball.owner;
     const target = carrier && carrier.team !== player.team
       ? carrier
-      : this.players.filter((p) => p.team !== player.team && p.role !== 'GK')
+      : this.players.filter(p => p.team !== player.team && p.role !== 'GK')
           .sort((a, b) => Math.hypot(a.pos.x - this.ball.pos.x, a.pos.z - this.ball.pos.z) - Math.hypot(b.pos.x - this.ball.pos.x, b.pos.z - this.ball.pos.z))[0];
     if (!target) return false;
     const dx = target.pos.x - player.pos.x;
     const dz = target.pos.z - player.pos.z;
     const d = Math.hypot(dx, dz) || 1;
-    player.facing = Math.atan2(diveDx, diveDz);
-    player.diveDir = Math.sign(diveDz) || Math.sign(ballDz) || 1;
+    player.facing = Math.atan2(dx, dz);
     if (d > 1.45) {
-    player.vel.x = diveDx * 8.5 * reach;
-    player.vel.z = diveDz * 8.5 * reach;
+      player.vel.x = (dx / d) * 7.2;
+      player.vel.z = (dz / d) * 7.2;
       player.actionCooldown = 0.24;
       player.triggerAnim('run', 0.28);
-    } else {
-      this.tryTackle(player);
-    }
+    } else this.tryTackle(player);
     return true;
   }
 
@@ -746,29 +743,27 @@ export class Game {
     if (!player || player.role !== 'GK' || player.actionCooldown > 0) return false;
     const ballDx = this.ball.pos.x - player.pos.x;
     const ballDz = this.ball.pos.z - player.pos.z;
-    const ballDistance = Math.hypot(ballDx, ballDz);
-    const manualDive = this.controls.getMoveVector();
-    const manualMagnitude = Math.hypot(manualDive.x, manualDive.z);
-    const useManualDive = manualMagnitude > 0.18;
-    const diveDx = useManualDive ? manualDive.x / manualMagnitude : ballDx / Math.max(1, ballDistance);
-    const diveDz = useManualDive ? manualDive.z / manualMagnitude : ballDz / Math.max(1, ballDistance);
-    const distance = ballDistance
-    const distance = Math.hypot(dx, dz);
+    const distance = Math.hypot(ballDx, ballDz);
     if (distance > 9 || this.ball.owner?.team === player.team) return false;
-    player.facing = Math.atan2(dx, dz);
-    player.diveDir = Math.sign(dz) || 1;
+    const manual = this.controls.getMoveVector();
+    const magnitude = Math.hypot(manual.x, manual.z);
+    const diveDx = magnitude > 0.18 ? manual.x / magnitude : ballDx / Math.max(1, distance);
+    const diveDz = magnitude > 0.18 ? manual.z / magnitude : ballDz / Math.max(1, distance);
+    player.facing = Math.atan2(diveDx, diveDz);
+    player.diveDir = Math.sign(diveDz) || Math.sign(ballDz) || 1;
     player.triggerAnim('dive', 0.58, player.diveDir);
     player.actionCooldown = 0.62;
     const reach = Math.min(1, 7 / Math.max(1, distance));
-    player.vel.x = (dx / Math.max(1, distance)) * 8.5 * reach;
-    player.vel.z = (dz / Math.max(1, distance)) * 8.5 * reach;
+    player.vel.x = diveDx * 8.5 * reach;
+    player.vel.z = diveDz * 8.5 * reach;
     const ballSpeed = Math.hypot(this.ball.vel.x, this.ball.vel.y, this.ball.vel.z);
     const saveReach = goalkeeperSaveReach(distance, player, ballSpeed);
-    const approaching = (this.ball.vel.x * dx + this.ball.vel.z * dz) < 0;
-    const ballDirectionX = ballDx / Math.max(1, ballDistance);
-    const ballDirectionZ = ballDz / Math.max(1, ballDistance);
-    const diveAlignment = Math.max(0, diveDx * ballDirectionX + diveDz * ballDirectionZ);
-    if (distance < saveReach * Math.max(0.12, diveAlignment) && diveAlignment > 0.28 && this.ball.vel.y < 5.5 && (approaching || ballSpeed < 2.2)) {
+    const approaching = (this.ball.vel.x * ballDx + this.ball.vel.z * ballDz) < 0;
+    const ballDirectionX = ballDx / Math.max(1, distance);
+    const ballDirectionZ = ballDz / Math.max(1, distance);
+    const alignment = Math.max(0, diveDx * ballDirectionX + diveDz * ballDirectionZ);
+    if (distance < saveReach * Math.max(0.12, alignment) && alignment > 0.28 && this.ball.vel.y < 5.5 && (approaching || ballSpeed < 2.2)) {
+      this.ball.owner = player;
       this.ball.lastTouchTeam = player.team;
       this.ball.lastTouchPlayer = player;
       this.ball.vel.x = 0; this.ball.vel.y = 0; this.ball.vel.z = 0;
