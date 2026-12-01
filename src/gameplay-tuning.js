@@ -149,3 +149,28 @@ export function spinAcceleration(velocity, spin) {
   const magnitude = Math.min(4.2, speed * 0.16) * s;
   return { x: (vz / (speed || 1)) * magnitude, z: (-vx / (speed || 1)) * magnitude };
 }
+
+
+/**
+ * Contextual close-control response against nearby opponents.
+ * pressure is 0..1; pressureSide is the opponent's lateral position in the
+ * carrier's local frame (-1 left, +1 right). It affects ball placement only.
+ */
+export function dribbleControlProfile(player, speed = 0, pressure = 0, pressureSide = 0, sprinting = false) {
+  const control = attr(player, 'control');
+  const safeSpeed = clamp(speed, 0, 12);
+  const threat = clamp(pressure, 0, 1);
+  const side = clamp(pressureSide, -1, 1);
+  const skill = control / 100;
+  const leadScale = clamp(
+    1 + safeSpeed * 0.006 + threat * (0.12 - skill * 0.2) + (sprinting ? 0.035 : 0),
+    0.86, 1.22
+  );
+  const touchRateScale = clamp(
+    1.04 + skill * 0.12 - threat * (0.22 + (1 - skill) * 0.18) - (sprinting ? 0.12 : 0),
+    0.62, 1.16
+  );
+  // Écarte légèrement le ballon du défenseur, sans le téléporter ni garantir sa protection.
+  const shieldOffset = -Math.sign(side) * threat * (0.025 + skill * 0.065);
+  return { leadScale, touchRateScale, shieldOffset, pressure: threat };
+}
