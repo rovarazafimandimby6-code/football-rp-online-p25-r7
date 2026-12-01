@@ -24,18 +24,23 @@ function loadHair(style) {
   return hairPromises.get(file);
 }
 
-function setKitMaterials(model, team, isGK, appearance) {
+export function setKitMaterials(model, team, isGK, appearance) {
   const palette = appearance?.kitColors;
   const primary = palette?.primary || (team === 'blue' ? '#2676f2' : '#e03d35');
   const secondary = palette?.secondary || (team === 'blue' ? '#123269' : '#1b1d24');
   const accent = palette?.accent || '#f4f7fb';
   model.traverse((object) => {
     if (!object.isMesh || !object.material) return;
-    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    // SkeletonUtils.clone can retain shared material references. Clone per mesh so
+    // one club/player can never recolor another player's skin or kit.
+    const sourceMaterials = Array.isArray(object.material) ? object.material : [object.material];
+    const materials = sourceMaterials.map(material => material?.clone ? material.clone() : material);
+    object.material = Array.isArray(object.material) ? materials : materials[0];
     for (const material of materials) {
-      const name = (material.name || '').toLowerCase();
-      // Preserve skin, eyes and hair textures; recolor only garment-like materials.
-      if (/shirt|jersey|cloth|body|suit|superhero/.test(name) && !/skin|hair|eye/.test(name)) {
+      const name = (material?.name || '').toLowerCase();
+      // Only explicitly named football garments may receive club colours.
+      // Never tint generic body/superhero materials: their atlas includes skin.
+      if (/shirt|jersey|cloth|uniform|kit/.test(name) && !/skin|hair|eye/.test(name)) {
         material.color?.set(isGK ? accent : primary);
         if (material.roughness !== undefined) material.roughness = 0.82;
       } else if (/short|pant|trouser/.test(name)) material.color?.set(secondary);
@@ -66,7 +71,7 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     const [base, animationSource] = await Promise.all([loadBase(), loadAnimations()]);
     if (!root?.parent && root?.userData?.disposed) return null;
     const model = cloneSkeleton(base.scene);
-    model.name = 'P25_Male_Humanoid';
+    model.name = 'P27_Provisional_Male_Humanoid';
     model.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
     setKitMaterials(model, team, isGK, appearance);
 
