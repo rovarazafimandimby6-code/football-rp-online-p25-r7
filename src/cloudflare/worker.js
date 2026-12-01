@@ -124,7 +124,8 @@ function adminTokenMatches(provided, configured) {
   for (let i = 0; i < left.length; i++) difference |= left[i] ^ right[i];
   return difference === 0;
 }
-\nfunction errorResponse(error) {
+
+function errorResponse(error) {
   const code = String(error?.message || "INTERNAL_ERROR");
   const status =
     code === "INVALID_LOCAL_PROFILE_KEY" ||
