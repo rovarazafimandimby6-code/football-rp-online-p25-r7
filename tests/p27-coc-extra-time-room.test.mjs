@@ -103,3 +103,42 @@ test('P27 COC : le vainqueur aux tirs au but reçoit une victoire dans le résul
   assert.equal(store.getFixture(fixture.id).status,'completed');
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
+
+
+test('P27 COC : une séance à égalité ne clôture pas la fixture et reste réessayable',()=>{
+ const directory=mkdtempSync(path.join(os.tmpdir(),'fpro-coc-invalid-pens-'));
+ try{
+  const store=new JsonCompetitionStore(directory,{seasonId:'coc-invalid-pens-test',now:()=>15000});
+  const cup=store.activeSeason.competitions.find(item=>item.type==='cup');
+  for(const [index,fixture] of cup.fixtures.filter(item=>item.stage==='group').entries())
+   store.recordFixtureResult(fixture.id,{roomId:`group-${index}`,homeGoals:1,awayGoals:0,finalizedAt:15100+index});
+  const fixture=store.activeSeason.competitions.find(item=>item.type==='cup').fixtures.find(item=>item.stage==='knockout'&&item.round===1);
+  const manager=new RoomManager({competitionStore:store,now:()=>16000});
+  const created=manager.create({blueClubId:fixture.homeClubId,redClubId:fixture.awayClubId,competitionFixtureId:fixture.id});
+  const room=manager.rooms.get(created.id);
+  room.phase='fulltime';room.elapsedMs=320000;room.score={blue:2,red:2};
+  room.events=[
+   {type:'goal',team:'blue',period:1},{type:'goal',team:'red',period:1},
+   {type:'goal',team:'blue',period:3},{type:'goal',team:'red',period:3}
+  ];
+  room.penaltyShootoutResult={blue:5,red:5};
+  assert.throws(()=>manager.finalizeResult(room),/coc-penalty-shootout-required/);
+  assert.equal(room.result,null);
+  assert.equal(store.getFixture(fixture.id).status,'scheduled');
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test('P27 match : un score de tirs au but ne peut pas décider un match sans fixture COC',()=>{
+ const directory=mkdtempSync(path.join(os.tmpdir(),'fpro-non-coc-pens-'));
+ try{
+  const store=new JsonCompetitionStore(directory,{seasonId:'non-coc-pens-test',now:()=>17000});
+  const manager=new RoomManager({competitionStore:store,now:()=>18000});
+  const created=manager.create({});
+  const room=manager.rooms.get(created.id);
+  room.phase='fulltime';room.elapsedMs=240000;room.score={blue:1,red:1};
+  room.penaltyShootoutResult={blue:5,red:4};
+  const result=manager.finalizeResult(room);
+  assert.equal(result.outcome,'draw');
+  assert.equal(Object.hasOwn(result,'penaltyShootout'),false);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
