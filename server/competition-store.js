@@ -442,7 +442,10 @@ export class JsonCompetitionStore {
     if (!Array.isArray(records) || records.length !== this.clubs.size)
       return fail('historical-record-count-mismatch', { expected:this.clubs.size, actual:records?.length ?? null });
     const ids = new Set();
-    const completedSeasonIds = new Set(this.state.seasons.filter(season => season.status === 'completed').map(season => season.id));
+    const completedCompetitions = new Map();
+    for(const season of this.state.seasons)for(const competition of season.competitions||[])
+      if(competition.status==='completed'&&competition.championClubId)
+        completedCompetitions.set(`${season.id}|${competition.id}`,competition.championClubId);
     for (const record of records) {
       if (!record?.clubId || ids.has(record.clubId) || !this.clubs.has(record.clubId))
         return fail('historical-club-identity-invalid', { clubId:record?.clubId || null });
@@ -462,8 +465,9 @@ export class JsonCompetitionStore {
       if (!Array.isArray(record.trophies) || record.trophies.length !== record.leagueTitles + record.cupTitles)
         return fail('historical-trophy-count-invalid', { clubId:record.clubId });
       for (const trophy of record.trophies) {
-        if (trophy.clubId !== record.clubId || !completedSeasonIds.has(trophy.seasonId))
-          return fail('historical-trophy-reference-invalid', { clubId:record.clubId, seasonId:trophy.seasonId || null });
+        if (trophy.clubId !== record.clubId ||
+            completedCompetitions.get(`${trophy.seasonId}|${trophy.competitionId}`) !== record.clubId)
+          return fail('historical-trophy-reference-invalid', { clubId:record.clubId, seasonId:trophy.seasonId || null, competitionId:trophy.competitionId || null });
       }
       if (record.seasonIds.some(id => !this.state.seasons.some(season => season.id === id)))
         return fail('historical-season-reference-invalid', { clubId:record.clubId });
