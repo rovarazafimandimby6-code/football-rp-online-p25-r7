@@ -34,3 +34,13 @@ test('provisional player asset limitations remain explicit until a realistic rep
   assert.ok(materialNames.includes('MI_Superhero_Male'), 'keep the known combined body atlas identified');
   assert.ok((base.nodes || []).some(node => node.name === 'Head'), 'head bone must remain available for compatible accessories');
 });
+
+test('humanoid asset loader can retry transient failures and cancels disposed instances', async () => {
+  const source = await readFile(new URL('../src/player-models.js', import.meta.url), 'utf8');
+  assert.match(source, /basePromise = null/);
+  assert.match(source, /animationPromise = null/);
+  assert.match(source, /beardPromise = null/);
+  assert.match(source, /hairPromises\.delete\(file\)/);
+  assert.ok((source.match(/root\?\.userData\?\.disposed/g) || []).length >= 2,
+    'disposed player roots must be checked before and after asynchronous accessory loading');
+});
