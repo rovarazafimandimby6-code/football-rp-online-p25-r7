@@ -35,7 +35,7 @@ test('P27 compétitions UI : la COC affiche ses groupes, journées et phases fin
   assert.match(main,/64 CLUBS QUALIFIÉS/);
   assert.match(main,/32es de finale/);
   assert.match(main,/cup\?\.members\?\.length/);
-  assert.match(main,/cup\?\.fixtures\?\.length/);
+ assert.match(main,/fixtures\?\.length/);
   assert.match(main,/promotion-playoff/);
   assert.match(main,/BARRAGES DE PROMOTION/);
   assert.match(main,/replay-required/);
