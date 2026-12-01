@@ -6,6 +6,7 @@ import { validateRotation } from '../src/rotation-rules.js';
 import { buildMatchPerformance } from './player-rating.js';
 import { createPeriodStoppageLedger, recordPeriodStoppage, getPeriodStoppage, closePeriodStoppage } from './match-clock.js';
 import { chooseSystemReplacement, reconnectDeadline, DEFAULT_RECONNECT_WINDOW_MS } from '../src/match-connectivity.js';
+import { createPenaltyShootout, getPenaltyShootoutTurn, getPenaltyControlForPlayer, resolvePenaltyAttempt, getPenaltyShootoutScore, evaluatePenaltyKick } from '../src/penalty-shootout.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -120,7 +121,7 @@ export class RoomManager {
   }
 
   persistRooms(rooms) {
-    const active = rooms.filter(room => ['lobby', 'playing', 'halftime'].includes(room.phase));
+    const active = rooms.filter(room => ['lobby', 'playing', 'halftime', 'penalty-shootout'].includes(room.phase));
     if (!active.length) return { saved: 0, failed: [] };
     if (!this.roomStore) return { saved: active.length, failed: [] };
     try {
@@ -227,7 +228,7 @@ export class RoomManager {
       startedAt: null, elapsedMs: 0, sequence: 0, players: new Map(),
       period: 1, halftimeUntil: null, halftimeDurationMs: 15_000, halftimeKind: null, halftimeReady: { blue: false, red: false }, stoppageLedger: createPeriodStoppageLedger(), goalPauseStartedAt: null, goalPauseMs: 0, stoppageMs: 0, stoppageRestart: null, kickoffTeam: null, firstKickoffTeam: null, kickoffPlayerId: null, kickoffPending: false, kickoffUntil: 0, kickoffDeadline: 0, kickoffDelayMs: this.kickoffDelayMs, nextKickoffTeam: null, lastTickAt: this.now(), attackDirection: { blue: 1, red: -1 },
       teams: { blue: blueClub, red: redClub },
-      nextEventId: 1, result: null, rotationRequests: [], pendingReplayOpportunity: null, periodEndPendingSince: null, score: { blue: 0, red: 0 }, ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0, ownerId: null, lastTouchTeam: null }, events: [],
+      nextEventId: 1, result: null, rotationRequests: [], pendingReplayOpportunity: null, periodEndPendingSince: null, penaltyShootout: null, penaltyActions: {}, score: { blue: 0, red: 0 }, ball: { x: 0, y: 0.36, z: 0, vx: 0, vy: 0, vz: 0, ownerId: null, lastTouchTeam: null }, events: [],
     };
     this.rooms.set(roomId, room);
     this.persistRoom(room);
@@ -703,6 +704,87 @@ export class RoomManager {
     return { signals };
   }
 
+  startPenaltyShootout(room) {
+    const fixture = room.competitionFixtureId ? this.competitionStore?.getFixture(room.competitionFixtureId) : null;
+    if (!fixture || fixture.stage !== 'knockout' || room.score.blue !== room.score.red || room.penaltyShootout) return false;
+    const eligible = team => [...room.players.values()].filter(p => p.team === team && p.isOnPitch !== false)
+      .sort((a,b) => (a.slot ?? 0) - (b.slot ?? 0)).slice(0,5);
+    const blue = eligible('blue'), red = eligible('red');
+    if (blue.length < 5 || red.length < 5) throw new Error('PENALTY_ROSTER_NOT_READY');
+    const humanKeeper = team => {
+      const p = [...room.players.values()].find(player => player.team === team && player.role === 'GK' && !player.isBot && player.connected && player.isOnPitch !== false);
+      return p?.id || null;
+    };
+    room.penaltyShootout = createPenaltyShootout({
+      blueKickers: blue.map(p => p.id), redKickers: red.map(p => p.id),
+      blueKeeperId: humanKeeper('blue'), redKeeperId: humanKeeper('red'),
+      firstTeam: room.firstKickoffTeam || 'blue',
+    });
+    room.penaltyActions = {};
+    room.phase = 'penalty-shootout';
+    room.goalPauseMs = 0; room.stoppageMs = 0; room.kickoffPending = false;
+    for (const p of room.players.values()) p.input = { x: 0, z: 0, sprint: false };
+    room.events.push({ type: 'penalty-shootout-start', at: room.elapsedMs, firstTeam: room.penaltyShootout.firstTeam });
+    room.updatedAt = this.now();
+    this.persistRoom(room);
+    return true;
+  }
+
+  submitPenaltyInput(roomId, token, payload = {}) {
+    const { room, player } = this.authenticate(roomId, token);
+    if (room.phase !== 'penalty-shootout' || !room.penaltyShootout) throw new Error('PENALTY_NOT_ACTIVE');
+    if (!player.connected || player.isBot || player.aiControlled) throw new Error('PENALTY_PLAYER_NOT_AVAILABLE');
+    const turn = getPenaltyShootoutTurn(room.penaltyShootout);
+    const control = getPenaltyControlForPlayer(room.penaltyShootout, player.id);
+    if (!turn || !['shooter','goalkeeper'].includes(control)) throw new Error('PENALTY_NOT_YOUR_TURN');
+    const kind = control === 'shooter' ? 'shot' : 'dive';
+    const point = payload[kind];
+    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y) ||
+        point.x < -1 || point.x > 1 || point.y < 0 || point.y > 1) throw new Error('PENALTY_INVALID_INPUT');
+    room.penaltyActions[player.id] = kind === 'shot'
+      ? { kind, x: point.x, y: point.y, power: Number.isFinite(point.power) ? clamp(point.power, .25, 1) : .7, at: this.now() }
+      : { kind, x: point.x, y: point.y, at: this.now() };
+    room.updatedAt = this.now();
+    return { accepted: true, control, state: this.publicState(room) };
+  }
+
+  processPenaltyShootout(room, now) {
+    const state = room.penaltyShootout;
+    if (!state || state.phase !== 'active') return;
+    const turn = getPenaltyShootoutTurn(state);
+    if (!turn) return;
+    const shooter = room.players.get(turn.shooterId);
+    const keeper = turn.goalkeeperId ? room.players.get(turn.goalkeeperId) : null;
+    const actions = room.penaltyActions || (room.penaltyActions = {});
+    if (!shooter || shooter.isBot || !shooter.connected || shooter.aiControlled) {
+      actions[turn.shooterId] ||= { kind: 'shot', x: (Math.random() * 1.4) - .7, y: .2 + Math.random() * .65, power: .55 + Math.random() * .4, at: now };
+    }
+    if (!keeper || keeper.isBot || !keeper.connected || keeper.aiControlled) {
+      const shot = actions[turn.shooterId];
+      actions[turn.goalkeeperId || '__system_keeper__'] ||= { kind: 'dive', x: shot ? Math.sign(shot.x) * .75 : (Math.random() < .5 ? -.7 : .7), y: shot?.y ?? .5, at: now };
+    }
+    const shotAction = actions[turn.shooterId];
+    const diveAction = actions[turn.goalkeeperId || '__system_keeper__'];
+    if (!shotAction || !diveAction) return;
+    const outcome = evaluatePenaltyKick({
+      shot: shotAction,
+      dive: diveAction,
+      shooterAttributes: shooter?.attributes || {},
+      goalkeeperAttributes: keeper?.attributes || {},
+    });
+    room.penaltyShootout = resolvePenaltyAttempt(state, { team: turn.team, scored: outcome.scored });
+    room.penaltyActions = {};
+    room.events.push({ type: 'penalty-attempt', team: turn.team, shooterId: turn.shooterId, goalkeeperId: turn.goalkeeperId, outcome: outcome.outcome, score: getPenaltyShootoutScore(room.penaltyShootout), at: room.elapsedMs });
+    if (room.penaltyShootout.phase === 'complete') {
+      const score = getPenaltyShootoutScore(room.penaltyShootout);
+      room.penaltyShootoutResult = { blue: score.blue, red: score.red };
+      room.phase = 'fulltime';
+      room.events.push({ type: 'penalty-shootout-complete', winner: room.penaltyShootout.winner, at: room.elapsedMs });
+      this.tryFinalizeResult(room);
+    }
+    room.updatedAt = now;
+  }
+
   submitInput(roomId, token, payload = {}) {
     const { room, player } = this.authenticate(roomId, token);
     if (room.phase !== 'playing') throw new Error('MATCH_NOT_PLAYING');
@@ -743,12 +825,18 @@ export class RoomManager {
     const now = this.now();
     const checkpointRooms = [];
     for (const [id, room] of this.rooms) {
-      const pendingOfficialResult = room.phase === 'fulltime' && !room.result;
-      const roomExpired = now - room.updatedAt > this.roomTtlMs && room.phase !== 'playing' && room.phase !== 'halftime' && !pendingOfficialResult;
-      const allPlayersExpired = !pendingOfficialResult && room.phase !== 'playing' && room.phase !== 'halftime' && room.players.size > 0 && [...room.players.values()].every(p => !p.connected && p.disconnectedAt && now - p.disconnectedAt > this.disconnectGraceMs);
+      const pendingOfficialResult = (room.phase === 'fulltime' || room.phase === 'penalty-shootout') && !room.result;
+      const roomExpired = now - room.updatedAt > this.roomTtlMs && room.phase !== 'playing' && room.phase !== 'halftime' && room.phase !== 'penalty-shootout' && !pendingOfficialResult;
+      const allPlayersExpired = !pendingOfficialResult && room.phase !== 'playing' && room.phase !== 'halftime' && room.phase !== 'penalty-shootout' && room.players.size > 0 && [...room.players.values()].every(p => !p.connected && p.disconnectedAt && now - p.disconnectedAt > this.disconnectGraceMs);
       if (roomExpired || allPlayersExpired) {
         this.rooms.delete(id); this.lastCheckpointAt.delete(id);
         if (this.roomStore) this.roomStore.delete(id);
+        continue;
+      }
+      if (room.phase === 'penalty-shootout') {
+        this.processPenaltyShootout(room, now);
+        room.sequence++;
+        if (now - (this.lastCheckpointAt.get(id) ?? 0) >= 1_000) checkpointRooms.push(room);
         continue;
       }
       if (room.phase === 'fulltime') {
@@ -905,6 +993,8 @@ export class RoomManager {
         room.events.push({ type: 'extra-time-half-time', at: room.elapsedMs });
         for (const player of room.players.values()) player.input = { x: 0, z: 0, sprint: false };
         resetRoomBall(room);
+      } else if (endReached && room.period === 4 && room.extraTimeEnabled && room.score.blue === room.score.red && this.startPenaltyShootout(room)) {
+        room.periodEndPendingSince = null;
       } else if (endReached && (room.period === 2 || room.period === 4)) {
         room.elapsedMs = periodEndMs;
         closePeriodStoppage(room.stoppageLedger || (room.stoppageLedger = createPeriodStoppageLedger()), room.period === 2 ? 'second-half' : 'extra-time-second');
@@ -1335,7 +1425,7 @@ export class RoomManager {
       phase: room.phase, period: room.period, kickoffTeam: room.kickoffTeam, kickoffPlayerId: room.kickoffPlayerId, kickoffPending: room.kickoffPending === true, kickoffRemainingMs: room.kickoffPending ? Math.max(0, room.kickoffUntil - this.now()) : 0, halftimeRemainingMs: room.phase === 'halftime' && room.halftimeUntil ? Math.max(0, room.halftimeUntil - this.now()) : 0, halftimeReady: { blue: room.halftimeReady?.blue === true, red: room.halftimeReady?.red === true }, stoppageTime: Object.fromEntries(['first-half','second-half','extra-time-first','extra-time-second'].map(periodId => [periodId, getPeriodStoppage(room.stoppageLedger || createPeriodStoppageLedger(), periodId)])), replay: room.replay ? { ...room.replay, frames: includeReplayFrames ? (room.replay.frames || []).map(frame => ({ ...frame, ball: { ...frame.ball }, players: (frame.players || []).map(player => ({ ...player })) })) : [] } : null, replayRemainingMs: room.replay?.status === 'playing' ? Math.max(0, room.replay.endsAt - this.now()) : 0, attackDirection: { ...room.attackDirection }, elapsedMs: room.elapsedMs, durationMs: room.durationMinutes * 60_000 + (room.extraTimeEnabled ? EXTRA_TIME_PERIOD_MS * 2 : 0), extraTimeEnabled: room.extraTimeEnabled === true, halftimeKind: room.halftimeKind || null, sequence: room.sequence,
       virtualClock: `${String(Math.floor((room.elapsedMs / (room.durationMinutes * 60_000)) * 5400 / 60)).padStart(2,'0')}:${String(Math.floor((room.elapsedMs / (room.durationMinutes * 60_000)) * 5400 % 60)).padStart(2,'0')}`,
       score: { ...room.score }, teams: cloneMatchTeams(room.teams), counts: this.teamCounts(room), rotationAvailable: room.phase === 'halftime' || (room.phase === 'playing' && (room.goalPauseMs > 0 || room.stoppageMs > 0)), stoppageRemainingMs: Math.max(0, room.stoppageMs || 0), stoppageRestart: room.stoppageRestart ? { ...room.stoppageRestart } : null,
-      players, rotationRequests: (room.rotationRequests || []).map(request => ({ ...request })), benchCounts: { blue: players.filter(p => p.team === 'blue' && p.isOnPitch === false).length, red: players.filter(p => p.team === 'red' && p.isOnPitch === false).length }, ball: { ...room.ball }, result: room.result, events: room.events.slice(-40), eventCursor: room.nextEventId - 1,
+      players, penaltyShootout: room.penaltyShootout ? { ...getPenaltyShootoutScore(room.penaltyShootout), turn: getPenaltyShootoutTurn(room.penaltyShootout), control: [...room.players.values()].filter(p => !p.isBot && p.connected).map(p => ({ playerId: p.id, control: getPenaltyControlForPlayer(room.penaltyShootout, p.id) })) } : null, rotationRequests: (room.rotationRequests || []).map(request => ({ ...request })), benchCounts: { blue: players.filter(p => p.team === 'blue' && p.isOnPitch === false).length, red: players.filter(p => p.team === 'red' && p.isOnPitch === false).length }, ball: { ...room.ball }, result: room.result, events: room.events.slice(-40), eventCursor: room.nextEventId - 1,
     };
   }
 }
