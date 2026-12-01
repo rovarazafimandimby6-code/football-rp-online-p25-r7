@@ -1,5 +1,7 @@
-import { firstTouchRetention, dribbleLead, dribbleTouchOffset, dribbleControlProfile, spinAcceleration } from './gameplay-tuning.js';
+import { firstTouchProfile, dribbleLead, dribbleTouchOffset, dribbleControlProfile, spinAcceleration } from './gameplay-tuning.js';
 import { PITCH } from './pitch.js';
+
+const clamp01 = (value) => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 
 export class PhysicsEngine {
   constructor() {
@@ -174,11 +176,45 @@ export class PhysicsEngine {
             ball.lastTouchPlayer = p;
             callbacks.onSave?.(p, { shotSpeed: speed, shooter: ball.lastShotPlayer, shotAt: ball.lastShotAt });
           } else {
-            // Contrôle du ballon
+            // Première touche contextuelle : orientation, pied de contact et pression adverse.
             const prevTeam = ball.lastTouchTeam;
+            let nearestOpponent = null;
+            let nearestDistance = 2.8;
+            for (const opponent of players || []) {
+              if (!opponent || opponent === p || opponent.team === p.team || opponent.isOnPitch === false) continue;
+              const ox = opponent.pos.x - p.pos.x;
+              const oz = opponent.pos.z - p.pos.z;
+              const distance = Math.hypot(ox, oz);
+              if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearestOpponent = { dx: ox, dz: oz, distance };
+              }
+            }
+            const receptionPressure = nearestOpponent
+              ? clamp01((2.8 - nearestOpponent.distance) / 2.0)
+              : 0;
+            const pressureSide = nearestOpponent
+              ? nearestOpponent.dx * Math.cos(p.facing) - nearestOpponent.dz * Math.sin(p.facing)
+              : 0;
+            const contactLateral = dx * Math.cos(p.facing) - dz * Math.sin(p.facing);
+            const contactFoot = contactLateral < 0 ? 'left' : 'right';
+            const touchProfile = firstTouchProfile(p, speed, approach, receptionPressure, pressureSide, contactFoot);
+            const facingX = Math.sin(p.facing);
+            const facingZ = Math.cos(p.facing);
+            const lateralX = Math.cos(p.facing);
+            const lateralZ = -Math.sin(p.facing);
+            // Mélange borné entre la trajectoire entrante et une sortie orientée vers le jeu.
+            const redirect = touchProfile.redirect;
+            const outletSpeed = speed * redirect;
+            ball.vel.x = (ball.vel.x * (1 - redirect) + facingX * outletSpeed
+              + lateralX * outletSpeed * touchProfile.lateralOutlet) * touchProfile.retention;
+            ball.vel.z = (ball.vel.z * (1 - redirect) + facingZ * outletSpeed
+              + lateralZ * outletSpeed * touchProfile.lateralOutlet) * touchProfile.retention;
+            ball.vel.y *= touchProfile.retention;
+            p.firstTouchPressure = touchProfile.pressure;
+            p.firstTouchFoot = contactFoot;
+            p.firstTouchWeakFoot = touchProfile.weakFoot;
             ball.owner = p;
-            // Amortir le ballon à la réception plutôt que conserver toute sa vitesse.
-            ball.vel.multiplyScalar(firstTouchRetention(p, speed, approach));
             ball.lastTouchTeam = p.team;
             ball.lastTouchPlayer = p;
             p.triggerAnim('control', 0.2);
