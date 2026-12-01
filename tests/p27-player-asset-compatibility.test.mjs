@@ -64,3 +64,17 @@ test('humanoid procedural animation covers throw-ins, set pieces and skill moves
   assert.match(source, /preferredFoot === 'left'/);
   assert.match(source, /action\.phase/);
 });
+
+
+test('skill animation receives the selected move and differentiates its four signatures', async () => {
+  const [models, player] = await Promise.all([
+    readFile(new URL('../src/player-models.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/player.js', import.meta.url), 'utf8')
+  ]);
+  assert.match(player, /skillMoveId: this\\.skillMoveId/);
+  for (const move of ['roulette', 'stepover', 'double-touch']) {
+    assert.ok(models.includes("moveId === '" + move + "'"), 'missing dedicated humanoid pose for ' + move);
+  }
+  assert.ok(models.includes("action.skillMoveId || 'body-feint'"), 'missing body-feint fallback pose');
+  assert.match(models, /Math\\.sin\\(progress \\* Math\\.PI \\* 2\\)/);
+});
