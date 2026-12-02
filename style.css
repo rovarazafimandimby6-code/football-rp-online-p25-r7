@@ -3343,3 +3343,50 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 #menu-content .training-submit{grid-column:1/-1;min-height:42px}
 @media(max-width:760px){#menu-content .game-training-controls{grid-template-columns:1fr 1fr}#menu-content .training-choice:first-child{grid-column:1/-1}#menu-content .training-method-pills{flex-direction:row}#menu-content .training-method-pills .training-pill{flex:1}}
 @media(max-width:420px){#menu-content .game-training-controls{grid-template-columns:1fr}#menu-content .training-choice:first-child{grid-column:auto}#menu-content .training-submit{grid-column:auto}}
+
+
+/* P27 PLAYER PROFILE — premium athlete identity and progression treatment. */
+#menu-content > .profile-layout{grid-template-columns:minmax(230px,.9fr) minmax(270px,1.1fr)!important;gap:12px!important;align-items:stretch!important}
+#menu-content .profile-layout .player-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto 1fr;gap:7px 10px!important;padding:12px!important;overflow:hidden!important}
+#menu-content .profile-layout .player-card .avatar-preview-stage{grid-column:1/-1!important;width:100%!important;height:clamp(115px,24dvh,190px)!important;min-height:105px!important;margin:0!important;border-radius:9px!important;background:radial-gradient(ellipse at 50% 80%,rgba(43,139,103,.34),transparent 62%),linear-gradient(145deg,#172b3c,#09131e)!important}
+#menu-content .profile-layout .player-card .eyebrow{grid-column:1/-1}
+#menu-content .profile-layout .player-card h2{margin:2px 0!important;font-size:clamp(18px,2.2vw,27px)!important;font-weight:950!important;letter-spacing:-.5px!important;overflow-wrap:anywhere}
+#menu-content .profile-layout .player-card>p{margin:0;color:#a9bac8;font-size:9px;font-weight:750}
+#menu-content .player-profile-rating{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;min-height:55px;padding:5px;border:1px solid rgba(232,198,111,.34);border-radius:8px;background:linear-gradient(145deg,rgba(232,198,111,.17),rgba(232,198,111,.035))}
+#menu-content .player-profile-rating b{color:#f3d47d;font-size:25px;line-height:1;font-weight:1000}
+#menu-content .player-profile-rating small{margin-top:3px;color:#cbb77d;font-size:7px;font-weight:950;letter-spacing:.1em}
+#menu-content .player-profile-rating span{margin-top:3px;color:#b9c5ce;font-size:7px;font-weight:850}
+#menu-content .player-xp-progress{grid-column:1/-1;display:flex;flex-direction:column;gap:5px;padding:7px 8px;border-radius:7px;background:rgba(255,255,255,.04)}
+#menu-content .player-xp-progress>div{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#aab9c6;font-size:8px;font-weight:850}
+#menu-content .player-xp-progress>div b{color:#e8cf87;font-size:8px}
+#menu-content .player-xp-progress>i{height:6px;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.1)}
+#menu-content .player-xp-progress>i em{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#39bd91,#f0d27b)}
+#menu-content .profile-layout .player-card .profile-meta{grid-column:1/-1;display:grid!important;grid-template-columns:1fr 1fr;gap:7px!important;margin:0!important}
+#menu-content .profile-layout .player-card .profile-meta>span{padding:7px 9px;border:1px solid rgba(255,255,255,.07);border-radius:7px;background:rgba(255,255,255,.035);font-size:14px}
+#menu-content .profile-layout .player-card .profile-meta small{display:block;margin-top:3px;color:#9eafbd;font-size:7px;font-weight:850;letter-spacing:.06em}
+#menu-content .player-attributes-panel{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:linear-gradient(145deg,rgba(24,39,54,.96),rgba(8,17,27,.98))}
+#menu-content .player-attributes-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.08)}
+#menu-content .player-attributes-heading>b{color:#f0d27b;font-size:9px;letter-spacing:.1em}
+#menu-content .player-attributes-panel .attribute-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;padding:0!important;border:0!important;background:transparent!important}
+#menu-content .player-attributes-panel .attribute-list>div{min-width:0;padding:8px!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:7px!important;background:rgba(255,255,255,.035)!important}
+#menu-content .player-attributes-panel .attribute-list>div>span{color:#c4d0da;font-size:9px;font-weight:800}
+#menu-content .player-attributes-panel .attribute-list>div>b{font-size:12px}
+#menu-content.has-player-tabs .game-screen-panel{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;scrollbar-width:thin!important;scrollbar-color:rgba(232,198,111,.35) transparent!important}
+#menu-content.has-player-tabs .game-screen-panel[data-player-panel="player"] .profile-layout{height:auto!important;min-height:100%!important}
+#menu-content.has-player-tabs .game-screen-panel[data-player-panel="appearance"] #profile-editor{height:auto!important;min-height:100%!important;overflow:visible!important}
+#menu-content.has-player-tabs .game-screen-panel[data-player-panel="training"] .training-panel{height:auto!important;min-height:100%!important;overflow:visible!important}
+#menu-content.has-player-tabs .game-screen-panel[data-player-panel="season"] .player-stats-panel{min-height:100%!important;overflow:visible!important}
+#menu-content.has-player-tabs .player-stats-panel .quick-card b{font-size:clamp(14px,2vw,22px)!important}
+#menu-content.has-player-tabs #profile-editor .editor-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+#menu-content.has-player-tabs #profile-editor .editor-grid input,
+#menu-content.has-player-tabs #profile-editor .editor-grid select{min-height:34px!important;height:34px!important;font-size:9px!important}
+#menu-content.has-player-tabs .training-panel .game-training-controls{grid-template-columns:1.2fr 1.35fr .9fr!important}
+@media(max-width:760px){
+ #menu-content > .profile-layout{grid-template-columns:1fr!important}
+ #menu-content .profile-layout .player-card .avatar-preview-stage{height:clamp(105px,20dvh,150px)!important}
+ #menu-content.has-player-tabs #profile-editor .editor-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #menu-content.has-player-tabs .training-panel .game-training-controls{grid-template-columns:1fr 1fr!important}
+}
+@media(max-width:420px){
+ #menu-content.has-player-tabs .training-panel .game-training-controls{grid-template-columns:1fr!important}
+}
