@@ -3183,3 +3183,109 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   #menu-content .game-player-library-toolbar{grid-template-columns:1fr!important}
   #menu-content .player-role-pills{justify-content:flex-start}
 }
+
+
+/* P27 global pre-match presentation pass: consistent football-game surfaces. */
+#menu-content .competition-panel,
+#menu-content .game-screen-panel,
+#menu-content .settings-card,
+#menu-content .career-entry-form,
+#menu-content .profile-editor,
+#menu-content .club-discovery,
+#menu-content .player-library{
+  border-color:rgba(198,216,232,.13)!important;
+}
+#menu-content .competition-panel,
+#menu-content .game-screen-panel{
+  background:linear-gradient(145deg,rgba(24,39,54,.96),rgba(8,17,27,.98))!important;
+  border-radius:12px!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035)!important;
+}
+#menu-content .panel-heading,
+#menu-content .competition-quick-header{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;flex-wrap:wrap!important;
+}
+#menu-content .panel-heading h2,
+#menu-content .competition-quick-header h2{
+  margin:2px 0!important;color:#f4f6f8!important;
+  font-size:clamp(15px,1.8vw,21px)!important;font-weight:950!important;
+}
+#menu-content .eyebrow{color:#e3bf69!important;letter-spacing:.1em!important}
+#menu-content .game-screen-tabs{
+  display:flex!important;gap:6px!important;flex:0 0 auto!important;
+  padding:4px!important;border:1px solid rgba(255,255,255,.09)!important;
+  border-radius:9px!important;background:rgba(4,11,18,.7)!important;
+}
+#menu-content .game-screen-tab{
+  min-height:35px!important;padding:0 15px!important;border:1px solid transparent!important;
+  border-radius:6px!important;background:transparent!important;color:#aebdca!important;
+  font-size:9px!important;font-weight:950!important;letter-spacing:.07em!important;
+}
+#menu-content .game-screen-tab.active{
+  color:#101923!important;background:linear-gradient(135deg,#f0d47e,#c69a45)!important;
+  border-color:#f0d47e!important;
+}
+#menu-content .competition-division-pills{
+  display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap;
+}
+#menu-content .competition-division-pill{
+  min-width:40px;min-height:34px;padding:0 10px;border:1px solid rgba(255,255,255,.14);
+  border-radius:6px;background:rgba(255,255,255,.055);color:#dce5ed;
+  font:900 9px/1 inherit;cursor:pointer;
+}
+#menu-content .competition-division-pill.active{
+  color:#111a22;background:linear-gradient(135deg,#f0d47e,#c69a45);
+  border-color:#f0d47e;
+}
+#menu-content .competition-quick-header>label{display:none!important}
+#menu-content .standings-table{
+  border-collapse:separate!important;border-spacing:0 3px!important;
+}
+#menu-content .standings-table thead th{
+  padding:7px 6px!important;color:#94a8b8!important;font-size:8px!important;
+  letter-spacing:.06em!important;border:0!important;
+}
+#menu-content .standings-table tbody tr{background:rgba(255,255,255,.035)!important}
+#menu-content .standings-table tbody td{
+  padding:7px 6px!important;border-top:1px solid rgba(255,255,255,.035)!important;
+  border-bottom:1px solid rgba(255,255,255,.035)!important;font-size:9px!important;
+}
+#menu-content .standings-table tbody tr:first-child td:first-child{
+  color:#f0cf79!important;font-weight:950!important;
+}
+#menu-content .fixture-row,
+#menu-content .results-list>*,
+#menu-content .history-list>*,
+#menu-content .offer-card{
+  border:1px solid rgba(255,255,255,.09)!important;border-radius:9px!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.018))!important;
+}
+#menu-content .settings-card{gap:9px!important}
+#menu-content .settings-card label,
+#menu-content .profile-editor label,
+#menu-content .career-form label{
+  color:#aebdca!important;font-size:8px!important;letter-spacing:.055em!important;
+}
+#menu-content .settings-card input,
+#menu-content .settings-card select,
+#menu-content .profile-editor input,
+#menu-content .profile-editor select,
+#menu-content .career-form input,
+#menu-content .career-form select{
+  min-height:37px!important;border-radius:7px!important;font-size:10px!important;
+}
+#menu-content .settings-card .primary-cta,
+#menu-content .profile-editor .primary-cta,
+#menu-content .career-form .primary-cta{min-height:40px!important}
+#menu-content button:focus-visible,
+#menu-content a:focus-visible,
+#menu-content input:focus-visible,
+#menu-content select:focus-visible{
+  outline:2px solid #f0d47e!important;outline-offset:2px!important;
+}
+@media (orientation:landscape) and (max-height:460px){
+  #menu-content .competition-panel,#menu-content .game-screen-panel{padding:9px!important}
+  #menu-content .game-screen-tab{min-height:30px!important}
+  #menu-content .competition-division-pill{min-height:29px!important}
+}
