@@ -220,3 +220,9 @@ test('P27 Lot66: shooting power remains capped', async () => {
 const { shootingPowerFactor } = await import('../src/gameplay-tuning.js');
 assert.ok(shootingPowerFactor({attributes:{shooting:99}}) <= 1.12);
 });
+
+
+test('P27 Lot67: passing power remains capped', async () => {
+const { passingPowerFactor } = await import('../src/gameplay-tuning.js');
+assert.ok(passingPowerFactor({attributes:{passing:99}}) <= 1.1);
+});
