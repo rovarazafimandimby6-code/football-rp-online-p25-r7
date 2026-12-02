@@ -311,3 +311,8 @@ assert.ok(roleTackleProbability('DEF',0.4)>roleTackleProbability('FWD',0.4));
 test('P27 Lot152: goalkeeper has conservative tackle probability',()=>{
 assert.ok(roleTackleProbability('GK',0.4)<roleTackleProbability('DEF',0.4));
 });
+
+
+test('P27 Lot153: tackle probability preserves zero baseline',()=>{
+assert.equal(roleTackleProbability('DEF',0),0);
+});
