@@ -143,3 +143,8 @@ const p={team:'blue',pos:{x:0,z:0}}; assert.equal(scorePassOption(p,p,[]),-Infin
 test('P27 Lot119: opponent cannot be selected as teammate',()=>{
 const a={team:'blue',pos:{x:0,z:0}},b={team:'red',pos:{x:5,z:0}}; assert.equal(scorePassOption(a,b,[]),-Infinity);
 });
+
+
+test('P27 Lot120: too-short pass is rejected',()=>{
+const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:1,z:0}}; assert.equal(scorePassOption(a,b,[]),-Infinity);
+});
