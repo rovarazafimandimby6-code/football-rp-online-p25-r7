@@ -416,3 +416,8 @@ const {staminaSpeedFactor}=await import('../src/stamina.js'); assert.equal(stami
 test('P27 Lot101: stamina speed factor has a playable floor',async()=>{
 const {staminaSpeedFactor}=await import('../src/stamina.js'); assert.ok(staminaSpeedFactor(0)>=0.72);
 });
+
+
+test('P27 Lot102: stamina speed factor increases with energy',async()=>{
+const {staminaSpeedFactor}=await import('../src/stamina.js'); assert.ok(staminaSpeedFactor(0.8)>staminaSpeedFactor(0.2));
+});
