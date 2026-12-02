@@ -3390,3 +3390,55 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 @media(max-width:420px){
  #menu-content.has-player-tabs .training-panel .game-training-controls{grid-template-columns:1fr!important}
 }
+
+
+/* P27 LOT 23 — studio joueur compact, priorité au personnage et aux choix visuels. */
+#menu-content .player-profile-modern { display:grid; grid-template-columns:minmax(210px,.9fr) minmax(260px,1.1fr); gap:12px; align-items:stretch; }
+#menu-content .player-identity-card { display:flex; flex-direction:column; justify-content:center; min-width:0; padding:16px; border:1px solid rgba(220,232,243,.13); border-radius:12px; background:linear-gradient(145deg,rgba(35,53,70,.95),rgba(12,23,35,.98)); }
+#menu-content .player-identity-card h2 { margin:7px 0 3px; font-size:clamp(19px,2.6vw,28px); line-height:1.05; }
+#menu-content .player-identity-card>p { margin:3px 0 12px; color:#b9c7d4; font-size:11px; }
+#menu-content .player-profile-level { align-self:flex-start; padding:6px 10px; border:1px solid rgba(228,195,111,.32); border-radius:6px; background:rgba(228,195,111,.1); color:#e8ca83; font-size:9px; font-weight:900; letter-spacing:.08em; }
+#menu-content .player-profile-level b { margin-left:5px; color:#fff; font-size:15px; }
+#menu-content .player-attributes-panel { min-width:0; padding:12px; border:1px solid rgba(220,232,243,.13); border-radius:12px; background:linear-gradient(145deg,rgba(25,39,53,.96),rgba(9,18,29,.98)); }
+#menu-content .player-attributes-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+#menu-content .player-attributes-panel .attribute-list { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:7px!important; }
+#menu-content .player-stats-panel { padding:12px!important; }
+#menu-content .player-stats-panel .panel-heading { margin-bottom:8px!important; }
+#menu-content .player-season-grid { display:grid!important; grid-template-columns:repeat(4,minmax(0,1fr))!important; gap:7px!important; }
+#menu-content .player-season-grid .quick-card { min-height:66px; padding:8px!important; }
+#menu-content .player-stats-panel .career-form { margin-top:9px!important; padding:9px!important; }
+#menu-content .player-stats-panel .history-list,#menu-content .player-stats-panel>.notice { display:none!important; }
+#menu-content .appearance-studio { padding:10px!important; }
+#menu-content .appearance-studio>h3 { margin:0 0 8px!important; font-size:13px; }
+#menu-content .appearance-studio-layout { display:grid; grid-template-columns:minmax(190px,.78fr) minmax(0,1.55fr); gap:12px; min-height:0; align-items:stretch; }
+#menu-content .appearance-preview-column { display:flex; flex-direction:column; min-width:0; gap:5px; }
+#menu-content .appearance-preview-column>span { color:#9eafbd; font-size:8px; font-weight:850; letter-spacing:.09em; text-align:center; }
+#menu-content .appearance-avatar-preview { height:clamp(190px,25vh,260px)!important; min-height:190px!important; border-radius:10px!important; border-color:rgba(216,230,240,.18)!important; background:radial-gradient(ellipse at 50% 25%,#344f69 0%,#1b2c40 55%,#101a29 100%)!important; }
+#menu-content .appearance-controls { display:flex; flex-direction:column; justify-content:center; min-width:0; }
+#menu-content .appearance-controls .editor-grid { display:grid!important; grid-template-columns:repeat(4,minmax(0,1fr))!important; gap:7px!important; }
+#menu-content .appearance-controls .editor-grid label { display:flex; flex-direction:column; gap:3px; min-width:0; color:#b8c7d6; font-size:8px; font-weight:850; letter-spacing:.04em; }
+#menu-content .appearance-controls .editor-grid input,#menu-content .appearance-controls .editor-grid select { width:100%; min-width:0; min-height:30px!important; height:30px; padding:4px 6px; font-size:10px; }
+#menu-content .appearance-save { align-self:flex-end; min-height:32px!important; margin-top:8px; padding:7px 18px!important; font-size:9px!important; }
+#menu-content .training-panel>p,#menu-content .training-panel>.notice { display:none!important; }
+#menu-content .training-panel { padding:12px!important; }
+#menu-content .training-panel>h3 { margin:0 0 8px!important; font-size:13px; }
+#menu-content .game-screen-panels { min-height:0; overflow:hidden; }
+#menu-content .game-screen-panel { overflow:hidden; padding-bottom:2px; }
+@media (orientation:landscape) and (max-height:480px) {
+  #menu-content.has-player-tabs { gap:5px!important; }
+  #menu-content .game-screen-tabs { padding:0 0 4px!important; }
+  #menu-content .game-screen-tab { min-height:29px!important; padding:5px 10px!important; }
+  #menu-content .appearance-studio { padding:7px!important; }
+  #menu-content .appearance-studio-layout { grid-template-columns:minmax(165px,.72fr) minmax(0,1.6fr); gap:8px; }
+  #menu-content .appearance-avatar-preview { height:clamp(165px,24vh,210px)!important; min-height:165px!important; }
+  #menu-content .appearance-controls .editor-grid { gap:5px!important; }
+  #menu-content .appearance-controls .editor-grid input,#menu-content .appearance-controls .editor-grid select { min-height:27px!important; height:27px; font-size:9px; }
+  #menu-content .player-season-grid .quick-card { min-height:54px; }
+}
+@media (max-width:640px) and (orientation:portrait) {
+  #menu-content .appearance-studio-layout { grid-template-columns:1fr; }
+  #menu-content .appearance-avatar-preview { height:220px!important; min-height:220px!important; }
+  #menu-content .appearance-controls .editor-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  #menu-content .player-profile-modern { grid-template-columns:1fr; }
+  #menu-content .player-season-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+}
