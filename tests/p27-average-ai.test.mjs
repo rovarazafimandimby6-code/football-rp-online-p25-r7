@@ -451,3 +451,8 @@ const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',preferredFoot:'left'}]
 test('P27 Lot180: roster has null preferred foot when unspecified',()=>{
 const r=createTeamRoster('blue'); assert.equal(r[0].preferredFoot,null);
 });
+
+
+test('P27 Lot181: roster prioritizes higher rated players within role',()=>{
+const r=createTeamRoster('blue','2-2',[{id:'low',role:'DEF',rating:50},{id:'high',role:'DEF',rating:90}]); assert.equal(r[1].id,'high');
+});
