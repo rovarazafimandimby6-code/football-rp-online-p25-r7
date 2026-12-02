@@ -226,3 +226,16 @@ Le calcul de réussite d'un tacle tient désormais compte de la force et de l'é
 ## 22. Fatigue et qualité de conduite sous pression — Lot57/Lot58
 
 La fatigue réelle du match (stamina normalisée 0–1) réduit progressivement la qualité de protection de balle : la fréquence de toucher est un peu moins favorable sous pression et l'écart de protection latéral diminue. L'effet est cumulatif avec la baisse de vitesse et d'accélération déjà appliquée dans le déplacement, mais reste borné pour préserver la maniabilité. Le test compare un joueur frais et fatigué à attributs identiques.
+
+
+## 23. Synthèse de cohérence physique — Lots42 à Lot60
+
+Les attributs physiques et techniques agissent désormais à plusieurs moments distincts et testés :
+
+1. **Conduite :** contrôle, vitesse, pression, force, équilibre et fatigue modulent le toucher et la protection.
+2. **Réception :** orientation, pied dominant/faible, contrôle, pression et stabilité modulent l'absorption du ballon.
+3. **Tacle :** défense/tacle du défenseur et contrôle/force/équilibre du porteur modulent le score borné.
+4. **Contact corps-corps :** masse et stabilité modulent déplacement, vitesse résiduelle et réaction animée.
+5. **Fatigue :** diminue progressivement vitesse, accélération et qualité de conduite ; elle ne bloque pas les commandes.
+
+Ces systèmes restent des approximations de gameplay et non une simulation médicale ou biomécanique complète. Les prochaines couches doivent s'intégrer aux résultats de tacle déjà existants plutôt que créer un second système concurrent de possession.
