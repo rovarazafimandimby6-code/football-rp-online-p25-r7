@@ -281,3 +281,8 @@ const r=createTeamRoster('blue'); assert.equal(new Set(r.map(p=>p.id)).size,5);
 test('P27 Lot146: roster assigns exactly one goalkeeper',()=>{
 const r=createTeamRoster('blue'); assert.equal(r.filter(p=>p.role==='GK').length,1);
 });
+
+
+test('P27 Lot147: roster assigns valid pitch coordinates',()=>{
+const r=createTeamRoster('blue'); assert.ok(r.every(p=>Number.isFinite(p.homePos.x)&&Number.isFinite(p.homePos.z)));
+});
