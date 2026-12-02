@@ -5115,3 +5115,58 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   #main-menu .hub-settings,
   #menu-content .club-card { transition: none !important; }
 }
+
+
+/* P27 LOT 8 — final visual consistency pass: remove legacy green cast from the active game hub */
+#main-menu {
+  color-scheme: dark;
+  background: #0b1421 !important;
+}
+#main-menu .menu-backdrop {
+  background:
+    radial-gradient(ellipse at 50% 112%, rgba(64, 112, 151, .16), transparent 58%),
+    radial-gradient(ellipse at 88% 8%, rgba(183, 150, 91, .075), transparent 42%),
+    linear-gradient(180deg, #101d2b 0%, #0b1421 58%, #080f19 100%) !important;
+}
+#main-menu .menu-backdrop::before {
+  opacity: .11 !important;
+  background: repeating-linear-gradient(90deg, transparent 0 7%, rgba(201, 219, 234, .035) 7.1% 7.3%) !important;
+}
+#main-menu .stadium-lights {
+  background: radial-gradient(ellipse, rgba(193, 215, 235, .12), transparent 68%) !important;
+}
+#main-menu .stadium-pitch {
+  border-color: rgba(166, 197, 220, .11) !important;
+  background: repeating-linear-gradient(90deg, rgba(74, 112, 143, .075) 0 9%, rgba(16, 39, 58, .1) 9% 18%) !important;
+  box-shadow: 0 -20px 90px rgba(48, 91, 125, .08) !important;
+}
+#main-menu .menu-topbar {
+  background: linear-gradient(90deg, rgba(7, 16, 27, .96), rgba(14, 28, 43, .91)) !important;
+}
+#menu-content .home-hub-grid {
+  width: 100%;
+  min-width: 0;
+}
+#menu-content .hub-tile {
+  color: #f4f7fa;
+  -webkit-tap-highlight-color: transparent;
+}
+#menu-content .hub-tile :is(b, small) {
+  overflow-wrap: anywhere;
+}
+#menu-content .hub-tile-friendly {
+  background:
+    radial-gradient(ellipse at 80% 24%, rgba(124, 221, 177, .16), transparent 43%),
+    linear-gradient(145deg, #24584f 0%, #173c3a 48%, #0a1d25 100%) !important;
+}
+#menu-content .hub-tile-ribbon {
+  text-decoration: none;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #main-menu .menu-topbar {
+    min-height: 40px !important;
+  }
+  #menu-content .home-hub-grid {
+    min-height: 0;
+  }
+}
