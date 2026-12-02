@@ -2548,3 +2548,21 @@ body { touch-action: manipulation; }
   .home-hub-grid .hub-tile:not(.hub-tile-primary) { grid-column:span 2!important; }
   .home-hub-grid .hub-tile-visual { width:30px!important;height:30px!important; }
 }
+
+/* First-run career launch: one identity choice inside a football-themed launch screen. */
+#menu-content .career-entry-screen { display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(230px,.8fr)!important;gap:clamp(12px,2.5vw,28px)!important;align-items:center!important;width:100%!important;height:100%!important;min-height:0!important;padding:clamp(10px,2vw,24px)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:14px!important;background:radial-gradient(ellipse at 25% 70%,rgba(31,104,68,.45),transparent 45%),linear-gradient(130deg,#172a3a,#07111c 80%)!important;overflow:hidden!important; }
+#menu-content .career-entry-visual { display:flex!important;flex-direction:column!important;justify-content:center!important;min-width:0!important;height:100%!important; }
+#menu-content .entry-player-preview { flex:1 1 0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:38dvh!important;border:0!important;border-radius:0!important;background:radial-gradient(ellipse at 50% 75%,rgba(30,116,74,.62),transparent 65%)!important;box-shadow:none!important; }
+#menu-content .career-entry-tag { color:#9fb6c7!important;font-size:8px!important;font-weight:900!important;letter-spacing:1px!important;text-align:center!important; }
+#menu-content .career-entry-form { display:flex!important;flex-direction:column!important;justify-content:center!important;gap:12px!important;min-width:0!important;padding:clamp(12px,2vw,24px)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:12px!important;background:rgba(5,13,21,.62)!important; }
+#menu-content .career-entry-form h2 { margin:4px 0!important;color:#fff!important;font-size:clamp(18px,2.4vw,30px)!important;font-weight:950!important; }
+#menu-content .career-entry-form > p { margin:0!important;color:#aebdca!important;font-size:10px!important;line-height:1.5!important; }
+#menu-content .career-entry-form input { min-height:44px!important;font-size:14px!important; }
+#menu-content .career-entry-form .primary-cta { min-height:48px!important;font-size:11px!important; }
+#menu-content .career-entry-footnote { color:#7f91a2!important;font-size:8px!important;line-height:1.4!important; }
+@media (orientation:landscape) and (max-height:460px) {
+ #menu-content .career-entry-screen { grid-template-columns:minmax(0,1.1fr) minmax(200px,.9fr)!important;padding:8px!important;gap:10px!important; }
+ #menu-content .career-entry-form { gap:7px!important;padding:10px!important; }
+ #menu-content .career-entry-form h2 { font-size:18px!important; }
+ #menu-content .entry-player-preview { max-height:31dvh!important; }
+}
