@@ -283,3 +283,10 @@ test('P27 Lot76: first touch has no lateral outlet in open space', async () => {
 const { firstTouchProfile } = await import('../src/gameplay-tuning.js');
 assert.equal(firstTouchProfile({attributes:{control:80}},8,0.5,0,0).lateralOutlet,0);
 });
+
+
+test('P27 Lot77: dribble lead increases with running speed', async () => {
+const { dribbleLead } = await import('../src/gameplay-tuning.js');
+const p={attributes:{control:70},role:'MID'};
+assert.ok(dribbleLead(p,8,false)>dribbleLead(p,1,false));
+});
