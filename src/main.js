@@ -1630,6 +1630,7 @@ menu.addEventListener('click', event => {
   } else if (action === 'account-train' || action === 'account-practice') {
     submitAccountTraining(action, event.target.closest('[data-attribute]')?.dataset.attribute || '');
   } else if (action === 'online-menu') {
+    document.querySelector('.menu-heading')?.classList.remove('home-heading-hidden');
     document.getElementById('menu-page-title').textContent = 'Carrière';
     document.getElementById('menu-page-subtitle').textContent = 'Crée un salon ou rejoins une rencontre multijoueur.';
     document.getElementById('menu-content').innerHTML = `<section class="mode-card online-lobby"><span class="eyebrow">CARRIÈRE MULTIJOUEUR</span><h2>Lobby des matchs</h2><div class="online-lobby-actions"><button class="primary-cta" data-action="create-online">CRÉER UN MATCH</button><button class="small-action" data-action="refresh-online">ACTUALISER</button></div><div class="online-join-row"><label>CODE DU SALON<input id="online-room-id" maxlength="12" placeholder="12 caractères" autocapitalize="characters"></label><button class="primary-cta" data-action="join-online">REJOINDRE <span>→</span></button></div><div id="online-room-list" class="fixture-list"><p class="notice">Recherche des salons actifs…</p></div><p class="notice" id="online-status" aria-live="polite">Identité de joueur : ${escapeHTML(profileStore.profile.identity.displayName)}.</p><button class="text-cta" data-page="home">RETOUR AU HUB</button></section>`;
@@ -1646,6 +1647,7 @@ menu.addEventListener('click', event => {
     const field = document.getElementById('online-room-id'); if (field) field.value = id;
     joinOnlineRoom(id);
   } else if (action === 'choose-match') {
+    document.querySelector('.menu-heading')?.classList.remove('home-heading-hidden');
     document.getElementById('menu-page-title').textContent = 'Match amical';
     document.getElementById('menu-page-subtitle').textContent = 'Choisis deux clubs avant de préparer les compositions.';
     const options = clubs.listClubs().map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join('');
