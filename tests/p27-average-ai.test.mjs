@@ -246,3 +246,8 @@ const p={pos:{x:0,z:0},homePos:{x:-10,z:2}},b={pos:{x:0,z:0}}; const d=getDefens
 test('P27 Lot139: defensive shape mirrors attack direction',()=>{
 const p={pos:{x:0,z:0},homePos:{x:10,z:2}},b={pos:{x:0,z:0}}; const a=getDefensiveShapeTarget(p,b,[],1),r=getDefensiveShapeTarget(p,b,[],-1); assert.ok(a.x<r.x);
 });
+
+
+test('P27 Lot140: defensive shape ignores goalkeeper as pressing threat',()=>{
+const p={pos:{x:0,z:0},homePos:{x:-10,z:2}},b={pos:{x:0,z:0}},g={role:'GK',pos:{x:0,z:0}}; assert.deepEqual(getDefensiveShapeTarget(p,b,[g]),getDefensiveShapeTarget(p,b,[]));
+});
