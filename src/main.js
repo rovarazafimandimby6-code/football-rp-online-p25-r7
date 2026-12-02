@@ -861,7 +861,7 @@ async function loadServerRankings(division = 'all', conference = 'all') {
       const groupName = group.conference ? 'CONFÉRENCE ' + group.conference : 'GROUPE NATIONAL';
       return '<section class="division-table-block"><div class="division-table-title"><b>' + group.division + '</b><span>' + escapeHTML(group.name) + ' · ' + groupName + '</span><small>' + group.members + ' clubs · ' + group.completedFixtures + ' / ' + group.totalFixtures + ' matchs terminés</small></div><div class="table-scroll"><table class="standings-table"><thead><tr><th>#</th><th>CLUB</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>Diff.</th><th>PTS</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
     }).join('');
-    host.innerHTML = '<div class="competition-layout" data-rankings-page><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">SAISON SERVEUR · ' + escapeHTML(view.seasonId || 'ACTIVE') + '</span><h2>Classements officiels</h2></div><span class="local-tag">VALIDÉ</span></div><div class="server-season-overview"><div><b>' + view.clubCount + '</b><span>CLUBS</span></div><div><b>' + view.groupCount + '</b><span>GROUPES AFFICHÉS</span></div><div><b>' + view.completedFixtures + '</b><span>MATCHS TERMINÉS</span></div></div><div class="player-library-toolbar ranking-filters"><label><span>DIVISION</span><select id="ranking-division"><option value="all"' + (division==='all'?' selected':'') + '>Toutes</option>' + divisionOptions + '</select></label><label><span>CONFÉRENCE</span><select id="ranking-conference"><option value="all"' + (conference==='all'?' selected':'') + '>Toutes</option>' + conferenceOptions + '</select></label></div>' + (groups || '<p class="notice">Aucun groupe ne correspond à ces filtres.</p>') + '</section></div><p class="notice">Les points et positions proviennent exclusivement des résultats validés par le serveur. Les groupes ne sont pas comparés entre divisions, car leur nombre de rencontres diffère.</p>';
+    host.innerHTML = '<div class="competition-layout" data-rankings-page><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">SAISON SERVEUR · ' + escapeHTML(view.seasonId || 'ACTIVE') + '</span><h2>Classements officiels</h2></div><span class="local-tag">VALIDÉ</span></div><div class="server-season-overview"><div><b>' + view.clubCount + '</b><span>CLUBS</span></div><div><b>' + view.groupCount + '</b><span>GROUPES AFFICHÉS</span></div><div><b>' + view.completedFixtures + '</b><span>MATCHS TERMINÉS</span></div></div><div class="ranking-filter-bar"><div class="ranking-filter-group"><span>DIVISION</span><nav class="ranking-pills" aria-label="Filtrer par division">' + ['all','D1','D2','D3','D4','D5'].map(value => '<button type="button" class="ranking-pill' + (division===value?' active':'') + '" data-ranking-division="' + value + '" aria-pressed="' + (division===value) + '">' + (value==='all'?'TOUTES':value) + '</button>').join('') + '</nav></div><div class="ranking-filter-group"><span>GROUPE</span><nav class="ranking-pills ranking-conference-pills" aria-label="Filtrer par groupe">' + ['all','A','B','C','D'].map(value => '<button type="button" class="ranking-pill' + (conference===value?' active':'') + '" data-ranking-conference="' + value + '" aria-pressed="' + (conference===value) + '">' + (value==='all'?'TOUS':value) + '</button>').join('') + '</nav></div><select id="ranking-division" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Toutes</option>' + divisionOptions + '</select><select id="ranking-conference" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Tous</option>' + conferenceOptions + '</select></div>' + (groups || '<p class="notice">Aucun groupe ne correspond à ces filtres.</p>') + '</section></div><p class="notice">Les points et positions proviennent exclusivement des résultats validés par le serveur. Les groupes ne sont pas comparés entre divisions, car leur nombre de rencontres diffère.</p>';
   } catch (error) {
     if (requestId !== publicRankingsRequest) return;
     host.innerHTML = '<section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">CLASSEMENTS SERVEUR</span><h2>Données indisponibles</h2></div></div><p class="notice">Impossible de charger un classement officiel : ' + escapeHTML(String(error?.message || error).slice(0,100)) + '.</p><button class="small-action" data-action="retry-rankings">RÉESSAYER</button></section>';
@@ -1347,6 +1347,21 @@ async function performServerMercatoAction(action, target) {
 }
 
 menu.addEventListener('click', event => {
+  const rankingPill = event.target.closest('[data-ranking-division], [data-ranking-conference]');
+  if (rankingPill) {
+    const divisionSelect = document.getElementById('ranking-division');
+    const conferenceSelect = document.getElementById('ranking-conference');
+    if (divisionSelect && conferenceSelect) {
+      if (rankingPill.hasAttribute('data-ranking-division')) divisionSelect.value = rankingPill.dataset.rankingDivision;
+      else conferenceSelect.value = rankingPill.dataset.rankingConference;
+      const division = divisionSelect.value;
+      const conference = conferenceSelect.value;
+      menu.querySelectorAll('[data-ranking-division]').forEach(button => { const active = button.dataset.rankingDivision === division; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); });
+      menu.querySelectorAll('[data-ranking-conference]').forEach(button => { const active = button.dataset.rankingConference === conference; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); });
+      loadServerRankings(division, conference);
+    }
+    return;
+  }
   const divisionPill = event.target.closest('[data-club-division]');
   if (divisionPill) {
     const filter = document.getElementById('club-division-filter');
