@@ -391,3 +391,8 @@ const {goalkeeperSaveReach}=await import('../src/gameplay-tuning.js'); const g={
 test('P27 Lot96: accuracy remains within guaranteed bounds',async()=>{
 const {skillAccuracy}=await import('../src/gameplay-tuning.js'); assert.ok(skillAccuracy({attributes:{passing:1}},'passing',1,'left')>=0.48&&skillAccuracy({attributes:{passing:99}},'passing',0,'right')<=1);
 });
+
+
+test('P27 Lot97: higher passing rating improves accuracy',async()=>{
+const {skillAccuracy}=await import('../src/gameplay-tuning.js'); assert.ok(skillAccuracy({attributes:{passing:90}},'passing')>skillAccuracy({attributes:{passing:25}},'passing'));
+});
