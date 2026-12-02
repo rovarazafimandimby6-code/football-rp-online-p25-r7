@@ -386,3 +386,8 @@ const {goalkeeperSaveReach}=await import('../src/gameplay-tuning.js'); assert.ok
 test('P27 Lot95: keeper reach decreases when shot velocity rises',async()=>{
 const {goalkeeperSaveReach}=await import('../src/gameplay-tuning.js'); const g={attributes:{defense:60}}; assert.ok(goalkeeperSaveReach(2,g,18)<goalkeeperSaveReach(2,g,6));
 });
+
+
+test('P27 Lot96: accuracy remains within guaranteed bounds',async()=>{
+const {skillAccuracy}=await import('../src/gameplay-tuning.js'); assert.ok(skillAccuracy({attributes:{passing:1}},'passing',1,'left')>=0.48&&skillAccuracy({attributes:{passing:99}},'passing',0,'right')<=1);
+});
