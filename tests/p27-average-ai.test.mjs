@@ -875,3 +875,44 @@ test('P27 Lot369: valid teammate pass score stays finite at distance 24.95',()=>
 test('P27 Lot370: valid teammate pass score stays finite at distance 26.3',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:26.3,z:1}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
 
 test('P27 Lot371: valid teammate pass score stays finite at distance 27.65',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:27.65,z:2}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+
+test('P27 Lot372: defensive and support targets remain inside the pitch 0',()=>{ const p={team:'blue',role:'DEF',specialty:'cover',pos:{x:-20,z:-20},homePos:{x:-20,z:-20}}; const ball={pos:{x:10,z:10}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot373: defensive and support targets remain inside the pitch 1',()=>{ const p={team:'blue',role:'DEF',specialty:'runner',pos:{x:-19,z:-19},homePos:{x:-19,z:-19}}; const ball={pos:{x:9.5,z:9.5}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot374: defensive and support targets remain inside the pitch 2',()=>{ const p={team:'blue',role:'DEF',specialty:'playmaker',pos:{x:-18,z:-18},homePos:{x:-18,z:-18}}; const ball={pos:{x:9,z:9}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot375: defensive and support targets remain inside the pitch 3',()=>{ const p={team:'blue',role:'DEF',specialty:'finisher',pos:{x:-17,z:-17},homePos:{x:-17,z:-17}}; const ball={pos:{x:8.5,z:8.5}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot376: defensive and support targets remain inside the pitch 4',()=>{ const p={team:'blue',role:'DEF',specialty:'cover',pos:{x:-16,z:-16},homePos:{x:-16,z:-16}}; const ball={pos:{x:8,z:8}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot377: defensive and support targets remain inside the pitch 5',()=>{ const p={team:'blue',role:'DEF',specialty:'runner',pos:{x:-15,z:-15},homePos:{x:-15,z:-15}}; const ball={pos:{x:7.5,z:7.5}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot378: defensive and support targets remain inside the pitch 6',()=>{ const p={team:'blue',role:'DEF',specialty:'playmaker',pos:{x:-14,z:-14},homePos:{x:-14,z:-14}}; const ball={pos:{x:7,z:7}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot379: defensive and support targets remain inside the pitch 7',()=>{ const p={team:'blue',role:'DEF',specialty:'finisher',pos:{x:-13,z:-13},homePos:{x:-13,z:-13}}; const ball={pos:{x:6.5,z:6.5}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot380: defensive and support targets remain inside the pitch 8',()=>{ const p={team:'blue',role:'DEF',specialty:'cover',pos:{x:-12,z:-12},homePos:{x:-12,z:-12}}; const ball={pos:{x:6,z:6}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot381: defensive and support targets remain inside the pitch 9',()=>{ const p={team:'blue',role:'DEF',specialty:'runner',pos:{x:-11,z:-11},homePos:{x:-11,z:-11}}; const ball={pos:{x:5.5,z:5.5}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot382: defensive and support targets remain inside the pitch 10',()=>{ const p={team:'blue',role:'DEF',specialty:'playmaker',pos:{x:-10,z:-10},homePos:{x:-10,z:-10}}; const ball={pos:{x:5,z:5}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot383: defensive and support targets remain inside the pitch 11',()=>{ const p={team:'blue',role:'DEF',specialty:'finisher',pos:{x:-9,z:-9},homePos:{x:-9,z:-9}}; const ball={pos:{x:4.5,z:4.5}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot384: defensive and support targets remain inside the pitch 12',()=>{ const p={team:'blue',role:'DEF',specialty:'cover',pos:{x:-8,z:-8},homePos:{x:-8,z:-8}}; const ball={pos:{x:4,z:4}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot385: defensive and support targets remain inside the pitch 13',()=>{ const p={team:'blue',role:'DEF',specialty:'runner',pos:{x:-7,z:-7},homePos:{x:-7,z:-7}}; const ball={pos:{x:3.5,z:3.5}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot386: defensive and support targets remain inside the pitch 14',()=>{ const p={team:'blue',role:'DEF',specialty:'playmaker',pos:{x:-6,z:-6},homePos:{x:-6,z:-6}}; const ball={pos:{x:3,z:3}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot387: defensive and support targets remain inside the pitch 15',()=>{ const p={team:'blue',role:'DEF',specialty:'finisher',pos:{x:-5,z:-5},homePos:{x:-5,z:-5}}; const ball={pos:{x:2.5,z:2.5}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot388: defensive and support targets remain inside the pitch 16',()=>{ const p={team:'blue',role:'DEF',specialty:'cover',pos:{x:-4,z:-4},homePos:{x:-4,z:-4}}; const ball={pos:{x:2,z:2}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot389: defensive and support targets remain inside the pitch 17',()=>{ const p={team:'blue',role:'DEF',specialty:'runner',pos:{x:-3,z:-3},homePos:{x:-3,z:-3}}; const ball={pos:{x:1.5,z:1.5}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot390: defensive and support targets remain inside the pitch 18',()=>{ const p={team:'blue',role:'DEF',specialty:'playmaker',pos:{x:-2,z:-2},homePos:{x:-2,z:-2}}; const ball={pos:{x:1,z:1}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
+
+test('P27 Lot391: defensive and support targets remain inside the pitch 19',()=>{ const p={team:'blue',role:'DEF',specialty:'finisher',pos:{x:-1,z:-1},homePos:{x:-1,z:-1}}; const ball={pos:{x:0.5,z:0.5}}; const d=getDefensiveShapeTarget(p,ball,[],1); const s=getSupportTarget(p,ball,[p],1); for(const t of [d,s]) assert.ok(t.x>=-26.5&&t.x<=26.5&&t.z>=-15.5&&t.z<=15.5); });
