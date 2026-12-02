@@ -1,7 +1,7 @@
 import { skillAccuracy, dominantFootFactor, strikeFoot, shotSpin, tackleControlScore, goalkeeperSaveReach, paceSpeedFactor, paceAccelerationRate } from './gameplay-tuning.js';
 import { classifyTackle } from './referee.js';
 import { chooseSkillMove } from './skill-moves.js';
-import { updateStamina, staminaSpeedFactor } from './stamina.js';
+import { updateStamina, staminaSpeedFactor, staminaAccelerationFactor } from './stamina.js';
 import { SceneManager } from './scene.js';
 import { FieldBuilder } from './field.js';
 import { PITCH } from './pitch.js';
@@ -862,7 +862,7 @@ export class Game {
     updateStamina(p, dt, { sprinting, effort: this.ball.owner === p ? 1.08 : 1, endurance: p.attributes?.stamina ?? 50 });
     const staminaFactor = staminaSpeedFactor(p.stamina);
     const paceFactor = paceSpeedFactor(p);
-    const accelerationRate = paceAccelerationRate(p);
+    const accelerationRate = paceAccelerationRate(p) * staminaAccelerationFactor(p.stamina);
     const baseSpeed = (this.ball.owner === p ? 8.1 : 8.8) * staminaFactor * paceFactor;
     const maxSpeed = sprinting ? baseSpeed * 1.32 : baseSpeed;
 
