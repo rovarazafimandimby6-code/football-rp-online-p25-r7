@@ -93,3 +93,19 @@ test('player visual update forwards first-touch context to the humanoid animatio
   assert.ok(models.includes('action.firstTouchPressure > 0.55'));
   assert.ok(models.includes('const poorReception = 1 - quality'));
 });
+
+
+test('duel physique : une collision significative déclenche une récupération animée', async () => {
+  const [player, models, physics] = await Promise.all([
+    readFile(new URL('../src/player.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/player-models.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/physics.js', import.meta.url), 'utf8')
+  ]);
+  assert.match(player, /duelImpact >= 0\.24/);
+  assert.match(player, /triggerAnim\('contact'/);
+  assert.match(player, /duelImpact: this\.contactReactionStrength/);
+  assert.match(models, /state === 'contact'/);
+  assert.match(models, /action\.duelSide === -1/);
+  assert.match(physics, /lastDuelSide = dx \* Math\.cos/);
+  assert.match(physics, /lastDuelImpact = 0/);
+});
