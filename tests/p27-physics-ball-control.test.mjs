@@ -271,3 +271,9 @@ const { firstTouchProfile } = await import('../src/gameplay-tuning.js');
 const r=firstTouchProfile({attributes:{control:99}},6,1,1,1,'right').redirect;
 assert.ok(r>=0.06 && r<=0.28);
 });
+
+
+test('P27 Lot75: first touch redirects away from right-side pressure', async () => {
+const { firstTouchProfile } = await import('../src/gameplay-tuning.js');
+assert.ok(firstTouchProfile({attributes:{control:80}},8,0.5,1,1).lateralOutlet<0);
+});
