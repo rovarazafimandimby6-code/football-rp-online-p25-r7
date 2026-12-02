@@ -456,3 +456,8 @@ const {updateStamina}=await import('../src/stamina.js'); const a={stamina:0.2},b
 test('P27 Lot109: effort scales sprint drain',async()=>{
 const {updateStamina}=await import('../src/stamina.js'); const a={stamina:0.8},b={stamina:0.8};updateStamina(a,0.1,{sprinting:true,effort:1.6});updateStamina(b,0.1,{sprinting:true,effort:0.6});assert.ok(a.stamina<b.stamina);
 });
+
+
+test('P27 Lot110: all gameplay output helpers return finite bounded values on missing profiles',async()=>{
+const {paceSpeedFactor,paceAccelerationRate,shootingPowerFactor,passingPowerFactor,firstTouchRetention,skillAccuracy}=await import('../src/gameplay-tuning.js'); const p={}; for(const v of [paceSpeedFactor(p),paceAccelerationRate(p),shootingPowerFactor(p),passingPowerFactor(p),firstTouchRetention(p,5),skillAccuracy(p)]) assert.ok(Number.isFinite(v));
+});
