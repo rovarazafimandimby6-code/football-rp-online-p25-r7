@@ -118,11 +118,14 @@ export function roleActionFactor(player, action) {
 export function tackleControlScore(tackler, victim, distance = 1.2, closingSpeed = 0) {
   const defense = attr(tackler, 'defense');
   const control = attr(victim, 'control');
+  const victimStrength = attr(victim, 'strength', attr(victim, 'tackling', 50));
+  const victimBalance = attr(victim, 'balance', attr(victim, 'stamina', 50));
   const tackling = attr(tackler, 'tackling', defense);
   const rangePenalty = clamp(Math.max(0, distance - 0.45) * 0.24, 0, 0.3);
   const speedBonus = clamp(Math.max(0, closingSpeed - 2) * 0.018, 0, 0.12);
+  const physicalResistance = (victimStrength - 50) * 0.0013 + (victimBalance - 50) * 0.0012;
   const technicalScore = 0.38 + (defense - 50) * 0.0035 + (tackling - 50) * 0.0025
-    - (control - 50) * 0.0028 - rangePenalty + speedBonus;
+    - (control - 50) * 0.0028 - physicalResistance - rangePenalty + speedBonus;
   return clamp(technicalScore * roleActionFactor(tackler, 'tackle'), 0.12, 0.9);
 }
 
