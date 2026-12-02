@@ -309,3 +309,10 @@ test('P27 Lot80: dribble lead never exceeds the declared maximum', async () => {
 const { dribbleLead } = await import('../src/gameplay-tuning.js');
 assert.ok(dribbleLead({role:'FWD',attributes:{control:1}},50,true)<=1.58);
 });
+
+
+test('P27 Lot81: alternating dribble touch offsets are finite', async () => {
+const { dribbleTouchOffset } = await import('../src/gameplay-tuning.js');
+const o=dribbleTouchOffset({attributes:{control:50}},2.4,7);
+assert.ok(Number.isFinite(o.lateral)&&Number.isFinite(o.forward));
+});
