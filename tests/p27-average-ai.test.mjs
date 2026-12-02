@@ -321,3 +321,8 @@ assert.equal(roleTackleProbability('DEF',0),0);
 test('P27 Lot154: tackle probability preserves full baseline cap',()=>{
 assert.ok(roleTackleProbability('DEF',1)<=1);
 });
+
+
+test('P27 Lot155: role tactical offsets are finite',()=>{
+for(const role of ['GK','DEF','MID','FWD','unknown']) { const p=roleTacticalOffset(role,2,'attack'); assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.z)); }
+});
