@@ -156,8 +156,18 @@ export class AudioDirector {
     const team = data.teamName || (data.team === 'red' ? (language === 'en-US' ? 'the red team' : 'les rouges') : (language === 'en-US' ? 'the blue team' : 'les bleus'));
     const minute = Number.isFinite(data.minute) ? data.minute : null;
     const prefix = minute === null ? '' : language === 'en-US' ? `${minute} minutes. ` : `${minute}e minute. `;
+    const blueScore = Number(data.score?.blue) || 0;
+    const redScore = Number(data.score?.red) || 0;
+    const scoringScore = data.team === 'red' ? redScore : blueScore;
+    const otherScore = data.team === 'red' ? blueScore : redScore;
+    const goalFr = scoringScore === otherScore ? 'Égalisation ! Le match est relancé !'
+      : scoringScore - otherScore >= 2 ? `BUT ! ${team}, l’écart se creuse !`
+      : scoringScore === 1 ? `BUT ! ${team} ouvre le score !` : `BUT ! ${team} prend l’avantage !`;
+    const goalEn = scoringScore === otherScore ? 'An equalizer! This match is alive again!'
+      : scoringScore - otherScore >= 2 ? `Goal! ${team} extend their lead!`
+      : scoringScore === 1 ? `Goal! ${team} open the scoring!` : `Goal! ${team} take the lead!`;
     const fr = {
-      goal: [`BUT ! ${team} ouvre le score !`, `Quel but ! ${team} fait trembler les filets !`, `Égalisation ! Le match est relancé !`],
+      goal: [goalFr],
       halftime: ['C’est la mi-temps. Les deux équipes regagnent les vestiaires.'],
       fulltime: ['C’est terminé ! L’arbitre siffle la fin de la rencontre.'],
       corner: ['Corner à suivre. Le ballon est placé dans le quart de terrain.'],
@@ -167,7 +177,7 @@ export class AudioDirector {
       goalkick: ['Six mètres. Le gardien va relancer.']
     };
     const en = {
-      goal: [`Goal! ${team} find the back of the net!`, `What a finish! ${team} take the lead!`, 'An equalizer! This match is alive again!'],
+      goal: [goalEn],
       halftime: ['Half-time. The teams head back to the dressing rooms.'],
       fulltime: ['Full-time! The referee blows the final whistle.'],
       corner: ['Corner kick. A chance to put the defence under pressure.'],
@@ -178,7 +188,7 @@ export class AudioDirector {
     };
     const lines = (language === 'en-US' ? en : fr)[type];
     if (!lines?.length) return false;
-    const index = type === 'goal' && data.score ? ((data.score.blue + data.score.red) % lines.length) : 0;
+    const index = 0;
     return this.speak(prefix + lines[index], language);
   }
 
