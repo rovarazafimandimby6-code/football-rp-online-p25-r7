@@ -3615,3 +3615,27 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
  #menu-content .results-list,#menu-content .club-grid { grid-template-columns:1fr!important; }
  #menu-content .career-summary { grid-template-columns:1fr!important; }
 }
+
+
+/* P27 competition season: progressive disclosure keeps long league/cup data navigable. */
+#menu-content .server-league-block { margin:8px 0!important; overflow:hidden!important; border:1px solid rgba(220,232,245,.1)!important; border-radius:8px!important; background:rgba(255,255,255,.025)!important; }
+#menu-content .server-league-block>.division-table-title { display:flex!important; align-items:center!important; gap:8px 12px!important; min-height:42px!important; margin:0!important; padding:7px 10px!important; cursor:pointer!important; list-style:none!important; background:linear-gradient(90deg,rgba(48,75,99,.42),rgba(255,255,255,.015))!important; }
+#menu-content .server-league-block>.division-table-title::-webkit-details-marker { display:none!important; }
+#menu-content .server-league-block>.division-table-title::after { content:'+'!important; margin-left:auto!important; color:#dfc58e!important; font-size:17px!important; font-weight:500!important; }
+#menu-content .server-league-block[open]>.division-table-title::after { content:'−'!important; }
+#menu-content .server-league-block .server-league-content { padding:8px!important; }
+#menu-content .server-league-block .division-table-title>b { flex:0 0 34px!important; }
+#menu-content .server-league-block .division-table-title>small { margin-left:auto!important; }
+#menu-content .promotion-playoff-block { margin:7px 0!important; overflow:hidden!important; border:1px solid rgba(220,232,245,.1)!important; border-radius:7px!important; background:rgba(255,255,255,.025)!important; }
+#menu-content .promotion-playoff-block>.division-table-title { display:flex!important; align-items:center!important; gap:8px!important; padding:8px!important; margin:0!important; cursor:pointer!important; list-style:none!important; }
+#menu-content .promotion-playoff-block>.division-table-title::-webkit-details-marker { display:none!important; }
+#menu-content .promotion-playoff-block>.division-table-title::after { content:'+'!important; margin-left:auto!important; color:#dfc58e!important; }
+#menu-content .promotion-playoff-block[open]>.division-table-title::after { content:'−'!important; }
+#menu-content .promotion-playoff-block .server-league-content { padding:8px!important; }
+#menu-content .movement-preview { margin-top:9px!important; padding:0!important; overflow:hidden!important; }
+#menu-content .movement-summary { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:10px!important; padding:11px!important; cursor:pointer!important; list-style:none!important; }
+#menu-content .movement-summary::-webkit-details-marker { display:none!important; }
+#menu-content .movement-summary>span:first-child { display:flex!important; flex-direction:column!important; gap:3px!important; }
+#menu-content .movement-summary b { color:#f1f4f8!important; font-size:12px!important; }
+#menu-content .movement-content { padding:0 10px 10px!important; }
+#menu-content .movement-list { max-height:260px!important; overflow:auto!important; }
