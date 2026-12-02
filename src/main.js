@@ -561,19 +561,20 @@ function renderPage(page = 'home') {
   if (headerCoins) headerCoins.textContent = Number(headerProgress.coins || 0).toLocaleString('fr-FR');
   if (headerXp) headerXp.style.width = `${headerProgress.level >= 99 ? 100 : Math.max(0, Math.min(100, headerProgress.experience / Math.max(1, headerProgress.level * 100) * 100))}%`;
   if (page === 'onboarding') {
-    title.textContent = 'Créer votre footballeur';
-    subtitle.textContent = 'Votre aventure commence par votre identité Football RP.';
-    content.innerHTML = `<section class="competition-panel onboarding-panel">
-      <span class="eyebrow">PREMIÈRE ÉTAPE · PROFIL JOUEUR</span>
-      <h2>Bienvenue dans Football RP Online</h2>
-      <p>Créez votre footballeur pour recevoir automatiquement votre identifiant joueur au format FRP-000000 et commencer votre carrière.</p>
-      <form id="player-onboarding-form" class="career-form">
-        <label>Nom de votre footballeur<input name="displayName" maxlength="20" autocomplete="nickname" value="${escapeHTML(profileStore.profile.identity.displayName === 'Nouveau joueur' ? '' : profileStore.profile.identity.displayName)}" placeholder="Votre nom de joueur" required></label>
-        <button class="primary-cta" type="submit">CRÉER MON JOUEUR</button>
-        <p class="notice onboarding-status" role="status" aria-live="polite"></p>
-      </form>
-      <p class="notice">Aucun e-mail, mot de passe ou compte Google n'est nécessaire. Google restera facultatif et pourra être associé plus tard pour protéger votre carrière.</p>
+    title.textContent = 'Nouvelle carrière';
+    subtitle.textContent = 'Ton aventure football commence maintenant.';
+    content.innerHTML = `<section class="career-entry-screen">
+      <div class="career-entry-visual"><span class="eyebrow">PLAYER LIFE · FOOTBALL RP</span><div id="avatar-preview" class="avatar-preview-stage entry-player-preview" role="img" aria-label="Modèle 3D du footballeur à personnaliser"></div><div class="career-entry-tag">TA CARRIÈRE · TON JOUEUR · TON CLUB</div></div>
+      <div class="career-entry-form"><span class="eyebrow">NOUVEAU JOUEUR</span><h2>Entre sur le terrain.</h2><p>Choisis ton nom de joueur. Le reste de ton parcours se construit en match.</p>
+        <form id="player-onboarding-form" class="career-form">
+          <label>TON NOM<input name="displayName" maxlength="20" autocomplete="nickname" value="${escapeHTML(profileStore.profile.identity.displayName === 'Nouveau joueur' ? '' : profileStore.profile.identity.displayName)}" placeholder="Nom sur le maillot" required></label>
+          <button class="primary-cta" type="submit">CRÉER MA CARRIÈRE <span>→</span></button>
+          <p class="notice onboarding-status" role="status" aria-live="polite"></p>
+        </form>
+        <small class="career-entry-footnote">Profil local · Jouable hors ligne · Google facultatif</small>
+      </div>
     </section>`;
+    mountAvatarPreview(profileStore.profile);
   } else if (page === 'home') {
     const profile = profileStore.profile;
     const level = profile.progression.level;
