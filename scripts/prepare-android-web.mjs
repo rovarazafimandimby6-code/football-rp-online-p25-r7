@@ -1,0 +1,12 @@
+import { cpSync, mkdirSync, rmSync } from "node:fs";
+
+const root = process.cwd();
+const webDir = new URL("../www/", import.meta.url);
+rmSync(webDir, { recursive: true, force: true });
+mkdirSync(webDir, { recursive: true });
+
+for (const entry of ["index.html", "style.css", "manifest.webmanifest", "service-worker.js", "src", "assets"]) {
+  cpSync(new URL(`../${entry}`, import.meta.url), new URL(`../www/${entry}`, import.meta.url), { recursive: true });
+}
+
+console.log("P27 Android web bundle prepared in www/");
