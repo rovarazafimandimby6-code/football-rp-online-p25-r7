@@ -227,7 +227,7 @@ let playerLibraryLimit = 24;
 let playerLibraryProfiles = [];
 let selectedPlayerProfile = null;
 let playerCareerRequestSequence = 0;
-let playerProfileReturnPage = 'players';
+let playerProfileReturnPage = 'players'; let mercatoActiveTab = 'overview';
 let preferences = { duration: 4, quality: 'auto', cameraMode: 'player', cameraZoom: 55, nameDisplay: 'standard' };
 try {
   const saved = JSON.parse(localStorage.getItem('fpro-menu-preferences') || '{}');
@@ -492,28 +492,37 @@ function mountMercatoScreenTabs(content) {
     { id:'offers', label:'TRANSFERTS', nodes:offers.slice(0,1) },
     { id:'loans', label:'PRÊTS', nodes:offers.slice(1) },
     { id:'history', label:'HISTORIQUE', nodes:[history] }
-  ];
+  ].map(group => ({ ...group, nodes:group.nodes.filter(Boolean) })).filter(group => group.nodes.length);
+  if (!groups.length) return;
+  const activeId = groups.some(group => group.id === mercatoActiveTab) ? mercatoActiveTab : groups[0].id;
+  mercatoActiveTab = activeId;
   const nav=document.createElement('nav');
   nav.className='game-screen-tabs mercato-screen-tabs';
   nav.dataset.mercatoScreenTabs='true';
+  nav.setAttribute('role','tablist');
   nav.setAttribute('aria-label','Rubriques du mercato');
   const panels=document.createElement('div');
   panels.className='game-screen-panels mercato-screen-panels';
-  let first=true;
   for(const group of groups){
-    const nodes=group.nodes.filter(Boolean);
-    if(!nodes.length) continue;
+    const selected = group.id === activeId;
     const panel=document.createElement('section');
     panel.className='game-screen-panel mercato-screen-panel';
     panel.dataset.mercatoPanel=group.id;
-    panel.hidden=!first;
-    for(const node of nodes) panel.appendChild(node);
+    panel.id='mercato-panel-'+group.id;
+    panel.setAttribute('role','tabpanel');
+    panel.setAttribute('aria-labelledby','mercato-tab-'+group.id);
+    panel.hidden=!selected;
+    for(const node of group.nodes) panel.appendChild(node);
     const button=document.createElement('button');
     button.type='button';button.className='game-screen-tab';
+    button.id='mercato-tab-'+group.id;
     button.dataset.mercatoTab=group.id;button.setAttribute('role','tab');
-    button.setAttribute('aria-selected',String(first));button.textContent=group.label;
-    if(first) button.classList.add('active');
-    nav.appendChild(button);panels.appendChild(panel);first=false;
+    button.setAttribute('aria-controls',panel.id);
+    button.setAttribute('aria-selected',String(selected));
+    button.tabIndex=selected?0:-1;
+    button.textContent=group.label;
+    if(selected) button.classList.add('active');
+    nav.appendChild(button);panels.appendChild(panel);
   }
   content.prepend(panels);content.prepend(nav);
 }
@@ -1550,7 +1559,8 @@ menu.addEventListener('click', event => {
   if (mercatoTab) {
     const root=document.getElementById('menu-content');
     const id=mercatoTab.dataset.mercatoTab;
-    root.querySelectorAll('[data-mercato-tab]').forEach(button=>{const active=button.dataset.mercatoTab===id;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
+    mercatoActiveTab=id;
+    root.querySelectorAll('[data-mercato-tab]').forEach(button=>{const active=button.dataset.mercatoTab===id;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;});
     root.querySelectorAll('[data-mercato-panel]').forEach(panel=>{panel.hidden=panel.dataset.mercatoPanel!==id;});
     return;
   }
