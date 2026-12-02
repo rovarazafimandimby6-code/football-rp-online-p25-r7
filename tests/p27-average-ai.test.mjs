@@ -183,3 +183,8 @@ const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:8,z:0}}; assert.ok(sco
 test('P27 Lot127: requested unsafe receiver does not get a bonus',()=>{
 const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:8,z:0}},o={team:'red',pos:{x:4,z:0}}; assert.equal(scorePassOptionWithRequest(a,b,[o],1,b),scorePassOption(a,b,[o],1));
 });
+
+
+test('P27 Lot128: defensive shape target remains within pitch length',()=>{
+const p={pos:{x:0,z:0},homePos:{x:-10,z:4}},ball={pos:{x:20,z:12}}; const t=getDefensiveShapeTarget(p,ball,[],1); assert.ok(t.x>=-26.5&&t.x<=26.5);
+});
