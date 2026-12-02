@@ -386,3 +386,8 @@ assert.deepEqual(averageAiMovement({id:'a'},2000,0.5,0.5),averageAiMovement({id:
 test('P27 Lot167: average AI action probability zero prevents action',()=>{
 assert.equal(averageAiShouldAct({id:'a'},2000,'pass',0),false);
 });
+
+
+test('P27 Lot168: average AI action probability one always acts',()=>{
+assert.equal(averageAiShouldAct({id:'a'},2000,'pass',1),true);
+});
