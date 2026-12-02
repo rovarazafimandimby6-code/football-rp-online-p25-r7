@@ -2566,3 +2566,21 @@ body { touch-action: manipulation; }
  #menu-content .career-entry-form h2 { font-size:18px!important; }
  #menu-content .entry-player-preview { max-height:31dvh!important; }
 }
+
+/* Mercato: switch between short game screens instead of stacking contract, offers and history. */
+#menu-content.has-market-tabs { display:flex!important;flex-direction:column!important;gap:7px!important;height:100%!important;min-height:0!important;overflow:hidden!important; }
+#menu-content.has-market-tabs .mercato-screen-tabs { flex:0 0 auto!important;display:flex!important;gap:6px!important; }
+#menu-content.has-market-tabs .mercato-screen-tabs .game-screen-tab { flex:1 1 0!important;min-width:0!important;padding:clamp(6px,1vw,10px)!important;font-size:clamp(8px,.9vw,11px)!important; }
+#menu-content.has-market-tabs .mercato-screen-panels { flex:1 1 0!important;min-height:0!important;overflow:hidden!important; }
+#menu-content.has-market-tabs .mercato-screen-panel { display:flex!important;flex-direction:column!important;gap:7px!important;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important; }
+#menu-content.has-market-tabs .mercato-screen-panel[hidden] { display:none!important; }
+#menu-content.has-market-tabs .mercato-screen-panel .career-summary { flex:0 0 auto!important; }
+#menu-content.has-market-tabs .mercato-screen-panel .competition-panel { flex:1 1 0!important;min-height:0!important;overflow:hidden!important;padding:clamp(8px,1.2vw,14px)!important; }
+#menu-content.has-market-tabs .mercato-screen-panel .market-panel .offer-list,
+#menu-content.has-market-tabs .mercato-screen-panel .market-history .history-list { flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important; }
+#menu-content.has-market-tabs .mercato-screen-panel .panel-heading { gap:6px!important;flex-wrap:wrap!important; }
+#menu-content.has-market-tabs .mercato-screen-panel .sign-contract-row { gap:7px!important; }
+@media (orientation:landscape) and (max-height:460px) {
+ #menu-content.has-market-tabs .mercato-screen-tabs .game-screen-tab { min-height:28px!important; }
+ #menu-content.has-market-tabs .mercato-screen-panel .competition-panel { padding:6px!important; }
+}
