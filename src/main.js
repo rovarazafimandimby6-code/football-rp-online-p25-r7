@@ -708,10 +708,27 @@ ${renderGoogleProtectionCard({ compact: true })}
       loadPublicClubDirectory();
     }
   } else if (page === 'competitions') {
-    const rows = clubs.listDivisions();
+    const divisions = clubs.listDivisions();
+    const division = divisions[0] || { id:'D1', name:'Premier League' };
+    const standings = clubs.standings(division.id);
     const fixtures = clubs.fixtures.slice().sort((a,b)=>new Date(a.scheduledAt)-new Date(b.scheduledAt));
-    title.textContent = 'Compétitions'; subtitle.textContent = 'Première base locale de championnat : calendrier et classement.';
-    content.innerHTML = `<div class="competition-layout"><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">CHAMPIONNAT LOCAL</span><h2>Classement</h2></div><span class="local-tag">HORS LIGNE</span></div>${rows.map(division=>`<div class="division-table-block"><div class="division-table-title"><b>${escapeHTML(division.id)}</b><span>${escapeHTML(division.name)}</span></div><div class="table-scroll"><table class="standings-table"><thead><tr><th>#</th><th>CLUB</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>PTS</th></tr></thead><tbody>${clubs.standings(division.id).map((club,i)=>`<tr><td>${i+1}</td><td>${escapeHTML(club.name)}</td><td>${club.played}</td><td>${club.wins}</td><td>${club.draws}</td><td>${club.losses}</td><td>${club.goalsFor}</td><td>${club.goalsAgainst}</td><td><b>${club.points}</b></td></tr>`).join('')}</tbody></table></div></div>`).join('')}<p class="notice">Aucun résultat officiel n'est simulé : les points restent à zéro tant qu'aucun résultat n'est enregistré.</p></section><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">SAISON DE DÉMONSTRATION</span><h2>Calendrier</h2></div><button class="small-action" data-action="create-schedule">GÉNÉRER</button></div>${fixtures.length ? `<div class="fixture-list">${fixtures.map(f=>{const h=clubs.getClub(f.homeClubId),a=clubs.getClub(f.awayClubId);return `<div class="fixture-row"><span>${escapeHTML(h?.name||'Club')}</span><b>${f.status==='completed'?`${f.result.home} – ${f.result.away}`:'VS'}</b><span>${escapeHTML(a?.name||'Club')}</span><small>${new Date(f.scheduledAt).toLocaleDateString('fr-FR')}</small></div>`}).join('')}</div>` : `<div class="empty-fixtures"><b>Aucun match programmé</b><p>Générez un calendrier aller simple distinct pour chaque division.</p></div>`}</section></div><p class="notice">Calendrier, effectifs et classement sauvegardés localement sur cet appareil. La compétition en ligne, la validation des résultats officiels et la synchronisation serveur ne sont pas encore disponibles.</p>`;
+    const divisionOptions = divisions.map(item=>`<option value="${escapeHTML(item.id)}">${escapeHTML(item.id)} · ${escapeHTML(item.name)}</option>`).join('');
+    const standingsRows = standings.map((club,index)=>`<tr><td>${index+1}</td><td><b>${escapeHTML(club.name)}</b></td><td>${club.played}</td><td>${club.wins}</td><td>${club.draws}</td><td>${club.losses}</td><td>${club.goalsFor}</td><td>${club.goalsAgainst}</td><td><b>${club.points}</b></td></tr>`).join('');
+    const fixtureCards = fixtures.slice(0,12).map(f=>{const home=clubs.getClub(f.homeClubId),away=clubs.getClub(f.awayClubId);return `<article class="fixture-row"><span><b>${escapeHTML(home?.name||'Club')}</b><small>${new Date(f.scheduledAt).toLocaleDateString('fr-FR')}</small></span><strong>${f.status==='completed'?`${f.result.home} – ${f.result.away}`:'VS'}</strong><span><b>${escapeHTML(away?.name||'Club')}</b><small>${escapeHTML(f.division||'Championnat')}</small></span></article>`;}).join('');
+    title.textContent = 'Compétitions'; subtitle.textContent = 'Championnat · calendrier · classement.';
+    content.innerHTML = `<div class="game-competition-screen">
+      <nav class="game-screen-tabs competition-tabs" aria-label="Rubriques compétition"><button class="game-screen-tab active" data-competition-tab="standings" aria-selected="true">CLASSEMENT</button><button class="game-screen-tab" data-competition-tab="calendar" aria-selected="false">CALENDRIER</button></nav>
+      <section class="game-screen-panel competition-view" data-competition-panel="standings">
+        <div class="competition-quick-header"><div><span class="eyebrow">SAISON LOCALE</span><h2 id="competition-division-name">${escapeHTML(division.name)}</h2></div><label>DIVISION<select id="competition-division">${divisionOptions}</select></label></div>
+        <div class="competition-table-wrap"><table class="standings-table compact-standings"><thead><tr><th>#</th><th>CLUB</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>PTS</th></tr></thead><tbody id="competition-standings-body">${standingsRows||'<tr><td colspan="9">Aucun club enregistré.</td></tr>'}</tbody></table></div>
+        <p class="notice">Les points évoluent uniquement après un résultat enregistré.</p>
+      </section>
+      <section class="game-screen-panel competition-view" data-competition-panel="calendar" hidden>
+        <div class="competition-quick-header"><div><span class="eyebrow">RENCONTRES PROGRAMMÉES</span><h2>Calendrier</h2></div><span class="local-tag">${fixtures.length} MATCHS</span></div>
+        <div class="fixture-list compact-fixtures">${fixtureCards||'<div class="empty-fixtures"><b>Calendrier vide</b><p>Les prochaines rencontres apparaîtront ici.</p></div>'}</div>
+      </section>
+      <div id="server-competition-overview"></div>
+    </div>`;
     loadServerCompetitionOverview();
   } else if (page === 'results') {
     title.textContent = 'Résultats des matchs';
