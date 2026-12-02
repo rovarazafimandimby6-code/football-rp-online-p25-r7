@@ -2584,3 +2584,82 @@ body { touch-action: manipulation; }
  #menu-content.has-market-tabs .mercato-screen-tabs .game-screen-tab { min-height:28px!important; }
  #menu-content.has-market-tabs .mercato-screen-panel .competition-panel { padding:6px!important; }
 }
+
+/* P27 HUB REBUILD — composition and visual language, not a cosmetic tint pass. */
+.home-hub-grid {
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  grid-template-rows:minmax(0,1.28fr) repeat(2,minmax(0,1fr))!important;
+  gap:clamp(7px,1.25vw,15px)!important;
+  height:100%!important;
+}
+.home-hub-grid .hub-tile {
+  border:1px solid rgba(255,255,255,.17)!important;
+  border-radius:11px!important;
+  padding:clamp(9px,1.5vw,18px)!important;
+  justify-content:flex-end!important;
+  background-color:#142231!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.09)!important;
+  transition:transform .12s ease,filter .12s ease!important;
+}
+.home-hub-grid .hub-tile:active { transform:scale(.985)!important;filter:brightness(1.15)!important; }
+.home-hub-grid .hub-tile-primary { grid-column:span 3!important;grid-row:span 1!important; }
+.home-hub-grid .hub-tile:not(.hub-tile-primary) { grid-column:span 2!important; }
+.home-hub-grid .hub-tile:before {
+  z-index:0!important;inset:0!important;opacity:1!important;
+  background:linear-gradient(180deg,transparent 22%,rgba(3,9,15,.15) 48%,rgba(3,9,15,.92) 100%)!important;
+}
+.home-hub-grid .hub-tile:after { content:""!important; }
+.home-hub-grid .hub-tile-ribbon {
+  z-index:2!important;left:0!important;right:0!important;top:0!important;
+  min-height:clamp(24px,4.1dvh,35px)!important;
+  padding:0 clamp(9px,1.25vw,16px)!important;
+  background:rgba(5,10,17,.38)!important;
+  border-bottom:1px solid rgba(255,255,255,.12)!important;
+  font-size:clamp(8px,1.05vw,12px)!important;letter-spacing:1px!important;
+}
+.home-hub-grid .hub-tile-ribbon i {font-size:20px!important;font-weight:500!important;}
+.home-hub-grid .hub-tile b {
+  position:relative!important;z-index:2!important;max-width:100%!important;
+  font-size:clamp(9px,1.2vw,14px)!important;letter-spacing:.65px!important;
+  margin-bottom:4px!important;
+}
+.home-hub-grid .hub-tile small {
+  position:relative!important;z-index:2!important;max-width:100%!important;
+  font-size:clamp(7px,.86vw,10px)!important;line-height:1.3!important;
+  color:rgba(239,246,252,.82)!important;
+}
+.home-hub-grid .hub-tile-visual {
+  z-index:1!important;top:22%!important;right:8%!important;
+  width:clamp(36px,5.2vw,68px)!important;height:clamp(36px,5.2vw,68px)!important;
+  color:rgba(255,255,255,.9)!important;
+}
+.home-hub-grid .hub-tile-visual svg {width:100%!important;height:100%!important;stroke-width:2.3!important;}
+.home-hub-grid .hub-tile-primary .hub-tile-visual {width:clamp(52px,7vw,92px)!important;height:clamp(52px,7vw,92px)!important;top:24%!important;right:8%!important;}
+.home-hub-grid .hub-tile-career {
+  background:linear-gradient(125deg,#176b9b 0%,#16446c 42%,#081c33 100%)!important;
+}
+.home-hub-grid .hub-tile-career:before {
+  background:linear-gradient(90deg,rgba(3,10,18,.03) 0%,rgba(3,10,18,.03) 42%,rgba(3,10,18,.55) 100%),linear-gradient(180deg,transparent 22%,rgba(3,9,15,.12) 52%,rgba(3,9,15,.9) 100%)!important;
+}
+.home-hub-grid .hub-tile-career > b,.home-hub-grid .hub-tile-career > small {max-width:58%!important;}
+.home-hub-grid .hub-tile-friendly {
+  background:linear-gradient(130deg,#b13d40 0%,#71282e 48%,#29131c 100%)!important;
+}
+.home-hub-grid .hub-tile-friendly:before {
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 8%,transparent 8% 16%),linear-gradient(180deg,transparent 10%,rgba(4,8,13,.2) 50%,rgba(4,8,13,.88) 100%)!important;
+}
+.home-hub-grid .hub-tile-player {background:linear-gradient(135deg,#286a8a,#142c44 100%)!important;}
+.home-hub-grid .hub-tile-competitions {background:linear-gradient(135deg,#9c7738,#4d351e 100%)!important;}
+.home-hub-grid .hub-tile-market {background:linear-gradient(135deg,#347c67,#173a35 100%)!important;}
+.home-hub-grid .hub-tile-rankings {background:linear-gradient(135deg,#645a9c,#29294b 100%)!important;}
+.home-hub-grid .hub-tile-clubs {background:linear-gradient(135deg,#426f9a,#1b354f 100%)!important;}
+.home-hub-grid .hub-tile-results {background:linear-gradient(135deg,#727c88,#303b49 100%)!important;}
+@media (orientation:landscape) and (max-height:460px) {
+ .home-hub-grid {grid-template-rows:minmax(0,1.2fr) repeat(2,minmax(0,1fr))!important;gap:5px!important;}
+ .home-hub-grid .hub-tile {padding:7px!important;border-radius:8px!important;}
+ .home-hub-grid .hub-tile-ribbon {min-height:21px!important;}
+ .home-hub-grid .hub-tile-visual {width:30px!important;height:30px!important;}
+ .home-hub-grid .hub-tile-primary .hub-tile-visual {width:45px!important;height:45px!important;}
+ .home-hub-grid .hub-tile b {font-size:9px!important;}
+ .home-hub-grid .hub-tile small {font-size:7px!important;}
+}
