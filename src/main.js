@@ -227,7 +227,7 @@ let playerLibraryLimit = 24;
 let playerLibraryProfiles = [];
 let selectedPlayerProfile = null;
 let playerCareerRequestSequence = 0;
-let playerProfileReturnPage = 'players'; let mercatoActiveTab = 'overview';
+let playerProfileReturnPage = 'players'; let mercatoActiveTab = 'overview'; let clubDetailActiveTab = 'overview';
 let preferences = { duration: 4, quality: 'auto', cameraMode: 'player', cameraZoom: 55, nameDisplay: 'standard' };
 try {
   const saved = JSON.parse(localStorage.getItem('fpro-menu-preferences') || '{}');
@@ -595,28 +595,38 @@ function mountClubDetailTabs(content) {
   if (!back || !hero || !roster) return;
   const action = content.querySelector('[data-action="take-club"]');
   const note = roster.nextElementSibling?.classList.contains('notice') ? roster.nextElementSibling : null;
-  const nav = document.createElement('nav');
-  nav.className = 'game-screen-tabs club-detail-tabs';
-  nav.dataset.clubDetailTabs = 'true';
-  nav.setAttribute('aria-label', 'Fiche du club');
-  const panels = document.createElement('div');
-  panels.className = 'game-screen-panels club-detail-panels';
   const groups = [
     { id: 'overview', label: 'APERÇU', nodes: [hero, action, note] },
     { id: 'squad', label: 'EFFECTIF', nodes: [roster] }
   ];
-  groups.forEach((group, index) => {
+  const activeId = groups.some(group => group.id === clubDetailActiveTab) ? clubDetailActiveTab : 'overview';
+  clubDetailActiveTab = activeId;
+  const nav = document.createElement('nav');
+  nav.className = 'game-screen-tabs club-detail-tabs';
+  nav.dataset.clubDetailTabs = 'true';
+  nav.setAttribute('role', 'tablist');
+  nav.setAttribute('aria-label', 'Fiche du club');
+  const panels = document.createElement('div');
+  panels.className = 'game-screen-panels club-detail-panels';
+  groups.forEach(group => {
+    const selected = group.id === activeId;
     const panel = document.createElement('section');
     panel.className = 'game-screen-panel club-detail-panel';
     panel.dataset.clubDetailPanel = group.id;
-    panel.hidden = index !== 0;
+    panel.id = 'club-panel-' + group.id;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', 'club-tab-' + group.id);
+    panel.hidden = !selected;
     group.nodes.filter(Boolean).forEach(node => panel.appendChild(node));
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'game-screen-tab' + (index === 0 ? ' active' : '');
+    button.className = 'game-screen-tab' + (selected ? ' active' : '');
+    button.id = 'club-tab-' + group.id;
     button.dataset.clubDetailTab = group.id;
     button.setAttribute('role', 'tab');
-    button.setAttribute('aria-selected', String(index === 0));
+    button.setAttribute('aria-controls', panel.id);
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
     button.textContent = group.label;
     nav.appendChild(button);
     panels.appendChild(panel);
@@ -1568,10 +1578,12 @@ menu.addEventListener('click', event => {
   if (clubDetailTab) {
     const root = document.getElementById('menu-content');
     const id = clubDetailTab.dataset.clubDetailTab;
+    clubDetailActiveTab = id;
     root.querySelectorAll('[data-club-detail-tab]').forEach(button => {
       const active = button.dataset.clubDetailTab === id;
       button.classList.toggle('active', active);
       button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
     });
     root.querySelectorAll('[data-club-detail-panel]').forEach(panel => {
       panel.hidden = panel.dataset.clubDetailPanel !== id;
@@ -1593,8 +1605,8 @@ menu.addEventListener('click', event => {
   else if (action === 'players-load-more') { playerLibraryLimit += 24; filterPlayerLibrary(); }
   else if (action === 'open-player-profile') { const card = event.target.closest('[data-player-profile]'); const index = Number(card?.dataset.playerProfile); selectedPlayerProfile = Number.isInteger(index) ? playerLibraryProfiles[index] || null : null; if (!selectedPlayerProfile) return; playerProfileReturnPage = card.dataset.profileOrigin || activeMenuPage || 'players'; renderPage('player-detail'); }
   else if (action === 'back-player-library') { selectedPlayerProfile = null; renderPage(playerProfileReturnPage); }
-  else if (action === 'view-roster') { selectedClubId = event.target.closest('[data-club]')?.dataset.club || null; renderPage('clubs'); }
-  else if (action === 'back-clubs') { selectedClubId = null; renderPage('clubs'); }
+  else if (action === 'view-roster') { selectedClubId = event.target.closest('[data-club]')?.dataset.club || null; clubDetailActiveTab = 'overview'; renderPage('clubs'); }
+  else if (action === 'back-clubs') { selectedClubId = null; clubDetailActiveTab = 'overview'; renderPage('clubs'); }
   else if (action === 'results-page') { renderResultsPage(Number(event.target.closest('[data-offset]')?.dataset.offset || 0)); }
   else if (action === 'show-result') { const roomId = event.target.closest('[data-room]')?.dataset.room; if (roomId) renderResultDetail(roomId); }
   else if (action === 'close-result') { document.getElementById('result-detail')?.replaceChildren(); }
