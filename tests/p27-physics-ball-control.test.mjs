@@ -326,3 +326,8 @@ const {firstTouchProfile}=await import('../src/gameplay-tuning.js'); const p={pr
 test('P27 Lot83: poor control reduces dribble touch cadence',async()=>{
 const {dribbleControlProfile}=await import('../src/gameplay-tuning.js'); assert.ok(dribbleControlProfile({attributes:{control:90}},3,0).touchRateScale>dribbleControlProfile({attributes:{control:20}},3,0).touchRateScale);
 });
+
+
+test('P27 Lot84: dribble lateral outlet reverses with defender side',async()=>{
+const {dribbleControlProfile}=await import('../src/gameplay-tuning.js'); const p={attributes:{control:70}}; assert.ok(dribbleControlProfile(p,3,1,1).shieldOffset<0&&dribbleControlProfile(p,3,1,-1).shieldOffset>0);
+});
