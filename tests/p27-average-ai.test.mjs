@@ -366,3 +366,8 @@ assert.notEqual(averageAiAim({id:'a'},1000,0.6,'pass'),averageAiAim({id:'a'},100
 test('P27 Lot163: average AI movement has finite output',()=>{
 const p=averageAiMovement({id:'a'},2000,0.5,-0.2); assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.z));
 });
+
+
+test('P27 Lot164: average AI movement remains below full sprint',()=>{
+const p=averageAiMovement({id:'a'},2000,1,0); assert.ok(Math.hypot(p.x,p.z)<=0.72);
+});
