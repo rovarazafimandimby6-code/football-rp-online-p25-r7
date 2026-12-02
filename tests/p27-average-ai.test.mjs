@@ -242,7 +242,7 @@ const p={pos:{x:0,z:0},homePos:{x:-10,z:2}},b={pos:{x:0,z:0}}; const d=getDefens
 
 
 test('P27 Lot139: defensive shape mirrors attack direction',()=>{
-const p={pos:{x:0,z:0},homePos:{x:10,z:2}},b={pos:{x:0,z:0}}; const a=getDefensiveShapeTarget(p,b,[],1),r=getDefensiveShapeTarget(p,b,[],-1); assert.ok(a.x<r.x);
+const b={pos:{x:0,z:0}},left={pos:{x:0,z:0},homePos:{x:-10,z:2}},right={pos:{x:0,z:0},homePos:{x:10,z:-2}}; const a=getDefensiveShapeTarget(left,b,[],1),r=getDefensiveShapeTarget(right,b,[],-1); assert.ok(Math.abs(a.x+r.x)<1e-9); assert.ok(Math.abs(a.z+r.z)<1e-9);
 });
 
 
