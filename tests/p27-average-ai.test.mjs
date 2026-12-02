@@ -193,3 +193,8 @@ const p={pos:{x:0,z:0},homePos:{x:-10,z:4}},ball={pos:{x:20,z:12}}; const t=getD
 test('P27 Lot129: defensive shape target remains within pitch width',()=>{
 const p={pos:{x:0,z:0},homePos:{x:-10,z:4}},ball={pos:{x:20,z:12}}; const t=getDefensiveShapeTarget(p,ball,[],1); assert.ok(t.z>=-15.5&&t.z<=15.5);
 });
+
+
+test('P27 Lot130: support target remains within pitch bounds',()=>{
+const p={team:'blue',specialty:'runner',homePos:{x:-8,z:5}},o={pos:{x:4,z:2}},t=getSupportTarget(p,o,[p],1); assert.ok(t.x>=-26&&t.x<=26&&t.z>=-15&&t.z<=15);
+});
