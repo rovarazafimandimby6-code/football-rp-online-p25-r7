@@ -426,3 +426,8 @@ const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',rating:70}]); assert.e
 test('P27 Lot175: roster copies player appearance',()=>{
 const source={skin:'medium'}; const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',appearance:source}]); assert.deepEqual(r[0].appearance,source); assert.notEqual(r[0].appearance,source);
 });
+
+
+test('P27 Lot176: roster leaves absent appearance null',()=>{
+const r=createTeamRoster('blue'); assert.equal(r[0].appearance,null);
+});
