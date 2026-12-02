@@ -341,3 +341,8 @@ const {dribbleControlProfile}=await import('../src/gameplay-tuning.js'); assert.
 test('P27 Lot86: nonfinite spin input safely returns finite acceleration',async()=>{
 const {spinAcceleration}=await import('../src/gameplay-tuning.js'); const a=spinAcceleration({x:NaN,z:Infinity},NaN); assert.ok(Number.isFinite(a.x)&&Number.isFinite(a.z));
 });
+
+
+test('P27 Lot87: dominant foot remains neutral for matching foot',async()=>{
+const {dominantFootFactor}=await import('../src/gameplay-tuning.js'); assert.equal(dominantFootFactor({preferredFoot:'left'},'left'),1);
+});
