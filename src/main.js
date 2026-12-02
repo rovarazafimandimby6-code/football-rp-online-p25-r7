@@ -767,6 +767,8 @@ ${renderGoogleProtectionCard({ compact: true })}
     title.textContent = t; subtitle.textContent = d;
     content.innerHTML = `<div class="coming-soon"><span>EN DÉVELOPPEMENT</span><h2>${escapeHTML(t)}</h2><p>${escapeHTML(d)}</p><button class="secondary-cta" data-page="home">RETOUR À L’ACCUEIL</button></div>`;
   }
+  if (page === 'player') mountPlayerScreenTabs(content);
+
 }
 
 let publicRankingsRequest = 0;
@@ -1342,7 +1344,7 @@ menu.addEventListener('click', event => {
   } else if (action === 'account-train' || action === 'account-practice') {
     submitAccountTraining(action, event.target.closest('[data-attribute]')?.dataset.attribute || '');
   } else if (action === 'online-menu') {
-    document.getElementById('menu-content').innerHTML = `<div class="mode-card"><span class="eyebrow">MULTIJOUEUR · SERVEUR AUTORITAIRE</span><h2>Rejoindre un match en ligne</h2><p>Crée un salon ou rejoins un salon actif. Les déplacements, actions et le ballon sont validés par le serveur.</p><label>Nom affiché<input id="online-name" maxlength="20" value="${escapeHTML(profileStore.profile.identity.displayName)}"></label><div class="training-controls"><button class="primary-cta" data-action="create-online">CRÉER UN SALON</button><button class="small-action" data-action="refresh-online">ACTUALISER LES SALONS</button></div><label>Code du salon<input id="online-room-id" maxlength="12" placeholder="Code à 12 caractères" autocapitalize="characters"></label><button class="primary-cta" data-action="join-online">REJOINDRE CE SALON</button><div id="online-room-list" class="fixture-list"><p class="notice">Chargement des salons…</p></div><p class="notice" id="online-status" aria-live="polite">Le serveur doit être démarré et accessible sur cette adresse.</p><button class="text-cta" data-page="home">Retour</button></div>`;
+    document.getElementById('menu-content').innerHTML = `<section class="mode-card online-lobby"><span class="eyebrow">CARRIÈRE MULTIJOUEUR</span><h2>Lobby des matchs</h2><div class="online-lobby-actions"><button class="primary-cta" data-action="create-online">CRÉER UN MATCH</button><button class="small-action" data-action="refresh-online">ACTUALISER</button></div><div class="online-join-row"><label>CODE DU SALON<input id="online-room-id" maxlength="12" placeholder="12 caractères" autocapitalize="characters"></label><button class="primary-cta" data-action="join-online">REJOINDRE <span>→</span></button></div><div id="online-room-list" class="fixture-list"><p class="notice">Recherche des salons actifs…</p></div><p class="notice" id="online-status" aria-live="polite">Identité de joueur : ${escapeHTML(profileStore.profile.identity.displayName)}.</p><button class="text-cta" data-page="home">RETOUR AU HUB</button></section>`;
     refreshOnlineRooms();
   }
   else if (action === 'create-online') {
@@ -1357,17 +1359,18 @@ menu.addEventListener('click', event => {
     joinOnlineRoom(id);
   } else if (action === 'choose-match') {
     const options = clubs.listClubs().map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join('');
-    document.getElementById('menu-content').innerHTML = `<div class="mode-card"><span class="eyebrow">MODE DISPONIBLE · MATCH RAPIDE</span><h2>Préparez votre entrée sur le terrain</h2><p>Match local de démonstration en 5 contre 5 face à une équipe contrôlée par le système. Chaque commande reste limitée à votre propre footballeur.</p><div class="matchup-selectors"><label>Équipe domicile<select id="match-home">${options}</select></label><div class="versus-mark">VS</div><label>Équipe extérieure<select id="match-away">${options}</select></label></div><div class="match-centre">
-      <div class="match-centre-heading"><span class="eyebrow">AVANT-MATCH · CENTRE DE PRÉPARATION</span><b>CHOISISSEZ VOTRE AFFiche</b></div>
-      <div class="matchup-selectors"><label>ÉQUIPE DOMICILE<select id="match-home">${options}</select></label><div class="versus-mark">VS</div><label>ÉQUIPE EXTÉRIEURE<select id="match-away">${options}</select></label></div>
+    document.getElementById('menu-content').innerHTML = `<section class="match-centre mode-card">
+      <div class="match-centre-heading"><span class="eyebrow">MATCH AMICAL · 5 CONTRE 5</span><h2>Choisis les équipes</h2><small>4 minutes · contrôle de ton footballeur</small></div>
+      <div class="matchup-selectors compact-matchup"><label>DOMICILE<select id="match-home">${options}</select></label><span class="versus-mark">VS</span><label>EXTÉRIEUR<select id="match-away">${options}</select></label></div>
       <div class="match-preview-grid">
-        <article class="match-preview-card home"><div id="home-match-identity" class="match-preview-identity"></div><div class="match-preview-stadium" id="home-match-stadium"></div><div class="match-preview-rating"><span>NOTE GLOBALE</span><b id="home-match-rating">—</b><small id="home-match-squad">— joueurs</small></div><div class="match-preview-stars" id="home-match-stars"></div></article>
-        <div class="match-pitch-preview" aria-label="Schéma tactique cinq contre cinq"><div class="pitch-half-line"></div><div class="pitch-circle"></div><div class="pitch-box top"></div><div class="pitch-box bottom"></div><div class="pitch-formation-label">2 — 2</div><div class="pitch-dots home-dots"><i></i><i></i><i></i><i></i><i></i></div><div class="pitch-dots away-dots"><i></i><i></i><i></i><i></i><i></i></div></div>
-        <article class="match-preview-card away"><div id="away-match-identity" class="match-preview-identity"></div><div class="match-preview-stadium" id="away-match-stadium"></div><div class="match-preview-rating"><span>NOTE GLOBALE</span><b id="away-match-rating">—</b><small id="away-match-squad">— joueurs</small></div><div class="match-preview-stars" id="away-match-stars"></div></article>
+        <article class="match-preview-card home"><div id="home-match-identity" class="match-preview-identity"></div><div class="match-preview-stadium" id="home-match-stadium"></div><div class="match-preview-rating"><span>NOTE</span><b id="home-match-rating">—</b><small id="home-match-squad">— joueurs</small></div><div class="match-preview-stars" id="home-match-stars"></div></article>
+        <div class="match-pitch-preview" aria-label="Terrain tactique 5 contre 5"><div class="pitch-half-line"></div><div class="pitch-circle"></div><div class="pitch-box top"></div><div class="pitch-box bottom"></div><div class="pitch-formation-label">2 — 2</div><div class="pitch-dots home-dots"><i></i><i></i><i></i><i></i><i></i></div><div class="pitch-dots away-dots"><i></i><i></i><i></i><i></i><i></i></div></div>
+        <article class="match-preview-card away"><div id="away-match-identity" class="match-preview-identity"></div><div class="match-preview-stadium" id="away-match-stadium"></div><div class="match-preview-rating"><span>NOTE</span><b id="away-match-rating">—</b><small id="away-match-squad">— joueurs</small></div><div class="match-preview-stars" id="away-match-stars"></div></article>
       </div>
-      <div class="match-centre-foot"><span>FORMAT 5 CONTRE 5</span><span>CONTRÔLE INDIVIDUEL</span><span>ÉQUIPE DU SYSTÈME</span><span>4 MINUTES</span></div>
-      <button class="primary-cta" data-action="show-lineup">PRÉSENTER LES ÉQUIPES <span>→</span></button><button class="text-cta" data-page="home">Retour</button>
-    </div><div class="mode-details"><span>5 contre 5</span><span>4 minutes</span><span>Présentation des équipes</span><span>Équipe du système</span></div><button class="primary-cta" data-action="show-lineup">PRÉSENTER LES ÉQUIPES <span>→</span></button><button class="text-cta" data-page="home">Retour</button></div>`;
+      <div class="match-centre-foot"><span>5V5</span><span>90’ · 4 MIN</span><span>JOUEURS DU SYSTÈME</span></div>
+      <button class="primary-cta match-launch-cta" data-action="show-lineup">ENTRER DANS LE MATCH <span>→</span></button>
+      <button class="text-cta" data-page="home">RETOUR AU HUB</button>
+    </section>`;
     const homeSelect=document.getElementById('match-home'), awaySelect=document.getElementById('match-away');
     homeSelect.value=selectedMatchup.home; awaySelect.value=selectedMatchup.away;
     const updateMatchup=()=>{
