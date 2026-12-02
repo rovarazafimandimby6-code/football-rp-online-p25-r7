@@ -251,3 +251,8 @@ const p={pos:{x:0,z:0},homePos:{x:10,z:2}},b={pos:{x:0,z:0}}; const a=getDefensi
 test('P27 Lot140: defensive shape ignores goalkeeper as pressing threat',()=>{
 const p={pos:{x:0,z:0},homePos:{x:-10,z:2}},b={pos:{x:0,z:0}},g={role:'GK',pos:{x:0,z:0}}; assert.deepEqual(getDefensiveShapeTarget(p,b,[g]),getDefensiveShapeTarget(p,b,[]));
 });
+
+
+test('P27 Lot141: roster default formation has five players',()=>{
+assert.equal(createTeamRoster('blue').length,5);
+});
