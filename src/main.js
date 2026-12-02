@@ -1573,7 +1573,7 @@ menu.addEventListener('click', event => {
   const pageButton = event.target.closest('[data-page]');
   if (pageButton) { renderPage(pageButton.dataset.page); return; }
   const playerCard = event.target.closest('[data-player-profile]');
-  if (playerCard && event.target.closest('.player-card-details')) return;
+  if (playerCard && event.target.closest('.player-card-details') && !event.target.closest('[data-action="open-player-profile"]')) return;
   if (playerCard) { const index = Number(playerCard.dataset.playerProfile); selectedPlayerProfile = Number.isInteger(index) ? playerLibraryProfiles[index] || null : null; playerProfileReturnPage = playerCard.dataset.profileOrigin || 'players'; renderPage('player-detail'); return; }
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (action === 'retry-server-mercato') { void loadServerMercato(); }
@@ -1581,7 +1581,7 @@ menu.addEventListener('click', event => {
   else if (action === 'retry-server-competitions') { void loadServerCompetitionOverview(); }
   else if (action === 'retry-rankings') { loadServerRankings(document.getElementById('ranking-division')?.value || 'all', document.getElementById('ranking-conference')?.value || 'all'); }
   else if (action === 'players-load-more') { playerLibraryLimit += 24; filterPlayerLibrary(); }
-  else if (action === 'open-player-profile') { const index = Number(event.target.closest('[data-player-profile]')?.dataset.playerProfile); selectedPlayerProfile = Number.isInteger(index) ? playerLibraryProfiles[index] || null : null; renderPage('player-detail'); }
+  else if (action === 'open-player-profile') { const card = event.target.closest('[data-player-profile]'); const index = Number(card?.dataset.playerProfile); selectedPlayerProfile = Number.isInteger(index) ? playerLibraryProfiles[index] || null : null; if (!selectedPlayerProfile) return; playerProfileReturnPage = card.dataset.profileOrigin || activeMenuPage || 'players'; renderPage('player-detail'); }
   else if (action === 'back-player-library') { selectedPlayerProfile = null; renderPage(playerProfileReturnPage); }
   else if (action === 'view-roster') { selectedClubId = event.target.closest('[data-club]')?.dataset.club || null; renderPage('clubs'); }
   else if (action === 'back-clubs') { selectedClubId = null; renderPage('clubs'); }
