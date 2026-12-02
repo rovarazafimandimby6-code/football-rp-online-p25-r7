@@ -351,3 +351,8 @@ const p=roleTacticalOffset('DEF',99,'attack'); assert.ok(Number.isFinite(p.x)&&N
 test('P27 Lot160: average AI aim stays bounded around facing',()=>{
 const a=averageAiAim({id:'a'},1000,0.6,'pass'); assert.ok(Math.abs(a-0.6)<=0.4);
 });
+
+
+test('P27 Lot161: average AI aim is deterministic for same window',()=>{
+assert.equal(averageAiAim({id:'a'},1000,0.6,'shoot'),averageAiAim({id:'a'},1000,0.6,'shoot'));
+});
