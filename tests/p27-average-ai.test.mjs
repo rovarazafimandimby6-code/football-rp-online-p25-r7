@@ -301,3 +301,8 @@ const roster=[{id:'human-7',role:'FWD',rating:80}]; const r=createTeamRoster('bl
 test('P27 Lot150: role tackle probability stays bounded',()=>{
 for(const role of ['GK','DEF','MID','FWD','unknown']) { const p=roleTackleProbability(role,0.7); assert.ok(p>=0&&p<=1); }
 });
+
+
+test('P27 Lot151: defender has higher tackle probability than striker',()=>{
+assert.ok(roleTackleProbability('DEF',0.4)>roleTackleProbability('FWD',0.4));
+});
