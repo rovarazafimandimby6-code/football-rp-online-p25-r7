@@ -148,3 +148,8 @@ const a={team:'blue',pos:{x:0,z:0}},b={team:'red',pos:{x:5,z:0}}; assert.equal(s
 test('P27 Lot120: too-short pass is rejected',()=>{
 const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:1,z:0}}; assert.equal(scorePassOption(a,b,[]),-Infinity);
 });
+
+
+test('P27 Lot121: too-long pass is rejected',()=>{
+const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:31,z:0}}; assert.equal(scorePassOption(a,b,[]),-Infinity);
+});
