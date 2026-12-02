@@ -763,7 +763,7 @@ ${renderGoogleProtectionCard({ compact: true })}
     content.innerHTML = `<div class="game-competition-screen">
       <nav class="game-screen-tabs competition-tabs" aria-label="Rubriques compétition"><button class="game-screen-tab active" data-competition-tab="standings" aria-selected="true">CLASSEMENT</button><button class="game-screen-tab" data-competition-tab="calendar" aria-selected="false">CALENDRIER</button></nav>
       <section class="game-screen-panel competition-view" data-competition-panel="standings">
-        <div class="competition-quick-header"><div><span class="eyebrow">SAISON LOCALE</span><h2 id="competition-division-name">${escapeHTML(division.name)}</h2></div><label>DIVISION<select id="competition-division">${divisionOptions}</select></label></div>
+        <div class="competition-quick-header"><div><span class="eyebrow">SAISON LOCALE</span><h2 id="competition-division-name">${escapeHTML(division.name)}</h2></div><div class="competition-division-pills" role="group" aria-label="Choisir une division">${divisions.map(item=>`<button type="button" class="competition-division-pill ${item.id===division.id?'active':''}" data-competition-division="${escapeHTML(item.id)}" aria-pressed="${item.id===division.id?'true':'false'}">${escapeHTML(item.id)}</button>`).join('')}</div><select id="competition-division" class="club-filter-proxy" tabindex="-1" aria-hidden="true">${divisionOptions}</select></div>
         <div class="competition-table-wrap"><table class="standings-table compact-standings"><thead><tr><th>#</th><th>CLUB</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>PTS</th></tr></thead><tbody id="competition-standings-body">${standingsRows||'<tr><td colspan="9">Aucun club enregistré.</td></tr>'}</tbody></table></div>
         <p class="notice">Les points évoluent uniquement après un résultat enregistré.</p>
       </section>
@@ -1682,6 +1682,18 @@ menu.addEventListener('click',event=>{
 menu.addEventListener('input',onPlayerLibraryFilter);
 menu.addEventListener('change',onPlayerLibraryFilter);
 
+menu.addEventListener('click', event => {
+  const divisionPill=event.target.closest('[data-competition-division]');
+  if(!divisionPill||!document.getElementById('competition-division')) return;
+  const select=document.getElementById('competition-division');
+  select.value=divisionPill.dataset.competitionDivision;
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+  menu.querySelectorAll('[data-competition-division]').forEach(button=>{
+    const active=button===divisionPill;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+});
 menu.addEventListener('change', event => {
   if (event.target.id === 'competition-division') {
     const divisionId = event.target.value;
