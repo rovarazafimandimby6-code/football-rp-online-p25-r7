@@ -6071,3 +6071,236 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   #menu-content .pre-match-player,
   #main-menu .menu-back { transition:none !important; }
 }
+
+
+/* P27 LOT 18 — navigation et lisibilité carrière, effectif et mercato. */
+#menu-content .online-lobby {
+  width:min(100%,980px)!important;
+  align-self:center!important;
+  border:1px solid rgba(211,229,243,.15)!important;
+  border-radius:12px!important;
+  background:radial-gradient(ellipse at 92% 0,rgba(83,143,190,.13),transparent 44%),linear-gradient(145deg,#1a3045,#0a1725)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 12px 28px rgba(0,0,0,.2)!important;
+}
+#menu-content .online-lobby > .eyebrow { color:#e2c17d!important; }
+#menu-content .online-lobby > h2 {
+  color:#f0f5f9!important;
+  font-size:clamp(19px,2.4vw,27px)!important;
+  letter-spacing:-.025em!important;
+}
+#menu-content .online-lobby .notice { color:#aebdca!important; }
+#menu-content .online-join-row {
+  border:1px solid rgba(211,229,243,.11)!important;
+  border-radius:9px!important;
+  background:rgba(3,11,19,.25)!important;
+}
+#menu-content .online-lobby .fixture-list {
+  min-height:100px!important;
+  border:1px solid rgba(211,229,243,.09)!important;
+  border-radius:8px!important;
+  background:rgba(3,11,19,.18)!important;
+}
+#menu-content .online-lobby [data-page="home"] {
+  align-self:flex-start!important;
+  min-height:36px!important;
+  padding:8px 12px!important;
+}
+#menu-content .player-library {
+  min-height:0!important;
+}
+#menu-content .game-player-library-toolbar {
+  grid-template-columns:minmax(190px,1.5fr) minmax(0,2fr)!important;
+  align-items:center!important;
+  gap:9px!important;
+  padding:10px!important;
+  border:1px solid rgba(211,229,243,.13)!important;
+  border-radius:9px!important;
+  background:linear-gradient(145deg,rgba(25,43,60,.96),rgba(9,19,29,.98))!important;
+}
+#menu-content .player-library-search > span {
+  color:#d8c18e!important;
+  font-size:8px!important;
+  letter-spacing:.09em!important;
+}
+#menu-content .player-library-toolbar input {
+  min-height:38px!important;
+  border:1px solid rgba(211,229,243,.16)!important;
+  border-radius:6px!important;
+  background:#0b1927!important;
+  color:#edf3f7!important;
+}
+#menu-content .player-role-pills {
+  display:flex!important;
+  flex-wrap:wrap!important;
+  justify-content:flex-end!important;
+  gap:5px!important;
+}
+#menu-content .player-role-pill {
+  min-height:32px!important;
+  padding:6px 9px!important;
+  border:1px solid rgba(211,229,243,.13)!important;
+  border-radius:5px!important;
+  background:rgba(255,255,255,.035)!important;
+  color:#aebdca!important;
+  font-size:8px!important;
+  font-weight:900!important;
+}
+#menu-content .player-role-pill.active {
+  border-color:rgba(224,193,125,.55)!important;
+  background:linear-gradient(145deg,rgba(126,96,48,.34),rgba(35,43,51,.92))!important;
+  color:#f0d79e!important;
+}
+#menu-content .player-library-resultline {
+  color:#9fb0bf!important;
+}
+#menu-content .player-library-resultline span:first-child { color:#e4c77f!important; }
+#menu-content .player-library-card {
+  border:1px solid rgba(211,229,243,.13)!important;
+  border-radius:9px!important;
+  background:linear-gradient(145deg,rgba(27,45,62,.97),rgba(9,19,29,.99))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035)!important;
+}
+#menu-content .player-card-rating { color:#f0d18a!important; }
+#menu-content .player-card-role {
+  border-color:rgba(105,174,218,.24)!important;
+  background:rgba(65,132,178,.13)!important;
+  color:#a9d8f2!important;
+}
+#menu-content .player-card-identity h3 { color:#f0f4f7!important; }
+#menu-content .player-card-identity p,
+#menu-content .player-card-meta { color:#aab9c6!important; }
+#menu-content .player-card-status {
+  border-top:1px solid rgba(211,229,243,.09)!important;
+  color:#b5c3ce!important;
+}
+#menu-content .player-card-attributes > span {
+  border:1px solid rgba(211,229,243,.08)!important;
+  border-radius:5px!important;
+  background:rgba(255,255,255,.025)!important;
+}
+#menu-content .player-card-attributes b { color:#e4c77f!important; }
+#menu-content .player-card-details {
+  border-top:1px solid rgba(211,229,243,.09)!important;
+  color:#c3ced7!important;
+}
+#menu-content .player-library-card:focus-visible,
+#menu-content .player-role-pill:focus-visible,
+#menu-content .game-screen-tab:focus-visible {
+  outline:2px solid #e3c27f!important;
+  outline-offset:2px!important;
+}
+#menu-content.has-market-tabs {
+  gap:clamp(7px,1vw,11px)!important;
+}
+#menu-content.has-market-tabs .mercato-screen-tabs {
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  gap:6px!important;
+  padding:4px!important;
+  border:1px solid rgba(211,229,243,.12)!important;
+  border-radius:8px!important;
+  background:rgba(5,14,23,.72)!important;
+}
+#menu-content.has-market-tabs .mercato-screen-tabs .game-screen-tab {
+  flex:1 1 0!important;
+  min-width:0!important;
+  min-height:36px!important;
+  padding:7px 8px!important;
+  border:1px solid transparent!important;
+  border-radius:5px!important;
+  color:#aebdca!important;
+  font-size:clamp(7px,.85vw,9px)!important;
+  font-weight:950!important;
+  letter-spacing:.035em!important;
+  white-space:nowrap!important;
+}
+#menu-content.has-market-tabs .mercato-screen-tabs .game-screen-tab.active {
+  border-color:rgba(224,193,125,.35)!important;
+  background:linear-gradient(145deg,rgba(126,96,48,.35),rgba(35,43,51,.92))!important;
+  color:#f0d79e!important;
+  box-shadow:inset 0 -2px 0 rgba(224,193,125,.65)!important;
+}
+#menu-content.has-market-tabs .mercato-screen-panels {
+  min-height:0!important;
+}
+#menu-content.has-market-tabs .mercato-screen-panel {
+  min-width:0!important;
+  overscroll-behavior:contain!important;
+}
+#menu-content.has-market-tabs .mercato-screen-panel > .competition-panel {
+  min-height:0!important;
+  border:1px solid rgba(211,229,243,.13)!important;
+  border-radius:10px!important;
+  background:linear-gradient(145deg,rgba(24,42,59,.96),rgba(8,17,27,.98))!important;
+}
+#menu-content.has-market-tabs .career-summary > div {
+  min-width:0!important;
+  padding:clamp(10px,1.2vw,14px)!important;
+  border:1px solid rgba(211,229,243,.12)!important;
+  border-radius:9px!important;
+  background:linear-gradient(145deg,rgba(26,47,66,.96),rgba(9,19,29,.98))!important;
+}
+#menu-content.has-market-tabs .career-summary strong {
+  color:#f0d18a!important;
+  font-variant-numeric:tabular-nums!important;
+}
+#menu-content.has-market-tabs .sign-contract-row {
+  align-items:end!important;
+  gap:9px!important;
+  padding:10px!important;
+  border:1px solid rgba(211,229,243,.1)!important;
+  border-radius:8px!important;
+  background:rgba(4,12,20,.28)!important;
+}
+#menu-content.has-market-tabs .sign-contract-row label,
+#menu-content.has-market-tabs .contract-actions label {
+  min-width:0!important;
+  color:#b7c5d0!important;
+}
+#menu-content.has-market-tabs :is(.sign-contract-row input,.sign-contract-row select,.contract-actions input) {
+  width:100%!important;
+  min-width:0!important;
+  min-height:36px!important;
+  border:1px solid rgba(211,229,243,.16)!important;
+  border-radius:5px!important;
+  background:#0b1927!important;
+  color:#edf3f7!important;
+}
+#menu-content.has-market-tabs .history-list > div {
+  display:grid!important;
+  grid-template-columns:minmax(90px,.7fr) minmax(0,1.5fr) auto!important;
+  align-items:center!important;
+  gap:8px!important;
+  padding:9px 7px!important;
+  border-bottom:1px solid rgba(211,229,243,.09)!important;
+}
+#menu-content.has-market-tabs .history-list > div b { color:#e9d19b!important; }
+#menu-content.has-market-tabs .history-list > div span { color:#c0ccd5!important; }
+#menu-content.has-market-tabs .history-list > div small { color:#8296a8!important; }
+@media (orientation:landscape) and (min-width:761px) {
+  #menu-content .player-library-grid { grid-template-columns:repeat(4,minmax(0,1fr))!important; }
+  #menu-content .player-library-grid { overflow-y:auto!important; scrollbar-width:thin!important; }
+}
+@media (orientation:landscape) and (max-height:560px) {
+  #menu-content .game-player-library-toolbar { padding:7px!important; gap:7px!important; }
+  #menu-content .player-library-grid { grid-template-columns:repeat(4,minmax(0,1fr))!important; gap:6px!important; }
+  #menu-content .player-library-card { padding:7px!important; }
+  #menu-content .player-card-identity { padding:5px 0 3px!important; }
+  #menu-content .player-card-attributes { margin:5px 0!important; }
+  #menu-content.has-market-tabs .mercato-screen-tabs .game-screen-tab { min-height:32px!important; }
+  #menu-content.has-market-tabs .sign-contract-row { padding:7px!important; gap:6px!important; }
+}
+@media (max-width:760px) {
+  #menu-content .game-player-library-toolbar { grid-template-columns:1fr!important; }
+  #menu-content .player-role-pills { justify-content:flex-start!important; }
+  #menu-content .player-library-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  #menu-content.has-market-tabs .mercato-screen-tabs { overflow-x:auto!important; }
+  #menu-content.has-market-tabs .mercato-screen-tabs .game-screen-tab { flex:0 0 auto!important; min-width:62px!important; }
+  #menu-content.has-market-tabs .history-list > div { grid-template-columns:1fr auto!important; }
+  #menu-content.has-market-tabs .history-list > div span { grid-column:1/-1!important; grid-row:2!important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #menu-content .player-library-card,
+  #menu-content .player-role-pill,
+  #menu-content .mercato-screen-tabs .game-screen-tab { transition:none!important; }
+}
