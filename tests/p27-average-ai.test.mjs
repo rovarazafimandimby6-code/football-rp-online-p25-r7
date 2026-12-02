@@ -118,3 +118,8 @@ assert.ok(decisionAttributeFactor({attributes:{passing:99}},'passing')<=1.28);
 test('P27 Lot114: decision factor increases with primary attribute',()=>{
 assert.ok(decisionAttributeFactor({attributes:{passing:90}},'passing')>decisionAttributeFactor({attributes:{passing:20}},'passing'));
 });
+
+
+test('P27 Lot115: secondary vision contributes to passing decisions',()=>{
+assert.ok(decisionAttributeFactor({attributes:{passing:60,vision:90}},'passing','vision')>decisionAttributeFactor({attributes:{passing:60,vision:20}},'passing','vision'));
+});
