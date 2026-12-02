@@ -178,3 +178,8 @@ const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:10,z:0}},o={team:'red'
 test('P27 Lot126: requested safe receiver receives a score bonus',()=>{
 const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:8,z:0}}; assert.ok(scorePassOptionWithRequest(a,b,[],1,b)>scorePassOption(a,b,[],1));
 });
+
+
+test('P27 Lot127: requested unsafe receiver does not get a bonus',()=>{
+const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:8,z:0}},o={team:'red',pos:{x:4,z:0}}; assert.equal(scorePassOptionWithRequest(a,b,[o],1,b),scorePassOption(a,b,[o],1));
+});
