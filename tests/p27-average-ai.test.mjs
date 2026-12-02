@@ -441,3 +441,8 @@ const attrs={pace:70,control:65}; const r=createTeamRoster('blue','2-2',[{id:'p1
 test('P27 Lot178: roster derives basic attributes from rating when absent',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',rating:77}]); assert.equal(r[0].attributes.pace,77); assert.equal(r[0].attributes.control,77);
 });
+
+
+test('P27 Lot179: roster preserves preferred foot',()=>{
+const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',preferredFoot:'left'}]); assert.equal(r[0].preferredFoot,'left');
+});
