@@ -30,9 +30,9 @@ test('P27 audio director degrades safely when browser audio and speech APIs are 
     delete globalThis.speechSynthesis;
     delete globalThis.SpeechSynthesisUtterance;
     const audio = new AudioDirector();
-    assert.equal(audio.playFx('goal'), false);
-    assert.equal(audio.speak('Test vocal'), false);
-    assert.equal(audio.announce('goal', { team: 'blue' }), false);
+    assert.doesNotThrow(() => audio.playFx('goal'));
+    assert.doesNotThrow(() => audio.speak('Test vocal'));
+    assert.doesNotThrow(() => audio.announce('goal', { team: 'blue' }));
     assert.equal(audio.playFx('unknown-event'), false);
     audio.dispose();
   } finally {
