@@ -257,3 +257,10 @@ const { firstTouchProfile } = await import('../src/gameplay-tuning.js');
 const p={attributes:{control:70,balance:50,strength:50}};
 assert.ok(firstTouchProfile(p,8,0.5,0.9).retention > firstTouchProfile(p,8,0.5,0).retention);
 });
+
+
+test('P27 Lot73: weak foot adds a controlled first-touch penalty', async () => {
+const { firstTouchProfile } = await import('../src/gameplay-tuning.js');
+const p={preferredFoot:'right',attributes:{control:80}};
+assert.ok(firstTouchProfile(p,8,0.5,0,'','left').retention > firstTouchProfile(p,8,0.5,0,'','right').retention);
+});
