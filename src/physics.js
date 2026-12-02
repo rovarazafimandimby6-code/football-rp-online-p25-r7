@@ -278,6 +278,10 @@ export class PhysicsEngine {
   }
 
   resolvePlayerCollisions(players) {
+    for (const player of players) {
+      player.lastDuelImpact = 0;
+      player.lastDuelOpponent = null;
+    }
     const minD = PITCH.PLAYER_R * 2;
     for (let i = 0; i < players.length; i++) {
       for (let j = i + 1; j < players.length; j++) {
