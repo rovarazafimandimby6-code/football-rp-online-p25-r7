@@ -108,3 +108,8 @@ import { decisionAttributeFactor, scorePassOption, scorePassOptionWithRequest, g
 test('P27 Lot112: decision factor stays bounded for low ratings',()=>{
 assert.ok(decisionAttributeFactor({attributes:{passing:1}},'passing')>=0.78);
 });
+
+
+test('P27 Lot113: decision factor stays bounded for elite ratings',()=>{
+assert.ok(decisionAttributeFactor({attributes:{passing:99}},'passing')<=1.28);
+});
