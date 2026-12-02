@@ -40,6 +40,7 @@ jobs:
           npx cap add android
           npx cap sync android
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="landscape"/' android/app/src/main/AndroidManifest.xml
+          node scripts/enable-android-immersive.mjs
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
