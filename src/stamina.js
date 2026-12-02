@@ -18,3 +18,10 @@ export function staminaSpeedFactor(stamina) {
   const value = Number.isFinite(stamina) ? Math.max(0, Math.min(1, stamina)) : 1;
   return 0.72 + value * 0.28;
 }
+
+
+/** Fatigue slows the response to a movement command as well as top speed. */
+export function staminaAccelerationFactor(stamina) {
+  const value = Number.isFinite(stamina) ? Math.max(0, Math.min(1, stamina)) : 1;
+  return 0.78 + value * 0.22;
+}
