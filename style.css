@@ -2479,3 +2479,20 @@ body { touch-action: manipulation; }
  .match-centre.mode-card { padding:7px!important; }
  .match-centre-heading h2 { font-size:16px!important; }
 }
+
+/* Hub focal asset: use the same live 3D player model as the career preview. */
+.hub-player-preview {
+  position:absolute!important;right:2%!important;top:19%!important;
+  width:43%!important;height:67%!important;min-height:0!important;
+  border:0!important;border-radius:0!important;
+  background:radial-gradient(ellipse at 50% 80%,rgba(21,91,57,.88),rgba(9,27,24,.08) 70%,transparent 100%)!important;
+  box-shadow:none!important;overflow:visible!important;pointer-events:none!important;
+}
+.hub-player-preview canvas { width:100%!important;height:100%!important;object-fit:contain!important; }
+.hub-player-preview > span,.hub-player-preview .avatar-preview-hint { display:none!important; }
+.home-hub-grid .hub-tile-career:after { content:"";right:0;top:0;bottom:0;width:52%;background:linear-gradient(90deg,transparent,rgba(2,8,15,.22));transform:none; }
+.home-hub-grid .hub-tile-career > b,.home-hub-grid .hub-tile-career > small { max-width:54%!important; }
+.home-hub-grid .hub-tile-career .hub-tile-ribbon { z-index:3!important; }
+@media (orientation:landscape) and (max-height:460px) {
+ .hub-player-preview { top:22%!important;height:62%!important;width:38%!important; }
+}
