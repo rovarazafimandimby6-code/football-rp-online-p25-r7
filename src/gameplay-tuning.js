@@ -220,9 +220,11 @@ export function dribbleControlProfile(player, speed = 0, pressure = 0, pressureS
   const skill = control / 100;
   const strength = attr(player, 'strength', attr(player, 'tackling', 50)) / 100;
   const balance = attr(player, 'balance', attr(player, 'stamina', 50)) / 100;
-  // Force et équilibre réduisent modestement la dégradation du toucher sous pression.
-  const shielding = clamp(0.72 + strength * 0.14 + balance * 0.14, 0.78, 1.0);
-  const pressureLoss = (0.22 + (1 - skill) * 0.18) * (1.18 - shielding * 0.35);
+  const energy = clamp(player?.stamina ?? 1, 0, 1);
+  const fatigue = 1 - energy;
+  // Force et équilibre protègent, mais la fatigue réduit progressivement cet avantage.
+  const shielding = clamp((0.72 + strength * 0.14 + balance * 0.14) * (1 - fatigue * 0.12), 0.72, 1.0);
+  const pressureLoss = (0.22 + (1 - skill) * 0.18 + fatigue * 0.055) * (1.18 - shielding * 0.35);
   const leadScale = clamp(
     1 + safeSpeed * 0.006 + threat * (0.12 - skill * 0.2) + (sprinting ? 0.035 : 0),
     0.86, 1.22
