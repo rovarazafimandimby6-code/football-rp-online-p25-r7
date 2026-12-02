@@ -264,3 +264,10 @@ const { firstTouchProfile } = await import('../src/gameplay-tuning.js');
 const p={preferredFoot:'right',attributes:{control:80}};
 assert.ok(firstTouchProfile(p,8,0.5,0,'','left').retention > firstTouchProfile(p,8,0.5,0,'','right').retention);
 });
+
+
+test('P27 Lot74: first-touch redirect is bounded', async () => {
+const { firstTouchProfile } = await import('../src/gameplay-tuning.js');
+const r=firstTouchProfile({attributes:{control:99}},6,1,1,1,'right').redirect;
+assert.ok(r>=0.06 && r<=0.28);
+});
