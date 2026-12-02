@@ -208,3 +208,9 @@ test('P27 Lot64: pace speed increases monotonically', async () => {
 const { paceSpeedFactor } = await import('../src/gameplay-tuning.js');
 assert.ok(paceSpeedFactor(85) > paceSpeedFactor(35));
 });
+
+
+test('P27 Lot65: pace acceleration increases with pace', async () => {
+const { paceAccelerationRate } = await import('../src/gameplay-tuning.js');
+assert.ok(paceAccelerationRate(90) > paceAccelerationRate(30));
+});
