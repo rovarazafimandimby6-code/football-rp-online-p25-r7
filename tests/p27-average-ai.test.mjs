@@ -158,3 +158,8 @@ const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:31,z:0}}; assert.equal
 test('P27 Lot122: forward pass scores above backward pass',()=>{
 const a={team:'blue',pos:{x:0,z:0}},f={team:'blue',pos:{x:8,z:0}},b={team:'blue',pos:{x:-8,z:0}}; assert.ok(scorePassOption(a,f,[],1)>scorePassOption(a,b,[],1));
 });
+
+
+test('P27 Lot123: attack direction reverses pass progression',()=>{
+const a={team:'blue',pos:{x:0,z:0}},f={team:'blue',pos:{x:8,z:0}},b={team:'blue',pos:{x:-8,z:0}}; assert.ok(scorePassOption(a,b,[],-1)>scorePassOption(a,f,[],-1));
+});
