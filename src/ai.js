@@ -4,7 +4,10 @@ const PITCH = Object.freeze({ HALF_L: 28, HALF_W: 17, GOAL_W: 6.6 });
 import { specialtyForSlot } from './player-specialties.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-const ratingOf = (player, key, fallback = 50) => clamp(Number(player?.attributes?.[key] ?? fallback) || fallback, 1, 99);
+const ratingOf = (player, key, fallback = 50) => {
+  const raw = Number(player?.attributes?.[key] ?? fallback);
+  return clamp(Number.isFinite(raw) ? raw : fallback, 1, 99);
+};
 
 /** Qualité d'exécution pondérée par les attributs, sans rendre l'action infaillible. */
 export function decisionAttributeFactor(player, primary, secondary = null) {
