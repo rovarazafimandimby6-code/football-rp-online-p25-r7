@@ -396,3 +396,8 @@ assert.equal(averageAiShouldAct({id:'a'},2000,'pass',1),true);
 test('P27 Lot169: roster keeps supplied player identity',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',name:'Keeper'}]); assert.equal(r[0].id,'p1');
 });
+
+
+test('P27 Lot170: roster keeps supplied player name',()=>{
+const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',name:'Keeper'}]); assert.equal(r[0].name,'Keeper');
+});
