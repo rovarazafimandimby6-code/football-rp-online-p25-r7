@@ -670,3 +670,44 @@ test('P27 Lot269: acceleration factor follows normalized stamina 0.894737',()=>{
 test('P27 Lot270: acceleration factor follows normalized stamina 0.947368',()=>{ const factor=staminaAccelerationFactor(0.947368); assert.ok(factor>=0.78&&factor<=1); assert.ok(Math.abs(factor-(0.78+0.947368*0.22))<1e-12); });
 
 test('P27 Lot271: acceleration factor follows normalized stamina 1',()=>{ const factor=staminaAccelerationFactor(1); assert.ok(factor>=0.78&&factor<=1); assert.ok(Math.abs(factor-(0.78+1*0.22))<1e-12); });
+
+
+test('P27 Lot272: system-player movement remains deterministic and sub-sprint 0',()=>{ const p={id:'lot-272'}; const a=averageAiMovement(p,1000,1,0); const b=averageAiMovement(p,1000,1,0); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot273: system-player movement remains deterministic and sub-sprint 1',()=>{ const p={id:'lot-273'}; const a=averageAiMovement(p,1850,0.95233357,0.30505864); const b=averageAiMovement(p,1850,0.95233357,0.30505864); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot274: system-player movement remains deterministic and sub-sprint 2',()=>{ const p={id:'lot-274'}; const a=averageAiMovement(p,2700,0.81387846,0.58103516); const b=averageAiMovement(p,2700,0.81387846,0.58103516); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot275: system-player movement remains deterministic and sub-sprint 3',()=>{ const p={id:'lot-275'}; const a=averageAiMovement(p,3550,0.59783398,0.80161994); const b=averageAiMovement(p,3550,0.59783398,0.80161994); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot276: system-player movement remains deterministic and sub-sprint 4',()=>{ const p={id:'lot-276'}; const a=averageAiMovement(p,4400,0.32479628,0.945784); const b=averageAiMovement(p,4400,0.32479628,0.945784); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot277: system-player movement remains deterministic and sub-sprint 5',()=>{ const p={id:'lot-277'}; const a=averageAiMovement(p,5250,0.02079483,0.99978376); const b=averageAiMovement(p,5250,0.02079483,0.99978376); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot278: system-player movement remains deterministic and sub-sprint 6',()=>{ const p={id:'lot-278'}; const a=averageAiMovement(p,6100,-0.28518906,0.95847128); const b=averageAiMovement(p,6100,-0.28518906,0.95847128); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot279: system-player movement remains deterministic and sub-sprint 7',()=>{ const p={id:'lot-279'}; const a=averageAiMovement(p,6950,-0.56398506,0.82578499); const b=averageAiMovement(p,6950,-0.56398506,0.82578499); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot280: system-player movement remains deterministic and sub-sprint 8',()=>{ const p={id:'lot-280'}; const a=averageAiMovement(p,7800,-0.78901475,0.61437426); const b=averageAiMovement(p,7800,-0.78901475,0.61437426); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot281: system-player movement remains deterministic and sub-sprint 9',()=>{ const p={id:'lot-281'}; const a=averageAiMovement(p,8650,-0.9388254,0.34439347); const b=averageAiMovement(p,8650,-0.9388254,0.34439347); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot282: system-player movement remains deterministic and sub-sprint 10',()=>{ const p={id:'lot-282'}; const a=averageAiMovement(p,9500,-0.99913515,0.04158066); const b=averageAiMovement(p,9500,-0.99913515,0.04158066); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot283: system-player movement remains deterministic and sub-sprint 11',()=>{ const p={id:'lot-283'}; const a=averageAiMovement(p,10350,-0.96419448,-0.26519615); const b=averageAiMovement(p,10350,-0.96419448,-0.26519615); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot284: system-player movement remains deterministic and sub-sprint 12',()=>{ const p={id:'lot-284'}; const a=averageAiMovement(p,11200,-0.8373344,-0.54669105); const b=averageAiMovement(p,11200,-0.8373344,-0.54669105); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot285: system-player movement remains deterministic and sub-sprint 13',()=>{ const p={id:'lot-285'}; const a=averageAiMovement(p,12050,-0.63064883,-0.77606833); const b=averageAiMovement(p,12050,-0.63064883,-0.77606833); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot286: system-player movement remains deterministic and sub-sprint 14',()=>{ const p={id:'lot-286'}; const a=averageAiMovement(p,12900,-0.36384171,-0.93146079); const b=averageAiMovement(p,12900,-0.36384171,-0.93146079); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot287: system-player movement remains deterministic and sub-sprint 15',()=>{ const p={id:'lot-287'}; const a=averageAiMovement(p,13750,-0.06234851,-0.99805444); const b=averageAiMovement(p,13750,-0.06234851,-0.99805444); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot288: system-player movement remains deterministic and sub-sprint 16',()=>{ const p={id:'lot-288'}; const a=averageAiMovement(p,14600,0.24508854,-0.9695007); const b=averageAiMovement(p,14600,0.24508854,-0.9695007); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot289: system-player movement remains deterministic and sub-sprint 17',()=>{ const p={id:'lot-289'}; const a=averageAiMovement(p,15450,0.52916061,-0.84852169); const b=averageAiMovement(p,15450,0.52916061,-0.84852169); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot290: system-player movement remains deterministic and sub-sprint 18',()=>{ const p={id:'lot-290'}; const a=averageAiMovement(p,16300,0.76278628,-0.64665067); const b=averageAiMovement(p,16300,0.76278628,-0.64665067); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+test('P27 Lot291: system-player movement remains deterministic and sub-sprint 19',()=>{ const p={id:'lot-291'}; const a=averageAiMovement(p,17150,0.92369335,-0.3831326); const b=averageAiMovement(p,17150,0.92369335,-0.3831326); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
