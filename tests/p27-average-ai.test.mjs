@@ -711,3 +711,44 @@ test('P27 Lot289: system-player movement remains deterministic and sub-sprint 17
 test('P27 Lot290: system-player movement remains deterministic and sub-sprint 18',()=>{ const p={id:'lot-290'}; const a=averageAiMovement(p,16300,0.76278628,-0.64665067); const b=averageAiMovement(p,16300,0.76278628,-0.64665067); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
 
 test('P27 Lot291: system-player movement remains deterministic and sub-sprint 19',()=>{ const p={id:'lot-291'}; const a=averageAiMovement(p,17150,0.92369335,-0.3831326); const b=averageAiMovement(p,17150,0.92369335,-0.3831326); assert.deepEqual(a,b); const speed=Math.hypot(a.x,a.z); assert.ok(speed>=0.7&&speed<=0.731); });
+
+
+test('P27 Lot292: system-player aim error stays within the execution envelope 0',()=>{ const aim=averageAiAim({id:'aim-292'},2000,-2,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim--2)<=0.400000001); });
+
+test('P27 Lot293: system-player aim error stays within the execution envelope 1',()=>{ const aim=averageAiAim({id:'aim-293'},2850,-1.8,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim--1.8)<=0.400000001); });
+
+test('P27 Lot294: system-player aim error stays within the execution envelope 2',()=>{ const aim=averageAiAim({id:'aim-294'},3700,-1.6,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim--1.6)<=0.400000001); });
+
+test('P27 Lot295: system-player aim error stays within the execution envelope 3',()=>{ const aim=averageAiAim({id:'aim-295'},4550,-1.4,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim--1.4)<=0.400000001); });
+
+test('P27 Lot296: system-player aim error stays within the execution envelope 4',()=>{ const aim=averageAiAim({id:'aim-296'},5400,-1.2,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim--1.2)<=0.400000001); });
+
+test('P27 Lot297: system-player aim error stays within the execution envelope 5',()=>{ const aim=averageAiAim({id:'aim-297'},6250,-1,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim--1)<=0.400000001); });
+
+test('P27 Lot298: system-player aim error stays within the execution envelope 6',()=>{ const aim=averageAiAim({id:'aim-298'},7100,-0.8,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim--0.8)<=0.400000001); });
+
+test('P27 Lot299: system-player aim error stays within the execution envelope 7',()=>{ const aim=averageAiAim({id:'aim-299'},7950,-0.6,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim--0.6)<=0.400000001); });
+
+test('P27 Lot300: system-player aim error stays within the execution envelope 8',()=>{ const aim=averageAiAim({id:'aim-300'},8800,-0.4,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim--0.4)<=0.400000001); });
+
+test('P27 Lot301: system-player aim error stays within the execution envelope 9',()=>{ const aim=averageAiAim({id:'aim-301'},9650,-0.2,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim--0.2)<=0.400000001); });
+
+test('P27 Lot302: system-player aim error stays within the execution envelope 10',()=>{ const aim=averageAiAim({id:'aim-302'},10500,0,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim-0)<=0.400000001); });
+
+test('P27 Lot303: system-player aim error stays within the execution envelope 11',()=>{ const aim=averageAiAim({id:'aim-303'},11350,0.2,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim-0.2)<=0.400000001); });
+
+test('P27 Lot304: system-player aim error stays within the execution envelope 12',()=>{ const aim=averageAiAim({id:'aim-304'},12200,0.4,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim-0.4)<=0.400000001); });
+
+test('P27 Lot305: system-player aim error stays within the execution envelope 13',()=>{ const aim=averageAiAim({id:'aim-305'},13050,0.6,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim-0.6)<=0.400000001); });
+
+test('P27 Lot306: system-player aim error stays within the execution envelope 14',()=>{ const aim=averageAiAim({id:'aim-306'},13900,0.8,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim-0.8)<=0.400000001); });
+
+test('P27 Lot307: system-player aim error stays within the execution envelope 15',()=>{ const aim=averageAiAim({id:'aim-307'},14750,1,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim-1)<=0.400000001); });
+
+test('P27 Lot308: system-player aim error stays within the execution envelope 16',()=>{ const aim=averageAiAim({id:'aim-308'},15600,1.2,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim-1.2)<=0.400000001); });
+
+test('P27 Lot309: system-player aim error stays within the execution envelope 17',()=>{ const aim=averageAiAim({id:'aim-309'},16450,1.4,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim-1.4)<=0.400000001); });
+
+test('P27 Lot310: system-player aim error stays within the execution envelope 18',()=>{ const aim=averageAiAim({id:'aim-310'},17300,1.6,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim-1.6)<=0.400000001); });
+
+test('P27 Lot311: system-player aim error stays within the execution envelope 19',()=>{ const aim=averageAiAim({id:'aim-311'},18150,1.8,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim-1.8)<=0.400000001); });
