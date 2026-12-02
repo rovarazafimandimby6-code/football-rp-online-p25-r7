@@ -3773,3 +3773,12 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 @media (max-width:380px) {
  #menu-content .result-player-numbers { grid-template-columns:repeat(4,minmax(0,1fr))!important; }
 }
+
+
+/* P27 official competition feed: keep the local screen intact while server data loads. */
+#menu-content .server-season-status { display:flex!important; justify-content:space-between!important; align-items:center!important; gap:10px!important; padding:9px 11px!important; margin:8px 0!important; border:1px solid rgba(220,232,245,.1)!important; border-radius:7px!important; background:linear-gradient(90deg,rgba(46,70,94,.42),rgba(255,255,255,.02))!important; }
+#menu-content .server-season-status>span { color:#93a8ba!important; font-size:8px!important; font-weight:900!important; letter-spacing:.09em!important; }
+#menu-content .server-season-status>b { color:#e5d09d!important; font-size:9px!important; font-weight:900!important; text-align:right!important; }
+#menu-content .server-competition-error { display:grid!important; gap:6px!important; margin-top:10px!important; padding:12px!important; border:1px solid rgba(224,235,246,.1)!important; border-radius:8px!important; background:rgba(255,255,255,.025)!important; }
+#menu-content .server-competition-error h2 { margin:0!important; color:#edf2f6!important; font-size:14px!important; }
+#menu-content .server-competition-error .notice { margin:0!important; }
