@@ -26,6 +26,9 @@ import { AudioDirector } from './audio-director.js';
 
 export class Game {
   constructor(container, callbacks = {}) {
+    this.audio = new AudioDirector();
+    this.onlineScoreInitialized = false;
+    this.onlineLastPhase = null;
     this.sceneMgr = new SceneManager(container);
     this.field = new FieldBuilder(this.sceneMgr.scene);
     this.weather = new WeatherManager(this.sceneMgr);
@@ -132,8 +135,24 @@ export class Game {
             this.ui?.setStatus?.('FIN DU REPLAY · REPRISE DU MATCH');
             this.onlineReplayId = null;
           }
+          const previousBlueScore = this.match.blueScore;
+          const previousRedScore = this.match.redScore;
           this.match.blueScore = state.score?.blue ?? this.match.blueScore;
           this.match.redScore = state.score?.red ?? this.match.redScore;
+          if (this.onlineScoreInitialized && (this.match.blueScore > previousBlueScore || this.match.redScore > previousRedScore)) {
+            const scoringTeam = this.match.blueScore > previousBlueScore ? 'blue' : 'red';
+            this.audio?.playFx('goal');
+            this.announceCommentary('goal', { team: scoringTeam, teamName: state.teams?.[scoringTeam]?.name || (scoringTeam === 'blue' ? 'les bleus' : 'les rouges') });
+          }
+          this.onlineScoreInitialized = true;
+          if (this.onlineLastPhase !== state.phase && state.phase === 'halftime') {
+            this.audio?.playFx('halftime');
+            this.announceCommentary('halftime');
+          } else if (this.onlineLastPhase !== state.phase && state.phase === 'fulltime') {
+            this.audio?.playFx('fulltime');
+            this.announceCommentary('fulltime');
+          }
+          this.onlineLastPhase = state.phase;
           this.match.period = state.period || 1;
           this.match.halftimeKind = state.halftimeKind || null;
           this.match.elapsedMatchTime = Math.max(0, (state.elapsedMs || 0) / 1000);
@@ -262,7 +281,6 @@ export class Game {
     this.fpsAccum = 0;
     this.fpsFrames = 0;
     this.currentFps = 60;
-    this.audio = new AudioDirector();
     this.audioCtx = null;
     this.running = false;
     this.rafId = 0;
