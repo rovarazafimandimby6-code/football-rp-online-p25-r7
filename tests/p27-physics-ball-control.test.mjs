@@ -346,3 +346,8 @@ const {spinAcceleration}=await import('../src/gameplay-tuning.js'); const a=spin
 test('P27 Lot87: dominant foot remains neutral for matching foot',async()=>{
 const {dominantFootFactor}=await import('../src/gameplay-tuning.js'); assert.equal(dominantFootFactor({preferredFoot:'left'},'left'),1);
 });
+
+
+test('P27 Lot88: weak-foot spin is lower than strong-foot spin',async()=>{
+const {shotSpin}=await import('../src/gameplay-tuning.js'); const p={preferredFoot:'left',attributes:{shooting:75,control:75}}; assert.ok(shotSpin(p,'right',0.8,1)<shotSpin(p,'left',0.8,1));
+});
