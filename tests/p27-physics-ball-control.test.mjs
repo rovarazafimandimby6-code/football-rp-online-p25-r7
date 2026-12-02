@@ -336,3 +336,8 @@ const {dribbleControlProfile}=await import('../src/gameplay-tuning.js'); const p
 test('P27 Lot85: dribble offset stays bounded under full pressure',async()=>{
 const {dribbleControlProfile}=await import('../src/gameplay-tuning.js'); assert.ok(Math.abs(dribbleControlProfile({attributes:{control:99}},12,1,1).shieldOffset)<=0.09);
 });
+
+
+test('P27 Lot86: nonfinite spin input safely returns finite acceleration',async()=>{
+const {spinAcceleration}=await import('../src/gameplay-tuning.js'); const a=spinAcceleration({x:NaN,z:Infinity},NaN); assert.ok(Number.isFinite(a.x)&&Number.isFinite(a.z));
+});
