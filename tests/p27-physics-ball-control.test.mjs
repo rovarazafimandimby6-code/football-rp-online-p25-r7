@@ -381,3 +381,8 @@ const {duelContactProfile}=await import('../src/gameplay-tuning.js'); const r=du
 test('P27 Lot94: keeper reach has a hard minimum',async()=>{
 const {goalkeeperSaveReach}=await import('../src/gameplay-tuning.js'); assert.ok(goalkeeperSaveReach(100,{},100)>=1.05);
 });
+
+
+test('P27 Lot95: keeper reach decreases when shot velocity rises',async()=>{
+const {goalkeeperSaveReach}=await import('../src/gameplay-tuning.js'); const g={attributes:{defense:60}}; assert.ok(goalkeeperSaveReach(2,g,18)<goalkeeperSaveReach(2,g,6));
+});
