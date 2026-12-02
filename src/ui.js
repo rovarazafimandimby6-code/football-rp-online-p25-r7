@@ -489,13 +489,16 @@ Cette fiche décrit uniquement le footballeur contrôlé par vous.`;
     } else if (section === 'settings') {
       this.overlayTitle.textContent = 'Paramètres du match';
       this.overlayText.textContent = 'Réglez la qualité graphique et les paramètres de caméra.';
-      this.pauseActionsEl.innerHTML = `<div class="pause-setting"><label for="pause-camera">Caméra</label><select id="pause-camera"><option value="player">Immersion joueur · adaptée au poste</option><option value="touchline">Ligne de touche</option><option value="broadcast">Diffusion TV · P27</option><option value="close">Rapprochée</option><option value="tactical">Tactique</option><option value="spectator">Spectateur · panoramique</option></select></div><div class="pause-setting"><label for="pause-zoom">Zoom caméra · référence 55 %</label><input id="pause-zoom" type="range" min="0" max="100" value="${this.callbacks.getCameraZoom?.() ?? 55}"></div><div class="pause-setting"><label for="pause-quality">Qualité graphique</label><select id="pause-quality"><option value="auto" selected>Automatique</option><option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option></select></div>${button('apply-settings','APPLIQUER','primary')}${back}`;
+      const audio = this.callbacks.getAudioSettings?.() || {};
+      this.pauseActionsEl.innerHTML = `<div class="pause-setting"><label for="pause-camera">Caméra</label><select id="pause-camera"><option value="player">Immersion joueur · adaptée au poste</option><option value="touchline">Ligne de touche</option><option value="broadcast">Diffusion TV · P27</option><option value="close">Rapprochée</option><option value="tactical">Tactique</option><option value="spectator">Spectateur · panoramique</option></select></div><div class="pause-setting"><label for="pause-zoom">Zoom caméra · référence 55 %</label><input id="pause-zoom" type="range" min="0" max="100" value="${this.callbacks.getCameraZoom?.() ?? 55}"></div><div class="pause-setting"><label for="pause-quality">Qualité graphique</label><select id="pause-quality"><option value="auto" selected>Automatique</option><option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option></select></div><div class="pause-setting"><label for="pause-audio-language">Langue du commentateur</label><select id="pause-audio-language"><option value="fr-FR">Français</option><option value="en-US">English</option></select></div><div class="pause-setting"><label for="pause-commentary">Volume commentaires · ${Math.round((audio.commentary ?? 0.82) * 100)} %</label><input id="pause-commentary" type="range" min="0" max="100" value="${Math.round((audio.commentary ?? 0.82) * 100)}"></div><div class="pause-setting"><label for="pause-effects">Volume effets FX · ${Math.round((audio.effects ?? 0.72) * 100)} %</label><input id="pause-effects" type="range" min="0" max="100" value="${Math.round((audio.effects ?? 0.72) * 100)}"></div><label class="pause-setting"><input id="pause-commentary-enabled" type="checkbox" ${audio.commentaryEnabled === false ? '' : 'checked'}> Commentaires vocaux activés</label><label class="pause-setting"><input id="pause-effects-enabled" type="checkbox" ${audio.effectsEnabled === false ? '' : 'checked'}> Effets sonores activés</label>${button('apply-settings','APPLIQUER','primary')}${back}`;
       const q = document.getElementById('quality');
       if (q) document.getElementById('pause-quality').value = q.value;
       const cameraSelect = document.getElementById('pause-camera');
       if (cameraSelect) cameraSelect.value = this.callbacks.getCameraMode?.() || 'player';
       const zoomInput = document.getElementById('pause-zoom');
       if (zoomInput) zoomInput.value = String(this.callbacks.getCameraZoom?.() ?? 55);
+      const audioLanguage = document.getElementById('pause-audio-language');
+      if (audioLanguage) audioLanguage.value = audio.language || 'fr-FR';
     } else if (section === 'quit') {
       this.overlayTitle.textContent = 'Quitter le match ?';
       this.overlayText.textContent = 'Vous allez quitter cette rencontre locale. Votre progression de carrière n’est pas enregistrée par ce prototype.';
@@ -532,6 +535,13 @@ Cette fiche décrit uniquement le footballeur contrôlé par vous.`;
       this.callbacks.onQuality?.(quality);
       this.callbacks.onCameraMode?.(document.getElementById('pause-camera')?.value || 'broadcast');
       this.callbacks.onCameraZoom?.(Number(document.getElementById('pause-zoom')?.value ?? 55));
+      this.callbacks.onAudioSettings?.({
+        language: document.getElementById('pause-audio-language')?.value || 'fr-FR',
+        commentary: Number(document.getElementById('pause-commentary')?.value ?? 82) / 100,
+        effects: Number(document.getElementById('pause-effects')?.value ?? 72) / 100,
+        commentaryEnabled: Boolean(document.getElementById('pause-commentary-enabled')?.checked),
+        effectsEnabled: Boolean(document.getElementById('pause-effects-enabled')?.checked)
+      });
       this.renderPauseActions('home');
       this.setStatus('PARAMÈTRES APPLIQUÉS');
       return;
