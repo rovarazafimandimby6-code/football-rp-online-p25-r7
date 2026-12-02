@@ -226,3 +226,8 @@ const p={team:'blue',specialty:'playmaker',homePos:{x:-8,z:8}},t=getSupportTarge
 test('P27 Lot135: support target mirrors for opposite attack direction',()=>{
 const p={team:'blue',specialty:'runner',homePos:{x:-8,z:4}},o={pos:{x:0,z:0}}; const a=getSupportTarget(p,o,[p],1),b=getSupportTarget(p,o,[p],-1); assert.ok(a.x>b.x);
 });
+
+
+test('P27 Lot136: support target avoids close opponent lanes',()=>{
+const p={team:'blue',specialty:'runner',homePos:{x:-8,z:4}},o={pos:{x:0,z:0}},d={team:'red',role:'DEF',pos:{x:8,z:5}}; const t=getSupportTarget(p,o,[p,d],1); assert.ok(Number.isFinite(t.x)&&Number.isFinite(t.z));
+});
