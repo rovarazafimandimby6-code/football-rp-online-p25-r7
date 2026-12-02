@@ -743,6 +743,10 @@ ${renderGoogleProtectionCard({ compact: true })}
           <button type="button" class="club-division-pill active" data-club-division="all">TOUTES</button>
           ${clubs.listDivisions().map(d=>`<button type="button" class="club-division-pill" data-club-division="${escapeHTML(d.id)}">${escapeHTML(d.id)}</button>`).join('')}
         </nav>
+        <nav class="club-conference-pills" aria-label="Choisir un groupe">
+          <button type="button" class="club-conference-pill active" data-club-conference="all" aria-pressed="true">TOUS GROUPES</button>
+          ${['A','B','C','D'].map(value=>`<button type="button" class="club-conference-pill" data-club-conference="${value}" aria-pressed="false">${value}</button>`).join('')}
+        </nav>
         <select id="club-division-filter" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Toutes les divisions</option>${clubs.listDivisions().map(d=>`<option value="${escapeHTML(d.id)}">${escapeHTML(d.name)}</option>`).join('')}</select>
         <select id="club-conference-filter" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Toutes les conférences</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
         <select id="club-country-filter" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Tous les pays</option>${[...new Set(allClubs.map(c=>c.country))].sort().map(country=>`<option value="${escapeHTML(country)}">${escapeHTML(country)}</option>`).join('')}</select>
@@ -1359,6 +1363,20 @@ menu.addEventListener('click', event => {
       menu.querySelectorAll('[data-ranking-division]').forEach(button => { const active = button.dataset.rankingDivision === division; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); });
       menu.querySelectorAll('[data-ranking-conference]').forEach(button => { const active = button.dataset.rankingConference === conference; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); });
       loadServerRankings(division, conference);
+    }
+    return;
+  }
+  const clubConferencePill = event.target.closest('[data-club-conference]');
+  if (clubConferencePill) {
+    const filter = document.getElementById('club-conference-filter');
+    if (filter) {
+      filter.value = clubConferencePill.dataset.clubConference;
+      menu.querySelectorAll('[data-club-conference]').forEach(button => {
+        const active = button === clubConferencePill;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      filter.dispatchEvent(new Event('change', { bubbles: true }));
     }
     return;
   }
