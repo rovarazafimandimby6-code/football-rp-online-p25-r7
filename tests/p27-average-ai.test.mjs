@@ -416,3 +416,8 @@ const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',number:'99'}]); assert
 test('P27 Lot173: roster preserves potential',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',rating:70,potential:90}]); assert.equal(r[0].potential,90);
 });
+
+
+test('P27 Lot174: roster defaults potential to rating',()=>{
+const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',rating:70}]); assert.equal(r[0].potential,70);
+});
