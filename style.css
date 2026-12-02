@@ -5441,3 +5441,160 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 @media (prefers-reduced-motion: reduce) {
   #menu-content .club-card { transition: none !important; }
 }
+
+
+/* P27 LOT 14 — lobby carrière multijoueur et sélection du match amical. */
+#menu-content .online-lobby {
+  display:flex !important;
+  flex-direction:column !important;
+  gap:clamp(9px,1.2vw,14px) !important;
+  min-height:0 !important;
+  padding:clamp(12px,1.8vw,20px) !important;
+  border:1px solid rgba(211,229,243,.15) !important;
+  border-radius:12px !important;
+  background:radial-gradient(ellipse at 90% 0,rgba(67,123,164,.16),transparent 46%),linear-gradient(145deg,#192f44,#0a1725) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 10px 25px rgba(0,0,0,.2) !important;
+}
+#menu-content .online-lobby > .eyebrow {
+  color:#e0c17d !important;
+  font-size:8px !important;
+  font-weight:950 !important;
+  letter-spacing:.14em !important;
+}
+#menu-content .online-lobby > h2 {
+  margin:0 !important;
+  color:#f2f6fa !important;
+  font-size:clamp(18px,2.2vw,25px) !important;
+  letter-spacing:-.025em !important;
+}
+#menu-content .online-lobby-actions {
+  display:grid !important;
+  grid-template-columns:minmax(0,1.3fr) minmax(105px,.8fr) !important;
+  gap:8px !important;
+}
+#menu-content .online-lobby-actions button,
+#menu-content .online-join-row > button {
+  min-height:40px !important;
+}
+#menu-content .online-join-row {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) auto !important;
+  align-items:end !important;
+  gap:9px !important;
+  padding:10px !important;
+  border:1px solid rgba(207,225,240,.1) !important;
+  border-radius:9px !important;
+  background:rgba(207,225,240,.035) !important;
+}
+#menu-content .online-join-row label {
+  display:grid !important;
+  gap:5px !important;
+  min-width:0 !important;
+  color:#a9bac9 !important;
+  font-size:8px !important;
+  font-weight:900 !important;
+  letter-spacing:.08em !important;
+}
+#menu-content .online-join-row input {
+  min-width:0 !important;
+  min-height:38px !important;
+  border:1px solid rgba(207,225,240,.16) !important;
+  border-radius:6px !important;
+  background:#0c1b2a !important;
+  color:#f0f5f9 !important;
+}
+#menu-content .online-lobby .fixture-list {
+  display:grid !important;
+  gap:7px !important;
+  min-height:50px !important;
+  max-height:min(34vh,210px) !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain !important;
+}
+#menu-content .online-lobby .fixture-row {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:10px !important;
+  min-width:0 !important;
+  padding:9px 10px !important;
+  border:1px solid rgba(207,225,240,.12) !important;
+  border-radius:8px !important;
+  background:linear-gradient(145deg,rgba(207,225,240,.07),rgba(207,225,240,.025)) !important;
+}
+#menu-content .online-lobby .fixture-row > span {
+  display:grid !important;
+  gap:4px !important;
+  min-width:0 !important;
+}
+#menu-content .online-lobby .fixture-row b {
+  overflow-wrap:anywhere !important;
+  color:#edf3f8 !important;
+  font-size:10px !important;
+}
+#menu-content .online-lobby .fixture-row small {
+  color:#9aafc2 !important;
+  font-size:8px !important;
+}
+#menu-content .online-lobby #online-status {
+  margin:0 !important;
+  padding:8px 10px !important;
+  border-left:2px solid rgba(224,193,125,.55) !important;
+  background:rgba(224,193,125,.055) !important;
+}
+#menu-content .match-centre.mode-card {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:clamp(9px,1.3vh,14px) !important;
+  min-height:0 !important;
+  padding:clamp(10px,1.7vw,18px) !important;
+  border:1px solid rgba(211,229,243,.15) !important;
+  border-radius:12px !important;
+  background:radial-gradient(ellipse at 50% 0,rgba(67,123,164,.17),transparent 48%),linear-gradient(145deg,#192f44,#091725) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 10px 25px rgba(0,0,0,.2) !important;
+}
+#menu-content .match-centre-heading {
+  display:grid !important;
+  justify-items:center !important;
+  gap:5px !important;
+  text-align:center !important;
+}
+#menu-content .match-centre-heading .eyebrow { color:#e0c17d !important; }
+#menu-content .match-centre-heading h2 { margin:0 !important; }
+#menu-content .match-centre-heading small { color:#9aafc2 !important; }
+#menu-content .match-preview-card {
+  min-height:0 !important;
+  border-color:rgba(211,229,243,.14) !important;
+  background:linear-gradient(145deg,rgba(39,60,80,.8),rgba(10,22,35,.96)) !important;
+}
+#menu-content .match-preview-card.home { box-shadow:inset 3px 0 rgba(91,169,225,.72) !important; }
+#menu-content .match-preview-card.away { box-shadow:inset -3px 0 rgba(218,111,111,.72) !important; }
+#menu-content .match-preview-stadium { color:#a0b2c1 !important; }
+#menu-content .match-centre-foot {
+  flex-wrap:wrap !important;
+  gap:6px 12px !important;
+  color:#b0bfcb !important;
+}
+#menu-content .match-launch-cta {
+  min-height:44px !important;
+  border-radius:7px !important;
+  box-shadow:0 5px 14px rgba(0,0,0,.2) !important;
+}
+@media (orientation:landscape) and (max-height:460px) {
+  #menu-content .online-lobby { gap:7px !important; padding:8px 12px !important; }
+  #menu-content .online-lobby > h2 { font-size:16px !important; }
+  #menu-content .online-lobby .fixture-list { max-height:24vh !important; }
+  #menu-content .match-centre.mode-card { gap:6px !important; padding:7px 10px !important; }
+  #menu-content .match-centre-heading h2 { font-size:16px !important; }
+  #menu-content .match-preview-card { padding:6px !important; gap:4px !important; }
+}
+@media (max-width:560px) {
+  #menu-content .online-join-row { grid-template-columns:minmax(0,1fr) !important; }
+  #menu-content .online-join-row > button { width:100% !important; }
+  #menu-content .online-lobby-actions { grid-template-columns:minmax(0,1fr) minmax(95px,.8fr) !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #menu-content .online-lobby *,
+  #menu-content .match-centre * { scroll-behavior:auto !important; }
+}
