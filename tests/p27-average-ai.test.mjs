@@ -421,3 +421,8 @@ const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',rating:70,potential:90
 test('P27 Lot174: roster defaults potential to rating',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',rating:70}]); assert.equal(r[0].potential,70);
 });
+
+
+test('P27 Lot175: roster copies player appearance',()=>{
+const source={skin:'medium'}; const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',appearance:source}]); assert.deepEqual(r[0].appearance,source); assert.notEqual(r[0].appearance,source);
+});
