@@ -3667,3 +3667,39 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
  #menu-content .club-detail-panel .roster-player-grid { max-height:calc(100vh - 180px)!important; }
 }
 @media (max-width:640px) { #menu-content .club-detail-stats { grid-template-columns:repeat(2,minmax(0,1fr))!important; } }
+
+
+/* P27 mercato polish: expose the offline history and split transfer/loan workspaces. */
+#menu-content.has-market-tabs .mercato-screen-tabs { display:flex!important; flex-wrap:nowrap!important; gap:5px!important; margin:7px 0 10px!important; overflow-x:auto!important; scrollbar-width:none!important; }
+#menu-content.has-market-tabs .mercato-screen-tabs::-webkit-scrollbar { display:none!important; }
+#menu-content.has-market-tabs .mercato-screen-tabs .game-screen-tab { flex:1 0 auto!important; min-width:68px!important; padding:7px 12px!important; }
+#menu-content.has-market-tabs .mercato-screen-panels { min-height:0!important; }
+#menu-content.has-market-tabs .mercato-screen-panel { min-height:0!important; max-height:calc(100vh - 170px)!important; overflow:auto!important; overscroll-behavior:contain!important; }
+#menu-content.has-market-tabs .mercato-screen-panel[hidden] { display:none!important; }
+#menu-content.has-market-tabs .career-summary { margin:0 0 8px!important; }
+#menu-content.has-market-tabs .career-summary>div { min-height:76px!important; display:flex!important; flex-direction:column!important; justify-content:center!important; gap:4px!important; }
+#menu-content.has-market-tabs .contract-panel,#menu-content.has-market-tabs .market-panel,#menu-content.has-market-tabs .market-history { margin:0!important; }
+#menu-content.has-market-tabs .contract-details { gap:7px!important; padding:12px!important; }
+#menu-content.has-market-tabs .contract-actions { display:flex!important; flex-wrap:wrap!important; align-items:center!important; gap:8px!important; }
+#menu-content.has-market-tabs .contract-actions label { flex:1 1 180px!important; }
+#menu-content.has-market-tabs .sign-contract-row { display:grid!important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important; align-items:end!important; gap:9px!important; padding:10px!important; border:1px solid rgba(225,236,247,.1)!important; border-radius:9px!important; background:rgba(255,255,255,.025)!important; }
+#menu-content.has-market-tabs .sign-contract-row label { min-width:0!important; }
+#menu-content.has-market-tabs .offer-list { display:grid!important; grid-template-columns:repeat(auto-fit,minmax(220px,1fr))!important; gap:8px!important; }
+#menu-content.has-market-tabs .offer-card { min-width:0!important; padding:11px!important; }
+#menu-content.has-market-tabs .market-history .history-list { display:grid!important; gap:0!important; }
+#menu-content.has-market-tabs .market-history .history-list>div { display:grid!important; grid-template-columns:minmax(72px,.55fr) minmax(0,2fr) auto!important; align-items:center!important; gap:8px!important; padding:10px 7px!important; border-bottom:1px solid rgba(255,255,255,.08)!important; }
+#menu-content.has-market-tabs .market-history .history-list>div:last-child { border-bottom:0!important; }
+#menu-content.has-market-tabs .market-history .history-list b { color:#e8ca82!important; }
+#menu-content.has-market-tabs .market-history .history-list span { color:#c7d4df!important; }
+#menu-content.has-market-tabs .market-history .history-list small { color:#91a3b3!important; }
+@media (orientation:landscape) and (max-height:480px) {
+ #menu-content.has-market-tabs .mercato-screen-panel { max-height:calc(100vh - 128px)!important; }
+ #menu-content.has-market-tabs .career-summary>div { min-height:60px!important; padding:6px 9px!important; }
+ #menu-content.has-market-tabs .sign-contract-row { padding:7px!important; }
+}
+@media (max-width:640px) {
+ #menu-content.has-market-tabs .sign-contract-row { grid-template-columns:1fr!important; }
+ #menu-content.has-market-tabs .sign-contract-row button { width:100%!important; }
+ #menu-content.has-market-tabs .market-history .history-list>div { grid-template-columns:1fr auto!important; }
+ #menu-content.has-market-tabs .market-history .history-list span { grid-column:1/-1!important; }
+}
