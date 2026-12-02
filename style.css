@@ -5169,3 +5169,26 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
     min-height: 0;
   }
 }
+
+
+/* P27 LOT 10 — lisibilité minimale des libellés du hub sur petits écrans paysage. */
+#menu-content .home-hub-grid .hub-tile-ribbon {
+  font-size: max(8px, 0.82vw) !important;
+  line-height: 1.2 !important;
+}
+#menu-content .home-hub-grid .hub-tile > b {
+  font-size: max(9px, 0.92vw) !important;
+  line-height: 1.22 !important;
+}
+#menu-content .home-hub-grid .hub-tile > small {
+  font-size: max(8px, 0.72vw) !important;
+  line-height: 1.3 !important;
+}
+#menu-content .home-hub-grid .hub-tile {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (orientation: landscape) and (max-height: 460px) {
+  #menu-content .home-hub-grid .hub-tile-ribbon { font-size: 8px !important; }
+  #menu-content .home-hub-grid .hub-tile > b { font-size: 9px !important; }
+  #menu-content .home-hub-grid .hub-tile > small { font-size: 8px !important; }
+}
