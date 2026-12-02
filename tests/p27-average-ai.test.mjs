@@ -588,3 +588,44 @@ test('P27 Lot229: recovery increases a partially depleted player 0.839',()=>{ co
 test('P27 Lot230: recovery increases a partially depleted player 0.886',()=>{ const p={stamina:0.886}; const next=updateStamina(p,0.1,{sprinting:false,endurance:92}); assert.ok(next>p.stamina); assert.ok(next<=1); });
 
 test('P27 Lot231: recovery increases a partially depleted player 0.933',()=>{ const p={stamina:0.933}; const next=updateStamina(p,0.1,{sprinting:false,endurance:21}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+
+test('P27 Lot232: speed factor follows normalized stamina 0',()=>{ const factor=staminaSpeedFactor(0); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0*0.28))<1e-12); });
+
+test('P27 Lot233: speed factor follows normalized stamina 0.052632',()=>{ const factor=staminaSpeedFactor(0.052632); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.052632*0.28))<1e-12); });
+
+test('P27 Lot234: speed factor follows normalized stamina 0.105263',()=>{ const factor=staminaSpeedFactor(0.105263); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.105263*0.28))<1e-12); });
+
+test('P27 Lot235: speed factor follows normalized stamina 0.157895',()=>{ const factor=staminaSpeedFactor(0.157895); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.157895*0.28))<1e-12); });
+
+test('P27 Lot236: speed factor follows normalized stamina 0.210526',()=>{ const factor=staminaSpeedFactor(0.210526); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.210526*0.28))<1e-12); });
+
+test('P27 Lot237: speed factor follows normalized stamina 0.263158',()=>{ const factor=staminaSpeedFactor(0.263158); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.263158*0.28))<1e-12); });
+
+test('P27 Lot238: speed factor follows normalized stamina 0.315789',()=>{ const factor=staminaSpeedFactor(0.315789); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.315789*0.28))<1e-12); });
+
+test('P27 Lot239: speed factor follows normalized stamina 0.368421',()=>{ const factor=staminaSpeedFactor(0.368421); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.368421*0.28))<1e-12); });
+
+test('P27 Lot240: speed factor follows normalized stamina 0.421053',()=>{ const factor=staminaSpeedFactor(0.421053); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.421053*0.28))<1e-12); });
+
+test('P27 Lot241: speed factor follows normalized stamina 0.473684',()=>{ const factor=staminaSpeedFactor(0.473684); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.473684*0.28))<1e-12); });
+
+test('P27 Lot242: speed factor follows normalized stamina 0.526316',()=>{ const factor=staminaSpeedFactor(0.526316); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.526316*0.28))<1e-12); });
+
+test('P27 Lot243: speed factor follows normalized stamina 0.578947',()=>{ const factor=staminaSpeedFactor(0.578947); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.578947*0.28))<1e-12); });
+
+test('P27 Lot244: speed factor follows normalized stamina 0.631579',()=>{ const factor=staminaSpeedFactor(0.631579); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.631579*0.28))<1e-12); });
+
+test('P27 Lot245: speed factor follows normalized stamina 0.684211',()=>{ const factor=staminaSpeedFactor(0.684211); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.684211*0.28))<1e-12); });
+
+test('P27 Lot246: speed factor follows normalized stamina 0.736842',()=>{ const factor=staminaSpeedFactor(0.736842); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.736842*0.28))<1e-12); });
+
+test('P27 Lot247: speed factor follows normalized stamina 0.789474',()=>{ const factor=staminaSpeedFactor(0.789474); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.789474*0.28))<1e-12); });
+
+test('P27 Lot248: speed factor follows normalized stamina 0.842105',()=>{ const factor=staminaSpeedFactor(0.842105); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.842105*0.28))<1e-12); });
+
+test('P27 Lot249: speed factor follows normalized stamina 0.894737',()=>{ const factor=staminaSpeedFactor(0.894737); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.894737*0.28))<1e-12); });
+
+test('P27 Lot250: speed factor follows normalized stamina 0.947368',()=>{ const factor=staminaSpeedFactor(0.947368); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+0.947368*0.28))<1e-12); });
+
+test('P27 Lot251: speed factor follows normalized stamina 1',()=>{ const factor=staminaSpeedFactor(1); assert.ok(factor>=0.72&&factor<=1); assert.ok(Math.abs(factor-(0.72+1*0.28))<1e-12); });
