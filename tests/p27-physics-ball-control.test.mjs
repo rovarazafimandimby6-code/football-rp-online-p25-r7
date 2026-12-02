@@ -421,3 +421,8 @@ const {staminaSpeedFactor}=await import('../src/stamina.js'); assert.ok(staminaS
 test('P27 Lot102: stamina speed factor increases with energy',async()=>{
 const {staminaSpeedFactor}=await import('../src/stamina.js'); assert.ok(staminaSpeedFactor(0.8)>staminaSpeedFactor(0.2));
 });
+
+
+test('P27 Lot103: stamina acceleration factor is monotonic',async()=>{
+const {staminaAccelerationFactor}=await import('../src/stamina.js'); assert.ok(staminaAccelerationFactor(0.9)>staminaAccelerationFactor(0.3));
+});
