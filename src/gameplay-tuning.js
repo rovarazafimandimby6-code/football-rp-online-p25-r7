@@ -212,15 +212,20 @@ export function dribbleControlProfile(player, speed = 0, pressure = 0, pressureS
   const threat = clamp(pressure, 0, 1);
   const side = clamp(pressureSide, -1, 1);
   const skill = control / 100;
+  const strength = attr(player, 'strength', attr(player, 'tackling', 50)) / 100;
+  const balance = attr(player, 'balance', attr(player, 'stamina', 50)) / 100;
+  // Force et équilibre réduisent modestement la dégradation du toucher sous pression.
+  const shielding = clamp(0.72 + strength * 0.14 + balance * 0.14, 0.78, 1.0);
+  const pressureLoss = (0.22 + (1 - skill) * 0.18) * (1 - (1 - shielding) * 0.55);
   const leadScale = clamp(
     1 + safeSpeed * 0.006 + threat * (0.12 - skill * 0.2) + (sprinting ? 0.035 : 0),
     0.86, 1.22
   );
   const touchRateScale = clamp(
-    1.04 + skill * 0.12 - threat * (0.22 + (1 - skill) * 0.18) - (sprinting ? 0.12 : 0),
+    1.04 + skill * 0.12 - threat * pressureLoss - (sprinting ? 0.12 : 0),
     0.62, 1.16
   );
-  // Écarte légèrement le ballon du défenseur, sans le téléporter ni garantir sa protection.
-  const shieldOffset = side === 0 ? 0 : -Math.sign(side) * threat * (0.025 + skill * 0.065);
-  return { leadScale, touchRateScale, shieldOffset, pressure: threat };
+  // Le ballon s'écarte du défenseur ; la qualité physique reste un avantage borné.
+  const shieldOffset = side === 0 ? 0 : -Math.sign(side) * threat * (0.025 + skill * 0.065) * shielding;
+  return { leadScale, touchRateScale, shieldOffset, pressure: threat, shielding };
 }
