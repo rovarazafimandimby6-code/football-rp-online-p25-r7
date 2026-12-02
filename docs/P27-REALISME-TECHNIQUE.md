@@ -211,3 +211,8 @@ La conduite sous pression exploite désormais les attributs existants de contrô
 La simulation expose cette qualité sur le porteur pour faciliter les futurs retours visuels et gameplay. Lors d'un duel, l'intensité de réaction individuelle est pondérée par la stabilité corporelle de chaque joueur ; deux joueurs au même contact ne subissent donc pas nécessairement la même réaction. Les tests couvrent l'avantage physique borné et l'effet de stabilité.
 
 Limite actuelle : ces lots n'implémentent pas encore un système complet de tacle avec perte de possession, faute, chute et récupération automatique. Ils améliorent la conduite et la réponse au contact existantes sans prétendre remplacer cette future couche de duel.
+
+
+## 20. Ajustement de la première touche par stabilité corporelle — Lot48/Lot49
+
+La première touche conserve son socle technique (contrôle, vitesse entrante, orientation et pied faible). Sous pression, une stabilité corporelle issue de l'équilibre et de la force réduit légèrement la pénalité de réception. Cet effet est borné et ne compense pas une mauvaise orientation, un ballon trop rapide ou le pied faible. Des tests de monotonie vérifient l'avantage sans supprimer les autres facteurs.
