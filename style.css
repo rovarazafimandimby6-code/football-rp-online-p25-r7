@@ -3639,3 +3639,31 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 #menu-content .movement-summary b { color:#f1f4f8!important; font-size:12px!important; }
 #menu-content .movement-content { padding:0 10px 10px!important; }
 #menu-content .movement-list { max-height:260px!important; overflow:auto!important; }
+
+
+/* P27 club detail: separate club identity from the full squad browser. */
+#menu-content .club-detail-tabs { margin:7px 0 9px!important; }
+#menu-content .club-detail-panels { display:flex!important; flex-direction:column!important; min-height:0!important; }
+#menu-content .club-detail-panel { min-height:0!important; }
+#menu-content .club-detail-panel[hidden] { display:none!important; }
+#menu-content .club-detail-hero { display:grid!important; grid-template-columns:auto minmax(0,1fr)!important; align-items:center!important; gap:14px!important; min-height:140px!important; margin:0 0 9px!important; padding:16px!important; border:1px solid rgba(225,236,247,.13)!important; border-radius:10px!important; background:radial-gradient(circle at 90% 10%,rgba(178,139,77,.17),transparent 38%),linear-gradient(135deg,#263b50,#111e2d 72%)!important; }
+#menu-content .club-detail-hero>div:last-child>h2 { margin:4px 0!important; color:#f5f7fa!important; font-size:clamp(19px,2.4vw,29px)!important; font-weight:950!important; letter-spacing:-.025em!important; }
+#menu-content .club-detail-hero>div:last-child>p { margin:3px 0 12px!important; color:#9fb2c4!important; font-size:10px!important; }
+#menu-content .club-detail-stats { display:grid!important; grid-template-columns:repeat(4,minmax(0,1fr))!important; gap:6px!important; }
+#menu-content .club-detail-stats>span { min-width:0!important; padding:7px 8px!important; border:1px solid rgba(225,236,247,.1)!important; border-radius:6px!important; background:rgba(4,12,21,.28)!important; }
+#menu-content .club-detail-stats>span>b { display:block!important; color:#f0d394!important; font-size:16px!important; font-weight:950!important; }
+#menu-content .club-detail-stats>span>small { color:#91a5b7!important; font-size:7px!important; font-weight:900!important; letter-spacing:.07em!important; }
+#menu-content .club-detail-panel>.primary-cta { margin:0 0 8px!important; }
+#menu-content .club-detail-panel>.notice { margin:7px 0!important; }
+#menu-content .club-detail-panel .roster-panel { margin:0!important; min-height:0!important; }
+#menu-content .club-detail-panel .roster-player-grid { max-height:calc(100vh - 245px)!important; overflow:auto!important; }
+#menu-content .club-detail-panel .game-roster-toolbar { position:sticky!important; top:0!important; z-index:3!important; }
+@media (orientation:landscape) and (max-height:480px) {
+ #menu-content .club-detail-hero { min-height:105px!important; padding:10px!important; gap:10px!important; }
+ #menu-content .club-detail-hero .club-crest { width:58px!important; height:58px!important; }
+ #menu-content .club-detail-hero>div:last-child>p { margin-bottom:7px!important; }
+ #menu-content .club-detail-stats>span { padding:5px 6px!important; }
+ #menu-content .club-detail-stats>span>b { font-size:13px!important; }
+ #menu-content .club-detail-panel .roster-player-grid { max-height:calc(100vh - 180px)!important; }
+}
+@media (max-width:640px) { #menu-content .club-detail-stats { grid-template-columns:repeat(2,minmax(0,1fr))!important; } }

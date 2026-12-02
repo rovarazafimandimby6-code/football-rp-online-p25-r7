@@ -349,7 +349,7 @@ async function loadPublicClubDirectory() {
     if(toolbar) toolbar.insertAdjacentHTML('afterend',html);
     if(status) status.textContent='Catalogue serveur synchronisé · divisions et conférences de la saison active.';
     const counter=document.getElementById('club-filter-count');
-    if(counter) counter.textContent='156 clubs';
+    if(counter) counter.textContent='Catalogue synchronisé';
   } catch(error) {
     if(requestId!==publicClubDirectoryRequest) return;
     const note=document.getElementById('club-directory-status');
@@ -574,6 +574,45 @@ function selectPlayerScreenTab(content, id) {
   return true;
 }
 
+
+function mountClubDetailTabs(content) {
+  if (!content || content.querySelector('[data-club-detail-tabs]')) return;
+  const back = content.querySelector('[data-action="back-clubs"]');
+  const hero = content.querySelector('.club-detail-hero');
+  const roster = content.querySelector('.roster-panel');
+  if (!back || !hero || !roster) return;
+  const action = content.querySelector('[data-action="take-club"]');
+  const note = roster.nextElementSibling?.classList.contains('notice') ? roster.nextElementSibling : null;
+  const nav = document.createElement('nav');
+  nav.className = 'game-screen-tabs club-detail-tabs';
+  nav.dataset.clubDetailTabs = 'true';
+  nav.setAttribute('aria-label', 'Fiche du club');
+  const panels = document.createElement('div');
+  panels.className = 'game-screen-panels club-detail-panels';
+  const groups = [
+    { id: 'overview', label: 'APERÇU', nodes: [hero, action, note] },
+    { id: 'squad', label: 'EFFECTIF', nodes: [roster] }
+  ];
+  groups.forEach((group, index) => {
+    const panel = document.createElement('section');
+    panel.className = 'game-screen-panel club-detail-panel';
+    panel.dataset.clubDetailPanel = group.id;
+    panel.hidden = index !== 0;
+    group.nodes.filter(Boolean).forEach(node => panel.appendChild(node));
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'game-screen-tab' + (index === 0 ? ' active' : '');
+    button.dataset.clubDetailTab = group.id;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-selected', String(index === 0));
+    button.textContent = group.label;
+    nav.appendChild(button);
+    panels.appendChild(panel);
+  });
+  back.insertAdjacentElement('afterend', nav);
+  nav.insertAdjacentElement('afterend', panels);
+}
+
 function renderPage(page = 'home') {
   activeMenuPage = page;
   syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
@@ -747,12 +786,13 @@ function renderPage(page = 'home') {
     const localSelectedClub = selectedClubId ? clubs.getClub(selectedClubId) : null;
     const selectedClub = selectedClubId ? { ...(localSelectedClub || {}), ...(publicClubDirectoryCache.get(selectedClubId) || {}) } : null;
     title.textContent = selectedClub ? selectedClub.name : 'Clubs & championnats';
-    subtitle.textContent = selectedClub ? `${selectedClub.city} · ${selectedClub.country} · ${divisionLabels[selectedClub.division]}${selectedClub.conference ? ' · CONFÉRENCE '+selectedClub.conference : ''}` : 'Clubs fictifs internationaux et malgaches · effectifs des joueurs du système.';
+    subtitle.textContent = selectedClub ? `${selectedClub.city} · ${selectedClub.country} · ${divisionLabels[selectedClub.division]}${selectedClub.conference ? ' · CONFÉRENCE '+selectedClub.conference : ''}` : 'Clubs, identités et effectifs des championnats.';
     if (selectedClub) {
       const roster = (selectedClub.roster || []).slice().sort((a,b) => ({GK:0,DEF:1,MID:2,FWD:3}[a.role]-({GK:0,DEF:1,MID:2,FWD:3}[b.role]) || b.rating-a.rating));
       playerLibraryProfiles = roster.map(player => ({...player,clubId:selectedClub.id,clubName:selectedClub.name,clubDivision:selectedClub.division,careerPlayerId:`club-${selectedClub.id}-${player.id}`}));
       const average = roster.length ? Math.round(roster.reduce((sum,p)=>sum+p.rating,0)/roster.length) : 0;
       content.innerHTML = `<button class="text-cta" data-action="back-clubs">← RETOUR AUX CLUBS</button><section class="club-detail-hero">${crest(selectedClub)}<div><span class="eyebrow">${divisionLabels[selectedClub.division]}</span><h2>${escapeHTML(selectedClub.name)}</h2><p>${escapeHTML(selectedClub.city)} · ${escapeHTML(selectedClub.country)}</p><div class="club-detail-stats"><span><b>${selectedClub.rating}</b><small>NOTE CLUB</small></span><span><b>${roster.length}</b><small>JOUEURS</small></span><span><b>${average}</b><small>MOYENNE EFFECTIF</small></span><span><b>${selectedClub.reputation}</b><small>RÉPUTATION</small></span></div></div></section><section class="competition-panel roster-panel"><div class="panel-heading"><div><span class="eyebrow">EFFECTIF COMPLET</span><h2>Effectif · ${roster.length} joueurs</h2></div></div><div class="roster-filters game-roster-toolbar"><label>RECHERCHER<input id="roster-search" type="search" placeholder="Nom du joueur…" autocomplete="off"></label><div class="roster-role-quick"><span>POSTE</span><nav aria-label="Filtrer par poste"><button type="button" class="roster-role-pill active" data-roster-role="all" aria-pressed="true">TOUS</button><button type="button" class="roster-role-pill" data-roster-role="GK" aria-pressed="false">GARDIENS</button><button type="button" class="roster-role-pill" data-roster-role="DEF" aria-pressed="false">DÉFENSEURS</button><button type="button" class="roster-role-pill" data-roster-role="MID" aria-pressed="false">MILIEUX</button><button type="button" class="roster-role-pill" data-roster-role="FWD" aria-pressed="false">ATTAQUANTS</button></nav><select id="roster-role" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Tous</option><option value="GK">Gardiens</option><option value="DEF">Défenseurs</option><option value="MID">Milieux</option><option value="FWD">Attaquants</option></select></div></div><div class="roster-player-grid" id="club-roster-rows">${roster.map((player,index)=>`<article class="roster-player-card" role="button" tabindex="0" aria-label="Ouvrir le profil de ${escapeHTML(player.name)}" data-player-profile="${index}" data-profile-origin="clubs" data-player-row data-name="${escapeHTML(player.name.toLowerCase())}" data-role="${player.role}"><div class="roster-player-top"><span class="roster-shirt-number">#${player.number}</span><span class="roster-position">${roleNames[player.role]||player.role}</span><b class="player-rating">${player.rating}</b></div><div class="roster-player-identity"><div class="roster-player-monogram">${escapeHTML(player.name.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase())}</div><div><h3>${escapeHTML(player.name)}</h3><p>${escapeHTML(player.archetype)}</p></div></div><div class="roster-player-meta"><span>${escapeHTML(nationalityNames[player.nationality]||player.nationality)}</span><span>${player.age} ANS</span><span>POT. ${player.potential}</span></div><div class="roster-player-attributes">${[["pace","VIT"],["shooting","TIR"],["passing","PAS"],["defense","DÉF"],["stamina","END"],["control","CTR"]].map(([key,label])=>`<span><small>${label}</small><b>${player.attributes?.[key]??player.rating}</b></span>`).join("")}</div></article>`).join("")}</div><p class="roster-empty hidden" id="roster-empty">Aucun joueur ne correspond à ces filtres.</p></section>${selectedClub.control==='open'?`<button class="primary-cta" data-action="take-club" data-club="${escapeHTML(selectedClub.id)}">REPRENDRE CE CLUB</button>`:''}<p class="notice">Les profils et identités sont fictifs. Les notes et potentiels sont des valeurs de jeu, pas des évaluations de personnes réelles.</p>`;
+      mountClubDetailTabs(content);
     } else {
       content.innerHTML = `<div class="club-discovery-toolbar game-club-toolbar">
         <label class="club-search-field"><span>RECHERCHER</span><input id="club-search" type="search" placeholder="Club, ville ou stade…" autocomplete="off"></label>
@@ -1466,6 +1506,20 @@ menu.addEventListener('click', event => {
     const id=mercatoTab.dataset.mercatoTab;
     root.querySelectorAll('[data-mercato-tab]').forEach(button=>{const active=button.dataset.mercatoTab===id;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
     root.querySelectorAll('[data-mercato-panel]').forEach(panel=>{panel.hidden=panel.dataset.mercatoPanel!==id;});
+    return;
+  }
+  const clubDetailTab = event.target.closest('[data-club-detail-tab]');
+  if (clubDetailTab) {
+    const root = document.getElementById('menu-content');
+    const id = clubDetailTab.dataset.clubDetailTab;
+    root.querySelectorAll('[data-club-detail-tab]').forEach(button => {
+      const active = button.dataset.clubDetailTab === id;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+    });
+    root.querySelectorAll('[data-club-detail-panel]').forEach(panel => {
+      panel.hidden = panel.dataset.clubDetailPanel !== id;
+    });
     return;
   }
   const playerTab = event.target.closest('[data-player-tab]');
