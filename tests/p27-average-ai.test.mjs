@@ -476,3 +476,8 @@ const b=createTeamRoster('blue'),r=createTeamRoster('red'); assert.notEqual(b[0]
 test('P27 Lot185: roster preserves source rating',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',rating:83}]); assert.equal(r[0].rating,83);
 });
+
+
+test('P27 Lot186: roster defaults missing rating safely',()=>{
+const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK'}]); assert.equal(r[0].rating,55);
+});
