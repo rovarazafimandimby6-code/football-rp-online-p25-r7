@@ -752,3 +752,44 @@ test('P27 Lot309: system-player aim error stays within the execution envelope 17
 test('P27 Lot310: system-player aim error stays within the execution envelope 18',()=>{ const aim=averageAiAim({id:'aim-310'},17300,1.6,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim-1.6)<=0.400000001); });
 
 test('P27 Lot311: system-player aim error stays within the execution envelope 19',()=>{ const aim=averageAiAim({id:'aim-311'},18150,1.8,'pass'); assert.ok(Number.isFinite(aim)); assert.ok(Math.abs(aim-1.8)<=0.400000001); });
+
+
+test('P27 Lot312: role tactical offset remains finite for GK attack slot 0',()=>{ const p=roleTacticalOffset('GK',0,'attack'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot313: role tactical offset remains finite for DEF defend slot 1',()=>{ const p=roleTacticalOffset('DEF',1,'defend'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot314: role tactical offset remains finite for MID loose slot 2',()=>{ const p=roleTacticalOffset('MID',2,'loose'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot315: role tactical offset remains finite for FWD attack slot 3',()=>{ const p=roleTacticalOffset('FWD',3,'attack'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot316: role tactical offset remains finite for unknown defend slot 4',()=>{ const p=roleTacticalOffset('unknown',4,'defend'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot317: role tactical offset remains finite for GK loose slot 0',()=>{ const p=roleTacticalOffset('GK',0,'loose'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot318: role tactical offset remains finite for DEF attack slot 1',()=>{ const p=roleTacticalOffset('DEF',1,'attack'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot319: role tactical offset remains finite for MID defend slot 2',()=>{ const p=roleTacticalOffset('MID',2,'defend'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot320: role tactical offset remains finite for FWD loose slot 3',()=>{ const p=roleTacticalOffset('FWD',3,'loose'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot321: role tactical offset remains finite for unknown attack slot 4',()=>{ const p=roleTacticalOffset('unknown',4,'attack'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot322: role tactical offset remains finite for GK defend slot 0',()=>{ const p=roleTacticalOffset('GK',0,'defend'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot323: role tactical offset remains finite for DEF loose slot 1',()=>{ const p=roleTacticalOffset('DEF',1,'loose'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot324: role tactical offset remains finite for MID attack slot 2',()=>{ const p=roleTacticalOffset('MID',2,'attack'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot325: role tactical offset remains finite for FWD defend slot 3',()=>{ const p=roleTacticalOffset('FWD',3,'defend'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot326: role tactical offset remains finite for unknown loose slot 4',()=>{ const p=roleTacticalOffset('unknown',4,'loose'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot327: role tactical offset remains finite for GK attack slot 0',()=>{ const p=roleTacticalOffset('GK',0,'attack'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot328: role tactical offset remains finite for DEF defend slot 1',()=>{ const p=roleTacticalOffset('DEF',1,'defend'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot329: role tactical offset remains finite for MID loose slot 2',()=>{ const p=roleTacticalOffset('MID',2,'loose'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot330: role tactical offset remains finite for FWD attack slot 3',()=>{ const p=roleTacticalOffset('FWD',3,'attack'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+test('P27 Lot331: role tactical offset remains finite for unknown defend slot 4',()=>{ const p=roleTacticalOffset('unknown',4,'defend'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
