@@ -171,3 +171,11 @@ test('tackle contest respects carrier physical resistance', async () => {
   assert.ok(robustScore < weakScore, 'physical carrier resistance should lower tackle success probability');
   assert.ok(robustScore >= 0.12 && robustScore <= 0.9);
 });
+
+
+test('fatigue reduces acceleration response in addition to maximum speed', async () => {
+  const { staminaAccelerationFactor } = await import('../src/stamina.js');
+  assert.equal(staminaAccelerationFactor(1), 1);
+  assert.ok(staminaAccelerationFactor(0.4) < staminaAccelerationFactor(1));
+  assert.ok(staminaAccelerationFactor(0) >= 0.78, 'fatigue keeps a playable minimum response');
+});
