@@ -198,3 +198,11 @@ const p={pos:{x:0,z:0},homePos:{x:-10,z:4}},ball={pos:{x:20,z:12}}; const t=getD
 test('P27 Lot130: support target remains within pitch bounds',()=>{
 const p={team:'blue',specialty:'runner',homePos:{x:-8,z:5}},o={pos:{x:4,z:2}},t=getSupportTarget(p,o,[p],1); assert.ok(t.x>=-26&&t.x<=26&&t.z>=-15&&t.z<=15);
 });
+
+
+import { createTeamRoster } from '../src/ai.js';
+
+
+test('P27 Lot131: cover specialty protects its home lane',()=>{
+const p={team:'blue',specialty:'cover',homePos:{x:-10,z:7}},o={pos:{x:8,z:0}},t=getSupportTarget(p,o,[p],1); assert.ok(t.z>3);
+});
