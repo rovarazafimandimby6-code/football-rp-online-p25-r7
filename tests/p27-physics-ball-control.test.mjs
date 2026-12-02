@@ -351,3 +351,8 @@ const {dominantFootFactor}=await import('../src/gameplay-tuning.js'); assert.equ
 test('P27 Lot88: weak-foot spin is lower than strong-foot spin',async()=>{
 const {shotSpin}=await import('../src/gameplay-tuning.js'); const p={preferredFoot:'left',attributes:{shooting:75,control:75}}; assert.ok(shotSpin(p,'right',0.8,1)<shotSpin(p,'left',0.8,1));
 });
+
+
+test('P27 Lot89: tackle physical resistance is monotonic in strength',async()=>{
+const {tackleControlScore}=await import('../src/gameplay-tuning.js'); const d={attributes:{defense:70,tackling:70}},v=n=>({attributes:{control:60,strength:n,balance:60}}); assert.ok(tackleControlScore(d,v(90),0.8,3)<tackleControlScore(d,v(40),0.8,3));
+});
