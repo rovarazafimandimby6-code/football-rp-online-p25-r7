@@ -113,3 +113,8 @@ assert.ok(decisionAttributeFactor({attributes:{passing:1}},'passing')>=0.78);
 test('P27 Lot113: decision factor stays bounded for elite ratings',()=>{
 assert.ok(decisionAttributeFactor({attributes:{passing:99}},'passing')<=1.28);
 });
+
+
+test('P27 Lot114: decision factor increases with primary attribute',()=>{
+assert.ok(decisionAttributeFactor({attributes:{passing:90}},'passing')>decisionAttributeFactor({attributes:{passing:20}},'passing'));
+});
