@@ -331,3 +331,8 @@ const {dribbleControlProfile}=await import('../src/gameplay-tuning.js'); assert.
 test('P27 Lot84: dribble lateral outlet reverses with defender side',async()=>{
 const {dribbleControlProfile}=await import('../src/gameplay-tuning.js'); const p={attributes:{control:70}}; assert.ok(dribbleControlProfile(p,3,1,1).shieldOffset<0&&dribbleControlProfile(p,3,1,-1).shieldOffset>0);
 });
+
+
+test('P27 Lot85: dribble offset stays bounded under full pressure',async()=>{
+const {dribbleControlProfile}=await import('../src/gameplay-tuning.js'); assert.ok(Math.abs(dribbleControlProfile({attributes:{control:99}},12,1,1).shieldOffset)<=0.09);
+});
