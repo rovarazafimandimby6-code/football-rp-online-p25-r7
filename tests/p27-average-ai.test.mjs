@@ -271,3 +271,8 @@ const r=createTeamRoster('blue','1-2-1'); assert.equal(r.length,5); assert.equal
 test('P27 Lot144: roster supports 2-1-1 formation',()=>{
 const r=createTeamRoster('blue','2-1-1'); assert.equal(r.length,5); assert.equal(r.filter(p=>p.role==='DEF').length,2);
 });
+
+
+test('P27 Lot145: roster assigns unique player ids',()=>{
+const r=createTeamRoster('blue'); assert.equal(new Set(r.map(p=>p.id)).size,5);
+});
