@@ -381,3 +381,8 @@ const p=averageAiMovement({id:'a'},2000,1,0); assert.ok(p.x>0);
 test('P27 Lot166: average AI movement is deterministic',()=>{
 assert.deepEqual(averageAiMovement({id:'a'},2000,0.5,0.5),averageAiMovement({id:'a'},2000,0.5,0.5));
 });
+
+
+test('P27 Lot167: average AI action probability zero prevents action',()=>{
+assert.equal(averageAiShouldAct({id:'a'},2000,'pass',0),false);
+});
