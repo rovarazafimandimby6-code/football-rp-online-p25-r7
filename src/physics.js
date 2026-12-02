@@ -281,6 +281,7 @@ export class PhysicsEngine {
     for (const player of players) {
       player.lastDuelImpact = 0;
       player.lastDuelOpponent = null;
+      player.lastDuelSide = 0;
     }
     const minD = PITCH.PLAYER_R * 2;
     for (let i = 0; i < players.length; i++) {
@@ -318,6 +319,8 @@ export class PhysicsEngine {
               b.lastDuelImpact = duel.impact;
               a.lastDuelOpponent = b.id ?? null;
               b.lastDuelOpponent = a.id ?? null;
+              a.lastDuelSide = dx * Math.cos(a.facing || 0) - dz * Math.sin(a.facing || 0);
+              b.lastDuelSide = -dx * Math.cos(b.facing || 0) + dz * Math.sin(b.facing || 0);
             }
           }
         }
