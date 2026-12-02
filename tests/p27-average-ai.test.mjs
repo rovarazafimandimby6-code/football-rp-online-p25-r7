@@ -466,3 +466,8 @@ const r=createTeamRoster('blue','2-2',[{id:'one',role:'DEF',rating:80}]); assert
 test('P27 Lot183: roster fills missing slots with generated players',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'one',role:'GK'}]); assert.equal(r.length,5); assert.ok(r.every(p=>p.id));
 });
+
+
+test('P27 Lot184: roster uses team-specific generated names',()=>{
+const b=createTeamRoster('blue'),r=createTeamRoster('red'); assert.notEqual(b[0].name,r[0].name);
+});
