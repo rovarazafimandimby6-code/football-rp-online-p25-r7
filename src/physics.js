@@ -317,8 +317,9 @@ export class PhysicsEngine {
             a.vel.x -= nx * responseA; a.vel.z -= nz * responseA;
             b.vel.x += nx * responseB; b.vel.z += nz * responseB;
             if (a.team !== b.team) {
-              a.lastDuelImpact = duel.impact;
-              b.lastDuelImpact = duel.impact;
+              // L'impact visuel subi dépend aussi de la stabilité corporelle individuelle.
+              a.lastDuelImpact = clamp01(duel.impact / duel.stability);
+              b.lastDuelImpact = clamp01(duel.impact / duel.opponentStability);
               a.lastDuelOpponent = b.id ?? null;
               b.lastDuelOpponent = a.id ?? null;
               a.lastDuelSide = dx * Math.cos(a.facing || 0) - dz * Math.sin(a.facing || 0);
