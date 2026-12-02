@@ -446,3 +446,8 @@ const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',rating:77}]); assert.e
 test('P27 Lot179: roster preserves preferred foot',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',preferredFoot:'left'}]); assert.equal(r[0].preferredFoot,'left');
 });
+
+
+test('P27 Lot180: roster has null preferred foot when unspecified',()=>{
+const r=createTeamRoster('blue'); assert.equal(r[0].preferredFoot,null);
+});
