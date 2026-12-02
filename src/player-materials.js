@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 const HAIR_COLOR_HEX = Object.freeze({
   dark: '#171311', black: '#090909', brown: '#4a2f1d', auburn: '#713b24', blond: '#c6a35b', gray: '#888b91'
 });
@@ -102,5 +104,21 @@ export function configurePlayerMeshPerformance(model) {
     node.castShadow = node.isSkinnedMesh === true && !isAccessory;
     node.receiveShadow = false;
     if (node.isSkinnedMesh) node.frustumCulled = false;
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    for (const material of materials) {
+      if (!material) continue;
+      for (const key of ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap']) {
+        const texture = material[key];
+        if (!texture?.isTexture) continue;
+        texture.userData ||= {};
+        if (texture.userData.p27SamplingConfigured) continue;
+        texture.anisotropy = Math.max(texture.anisotropy || 1, 4);
+        texture.generateMipmaps = true;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.needsUpdate = true;
+        texture.userData.p27SamplingConfigured = true;
+      }
+    }
   });
 }

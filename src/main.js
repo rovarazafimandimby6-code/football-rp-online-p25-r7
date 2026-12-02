@@ -141,18 +141,18 @@ function mountAvatarPreview(profile) {
     const width = Math.max(180, host.clientWidth || 280);
     const height = Math.max(220, host.clientHeight || 300);
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x10251f);
-    scene.fog = new THREE.Fog(0x10251f, 7, 15);
+    scene.background = new THREE.Color(0x111d2b);
+    scene.fog = new THREE.Fog(0x111d2b, 7, 15);
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 30);
-    camera.position.set(0.15, 2.05, 5.8); camera.lookAt(0, 1.12, 0);
+    camera.position.set(0.08, 1.92, 4.25); camera.lookAt(0, 0.98, 0);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
     renderer.setSize(width, height); renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     host.replaceChildren(renderer.domElement);
-    scene.add(new THREE.HemisphereLight(0xe9fff3, 0x26382d, 1.8));
-    const key = new THREE.DirectionalLight(0xffe7c5, 2.2); key.position.set(-3, 5, 4); scene.add(key);
-    const rim = new THREE.DirectionalLight(0x8bd9ff, 1.1); rim.position.set(3, 3, -3); scene.add(rim);
+    scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x344052, 1.75));
+    const key = new THREE.DirectionalLight(0xffead4, 2.35); key.position.set(-3, 5, 4); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x8fc5ff, 1.25); rim.position.set(3, 3, -3); scene.add(rim);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), new THREE.MeshStandardMaterial({ color: 0x1b4735, roughness: 0.95 }));
     floor.rotation.x = -Math.PI / 2; floor.position.y = 0.015; scene.add(floor);
     const player = new Player({ id: 'avatar-preview', team: 'blue', number: profile.identity.number, name: profile.identity.displayName, role: profile.identity.role, slotIndex: 0, homePos: { x: 0, z: 0 }, appearance: profile.appearance, attributes: profile.progression.attributes, preferredFoot: profile.identity.preferredFoot });
@@ -337,12 +337,9 @@ async function loadPublicClubDirectory() {
     const html=groups.map(group=>{
       const cards=group.clubs.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(club=>{
         const conference=club.conference?'<span class="club-conference-tag">'+escapeHTML(club.conference)+'</span>':'';
-        const admission=club.humanAdmission==='system-only'?'RÉSERVÉ AUX JOUEURS DU SYSTÈME':'ADMISSION OUVERTE';
-        const managerLabel=club.managementType==='human'?'CLUB DIRIGÉ PAR UN JOUEUR':'CLUB DIRIGÉ PAR LE SYSTÈME';
-        const managerClass=club.managementType==='human'?'human':'system';
         return '<article class="club-card" data-club-card data-name="'+escapeHTML(club.name.toLocaleLowerCase('fr'))+'" data-location="'+escapeHTML((club.city+' '+club.country+' '+(club.stadium||'')).toLocaleLowerCase('fr'))+'" data-country="'+escapeHTML(club.country||'')+'" data-division="'+club.division+'" data-conference="'+escapeHTML(club.conference||'')+'" data-rating="'+Number(club.rating||0)+'" data-roster="0" data-reputation="'+Number(club.reputation||0)+'">'+
           renderClubCrest({id:club.id,name:club.name,size:58,colors:club.colors})+
-          '<div class="club-card-copy"><div class="club-card-kickers"><span>'+club.division+'</span>'+conference+'</div><span class="club-control-indicator '+managerClass+'"><i></i>'+managerLabel+'</span><h3>'+escapeHTML(club.name)+'</h3><p>'+escapeHTML(club.city)+' · '+escapeHTML(club.country)+'</p><div class="club-meta-line"><span>Niveau '+Number(club.rating||0)+'</span><span>'+Number(club.reputation||0)+' réputation</span></div><small>'+admission+'</small><div class="club-stadium">'+escapeHTML(club.stadium||'Stade non renseigné')+'</div><button class="small-action" data-action="view-roster" data-club="'+escapeHTML(club.id)+'">OUVRIR LA FICHE DU CLUB</button></div></article>';
+          '<div class="club-card-copy"><div class="club-card-kickers"><span>'+club.division+'</span>'+conference+'</div><h3>'+escapeHTML(club.name)+'</h3><p>'+escapeHTML(club.city)+' · '+escapeHTML(club.country)+'</p><div class="club-meta-line"><span>Niveau '+Number(club.rating||0)+'</span><span>'+Number(club.reputation||0)+' réputation</span></div><div class="club-stadium">'+escapeHTML(club.stadium||'Stade non renseigné')+'</div><button class="small-action" data-action="view-roster" data-club="'+escapeHTML(club.id)+'">OUVRIR LA FICHE DU CLUB</button></div></article>';
       }).join('');
       const conferenceSummary=group.division==='D4'?'Conférence A · 16 clubs | Conférence B · 16 clubs':group.division==='D5'?'Conférences A, B, C et D · 16 clubs chacune':'Compétition nationale';
       return '<details class="club-division" data-division="'+group.division+'" '+(group.division==='D1'?'open':'')+'><summary class="club-division-heading"><div><span class="eyebrow">'+group.division+'</span><h2>'+publicDivisionNames[group.division]+'</h2><small>'+conferenceSummary+'</small></div></summary><div class="club-grid">'+cards+'</div></details>';
@@ -591,13 +588,11 @@ function renderPage(page = 'home') {
   const headerProgress = profileStore.profile.progression;
   const headerLevel = document.querySelector('[data-hub-level]');
   const headerCoins = document.querySelector('[data-hub-coins]');
-  const headerXp = document.querySelector('[data-hub-xp]');
   const headerStars = document.querySelector('[data-hub-stars]');
   const starCount = Math.min(5, Math.max(1, Math.ceil(headerProgress.level / 20)));
   if (headerStars) { headerStars.textContent = '★'.repeat(starCount) + '☆'.repeat(5 - starCount); headerStars.setAttribute('aria-label', `Progression ${starCount} étoiles sur 5`); }
   if (headerLevel) headerLevel.textContent = `NIVEAU ${headerProgress.level}`;
   if (headerCoins) headerCoins.textContent = Number(headerProgress.coins || 0).toLocaleString('fr-FR');
-  if (headerXp) headerXp.style.width = `${headerProgress.level >= 99 ? 100 : Math.max(0, Math.min(100, headerProgress.experience / Math.max(1, headerProgress.level * 100) * 100))}%`;
   if (page === 'onboarding') {
     title.textContent = 'Nouvelle carrière';
     subtitle.textContent = 'Ton aventure football commence maintenant.';
@@ -616,10 +611,8 @@ function renderPage(page = 'home') {
   } else if (page === 'home') {
     const profile = profileStore.profile;
     const level = profile.progression.level;
-    const experience = profile.progression.experience;
-    const progress = level >= 99 ? 100 : Math.max(0, Math.min(100, experience / Math.max(1, level * 100) * 100));
     title.textContent = 'Accueil';
-    subtitle.textContent = 'Choisissez votre prochaine étape.';
+    subtitle.textContent = 'Reprends ta carrière ou lance un match.';
     content.innerHTML = `
       <nav class="home-hub-grid" aria-label="Menu principal du jeu">
         <button class="hub-tile hub-tile-career hub-tile-primary" data-action="online-menu">
@@ -627,7 +620,7 @@ function renderPage(page = 'home') {
           <b>MA CARRIÈRE</b><small>Mon joueur · mon club · ma saison</small>
         </button>
         <button class="hub-tile hub-tile-friendly hub-tile-primary" data-action="choose-match">
-          <span class="hub-tile-ribbon">MATCH AMICAL <i>→</i></span><span class="hub-tile-visual" aria-hidden="true"><svg viewBox="0 0 72 72"><path d="M8 58V30L36 10l28 20v28M18 58V35l18-13 18 13v23M28 58V43h16v15M5 58h62" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M12 29l24-17 24 17" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+          <span class="hub-tile-ribbon">MATCH AMICAL <i>→</i></span><span class="hub-tile-visual hub-pitch-visual" aria-hidden="true"><svg viewBox="0 0 120 76"><rect x="4" y="4" width="112" height="68" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M60 4v68M60 23a15 15 0 1 0 0 30a15 15 0 1 0 0-30M4 22h17v32H4M116 22H99v32h17M4 30h7v16H4M116 30h-7v16h7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="60" cy="38" r="2" fill="currentColor"/></svg></span>
           <b>COUP D’ENVOI</b><small>5 contre 5 · rencontre rapide</small>
         </button>
         <button class="hub-tile hub-tile-player" data-page="player"><span class="hub-tile-ribbon">MON JOUEUR <i>→</i></span><span class="hub-tile-visual" aria-hidden="true"><svg viewBox="0 0 72 72"><circle cx="36" cy="22" r="13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 62c2-17 11-25 24-25s22 8 24 25" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><b>IDENTITÉ & PROGRESSION</b><small>Attributs · apparence · statistiques</small></button>
@@ -639,13 +632,11 @@ function renderPage(page = 'home') {
       </nav>`;
     const hubLevel = document.querySelector('[data-hub-level]');
     const hubCoins = document.querySelector('[data-hub-coins]');
-    const hubXp = document.querySelector('[data-hub-xp]');
     if (hubLevel) hubLevel.textContent = `NIVEAU ${level}`;
     const hubStars = document.querySelector('[data-hub-stars]');
     const hubStarCount = Math.min(5, Math.max(1, Math.ceil(level / 20)));
     if (hubStars) { hubStars.textContent = '★'.repeat(hubStarCount) + '☆'.repeat(5 - hubStarCount); hubStars.setAttribute('aria-label', `Progression ${hubStarCount} étoiles sur 5`); }
     if (hubCoins) hubCoins.textContent = Number(profile.progression.coins || 0).toLocaleString('fr-FR');
-    if (hubXp) hubXp.style.width = `${progress}%`;
     // Show the actual animated 3D career footballer on the hub, not a pixel avatar or emoji.
     mountAvatarPreview(profile);
   } else if (page === 'player') {
@@ -656,12 +647,39 @@ function renderPage(page = 'home') {
     const recent = seasonSnapshot.matches.slice(-8).reverse();
     const positionLabel = ({GK:'Gardien',DEF:'Défenseur',MID:'Milieu',FWD:'Attaquant'})[p.identity.role] || p.identity.role;
     title.textContent = 'Mon joueur'; subtitle.textContent = 'Ton profil. Tes performances.';
-    content.innerHTML = `<div class="profile-layout player-profile-modern"><div class="player-card player-identity-card"><span class="eyebrow">JOUEUR · NIVEAU ${p.progression.level}</span><h2>${escapeHTML(p.identity.displayName)}</h2><p>${escapeHTML(positionLabel)} · Pied ${p.identity.preferredFoot === 'left' ? 'gauche' : 'droit'}</p><div class="player-profile-level">NIVEAU <b>${p.progression.level}</b></div></div><div class="player-attributes-panel"><div class="player-attributes-heading"><span class="eyebrow">FICHE TECHNIQUE</span><b>ATTRIBUTS</b></div><div class="attribute-list">${Object.entries(a).map(([key,val])=>`<div><span>${({pace:'Vitesse',shooting:'Finition',passing:'Passe',defense:'Défense',stamina:'Endurance',control:'Contrôle'})[key]}</span><b>${val}</b><i><em style="width:${val}%"></em></i></div>`).join('')}</div></div></div>
+    content.innerHTML = `<div class="profile-layout player-profile-modern"><div class="player-card player-identity-card"><span class="eyebrow">VOTRE FOOTBALLEUR</span><h2>${escapeHTML(p.identity.displayName)}</h2><p>#${p.identity.number} · ${escapeHTML(positionLabel)} · Pied ${p.identity.preferredFoot === 'left' ? 'gauche' : 'droit'}</p><div class="player-profile-level">NIVEAU <b>${p.progression.level}</b></div></div><div class="player-attributes-panel"><div class="player-attributes-heading"><span class="eyebrow">FICHE TECHNIQUE</span><b>ATTRIBUTS</b></div><div class="attribute-list">${Object.entries(a).map(([key,val])=>`<div><span>${({pace:'Vitesse',shooting:'Finition',passing:'Passe',defense:'Défense',stamina:'Endurance',control:'Contrôle'})[key]}</span><b>${val}</b><i><em style="width:${val}%"></em></i></div>`).join('')}</div></div></div>
 
       <section class="competition-panel player-stats-panel"><div class="panel-heading"><div><span class="eyebrow">SAISON</span><h2>Performances</h2></div></div><div class="quick-grid player-season-grid"><div class="quick-card"><b>${season.matches}</b><small>Matchs</small></div><div class="quick-card"><b>${season.goals}</b><small>Buts</small></div><div class="quick-card"><b>${season.assists}</b><small>Passes décisives</small></div><div class="quick-card"><b>${season.playerOfMatch}</b><small>Homme du match</small></div></div><div class="career-form"><div class="panel-heading"><div><span class="eyebrow">DYNAMIQUE RÉCENTE</span><h3>Forme · 5 derniers matchs</h3></div><b>${seasonSnapshot.averageRating === null ? '—' : seasonSnapshot.averageRating.toFixed(1)+'/10'} <small>MOYENNE</small></b></div><div class="form-strip">${seasonSnapshot.currentForm.length ? seasonSnapshot.currentForm.map(m=>`<span class="form-chip ${m.result}" title="${new Date(m.date).toLocaleDateString('fr-FR')} · ${m.rating.toFixed(1)}/10">${m.result==='win'?'V':m.result==='draw'?'N':'D'}<small>${m.rating.toFixed(1)}</small></span>`).join('') : '<span class="notice">La forme apparaîtra après vos premiers matchs.</span>'}</div></div>${recent.length ? `<div class="history-list">${recent.map(m=>`<div><b>${m.rating.toFixed(1)} / 10 ${m.playerOfMatch?'★':''}</b><span>${m.result==='win'?'Victoire':m.result==='draw'?'Nul':'Défaite'} · ${m.goals} but(s) · ${m.assists} passe(s) décisive(s)${m.opponent?' · '+escapeHTML(m.opponent):''}</span><small>${Math.floor(m.minutesPlayedMs/60000)} min · ${new Date(m.date).toLocaleDateString('fr-FR')}</small></div>`).join('')}</div>` : '<p class="notice">Aucun match enregistré pour le moment.</p>'}</section>
-      <form class="profile-editor appearance-studio" id="profile-editor"><h3>Personnaliser</h3><div class="appearance-studio-layout"><div class="appearance-preview-column"><div id="avatar-preview" class="avatar-preview-stage appearance-avatar-preview" role="img" aria-label="Aperçu 3D de ton footballeur"></div><span>APERÇU 3D · GLISSE POUR TOURNER</span></div><div class="appearance-controls"><div class="editor-grid"><label>Nom affiché<input name="displayName" maxlength="20" value="${escapeHTML(p.identity.displayName)}" required></label><label>Numéro<input name="number" type="number" min="1" max="99" value="${p.identity.number}" required></label><label>Poste<select name="role"><option value="GK" ${p.identity.role==='GK'?'selected':''}>Gardien</option><option value="DEF" ${p.identity.role==='DEF'?'selected':''}>Défenseur</option><option value="MID" ${p.identity.role==='MID'?'selected':''}>Milieu</option><option value="FWD" ${p.identity.role==='FWD'?'selected':''}>Attaquant</option></select></label><label>Pied préféré<select name="preferredFoot"><option value="right" ${p.identity.preferredFoot==='right'?'selected':''}>Droit</option><option value="left" ${p.identity.preferredFoot==='left'?'selected':''}>Gauche</option></select></label><label>Couleur du maillot<select name="kit">${Object.entries({emerald:'Vert émeraude',crimson:'Rouge',gold:'Or',violet:'Violet',monochrome:'Noir et blanc'}).map(([v,l])=>`<option value="${v}" ${p.appearance.kit===v?'selected':''}>${l}</option>`).join('')}</select></label><label>Teint<select name="skinTone"><option value="light" ${p.appearance.skinTone==='light'?'selected':''}>Clair</option><option value="olive" ${p.appearance.skinTone==='olive'?'selected':''}>Olive</option><option value="tan" ${p.appearance.skinTone==='tan'?'selected':''}>Hâlé</option><option value="medium" ${p.appearance.skinTone==='medium'?'selected':''}>Moyen</option><option value="brown" ${p.appearance.skinTone==='brown'?'selected':''}>Brun</option><option value="dark" ${p.appearance.skinTone==='dark'?'selected':''}>Foncé</option><option value="deep" ${p.appearance.skinTone==='deep'?'selected':''}>Très foncé</option></select></label><label>Coiffure<select name="hairStyle"><option value="short" ${p.appearance.hairStyle==='short'?'selected':''}>Courte</option><option value="curly" ${p.appearance.hairStyle==='curly'?'selected':''}>Bouclée</option><option value="afro" ${p.appearance.hairStyle==='afro'?'selected':''}>Afro</option><option value="fade" ${p.appearance.hairStyle==='fade'?'selected':''}>Dégradé</option><option value="shaved" ${p.appearance.hairStyle==='shaved'?'selected':''}>Rasée</option><option value="long" ${p.appearance.hairStyle==='long'?'selected':''}>Longue</option><option value="buns" ${p.appearance.hairStyle==='buns'?'selected':''}>Attachée</option></select></label><label>Morphologie<select name="bodyBuild"><option value="lean" ${p.appearance.bodyBuild==='lean'?'selected':''}>Fine</option><option value="athletic" ${p.appearance.bodyBuild==='athletic'?'selected':''}>Athlétique</option><option value="strong" ${p.appearance.bodyBuild==='strong'?'selected':''}>Puissante</option></select></label><label>Forme du visage<select name="faceShape"><option value="oval" ${p.appearance.faceShape==='oval'?'selected':''}>Ovale</option><option value="round" ${p.appearance.faceShape==='round'?'selected':''}>Rond</option><option value="angular" ${p.appearance.faceShape==='angular'?'selected':''}>Anguleux</option><option value="long" ${p.appearance.faceShape==='long'?'selected':''}>Allongé</option><option value="square" ${p.appearance.faceShape==='square'?'selected':''}>Carré</option></select></label><label>Forme des yeux<select name="eyeShape"><option value="almond" ${p.appearance.eyeShape==='almond'?'selected':''}>En amande</option><option value="round" ${p.appearance.eyeShape==='round'?'selected':''}>Ronds</option><option value="deep-set" ${p.appearance.eyeShape==='deep-set'?'selected':''}>Enfoncés</option><option value="hooded" ${p.appearance.eyeShape==='hooded'?'selected':''}>Paupières tombantes</option></select></label><label>Pilosité faciale<select name="beardStyle"><option value="none" ${p.appearance.beardStyle==='none'?'selected':''}>Sans barbe</option><option value="beard" ${p.appearance.beardStyle==='beard'?'selected':''}>Barbe</option></select></label><label>Couleur des cheveux<select name="hairColor"><option value="dark" ${p.appearance.hairColor==='dark'?'selected':''}>Noir profond</option><option value="black" ${p.appearance.hairColor==='black'?'selected':''}>Noir</option><option value="brown" ${p.appearance.hairColor==='brown'?'selected':''}>Brun</option><option value="auburn" ${p.appearance.hairColor==='auburn'?'selected':''}>Auburn</option><option value="blond" ${p.appearance.hairColor==='blond'?'selected':''}>Blond</option><option value="gray" ${p.appearance.hairColor==='gray'?'selected':''}>Gris</option></select></label></div><button class="primary-cta appearance-save" type="submit">VALIDER</button><p class="notice" id="profile-save-status" hidden></p></div></div></form>
+      <form class="profile-editor appearance-studio" id="profile-editor"><h3>Personnaliser</h3><div class="appearance-studio-layout"><div class="appearance-preview-column"><div id="avatar-preview" class="avatar-preview-stage appearance-avatar-preview" role="img" aria-label="Aperçu 3D de ton footballeur"></div><span>APERÇU 3D · GLISSE POUR TOURNER</span></div><div class="appearance-controls"><div class="editor-grid"><label>Nom affiché<input name="displayName" maxlength="20" value="${escapeHTML(p.identity.displayName)}" required></label><label>Numéro<input name="number" type="number" min="1" max="99" value="${p.identity.number}" required></label><label>Poste<select name="role"><option value="GK" ${p.identity.role==='GK'?'selected':''}>Gardien</option><option value="DEF" ${p.identity.role==='DEF'?'selected':''}>Défenseur</option><option value="MID" ${p.identity.role==='MID'?'selected':''}>Milieu</option><option value="FWD" ${p.identity.role==='FWD'?'selected':''}>Attaquant</option></select></label><label>Pied préféré<select name="preferredFoot"><option value="right" ${p.identity.preferredFoot==='right'?'selected':''}>Droit</option><option value="left" ${p.identity.preferredFoot==='left'?'selected':''}>Gauche</option></select></label><label>Couleur du maillot<select name="kit">${Object.entries({emerald:'Vert émeraude',crimson:'Rouge',gold:'Or',violet:'Violet',monochrome:'Noir et blanc'}).map(([v,l])=>`<option value="${v}" ${p.appearance.kit===v?'selected':''}>${l}</option>`).join('')}</select></label><label>Teint<select name="skinTone"><option value="light" ${p.appearance.skinTone==='light'?'selected':''}>Clair</option><option value="olive" ${p.appearance.skinTone==='olive'?'selected':''}>Olive</option><option value="tan" ${p.appearance.skinTone==='tan'?'selected':''}>Hâlé</option><option value="medium" ${p.appearance.skinTone==='medium'?'selected':''}>Moyen</option><option value="brown" ${p.appearance.skinTone==='brown'?'selected':''}>Brun</option><option value="dark" ${p.appearance.skinTone==='dark'?'selected':''}>Foncé</option><option value="deep" ${p.appearance.skinTone==='deep'?'selected':''}>Très foncé</option></select></label><label>Coiffure<select name="hairStyle"><option value="short" ${p.appearance.hairStyle==='short'?'selected':''}>Courte</option><option value="curly" ${p.appearance.hairStyle==='curly'?'selected':''}>Bouclée</option><option value="afro" ${p.appearance.hairStyle==='afro'?'selected':''}>Afro</option><option value="fade" ${p.appearance.hairStyle==='fade'?'selected':''}>Dégradé</option><option value="shaved" ${p.appearance.hairStyle==='shaved'?'selected':''}>Rasée</option><option value="long" ${p.appearance.hairStyle==='long'?'selected':''}>Longue</option><option value="buns" ${p.appearance.hairStyle==='buns'?'selected':''}>Attachée</option></select></label><label>Morphologie<select name="bodyBuild"><option value="lean" ${p.appearance.bodyBuild==='lean'?'selected':''}>Fine</option><option value="athletic" ${p.appearance.bodyBuild==='athletic'?'selected':''}>Athlétique</option><option value="strong" ${p.appearance.bodyBuild==='strong'?'selected':''}>Puissante</option></select></label><label>Forme du visage<select name="faceShape"><option value="oval" ${p.appearance.faceShape==='oval'?'selected':''}>Ovale</option><option value="round" ${p.appearance.faceShape==='round'?'selected':''}>Rond</option><option value="angular" ${p.appearance.faceShape==='angular'?'selected':''}>Anguleux</option><option value="long" ${p.appearance.faceShape==='long'?'selected':''}>Allongé</option><option value="square" ${p.appearance.faceShape==='square'?'selected':''}>Carré</option></select></label><label>Forme des yeux<select name="eyeShape"><option value="almond" ${p.appearance.eyeShape==='almond'?'selected':''}>En amande</option><option value="round" ${p.appearance.eyeShape==='round'?'selected':''}>Ronds</option><option value="deep-set" ${p.appearance.eyeShape==='deep-set'?'selected':''}>Enfoncés</option><option value="hooded" ${p.appearance.eyeShape==='hooded'?'selected':''}>Paupières tombantes</option></select></label><label>Pilosité faciale<select name="beardStyle"><option value="none" ${p.appearance.beardStyle==='none'?'selected':''}>Sans barbe</option><option value="beard" ${p.appearance.beardStyle==='beard'?'selected':''}>Barbe</option></select></label><label>Couleur des cheveux<select name="hairColor"><option value="dark" ${p.appearance.hairColor==='dark'?'selected':''}>Noir profond</option><option value="black" ${p.appearance.hairColor==='black'?'selected':''}>Noir</option><option value="brown" ${p.appearance.hairColor==='brown'?'selected':''}>Brun</option><option value="auburn" ${p.appearance.hairColor==='auburn'?'selected':''}>Auburn</option><option value="blond" ${p.appearance.hairColor==='blond'?'selected':''}>Blond</option><option value="gray" ${p.appearance.hairColor==='gray'?'selected':''}>Gris</option></select></label></div><button class="primary-cta appearance-save" type="submit">VALIDER</button><p class="notice" id="profile-save-status" aria-live="polite"></p></div></div></form>
       <section class="profile-editor training-panel"><h3>Entraînement</h3><div class="training-controls game-training-controls"><div class="training-choice"><span class="training-choice-label">CAPACITÉ À DÉVELOPPER</span><nav class="training-pills" role="group" aria-label="Choisir une capacité"><button type="button" class="training-pill active" data-training-attribute="pace" aria-pressed="true">VITESSE</button><button type="button" class="training-pill" data-training-attribute="shooting" aria-pressed="false">FINITION</button><button type="button" class="training-pill" data-training-attribute="passing" aria-pressed="false">PASSE</button><button type="button" class="training-pill" data-training-attribute="defense" aria-pressed="false">DÉFENSE</button><button type="button" class="training-pill" data-training-attribute="stamina" aria-pressed="false">ENDURANCE</button><button type="button" class="training-pill" data-training-attribute="control" aria-pressed="false">CONTRÔLE</button></nav><select id="practice-attribute" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="pace" selected>Vitesse</option><option value="shooting">Finition</option><option value="passing">Passe</option><option value="defense">Défense</option><option value="stamina">Endurance</option><option value="control">Contrôle</option></select></div><div class="training-choice"><span class="training-choice-label">PROGRAMME</span><nav class="training-pills training-method-pills" role="group" aria-label="Choisir un programme"><button type="button" class="training-pill active" data-training-method="practice" aria-pressed="true">INDIVIDUEL · 80 PIÈCES / PT + XP</button><button type="button" class="training-pill" data-training-method="train" aria-pressed="false">ENCADRÉ · 1 PT + 40 PIÈCES / PT</button></nav><select id="training-method" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="practice" selected>Séance individuelle</option><option value="train">Entraînement encadré</option></select></div><div class="training-choice"><span class="training-choice-label">INTENSITÉ</span><nav class="training-pills" role="group" aria-label="Choisir l’intensité"><button type="button" class="training-pill active" data-training-amount="1" aria-pressed="true">LÉGÈRE · 1 PT</button><button type="button" class="training-pill" data-training-amount="2" aria-pressed="false">MOYENNE · 2 PT</button><button type="button" class="training-pill" data-training-amount="3" aria-pressed="false">INTENSE · 3 PT</button></nav><select id="practice-amount" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select></div><button class="primary-cta training-submit" data-action="practice-player">EFFECTUER LA SÉANCE</button></div></section>`;
     mountAvatarPreview(p);
+    const appearanceEditor = document.getElementById('profile-editor');
+    appearanceEditor?.addEventListener('change', () => {
+      const values = new FormData(appearanceEditor);
+      const previewProfile = {
+        ...p,
+        identity: {
+          ...p.identity,
+          displayName: String(values.get('displayName') || p.identity.displayName),
+          number: Number(values.get('number') || p.identity.number),
+          role: String(values.get('role') || p.identity.role),
+          preferredFoot: String(values.get('preferredFoot') || p.identity.preferredFoot)
+        },
+        appearance: {
+          ...p.appearance,
+          kit: String(values.get('kit') || p.appearance.kit),
+          skinTone: String(values.get('skinTone') || p.appearance.skinTone),
+          hairStyle: String(values.get('hairStyle') || p.appearance.hairStyle),
+          hairColor: String(values.get('hairColor') || p.appearance.hairColor),
+          bodyBuild: String(values.get('bodyBuild') || p.appearance.bodyBuild),
+          faceShape: String(values.get('faceShape') || p.appearance.faceShape),
+          eyeShape: String(values.get('eyeShape') || p.appearance.eyeShape),
+          beardStyle: String(values.get('beardStyle') || p.appearance.beardStyle)
+        }
+      };
+      disposeAvatarPreview();
+      mountAvatarPreview(previewProfile);
+    });
   } else if (page === 'players') {
     const clubRows = clubs.listClubs();
     const firstPage = listP27Players({ clubs:clubRows, filters:{ limit:100, offset:0 } });
@@ -1534,7 +1552,7 @@ menu.addEventListener('click', event => {
         <div class="match-pitch-preview" aria-label="Terrain tactique 5 contre 5"><div class="pitch-half-line"></div><div class="pitch-circle"></div><div class="pitch-box top"></div><div class="pitch-box bottom"></div><div class="pitch-formation-label">2 — 2</div><div class="pitch-dots home-dots"><i></i><i></i><i></i><i></i><i></i></div><div class="pitch-dots away-dots"><i></i><i></i><i></i><i></i><i></i></div></div>
         <article class="match-preview-card away"><div id="away-match-identity" class="match-preview-identity"></div><div class="match-preview-stadium" id="away-match-stadium"></div><div class="match-preview-rating"><span>NOTE</span><b id="away-match-rating">—</b><small id="away-match-squad">— joueurs</small></div><div class="match-preview-stars" id="away-match-stars"></div></article>
       </div>
-      <div class="match-centre-foot"><span>5V5</span><span>90’ · 4 MIN</span><span>JOUEURS DU SYSTÈME</span></div>
+      <div class="match-centre-foot"><span>5 CONTRE 5</span><span>90’ · 4 MIN</span></div>
       <button class="primary-cta match-launch-cta" data-action="show-lineup">ENTRER DANS LE MATCH <span>→</span></button>
       <button class="text-cta" data-page="home">RETOUR AU HUB</button>
     </section>`;
@@ -1698,11 +1716,12 @@ menu.addEventListener('submit', event => {
   try { localPlayerIdentity = localPlayerProfileStore?.update({ displayName: profileStore.profile.identity.displayName }) || localPlayerIdentity; } catch (_) {}
   syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
   renderPage('player');
+  selectPlayerScreenTab(document.getElementById('menu-content'), 'appearance');
   const status=document.getElementById('profile-save-status');
-  if(status) status.textContent='Profil enregistré localement. Synchronisation cloud en attente ou en cours…';
+  if(status) status.textContent='Personnalisation enregistrée.';
   void queueAndSyncCurrentProfile().then(result => {
     const currentStatus = document.getElementById('profile-save-status');
-    if (currentStatus && result.uploaded > 0) currentStatus.textContent = 'Profil enregistré sur cet appareil et synchronisé avec le compte.';
+    if (currentStatus && result.uploaded > 0) currentStatus.textContent = 'Profil enregistré et synchronisé.';
   }).catch(() => {});
 });
 
