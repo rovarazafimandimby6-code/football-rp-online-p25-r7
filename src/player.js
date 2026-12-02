@@ -455,6 +455,9 @@ export class Player {
     this.skillMoveCooldown = 0;
     this.diveDir = 0;
     this.tackleTimer = 0;
+    this.contactReactionCooldown = 0;
+    this.contactReactionStrength = 0;
+    this.contactReactionSide = 1;
     this.stridePhase = Math.random() * Math.PI * 2;
     this.previousVisualSpeed = 0;
     this.firstTouchFoot = 'right';
@@ -503,6 +506,21 @@ export class Player {
     v.ring.visible = this.isControlled;
 
     const speed = Math.hypot(this.vel.x, this.vel.z);
+    this.contactReactionCooldown = Math.max(0, this.contactReactionCooldown - dt);
+    const duelImpact = THREE.MathUtils.clamp(this.lastDuelImpact || 0, 0, 1);
+    if (duelImpact >= 0.24 && this.contactReactionCooldown <= 0 && this.animTimer <= 0
+      && !['tackle', 'dive', 'skill', 'shoot', 'pass'].includes(this.animState)) {
+      this.contactReactionStrength = duelImpact;
+      const opponent = this.lastDuelOpponent
+        ? this.matchPlayers?.find?.((candidate) => candidate.id === this.lastDuelOpponent)
+        : null;
+      const dx = opponent ? opponent.pos.x - this.pos.x : 0;
+      const dz = opponent ? opponent.pos.z - this.pos.z : 0;
+      const localSide = dx * Math.cos(this.facing) - dz * Math.sin(this.facing);
+      this.contactReactionSide = localSide < 0 ? -1 : 1;
+      this.triggerAnim('contact', 0.16 + duelImpact * 0.16, this.contactReactionSide);
+      this.contactReactionCooldown = 0.62;
+    }
     const acceleration = dt > 0.001 ? THREE.MathUtils.clamp((speed - this.previousVisualSpeed) / dt, -20, 20) : 0;
     this.previousVisualSpeed = speed;
     if (this.animState === 'control' || (speed > 0.6 && this.isControlled)) {
@@ -728,7 +746,9 @@ export class Player {
       firstTouchWeakFoot: this.firstTouchWeakFoot,
       firstTouchQuality: this.firstTouchQuality,
       firstTouchApproach: this.firstTouchApproach,
-      firstTouchPressure: this.firstTouchPressure
+      firstTouchPressure: this.firstTouchPressure,
+      duelImpact: this.contactReactionStrength,
+      duelSide: this.contactReactionSide
     });
   }
 }
