@@ -150,3 +150,12 @@ test('shielding pressure penalty decreases monotonically with physical stability
   assert.ok(low.touchRateScale < mid.touchRateScale && mid.touchRateScale < high.touchRateScale);
   assert.ok(Math.abs(high.shieldOffset) <= 0.09, 'shield displacement remains capped');
 });
+
+
+test('balanced carrier absorbs a smaller pressure penalty on first reception', async () => {
+  const { firstTouchProfile } = await import('../src/gameplay-tuning.js');
+  const common = { control: 72 };
+  const stable = firstTouchProfile({ attributes: { ...common, balance: 92, strength: 88 } }, 10, 0.5, 0.9, 0, 'right');
+  const fragile = firstTouchProfile({ attributes: { ...common, balance: 25, strength: 28 } }, 10, 0.5, 0.9, 0, 'right');
+  assert.ok(stable.retention < fragile.retention, 'stability softens only the pressure-related touch penalty');
+});
