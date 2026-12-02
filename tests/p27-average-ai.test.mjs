@@ -391,3 +391,8 @@ assert.equal(averageAiShouldAct({id:'a'},2000,'pass',0),false);
 test('P27 Lot168: average AI action probability one always acts',()=>{
 assert.equal(averageAiShouldAct({id:'a'},2000,'pass',1),true);
 });
+
+
+test('P27 Lot169: roster keeps supplied player identity',()=>{
+const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',name:'Keeper'}]); assert.equal(r[0].id,'p1');
+});
