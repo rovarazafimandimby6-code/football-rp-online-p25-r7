@@ -474,10 +474,50 @@ async function loadServerMercato(statusMessage = '') {
       + (active ? '<section class="competition-panel market-panel"><div class="panel-heading"><div><span class="eyebrow">MOBILITÉ TEMPORAIRE</span><h2>Prêt</h2></div></div><div class="sign-contract-row"><label>Club d’accueil<select id="server-loan-club">' + options + '</select></label><label>Durée<input id="server-loan-days" type="number" min="7" max="365" value="30"></label><button class="small-action" data-action="server-request-loan" ' + (view.transferWindowOpen && options ? '' : 'disabled') + '>DEMANDER UN PRÊT</button></div>' + (loans || '<p class="notice">Aucune proposition de prêt en attente.</p>') + '</section>' : '')
       + '<section class="competition-panel market-history"><div class="panel-heading"><div><span class="eyebrow">JOURNAL DE CARRIÈRE</span><h2>Historique serveur</h2></div></div>' + (history ? '<div class="history-list">' + history + '</div>' : '<p class="notice">Aucun événement enregistré.</p>') + '</section>'
       + '<p class="notice">Données du compte serveur · Synchronisations d’effectif en attente : ' + view.rosterSyncPending + '.</p>';
+    mountMercatoScreenTabs(host);
   } catch (error) {
     if (requestId !== serverMercatoRequestSequence || activeMenuPage !== 'mercato') return;
     host.innerHTML = '<section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">MARCHÉ SERVEUR</span><h2>Données indisponibles</h2></div></div><p class="notice">Impossible de charger votre carrière : ' + escapeHTML(String(error?.message || error).slice(0, 120)) + '.</p><button class="small-action" data-action="retry-server-mercato">RÉESSAYER</button><button class="text-cta" data-page="account">OUVRIR MON COMPTE</button></section>';
   }
+}
+
+function mountMercatoScreenTabs(content) {
+  if (!content || content.querySelector('[data-mercato-screen-tabs]')) return;
+  const summary = content.querySelector('.career-summary');
+  const contract = content.querySelector('.contract-panel');
+  const offers = [...content.querySelectorAll('.market-panel')];
+  const history = content.querySelector('.market-history');
+  if (!summary || (!contract && !offers.length && !history)) return;
+  content.classList.add('has-market-tabs');
+  const groups = [
+    { id:'overview', label:'APERÇU', nodes:[summary] },
+    { id:'contract', label:'CONTRAT', nodes:[contract] },
+    { id:'offers', label:'TRANSFERTS', nodes:offers },
+    { id:'history', label:'HISTORIQUE', nodes:[history] }
+  ];
+  const nav=document.createElement('nav');
+  nav.className='game-screen-tabs mercato-screen-tabs';
+  nav.dataset.mercatoScreenTabs='true';
+  nav.setAttribute('aria-label','Rubriques du mercato');
+  const panels=document.createElement('div');
+  panels.className='game-screen-panels mercato-screen-panels';
+  let first=true;
+  for(const group of groups){
+    const nodes=group.nodes.filter(Boolean);
+    if(!nodes.length) continue;
+    const panel=document.createElement('section');
+    panel.className='game-screen-panel mercato-screen-panel';
+    panel.dataset.mercatoPanel=group.id;
+    panel.hidden=!first;
+    for(const node of nodes) panel.appendChild(node);
+    const button=document.createElement('button');
+    button.type='button';button.className='game-screen-tab';
+    button.dataset.mercatoTab=group.id;button.setAttribute('role','tab');
+    button.setAttribute('aria-selected',String(first));button.textContent=group.label;
+    if(first) button.classList.add('active');
+    nav.appendChild(button);panels.appendChild(panel);first=false;
+  }
+  content.prepend(panels);content.prepend(nav);
 }
 
 function mountPlayerScreenTabs(content) {
@@ -788,6 +828,7 @@ ${renderGoogleProtectionCard({ compact: true })}
     content.innerHTML = `<div class="coming-soon"><span>EN DÉVELOPPEMENT</span><h2>${escapeHTML(t)}</h2><p>${escapeHTML(d)}</p><button class="secondary-cta" data-page="home">RETOUR À L’ACCUEIL</button></div>`;
   }
   if (page === 'player') mountPlayerScreenTabs(content);
+  if (page === 'mercato' && !accountClient.hasSession) mountMercatoScreenTabs(content);
 
 }
 
@@ -1318,6 +1359,14 @@ menu.addEventListener('click', event => {
     return;
   }
 
+  const mercatoTab = event.target.closest('[data-mercato-tab]');
+  if (mercatoTab) {
+    const root=document.getElementById('menu-content');
+    const id=mercatoTab.dataset.mercatoTab;
+    root.querySelectorAll('[data-mercato-tab]').forEach(button=>{const active=button.dataset.mercatoTab===id;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
+    root.querySelectorAll('[data-mercato-panel]').forEach(panel=>{panel.hidden=panel.dataset.mercatoPanel!==id;});
+    return;
+  }
   const playerTab = event.target.closest('[data-player-tab]');
   if (playerTab) { selectPlayerScreenTab(document.getElementById('menu-content'), playerTab.dataset.playerTab); return; }
   const pageButton = event.target.closest('[data-page]');
