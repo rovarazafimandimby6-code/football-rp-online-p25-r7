@@ -322,22 +322,22 @@ assert.ok(roleTackleProbability('DEF',1)<=1);
 
 
 test('P27 Lot155: role tactical offsets are finite',()=>{
-for(const role of ['GK','DEF','MID','FWD','unknown']) { const p=roleTacticalOffset(role,2,'attack'); assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.z)); }
+for(const role of ['GK','DEF','MID','FWD','unknown']) { const p=roleTacticalOffset(role,2,'attack'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); }
 });
 
 
 test('P27 Lot156: defender holds deeper than striker in attack',()=>{
-assert.ok(roleTacticalOffset('DEF',2,'attack').x<roleTacticalOffset('FWD',2,'attack').x);
+assert.ok(roleTacticalOffset('DEF',2,'attack').depth<roleTacticalOffset('FWD',2,'attack').depth);
 });
 
 
 test('P27 Lot157: midfielder occupies central lane in attack',()=>{
-assert.ok(Math.abs(roleTacticalOffset('MID',2,'attack').z)<10);
+assert.ok(Math.abs(roleTacticalOffset('MID',2,'attack').lane)<10);
 });
 
 
 test('P27 Lot158: role tactical offset handles defense phase',()=>{
-const p=roleTacticalOffset('FWD',2,'defense'); assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.z));
+const p=roleTacticalOffset('FWD',2,'defend'); assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.z));
 });
 
 
@@ -452,7 +452,7 @@ const r=createTeamRoster('blue'); assert.equal(r[0].preferredFoot,null);
 
 
 test('P27 Lot181: roster prioritizes higher rated players within role',()=>{
-const r=createTeamRoster('blue','2-2',[{id:'low',role:'DEF',rating:50},{id:'high',role:'DEF',rating:90}]); assert.equal(r[1].id,'high');
+const r=createTeamRoster('blue','2-2',[{id:'keeper',role:'GK',rating:50},{id:'low',role:'DEF',rating:50},{id:'high',role:'DEF',rating:90}]); assert.equal(r[1].id,'high');
 });
 
 
