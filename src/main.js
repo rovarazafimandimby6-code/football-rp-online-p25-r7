@@ -653,13 +653,18 @@ function renderPage(page = 'home') {
   } else if (page === 'home') {
     const profile = profileStore.profile;
     const level = profile.progression.level;
+    const homeClubId = career.clubId || career.contract?.clubId || null;
+    const homeClub = homeClubId ? clubs.getClub(homeClubId) : null;
+    const homeClubLabel = homeClub
+      ? [homeClub.name, homeClub.division, homeClub.conference ? 'GROUPE ' + homeClub.conference : null].filter(Boolean).join(' · ')
+      : 'Choisis ton club · construis ta saison';
     title.textContent = 'Accueil';
     subtitle.textContent = 'Reprends ta carrière ou lance un match.';
     content.innerHTML = `
       <nav class="home-hub-grid" aria-label="Menu principal du jeu">
         <button class="hub-tile hub-tile-career hub-tile-primary" data-action="online-menu">
           <span class="hub-tile-ribbon">CARRIÈRE <i>→</i></span><span id="avatar-preview" class="avatar-preview-stage hub-player-preview" role="img" aria-label="Aperçu 3D de votre footballeur en tenue de match"></span>
-          <b>MA CARRIÈRE</b><small>Mon joueur · mon club · ma saison</small>
+          <b>MA CARRIÈRE</b><small>${escapeHTML(homeClubLabel)}</small>
         </button>
         <button class="hub-tile hub-tile-friendly hub-tile-primary" data-action="choose-match">
           <span class="hub-tile-ribbon">MATCH AMICAL <i>→</i></span><span class="hub-tile-visual hub-pitch-visual" aria-hidden="true"><svg viewBox="0 0 120 76"><rect x="4" y="4" width="112" height="68" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M60 4v68M60 23a15 15 0 1 0 0 30a15 15 0 1 0 0-30M4 22h17v32H4M116 22H99v32h17M4 30h7v16H4M116 30h-7v16h7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="60" cy="38" r="2" fill="currentColor"/></svg></span>

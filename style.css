@@ -4011,3 +4011,9 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   #menu-content .result-detail-score { gap:7px!important; padding:11px 7px 9px!important; }
   #menu-content .result-detail-score>div>b { font-size:8px!important; }
 }
+
+/* P27 home hub: visible keyboard focus and restrained pointer feedback. */
+.home-hub-grid .hub-tile { transition:transform .16s ease,filter .16s ease,box-shadow .16s ease; }
+.home-hub-grid .hub-tile:hover { filter:brightness(1.08); box-shadow:0 11px 26px rgba(0,0,0,.28); }
+.home-hub-grid .hub-tile:focus-visible { outline:3px solid #f3c96b; outline-offset:2px; }
+.home-hub-grid .hub-tile:active { filter:brightness(.96); }
