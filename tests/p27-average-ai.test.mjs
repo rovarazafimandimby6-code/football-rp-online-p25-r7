@@ -481,3 +481,8 @@ const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',rating:83}]); assert.e
 test('P27 Lot186: roster defaults missing rating safely',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK'}]); assert.equal(r[0].rating,55);
 });
+
+
+test('P27 Lot187: roster gives each player a slot index',()=>{
+const r=createTeamRoster('blue'); assert.deepEqual(r.map(p=>p.slotIndex),[0,1,2,3,4]);
+});
