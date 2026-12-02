@@ -202,3 +202,9 @@ test('P27 Lot63: pace speed is bounded for extreme ratings', async () => {
 const { paceSpeedFactor } = await import('../src/gameplay-tuning.js');
 assert.ok(paceSpeedFactor(1) >= 0.75 && paceSpeedFactor(99) <= 1.22);
 });
+
+
+test('P27 Lot64: pace speed increases monotonically', async () => {
+const { paceSpeedFactor } = await import('../src/gameplay-tuning.js');
+assert.ok(paceSpeedFactor(85) > paceSpeedFactor(35));
+});
