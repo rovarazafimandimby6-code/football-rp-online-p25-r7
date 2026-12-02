@@ -842,9 +842,10 @@ function renderPage(page = 'home') {
     renderResultsPage(0);
   } else if (page === 'rankings') {
     title.textContent = 'Classements';
-    subtitle.textContent = 'Classements officiels des neuf groupes de championnat.';
+    const rankingScope = getDefaultRankingScope();
+    subtitle.textContent = rankingScope.clubId ? 'Votre championnat en premier · autres divisions accessibles.' : 'Classements officiels des championnats.';
     content.innerHTML = '<section class="competition-panel"><p class="notice" id="rankings-status">Chargement des classements officiels…</p></section>';
-    loadServerRankings();
+    loadServerRankings(rankingScope.division, rankingScope.conference);
   } else if (page === 'settings') {
     title.textContent = 'Paramètres'; subtitle.textContent = 'Préparez votre expérience de jeu.';
     content.innerHTML = `<div class="settings-card"><div class="settings-choice"><span>CAMÉRA DU MATCH</span><nav class="settings-pills" aria-label="Caméra du match">${[['player','JOUEUR'],['touchline','TOUCHE'],['broadcast','TV'],['close','RAPPROCHÉE'],['tactical','TACTIQUE'],['spectator','SPECTATEUR']].map(([value,label])=>'<button type="button" class="settings-pill'+(preferences.cameraMode===value?' active':'')+'" data-setting-camera="'+value+'" aria-pressed="'+(preferences.cameraMode===value)+'">'+label+'</button>').join('')}</nav><select id="pref-camera" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="player" ${preferences.cameraMode==='player'?'selected':''}>Joueur</option><option value="touchline" ${preferences.cameraMode==='touchline'?'selected':''}>Touche</option><option value="broadcast" ${preferences.cameraMode==='broadcast'?'selected':''}>TV</option><option value="close" ${preferences.cameraMode==='close'?'selected':''}>Rapprochée</option><option value="tactical" ${preferences.cameraMode==='tactical'?'selected':''}>Tactique</option><option value="spectator" ${preferences.cameraMode==='spectator'?'selected':''}>Spectateur</option></select></div><label>Zoom caméra · référence 55 %<input id="pref-zoom" type="range" min="0" max="100" value="${preferences.cameraZoom}"></label><label>Affichage des noms<select id="pref-names"><option value="standard" selected>Standard · joueur contrôlé + deux proches</option></select></label><div class="settings-choice"><span>QUALITÉ GRAPHIQUE</span><nav class="settings-pills" aria-label="Qualité graphique">${[['auto','AUTO'],['low','BASSE'],['medium','MOYENNE'],['high','HAUTE']].map(([value,label])=>'<button type="button" class="settings-pill'+(preferences.quality===value?' active':'')+'" data-setting-quality="'+value+'" aria-pressed="'+(preferences.quality===value)+'">'+label+'</button>').join('')}</nav><select id="pref-quality" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="auto" ${preferences.quality==='auto'?'selected':''}>Auto</option><option value="low" ${preferences.quality==='low'?'selected':''}>Basse</option><option value="medium" ${preferences.quality==='medium'?'selected':''}>Moyenne</option><option value="high" ${preferences.quality==='high'?'selected':''}>Haute</option></select></div><button class="primary-cta" data-action="save-settings">ENREGISTRER</button></div><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">PROFIL & SAUVEGARDE</span><h2>Compte et synchronisation</h2></div></div><p class="notice">L'association Google sera facultative et recommandée. Elle permettra de retrouver la carrière sur un autre appareil.</p><button class="small-action" type="button" data-page="account">GÉRER MON PROFIL JOUEUR</button></section><p class="notice">Les réglages graphiques s'appliquent au prochain lancement du match.</p>`;
@@ -898,8 +899,25 @@ function renderPage(page = 'home') {
 
 }
 
+function getDefaultRankingScope() {
+  const clubId = career.clubId || career.contract?.clubId || null;
+  const club = clubId ? clubs.getClub(clubId) : null;
+  if (!club || !['D1','D2','D3','D4','D5'].includes(club.division)) {
+    return { division: 'all', conference: 'all', clubId: null };
+  }
+  return {
+    division: club.division,
+    conference: club.conference || 'all',
+    clubId: club.id
+  };
+}
+
 let publicRankingsRequest = 0;
-async function loadServerRankings(division = 'all', conference = 'all') {
+async function loadServerRankings(division = null, conference = null) {
+  const defaultScope = getDefaultRankingScope();
+  division = division || defaultScope.division;
+  conference = conference || defaultScope.conference;
+  const currentClubId = defaultScope.clubId;
   const requestId = ++publicRankingsRequest;
   const host = document.getElementById('menu-content');
   if (!host) return;
@@ -920,9 +938,9 @@ async function loadServerRankings(division = 'all', conference = 'all') {
     const divisionOptions = ['D1','D2','D3','D4','D5'].map(value => '<option value="' + value + '"' + (division===value?' selected':'') + '>' + value + '</option>').join('');
     const conferenceOptions = ['A','B','C','D'].map(value => '<option value="' + value + '"' + (conference===value?' selected':'') + '>' + value + '</option>').join('');
     const groups = view.groups.map(group => {
-      const rows = group.rows.map(row => '<tr><td>' + row.position + '</td><td>' + escapeHTML(row.name) + '</td><td>' + row.played + '</td><td>' + row.wins + '</td><td>' + row.draws + '</td><td>' + row.losses + '</td><td>' + row.goalsFor + '</td><td>' + row.goalsAgainst + '</td><td>' + (row.goalDifference>0?'+':'') + row.goalDifference + '</td><td><b>' + row.points + '</b></td></tr>').join('');
+      const rows = group.rows.map(row => '<tr' + (currentClubId && row.id === currentClubId ? ' class="ranking-current-club" aria-current="true"' : '') + '><td>' + row.position + '</td><td>' + (currentClubId && row.id === currentClubId ? '<b>' + escapeHTML(row.name) + ' · VOUS</b>' : escapeHTML(row.name)) + '</td><td>' + row.played + '</td><td>' + row.wins + '</td><td>' + row.draws + '</td><td>' + row.losses + '</td><td>' + row.goalsFor + '</td><td>' + row.goalsAgainst + '</td><td>' + (row.goalDifference>0?'+':'') + row.goalDifference + '</td><td><b>' + row.points + '</b></td></tr>').join('');
       const groupName = group.conference ? 'CONFÉRENCE ' + group.conference : 'GROUPE NATIONAL';
-      return '<details class="division-table-block ranking-group" data-ranking-group="' + group.division + '-' + (group.conference || 'N') + '" ' + (group.division === 'D1' ? 'open' : '') + '><summary class="division-table-title"><b>' + group.division + '</b><span>' + escapeHTML(group.name) + ' · ' + groupName + '</span><small>' + group.members + ' clubs · ' + group.completedFixtures + ' / ' + group.totalFixtures + ' matchs</small></summary><div class="ranking-group-content"><div class="table-scroll"><table class="standings-table"><thead><tr><th>#</th><th>CLUB</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>Diff.</th><th>PTS</th></tr></thead><tbody>' + rows + '</tbody></table></div></div></details>';
+      return '<details class="division-table-block ranking-group" data-ranking-group="' + group.division + '-' + (group.conference || 'N') + '" ' + ((currentClubId && group.rows.some(row => row.id === currentClubId)) || (!currentClubId && group.division === 'D1') ? 'open' : '') + '><summary class="division-table-title"><b>' + group.division + '</b><span>' + escapeHTML(group.name) + ' · ' + groupName + '</span><small>' + group.members + ' clubs · ' + group.completedFixtures + ' / ' + group.totalFixtures + ' matchs</small></summary><div class="ranking-group-content"><div class="table-scroll"><table class="standings-table"><thead><tr><th>#</th><th>CLUB</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>Diff.</th><th>PTS</th></tr></thead><tbody>' + rows + '</tbody></table></div></div></details>';
     }).join('');
     host.innerHTML = '<div class="competition-layout" data-rankings-page><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">SAISON SERVEUR · ' + escapeHTML(view.seasonId || 'ACTIVE') + '</span><h2>Classements officiels</h2></div><span class="local-tag">VALIDÉ</span></div><div class="season-status-strip"><span>SAISON ACTIVE</span><b>TABLEAU OFFICIEL</b><span>MISE À JOUR SERVEUR</span></div><div class="ranking-filter-bar"><div class="ranking-filter-group"><span>DIVISION</span><nav class="ranking-pills" aria-label="Filtrer par division">' + ['all','D1','D2','D3','D4','D5'].map(value => '<button type="button" class="ranking-pill' + (division===value?' active':'') + '" data-ranking-division="' + value + '" aria-pressed="' + (division===value) + '">' + (value==='all'?'TOUTES':value) + '</button>').join('') + '</nav></div><div class="ranking-filter-group"><span>GROUPE</span><nav class="ranking-pills ranking-conference-pills" aria-label="Filtrer par groupe">' + ['all','A','B','C','D'].map(value => '<button type="button" class="ranking-pill' + (conference===value?' active':'') + '" data-ranking-conference="' + value + '" aria-pressed="' + (conference===value) + '">' + (value==='all'?'TOUS':value) + '</button>').join('') + '</nav></div><select id="ranking-division" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Toutes</option>' + divisionOptions + '</select><select id="ranking-conference" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Tous</option>' + conferenceOptions + '</select></div>' + (groups || '<p class="notice">Aucun groupe ne correspond à ces filtres.</p>') + '</section></div><p class="notice">Les points et positions proviennent exclusivement des résultats validés par le serveur. Les groupes ne sont pas comparés entre divisions, car leur nombre de rencontres diffère.</p>';
   } catch (error) {
