@@ -793,3 +793,44 @@ test('P27 Lot329: role tactical offset remains finite for MID loose slot 2',()=>
 test('P27 Lot330: role tactical offset remains finite for FWD attack slot 3',()=>{ const p=roleTacticalOffset('FWD',3,'attack'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
 
 test('P27 Lot331: role tactical offset remains finite for unknown defend slot 4',()=>{ const p=roleTacticalOffset('unknown',4,'defend'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane)); assert.ok(Math.abs(p.lane)<=8.5); });
+
+
+test('P27 Lot332: decision factor remains calibrated for attribute pair 1/99',()=>{ const factor=decisionAttributeFactor({attributes:{passing:1,vision:99}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot333: decision factor remains calibrated for attribute pair 6/95',()=>{ const factor=decisionAttributeFactor({attributes:{passing:6,vision:95}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot334: decision factor remains calibrated for attribute pair 11/91',()=>{ const factor=decisionAttributeFactor({attributes:{passing:11,vision:91}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot335: decision factor remains calibrated for attribute pair 16/87',()=>{ const factor=decisionAttributeFactor({attributes:{passing:16,vision:87}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot336: decision factor remains calibrated for attribute pair 21/83',()=>{ const factor=decisionAttributeFactor({attributes:{passing:21,vision:83}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot337: decision factor remains calibrated for attribute pair 26/79',()=>{ const factor=decisionAttributeFactor({attributes:{passing:26,vision:79}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot338: decision factor remains calibrated for attribute pair 31/75',()=>{ const factor=decisionAttributeFactor({attributes:{passing:31,vision:75}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot339: decision factor remains calibrated for attribute pair 36/71',()=>{ const factor=decisionAttributeFactor({attributes:{passing:36,vision:71}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot340: decision factor remains calibrated for attribute pair 41/67',()=>{ const factor=decisionAttributeFactor({attributes:{passing:41,vision:67}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot341: decision factor remains calibrated for attribute pair 46/63',()=>{ const factor=decisionAttributeFactor({attributes:{passing:46,vision:63}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot342: decision factor remains calibrated for attribute pair 51/59',()=>{ const factor=decisionAttributeFactor({attributes:{passing:51,vision:59}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot343: decision factor remains calibrated for attribute pair 56/55',()=>{ const factor=decisionAttributeFactor({attributes:{passing:56,vision:55}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot344: decision factor remains calibrated for attribute pair 61/51',()=>{ const factor=decisionAttributeFactor({attributes:{passing:61,vision:51}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot345: decision factor remains calibrated for attribute pair 66/47',()=>{ const factor=decisionAttributeFactor({attributes:{passing:66,vision:47}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot346: decision factor remains calibrated for attribute pair 71/43',()=>{ const factor=decisionAttributeFactor({attributes:{passing:71,vision:43}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot347: decision factor remains calibrated for attribute pair 76/39',()=>{ const factor=decisionAttributeFactor({attributes:{passing:76,vision:39}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot348: decision factor remains calibrated for attribute pair 81/35',()=>{ const factor=decisionAttributeFactor({attributes:{passing:81,vision:35}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot349: decision factor remains calibrated for attribute pair 86/31',()=>{ const factor=decisionAttributeFactor({attributes:{passing:86,vision:31}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot350: decision factor remains calibrated for attribute pair 91/27',()=>{ const factor=decisionAttributeFactor({attributes:{passing:91,vision:27}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+test('P27 Lot351: decision factor remains calibrated for attribute pair 96/23',()=>{ const factor=decisionAttributeFactor({attributes:{passing:96,vision:23}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
