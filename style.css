@@ -3114,3 +3114,15 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   #menu-content .editor-grid { grid-template-columns:repeat(6,minmax(0,1fr))!important; }
   #menu-content .settings-card label { padding:4px 0!important; }
 }
+
+/* Preserve meaningful game feedback; only remove excessive paragraph density. */
+#menu-content .notice { display:block!important;max-width:100%!important;margin:4px 0!important;color:#8fa4b6!important;font-size:8px!important;line-height:1.3!important; }
+#menu-content .empty-fixtures p { display:block!important; }
+#menu-content .standings-table th:nth-child(7),
+#menu-content .standings-table td:nth-child(7),
+#menu-content .standings-table th:nth-child(8),
+#menu-content .standings-table td:nth-child(8) { display:none!important; }
+#menu-content .standings-table th:nth-child(9),
+#menu-content .standings-table td:nth-child(9),
+#menu-content .standings-table th:nth-child(10),
+#menu-content .standings-table td:nth-child(10) { display:table-cell!important; }
