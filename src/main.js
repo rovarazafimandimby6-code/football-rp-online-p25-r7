@@ -146,7 +146,7 @@ function mountAvatarPreview(profile) {
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 30);
     camera.position.set(0.15, 2.05, 5.8); camera.lookAt(0, 1.12, 0);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
     renderer.setSize(width, height); renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     host.replaceChildren(renderer.domElement);
