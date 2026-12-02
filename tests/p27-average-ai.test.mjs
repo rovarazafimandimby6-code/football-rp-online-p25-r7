@@ -376,3 +376,8 @@ const p=averageAiMovement({id:'a'},2000,1,0); assert.ok(Math.hypot(p.x,p.z)<=0.7
 test('P27 Lot165: average AI movement remains directionally aligned',()=>{
 const p=averageAiMovement({id:'a'},2000,1,0); assert.ok(p.x>0);
 });
+
+
+test('P27 Lot166: average AI movement is deterministic',()=>{
+assert.deepEqual(averageAiMovement({id:'a'},2000,0.5,0.5),averageAiMovement({id:'a'},2000,0.5,0.5));
+});
