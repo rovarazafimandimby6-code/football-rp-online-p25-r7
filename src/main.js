@@ -789,7 +789,7 @@ ${renderGoogleProtectionCard({ compact: true })}
     loadServerRankings();
   } else if (page === 'settings') {
     title.textContent = 'Paramètres'; subtitle.textContent = 'Préparez votre expérience de jeu.';
-    content.innerHTML = `<div class="settings-card"><label>Caméra du match<select id="pref-camera"><option value="player" ${preferences.cameraMode==='player'?'selected':''}>Immersion joueur · adaptée au poste</option><option value="touchline" ${preferences.cameraMode==='touchline'?'selected':''}>Ligne de touche · latérale</option><option value="broadcast" ${preferences.cameraMode==='broadcast'?'selected':''}>Retransmission · oblique</option><option value="close" ${preferences.cameraMode==='close'?'selected':''}>Rapprochée · joueurs plus grands</option><option value="tactical" ${preferences.cameraMode==='tactical'?'selected':''}>Tactique · vue large</option><option value="spectator" ${preferences.cameraMode==='spectator'?'selected':''}>Spectateur · panoramique</option></select></label><label>Zoom caméra · référence 55 %<input id="pref-zoom" type="range" min="0" max="100" value="${preferences.cameraZoom}"></label><label>Affichage des noms<select id="pref-names"><option value="standard" selected>Standard · joueur contrôlé + deux proches</option></select></label><label>Qualité graphique<select id="pref-quality"><option value="auto" ${preferences.quality==='auto'?'selected':''}>Automatique · recommandé</option><option value="low" ${preferences.quality==='low'?'selected':''}>Basse · appareils modestes</option><option value="medium" ${preferences.quality==='medium'?'selected':''}>Moyenne · recommandée</option><option value="high" ${preferences.quality==='high'?'selected':''}>Haute</option></select></label><button class="primary-cta" data-action="save-settings">ENREGISTRER</button></div><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">PROFIL & SAUVEGARDE</span><h2>Compte et synchronisation</h2></div></div><p class="notice">L'association Google sera facultative et recommandée. Elle permettra de retrouver la carrière sur un autre appareil.</p><button class="small-action" type="button" data-page="account">GÉRER MON PROFIL JOUEUR</button></section><p class="notice">Les réglages graphiques s'appliquent au prochain lancement du match.</p>`;
+    content.innerHTML = `<div class="settings-card"><div class="settings-choice"><span>CAMÉRA DU MATCH</span><nav class="settings-pills" aria-label="Caméra du match">${[['player','JOUEUR'],['touchline','TOUCHE'],['broadcast','TV'],['close','RAPPROCHÉE'],['tactical','TACTIQUE'],['spectator','SPECTATEUR']].map(([value,label])=>'<button type="button" class="settings-pill'+(preferences.cameraMode===value?' active':'')+'" data-setting-camera="'+value+'" aria-pressed="'+(preferences.cameraMode===value)+'">'+label+'</button>').join('')}</nav><select id="pref-camera" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="player">Joueur</option><option value="touchline">Touche</option><option value="broadcast">TV</option><option value="close">Rapprochée</option><option value="tactical">Tactique</option><option value="spectator">Spectateur</option></select></div><label>Zoom caméra · référence 55 %<input id="pref-zoom" type="range" min="0" max="100" value="${preferences.cameraZoom}"></label><label>Affichage des noms<select id="pref-names"><option value="standard" selected>Standard · joueur contrôlé + deux proches</option></select></label><div class="settings-choice"><span>QUALITÉ GRAPHIQUE</span><nav class="settings-pills" aria-label="Qualité graphique">${[['auto','AUTO'],['low','BASSE'],['medium','MOYENNE'],['high','HAUTE']].map(([value,label])=>'<button type="button" class="settings-pill'+(preferences.quality===value?' active':'')+'" data-setting-quality="'+value+'" aria-pressed="'+(preferences.quality===value)+'">'+label+'</button>').join('')}</nav><select id="pref-quality" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="auto">Auto</option><option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option></select></div><button class="primary-cta" data-action="save-settings">ENREGISTRER</button></div><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">PROFIL & SAUVEGARDE</span><h2>Compte et synchronisation</h2></div></div><p class="notice">L'association Google sera facultative et recommandée. Elle permettra de retrouver la carrière sur un autre appareil.</p><button class="small-action" type="button" data-page="account">GÉRER MON PROFIL JOUEUR</button></section><p class="notice">Les réglages graphiques s'appliquent au prochain lancement du match.</p>`;
   } else if (page === 'account') {
     title.textContent = 'Profil et synchronisation';
     subtitle.textContent = 'Jouez librement, puis associez Google si vous souhaitez protéger votre carrière.';
@@ -1351,6 +1351,20 @@ async function performServerMercatoAction(action, target) {
 }
 
 menu.addEventListener('click', event => {
+  const settingPill = event.target.closest('[data-setting-camera], [data-setting-quality]');
+  if (settingPill) {
+    const camera = settingPill.hasAttribute('data-setting-camera');
+    const select = document.getElementById(camera ? 'pref-camera' : 'pref-quality');
+    if (select) {
+      select.value = camera ? settingPill.dataset.settingCamera : settingPill.dataset.settingQuality;
+      menu.querySelectorAll(camera ? '[data-setting-camera]' : '[data-setting-quality]').forEach(button => {
+        const active = button === settingPill;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+    return;
+  }
   const rankingPill = event.target.closest('[data-ranking-division], [data-ranking-conference]');
   if (rankingPill) {
     const divisionSelect = document.getElementById('ranking-division');
