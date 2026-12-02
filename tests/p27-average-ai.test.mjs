@@ -471,3 +471,8 @@ const r=createTeamRoster('blue','2-2',[{id:'one',role:'GK'}]); assert.equal(r.le
 test('P27 Lot184: roster uses team-specific generated names',()=>{
 const b=createTeamRoster('blue'),r=createTeamRoster('red'); assert.notEqual(b[0].name,r[0].name);
 });
+
+
+test('P27 Lot185: roster preserves source rating',()=>{
+const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',rating:83}]); assert.equal(r[0].rating,83);
+});
