@@ -376,3 +376,8 @@ const {duelContactProfile}=await import('../src/gameplay-tuning.js'); assert.ok(
 test('P27 Lot93: duel carrier retention stays inside its floor and ceiling',async()=>{
 const {duelContactProfile}=await import('../src/gameplay-tuning.js'); const r=duelContactProfile({attributes:{control:99,balance:99}}, {},0).carrierRetention; assert.ok(r>=0.58&&r<=0.94);
 });
+
+
+test('P27 Lot94: keeper reach has a hard minimum',async()=>{
+const {goalkeeperSaveReach}=await import('../src/gameplay-tuning.js'); assert.ok(goalkeeperSaveReach(100,{},100)>=1.05);
+});
