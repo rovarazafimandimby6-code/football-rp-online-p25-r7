@@ -104,8 +104,8 @@ test('P25 R7 : la conduite de balle humanoïde utilise un cycle alterné piloté
   const loader = await readFile(path.join(root, 'src/player-models.js'), 'utf8');
   const player = await readFile(path.join(root, 'src/player.js'), 'utf8');
   assert.match(loader, /const phase = Number\.isFinite\(action\.phase\)/);
-  assert.match(loader, /rotate\('thigh_l', -0\.22 - stride \* 0\.24/);
-  assert.match(loader, /rotate\('thigh_r', 0\.08 \+ stride \* 0\.24/);
+  assert.match(loader, /const stride = Math\.sin\(phase\)/);
+  assert.match(loader, /rotate\(`thigh_\$\{other\}`, 0\.08 \+ stride \* 0\.12/);
   assert.match(loader, /rotate\('upperarm_l'/);
   assert.match(player, /this\.dribblePhase = \(this\.dribblePhase \+ dt \*/);
   assert.match(player, /phase: this\.dribblePhase/);
