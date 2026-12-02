@@ -173,3 +173,8 @@ const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:8,z:0}}; const near={t
 test('P27 Lot125: opponent in passing lane lowers pass score',()=>{
 const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:10,z:0}},o={team:'red',pos:{x:5,z:0}}; assert.ok(scorePassOption(a,b,[])>scorePassOption(a,b,[o]));
 });
+
+
+test('P27 Lot126: requested safe receiver receives a score bonus',()=>{
+const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:8,z:0}}; assert.ok(scorePassOptionWithRequest(a,b,[],1,b)>scorePassOption(a,b,[],1));
+});
