@@ -431,3 +431,8 @@ const {staminaAccelerationFactor}=await import('../src/stamina.js'); assert.ok(s
 test('P27 Lot104: stamina update never exceeds one',async()=>{
 const {updateStamina}=await import('../src/stamina.js'); const p={stamina:0.99}; updateStamina(p,0.1,{sprinting:false,endurance:99}); assert.ok(p.stamina<=1);
 });
+
+
+test('P27 Lot105: stamina update never drops below zero',async()=>{
+const {updateStamina}=await import('../src/stamina.js'); const p={stamina:0.01}; updateStamina(p,0.1,{sprinting:true,effort:1.8,endurance:1}); assert.ok(p.stamina>=0);
+});
