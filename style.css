@@ -4918,3 +4918,200 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
     filter: brightness(1.13) saturate(1.12);
   }
 }
+
+
+/* P27 LOT 7 — secondary screens, matchday navigation, compact statistics and robust landscape scrolling */
+#main-menu .menu-topbar {
+  border-bottom-color: rgba(210, 228, 241, .13) !important;
+  background: linear-gradient(90deg, rgba(7, 17, 28, .92), rgba(12, 25, 38, .82)) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .12);
+}
+#main-menu .hub-level {
+  display: flex;
+  align-items: center;
+  gap: clamp(7px, 1.2vw, 14px);
+}
+#main-menu .hub-level-stars {
+  color: #e8c77f !important;
+  letter-spacing: .04em;
+  text-shadow: 0 0 12px rgba(219, 179, 99, .16);
+}
+#main-menu .hub-coins {
+  padding: 6px 12px !important;
+  border: 1px solid rgba(223, 190, 121, .2) !important;
+  border-radius: 7px !important;
+  background: linear-gradient(180deg, rgba(210, 170, 91, .11), rgba(210, 170, 91, .035)) !important;
+}
+#main-menu .hub-coins > span {
+  color: #e9c77d !important;
+  filter: drop-shadow(0 2px 5px rgba(226, 186, 105, .2));
+}
+#main-menu .hub-settings {
+  border: 1px solid rgba(220, 233, 245, .18) !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025)) !important;
+  color: #e7edf3 !important;
+  transition: transform .15s ease, border-color .15s ease, background .15s ease;
+}
+#main-menu .hub-settings:active { transform: scale(.94); }
+#menu-content .game-screen-tabs,
+#menu-content .mercato-screen-tabs {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  max-width: 100%;
+  overflow-x: auto !important;
+  padding: 5px 2px 9px !important;
+  margin: 0 0 12px !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(193, 211, 227, .2) transparent;
+}
+#menu-content .game-screen-tabs button,
+#menu-content .mercato-screen-tabs button {
+  flex: 0 0 auto;
+  min-width: max-content;
+  min-height: 34px !important;
+  padding: 8px 12px !important;
+  border: 1px solid rgba(212, 229, 242, .13) !important;
+  border-radius: 6px !important;
+  background: rgba(14, 27, 40, .78) !important;
+  color: #aebfce !important;
+  font-size: 10px !important;
+  font-weight: 850 !important;
+  letter-spacing: .025em;
+}
+#menu-content .game-screen-tabs button[aria-selected="true"],
+#menu-content .game-screen-tabs button.active,
+#menu-content .mercato-screen-tabs button[aria-selected="true"],
+#menu-content .mercato-screen-tabs button.active {
+  border-color: rgba(224, 192, 125, .42) !important;
+  background: linear-gradient(180deg, rgba(207, 169, 94, .2), rgba(156, 120, 57, .1)) !important;
+  color: #f0d49a !important;
+  box-shadow: inset 0 -2px 0 rgba(224, 192, 125, .58);
+}
+#menu-content .game-screen-panel,
+#menu-content .mercato-screen-panel,
+#menu-content .competition-panel,
+#menu-content .results-panel,
+#menu-content .player-identity-card,
+#menu-content .contract-panel,
+#menu-content .market-panel,
+#menu-content .market-history {
+  border: 1px solid rgba(211, 229, 243, .14) !important;
+  border-radius: 10px !important;
+  background:
+    radial-gradient(ellipse at 100% 0, rgba(89, 137, 174, .08), transparent 48%),
+    linear-gradient(145deg, rgba(24, 39, 54, .97), rgba(10, 20, 31, .98)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 8px 22px rgba(0,0,0,.13);
+}
+#menu-content :is(.panel-heading, .offer-heading, .section-title) {
+  gap: 10px;
+}
+#menu-content :is(.panel-heading, .offer-heading) h2 {
+  color: #f1f5f8 !important;
+  font-size: clamp(14px, 1.55vw, 20px) !important;
+  letter-spacing: -.025em;
+}
+#menu-content :is(.notice, .helper-text, .empty-fixtures p) {
+  color: #a9bac9 !important;
+  line-height: 1.55 !important;
+}
+#menu-content .table-scroll {
+  max-width: 100%;
+  overflow-x: auto !important;
+  overscroll-behavior-x: contain;
+  border: 1px solid rgba(209, 227, 240, .09);
+  border-radius: 8px;
+}
+#menu-content .standings-table {
+  min-width: 510px;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+#menu-content .standings-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #15283a !important;
+  color: #aebfce !important;
+  font-size: 9px !important;
+  letter-spacing: .06em;
+}
+#menu-content .standings-table tbody tr:nth-child(even) td {
+  background: rgba(255,255,255,.018);
+}
+#menu-content .standings-table tbody tr.ranking-current-club td,
+#menu-content .standings-table tbody tr.competition-current-club td {
+  background: rgba(213, 177, 105, .105) !important;
+  color: #f1d8a4 !important;
+}
+#menu-content .division-table-title,
+#menu-content .club-division-heading {
+  min-height: 48px;
+  padding: 10px 13px !important;
+  border: 1px solid rgba(209, 227, 240, .12) !important;
+  border-radius: 8px !important;
+  background: linear-gradient(100deg, rgba(31, 49, 66, .96), rgba(15, 27, 40, .96)) !important;
+  color: #edf3f8 !important;
+}
+#menu-content .club-grid {
+  gap: clamp(8px, 1vw, 13px) !important;
+  padding-block: 10px;
+}
+#menu-content .club-card {
+  border: 1px solid rgba(212, 230, 243, .13) !important;
+  border-radius: 9px !important;
+  background: linear-gradient(145deg, rgba(27, 45, 61, .96), rgba(12, 23, 34, .98)) !important;
+  transition: transform .15s ease, border-color .15s ease;
+}
+#menu-content .club-card:active { transform: scale(.985); }
+#menu-content .results-list { gap: 9px !important; }
+#menu-content .results-list > * {
+  border: 1px solid rgba(213, 229, 242, .12) !important;
+  border-radius: 8px !important;
+  background: linear-gradient(130deg, rgba(27, 43, 58, .96), rgba(12, 22, 33, .98)) !important;
+}
+#menu-content .results-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding-top: 12px;
+}
+#menu-content .results-pagination > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+#menu-content :is(.small-action, .primary-cta, .text-cta) {
+  min-height: 38px !important;
+  border-radius: 6px !important;
+  font-weight: 900 !important;
+  letter-spacing: .025em;
+}
+#menu-content input,
+#menu-content select,
+#menu-content textarea {
+  min-height: 40px;
+  border-color: rgba(210, 228, 242, .17) !important;
+  border-radius: 7px !important;
+  background: rgba(5, 14, 23, .72) !important;
+  color: #f0f5f9 !important;
+}
+#menu-content input::placeholder,
+#menu-content textarea::placeholder { color: #71869a !important; }
+#menu-content :is(button, a, input, select, textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #menu-content .game-screen-tabs,
+  #menu-content .mercato-screen-tabs { margin-bottom: 7px !important; padding-block: 3px 6px !important; }
+  #menu-content .game-screen-tabs button,
+  #menu-content .mercato-screen-tabs button { min-height: 30px !important; padding: 6px 10px !important; }
+  #menu-content :is(.game-screen-panel, .mercato-screen-panel, .competition-panel, .results-panel) { padding: 12px !important; }
+  #menu-content .results-pagination { padding-top: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #main-menu .hub-settings,
+  #menu-content .club-card { transition: none !important; }
+}
