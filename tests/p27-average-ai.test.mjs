@@ -163,3 +163,8 @@ const a={team:'blue',pos:{x:0,z:0}},f={team:'blue',pos:{x:8,z:0}},b={team:'blue'
 test('P27 Lot123: attack direction reverses pass progression',()=>{
 const a={team:'blue',pos:{x:0,z:0}},f={team:'blue',pos:{x:8,z:0}},b={team:'blue',pos:{x:-8,z:0}}; assert.ok(scorePassOption(a,b,[],-1)>scorePassOption(a,f,[],-1));
 });
+
+
+test('P27 Lot124: more open receiver space improves pass score',()=>{
+const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:8,z:0}}; const near={team:'red',pos:{x:8,z:1}},far={team:'red',pos:{x:8,z:10}}; assert.ok(scorePassOption(a,b,[far])>scorePassOption(a,b,[near]));
+});
