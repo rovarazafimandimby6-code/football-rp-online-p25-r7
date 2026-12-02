@@ -261,3 +261,8 @@ assert.equal(createTeamRoster('blue').length,5);
 test('P27 Lot142: roster unknown formation safely falls back',()=>{
 assert.equal(createTeamRoster('blue','unknown').length,5);
 });
+
+
+test('P27 Lot143: roster supports 1-2-1 formation',()=>{
+const r=createTeamRoster('blue','1-2-1'); assert.equal(r.length,5); assert.equal(r.filter(p=>p.role==='MID').length,2);
+});
