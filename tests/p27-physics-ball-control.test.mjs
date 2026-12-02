@@ -451,3 +451,8 @@ const {updateStamina}=await import('../src/stamina.js'); const p={stamina:0.6}; 
 test('P27 Lot108: recovery is faster below the low-energy threshold',async()=>{
 const {updateStamina}=await import('../src/stamina.js'); const a={stamina:0.2},b={stamina:0.8}; updateStamina(a,0.1);updateStamina(b,0.1);assert.ok(a.stamina-0.2>b.stamina-0.8);
 });
+
+
+test('P27 Lot109: effort scales sprint drain',async()=>{
+const {updateStamina}=await import('../src/stamina.js'); const a={stamina:0.8},b={stamina:0.8};updateStamina(a,0.1,{sprinting:true,effort:1.6});updateStamina(b,0.1,{sprinting:true,effort:0.6});assert.ok(a.stamina<b.stamina);
+});
