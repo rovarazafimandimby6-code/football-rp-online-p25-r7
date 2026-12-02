@@ -3816,3 +3816,47 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   #menu-content .player-identity-card { gap:7px!important; padding:11px!important; }
   #menu-content .player-career-context { padding-top:6px; }
 }
+
+
+/* P27 PLAYER SEASON — keep recent match history visible without a long page. */
+#menu-content .player-stats-panel .history-list {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:6px!important;
+  max-height:112px!important;
+  overflow:auto!important;
+  margin-top:8px!important;
+  padding-right:3px!important;
+}
+#menu-content .player-stats-panel .history-list>div {
+  display:grid!important;
+  grid-template-columns:auto 1fr!important;
+  align-items:center!important;
+  gap:3px 8px!important;
+  min-width:0!important;
+  padding:7px 8px!important;
+  border:1px solid rgba(220,232,243,.1)!important;
+  border-radius:7px!important;
+  background:rgba(20,34,49,.72)!important;
+}
+#menu-content .player-stats-panel .history-list>div>b {
+  color:#f0d28a!important;
+  font-size:10px!important;
+  white-space:nowrap!important;
+}
+#menu-content .player-stats-panel .history-list>div>span {
+  overflow:hidden!important;
+  color:#c2ced9!important;
+  font-size:8px!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+#menu-content .player-stats-panel .history-list>div>small {
+  grid-column:1 / -1!important;
+  color:#8498aa!important;
+  font-size:7px!important;
+}
+#menu-content .player-stats-panel>.notice { display:block!important; margin:8px 0 0!important; }
+@media (max-width:560px) {
+  #menu-content .player-stats-panel .history-list { grid-template-columns:1fr!important; max-height:120px!important; }
+}
