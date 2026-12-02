@@ -487,7 +487,7 @@ function mountMercatoScreenTabs(content) {
   const groups = [
     { id:'overview', label:'APERÇU', nodes:[summary] },
     { id:'contract', label:'CONTRAT', nodes:[contract] },
-    { id:'offers', label:'OFFRES', nodes:offers.slice(0,1) },
+    { id:'offers', label:'TRANSFERTS', nodes:offers.slice(0,1) },
     { id:'loans', label:'PRÊTS', nodes:offers.slice(1) },
     { id:'history', label:'HISTORIQUE', nodes:[history] }
   ];
