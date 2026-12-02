@@ -291,3 +291,8 @@ const r=createTeamRoster('blue'); assert.ok(r.every(p=>Number.isFinite(p.homePos
 test('P27 Lot148: red roster mirrors blue home positions',()=>{
 const b=createTeamRoster('blue'),r=createTeamRoster('red'); assert.ok(b.every((p,i)=>r[i].homePos.x===-p.homePos.x&&r[i].homePos.z===-p.homePos.z));
 });
+
+
+test('P27 Lot149: priority player is included in blue roster',()=>{
+const roster=[{id:'human-7',role:'FWD',rating:80}]; const r=createTeamRoster('blue','2-2',roster,'human-7'); assert.ok(r.some(p=>p.id==='human-7'));
+});
