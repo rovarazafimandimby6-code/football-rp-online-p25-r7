@@ -153,3 +153,8 @@ const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:1,z:0}}; assert.equal(
 test('P27 Lot121: too-long pass is rejected',()=>{
 const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:31,z:0}}; assert.equal(scorePassOption(a,b,[]),-Infinity);
 });
+
+
+test('P27 Lot122: forward pass scores above backward pass',()=>{
+const a={team:'blue',pos:{x:0,z:0}},f={team:'blue',pos:{x:8,z:0}},b={team:'blue',pos:{x:-8,z:0}}; assert.ok(scorePassOption(a,f,[],1)>scorePassOption(a,b,[],1));
+});
