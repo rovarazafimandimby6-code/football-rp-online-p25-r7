@@ -243,6 +243,8 @@ export class Game {
       },
       onWeather: (w) => this.weather.setWeather(w),
       onQuality: (q) => this.sceneMgr.setQuality(q),
+      getAudioSettings: () => this.audio?.getSettings?.() || {},
+      onAudioSettings: (settings) => this.audio?.setSettings?.(settings),
       onCameraMode: (mode) => { if (this.cam.setMode(mode)) { callbacks.onCameraMode?.(mode); this.ui.setStatus(`CAMÉRA : ${{player:'IMMERSION JOUEUR',touchline:'LIGNE DE TOUCHE',broadcast:'DIFFUSION TV',close:'RAPPROCHÉE',tactical:'TACTIQUE',spectator:'VUE SPECTATEUR'}[mode]}`); } },
       onCameraZoom: (value) => { const zoom = this.cam.setZoom(value); callbacks.onCameraZoom?.(zoom); this.ui.setStatus(`ZOOM CAMÉRA : ${zoom}%`); },
       getCameraMode: () => this.cam.mode,
@@ -549,7 +551,7 @@ export class Game {
       this.resetPositions();
       this.ui.hideOverlay();
       this.ui.setStatus('2E PÉRIODE — COUP D\'ENVOI');
-      this.playTone(760, 0.22);
+      this.audio?.playFx('whistle');
     } else if (this.match.phase === 'fulltime') {
       this.match.reset();
       this.firstKickoffTeam = Math.random() < 0.5 ? 'blue' : 'red';
@@ -759,7 +761,7 @@ export class Game {
       this.ball.lastTouchPlayer = player;
       this.ball.vel.x = 0; this.ball.vel.y = 0; this.ball.vel.z = 0;
       this.ui.setStatus('ARRÊT DU GARDIEN');
-      this.playTone(420, 0.09);
+      this.audio?.playFx('save');
     }
     return true;
   }
@@ -1113,7 +1115,7 @@ export class Game {
             attackDirection: this.ai.attackDirection,
             matchTime: this.match.elapsedMatchTime,
             onBounce: () => this.playTone(120, 0.04, 0.025),
-            onPostHit: () => { this.ui.setStatus('POTEAU !'); this.playTone(520, 0.14); this.noteLocalReplayOpportunity('woodwork', now); },
+            onPostHit: () => { this.ui.setStatus('POTEAU !'); this.audio?.playFx('woodwork'); this.noteLocalReplayOpportunity('woodwork', now); },
             onSave: (gk, details = {}) => { this.match.stats[gk.team].saves++; this.ui.setStatus(`ARRÊT DE ${gk.name} !`); if (details.shooter && details.shotSpeed >= 26) this.noteLocalReplayOpportunity('exceptional-save', now); },
             onInterception: (p) => {
               this.match.stats[p.team].interceptions++;
@@ -1153,12 +1155,14 @@ export class Game {
         const posTeam = this.ball.owner ? this.ball.owner.team : this.ball.lastTouchTeam;
         const endEvt = this.localReplay.active ? null : this.match.stepClock(clockDt, posTeam);
         if (endEvt === 'halftime') {
-          this.playTone(700, 0.25);
+          this.audio?.playFx('halftime');
+          this.announceCommentary('halftime');
           this.match.phaseTimer = this.match.halftimePauseSeconds;
           this.ui.showPauseMenu(this.match, this.activePlayer);
         } else if (endEvt === 'fulltime') {
           this.reportMatchEnd();
-          this.playTone(620, 0.35);
+          this.audio?.playFx('fulltime');
+          this.announceCommentary('fulltime');
           const pos = this.match.getPossessionPercent();
           const verdict = this.match.blueScore > this.match.redScore
             ? 'Victoire de l\'équipe Bleue !'
