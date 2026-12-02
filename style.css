@@ -3984,3 +3984,30 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   #menu-content .competition-club-cell { gap:4px!important; }
   #menu-content .competition-you-tag { padding:2px 4px!important; font-size:6px!important; }
 }
+
+
+/* P27 RESULTS — match sheet opens on a proper scoreboard, not technical identifiers. */
+#menu-content .result-detail-card { padding:12px!important; border:1px solid rgba(225,236,247,.13)!important; border-radius:11px!important; background:linear-gradient(145deg,rgba(17,31,46,.96),rgba(6,13,22,.98))!important; }
+#menu-content .result-detail-date { display:block!important; margin-top:4px!important; color:#8fa4b7!important; font-size:8px!important; font-weight:600!important; }
+#menu-content .result-detail-score {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;
+  align-items:center!important;
+  gap:12px!important;
+  margin:10px 0 12px!important;
+  padding:14px 12px 10px!important;
+  border:1px solid rgba(225,236,247,.1)!important;
+  border-radius:9px!important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(69,108,143,.28),transparent 70%),rgba(255,255,255,.025)!important;
+}
+#menu-content .result-detail-score>div { display:flex!important; flex-direction:column!important; align-items:center!important; gap:5px!important; min-width:0!important; }
+#menu-content .result-detail-score>div>b { max-width:100%!important; overflow:hidden!important; color:#e7edf3!important; font-size:10px!important; text-overflow:ellipsis!important; white-space:nowrap!important; }
+#menu-content .result-detail-score>div>strong { color:#fff!important; font-size:clamp(30px,5vw,42px)!important; font-weight:950!important; line-height:1!important; }
+#menu-content .result-detail-score>span { color:#8297aa!important; font-weight:900!important; }
+#menu-content .result-detail-score>small { grid-column:1/-1!important; justify-self:center!important; padding:4px 9px!important; border-radius:4px!important; background:rgba(226,194,119,.12)!important; color:#e8ca86!important; font-size:8px!important; font-weight:950!important; letter-spacing:.08em!important; }
+#menu-content .result-section-title { margin:10px 0 6px!important; color:#a9bac9!important; font-size:8px!important; font-weight:950!important; letter-spacing:.1em!important; }
+#menu-content .result-detail-card .result-team-stats { min-height:76px!important; align-content:flex-start!important; }
+@media (max-width:560px) {
+  #menu-content .result-detail-score { gap:7px!important; padding:11px 7px 9px!important; }
+  #menu-content .result-detail-score>div>b { font-size:8px!important; }
+}
