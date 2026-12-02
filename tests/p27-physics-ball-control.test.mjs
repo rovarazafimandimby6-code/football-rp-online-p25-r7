@@ -316,3 +316,8 @@ const { dribbleTouchOffset } = await import('../src/gameplay-tuning.js');
 const o=dribbleTouchOffset({attributes:{control:50}},2.4,7);
 assert.ok(Number.isFinite(o.lateral)&&Number.isFinite(o.forward));
 });
+
+
+test('P27 Lot82: weak foot reduces first-touch redirect',async()=>{
+const {firstTouchProfile}=await import('../src/gameplay-tuning.js'); const p={preferredFoot:'right',attributes:{control:80}}; assert.ok(firstTouchProfile(p,7,0.7,0,0,'left').redirect<firstTouchProfile(p,7,0.7,0,0,'right').redirect);
+});
