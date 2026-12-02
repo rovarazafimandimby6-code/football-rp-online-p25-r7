@@ -188,3 +188,8 @@ const a={team:'blue',pos:{x:0,z:0}},b={team:'blue',pos:{x:8,z:0}},o={team:'red',
 test('P27 Lot128: defensive shape target remains within pitch length',()=>{
 const p={pos:{x:0,z:0},homePos:{x:-10,z:4}},ball={pos:{x:20,z:12}}; const t=getDefensiveShapeTarget(p,ball,[],1); assert.ok(t.x>=-26.5&&t.x<=26.5);
 });
+
+
+test('P27 Lot129: defensive shape target remains within pitch width',()=>{
+const p={pos:{x:0,z:0},homePos:{x:-10,z:4}},ball={pos:{x:20,z:12}}; const t=getDefensiveShapeTarget(p,ball,[],1); assert.ok(t.z>=-15.5&&t.z<=15.5);
+});
