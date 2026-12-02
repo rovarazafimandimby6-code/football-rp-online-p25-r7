@@ -238,3 +238,9 @@ test('P27 Lot69: technical control improves retention', async () => {
 const { firstTouchRetention } = await import('../src/gameplay-tuning.js');
 assert.ok(firstTouchRetention({attributes:{control:90}},8,0) < firstTouchRetention({attributes:{control:25}},8,0));
 });
+
+
+test('P27 Lot70: incoming ball speed worsens retention', async () => {
+const { firstTouchRetention } = await import('../src/gameplay-tuning.js');
+assert.ok(firstTouchRetention({attributes:{control:75}},20,0) > firstTouchRetention({attributes:{control:75}},4,0));
+});
