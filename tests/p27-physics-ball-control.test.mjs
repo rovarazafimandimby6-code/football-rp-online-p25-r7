@@ -214,3 +214,9 @@ test('P27 Lot65: pace acceleration increases with pace', async () => {
 const { paceAccelerationRate } = await import('../src/gameplay-tuning.js');
 assert.ok(paceAccelerationRate(90) > paceAccelerationRate(30));
 });
+
+
+test('P27 Lot66: shooting power remains capped', async () => {
+const { shootingPowerFactor } = await import('../src/gameplay-tuning.js');
+assert.ok(shootingPowerFactor({attributes:{shooting:99}}) <= 1.12);
+});
