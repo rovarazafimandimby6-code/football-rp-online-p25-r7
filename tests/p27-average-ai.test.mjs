@@ -504,3 +504,46 @@ const r=createTeamRoster('blue','2-2'); assert.deepEqual(r.map(p=>p.role),['GK',
 test('P27 Lot191: roster remains five-a-side across supported formations',()=>{
 for(const f of ['2-2','1-2-1','2-1-1','unknown']) assert.equal(createTeamRoster('red',f).length,5);
 });
+
+
+import { updateStamina, staminaSpeedFactor, staminaAccelerationFactor } from '../src/stamina.js';
+
+test('P27 Lot192: sprint drain remains bounded at stamina 0.12',()=>{ const p={stamina:0.12}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:25}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot193: sprint drain remains bounded at stamina 0.158',()=>{ const p={stamina:0.158}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:28}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot194: sprint drain remains bounded at stamina 0.196',()=>{ const p={stamina:0.196}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:31}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot195: sprint drain remains bounded at stamina 0.234',()=>{ const p={stamina:0.234}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:34}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot196: sprint drain remains bounded at stamina 0.272',()=>{ const p={stamina:0.272}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:37}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot197: sprint drain remains bounded at stamina 0.31',()=>{ const p={stamina:0.31}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:40}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot198: sprint drain remains bounded at stamina 0.348',()=>{ const p={stamina:0.348}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:43}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot199: sprint drain remains bounded at stamina 0.386',()=>{ const p={stamina:0.386}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:46}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot200: sprint drain remains bounded at stamina 0.424',()=>{ const p={stamina:0.424}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:49}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot201: sprint drain remains bounded at stamina 0.462',()=>{ const p={stamina:0.462}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:52}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot202: sprint drain remains bounded at stamina 0.5',()=>{ const p={stamina:0.5}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:55}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot203: sprint drain remains bounded at stamina 0.538',()=>{ const p={stamina:0.538}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:58}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot204: sprint drain remains bounded at stamina 0.576',()=>{ const p={stamina:0.576}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:61}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot205: sprint drain remains bounded at stamina 0.614',()=>{ const p={stamina:0.614}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:64}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot206: sprint drain remains bounded at stamina 0.652',()=>{ const p={stamina:0.652}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:67}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot207: sprint drain remains bounded at stamina 0.69',()=>{ const p={stamina:0.69}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:70}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot208: sprint drain remains bounded at stamina 0.728',()=>{ const p={stamina:0.728}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:73}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot209: sprint drain remains bounded at stamina 0.766',()=>{ const p={stamina:0.766}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:76}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot210: sprint drain remains bounded at stamina 0.804',()=>{ const p={stamina:0.804}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:79}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+test('P27 Lot211: sprint drain remains bounded at stamina 0.842',()=>{ const p={stamina:0.842}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:82}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
