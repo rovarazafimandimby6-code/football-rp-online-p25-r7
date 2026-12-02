@@ -511,13 +511,7 @@ export class Player {
     if (duelImpact >= 0.24 && this.contactReactionCooldown <= 0 && this.animTimer <= 0
       && !['tackle', 'dive', 'skill', 'shoot', 'pass'].includes(this.animState)) {
       this.contactReactionStrength = duelImpact;
-      const opponent = this.lastDuelOpponent
-        ? this.matchPlayers?.find?.((candidate) => candidate.id === this.lastDuelOpponent)
-        : null;
-      const dx = opponent ? opponent.pos.x - this.pos.x : 0;
-      const dz = opponent ? opponent.pos.z - this.pos.z : 0;
-      const localSide = dx * Math.cos(this.facing) - dz * Math.sin(this.facing);
-      this.contactReactionSide = localSide < 0 ? -1 : 1;
+      this.contactReactionSide = this.lastDuelSide < 0 ? -1 : 1;
       this.triggerAnim('contact', 0.16 + duelImpact * 0.16, this.contactReactionSide);
       this.contactReactionCooldown = 0.62;
     }
