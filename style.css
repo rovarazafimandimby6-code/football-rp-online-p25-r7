@@ -4817,3 +4817,104 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 @media (prefers-reduced-motion: reduce) {
   #menu-content .hub-tile { transition: none !important; }
 }
+
+
+/* P27 LOT 6 — game-hub composition: clearer 6-track layout, club-color lighting and tactile tile feedback */
+#menu-content .home-hub-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-template-rows: minmax(0, 1.16fr) minmax(0, .92fr) minmax(0, .92fr) !important;
+  gap: clamp(7px, 1.2vw, 15px) !important;
+  height: 100%;
+  min-height: 0;
+}
+#menu-content .hub-tile-primary { grid-column: span 3 !important; }
+#menu-content .hub-tile:not(.hub-tile-primary) { grid-column: span 2 !important; }
+#menu-content .hub-tile-career {
+  background:
+    radial-gradient(ellipse at 82% 24%, rgba(111, 185, 235, .24), transparent 42%),
+    linear-gradient(145deg, #245a7d 0%, #17384f 48%, #0a1b2b 100%) !important;
+}
+#menu-content .hub-tile-friendly {
+  background:
+    radial-gradient(ellipse at 80% 24%, rgba(124, 221, 177, .22), transparent 43%),
+    linear-gradient(145deg, #286b58 0%, #17483b 48%, #0a211e 100%) !important;
+}
+#menu-content .hub-tile-player {
+  background: linear-gradient(145deg, #315f87, #1a354f 54%, #102334) !important;
+}
+#menu-content .hub-tile-competitions {
+  background: linear-gradient(145deg, #78603c, #493b2c 55%, #28251f) !important;
+}
+#menu-content .hub-tile-market {
+  background: linear-gradient(145deg, #39735e, #24483d 55%, #142a25) !important;
+}
+#menu-content .hub-tile-rankings {
+  background: linear-gradient(145deg, #5c568b, #393653 55%, #222331) !important;
+}
+#menu-content .hub-tile-clubs {
+  background: linear-gradient(145deg, #39758a, #254b5b 55%, #142b36) !important;
+}
+#menu-content .hub-tile-results {
+  background: linear-gradient(145deg, #805052, #4c343b 55%, #2b222a) !important;
+}
+#menu-content .hub-tile:not(.hub-tile-primary)::before {
+  background:
+    linear-gradient(125deg, rgba(255,255,255,.075), transparent 38%),
+    radial-gradient(ellipse at 100% 100%, var(--hub-tile-glow), transparent 72%) !important;
+}
+#menu-content .hub-tile:not(.hub-tile-primary) .hub-tile-visual {
+  right: 10% !important;
+  top: 48% !important;
+  color: rgba(238, 246, 252, .68) !important;
+}
+#menu-content .hub-tile:not(.hub-tile-primary) .hub-tile-visual svg {
+  width: clamp(36px, 4.5vw, 57px) !important;
+  height: clamp(34px, 4.2vw, 54px) !important;
+  stroke-width: 2.5;
+}
+#menu-content .hub-tile:not(.hub-tile-primary) > b,
+#menu-content .hub-tile:not(.hub-tile-primary) > small {
+  max-width: 82% !important;
+}
+#menu-content .hub-tile:not(.hub-tile-primary) > b {
+  font-size: clamp(10px, 1.12vw, 14px) !important;
+  letter-spacing: 0 !important;
+}
+#menu-content .hub-tile:not(.hub-tile-primary) > small {
+  font-size: clamp(8px, .82vw, 10px) !important;
+}
+#menu-content .hub-tile-ribbon {
+  letter-spacing: .035em !important;
+  text-transform: uppercase;
+}
+#menu-content .hub-tile:hover {
+  transform: translateY(-2px) !important;
+  filter: saturate(1.08) brightness(1.04);
+}
+#menu-content .hub-tile:active {
+  transform: translateY(1px) scale(.985) !important;
+  filter: brightness(1.12);
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #menu-content .home-hub-grid {
+    grid-template-rows: minmax(0, 1.12fr) minmax(0, .94fr) minmax(0, .94fr) !important;
+    gap: clamp(5px, 1vw, 9px) !important;
+  }
+  #menu-content .hub-tile {
+    padding: clamp(7px, 1vw, 11px) !important;
+    border-radius: 8px !important;
+  }
+  #menu-content .hub-tile-primary { min-height: 0 !important; }
+  #menu-content .hub-tile:not(.hub-tile-primary) { min-height: 0 !important; }
+  #menu-content .hub-tile:not(.hub-tile-primary) .hub-tile-visual {
+    min-height: 28px;
+    margin-bottom: 3px !important;
+  }
+}
+@media (hover: none) {
+  #menu-content .hub-tile:hover { transform: none !important; filter: none; }
+  #menu-content .hub-tile:active {
+    transform: scale(.975) !important;
+    filter: brightness(1.13) saturate(1.12);
+  }
+}
