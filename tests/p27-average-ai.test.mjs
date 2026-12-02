@@ -356,3 +356,8 @@ const a=averageAiAim({id:'a'},1000,0.6,'pass'); assert.ok(Math.abs(a-0.6)<=0.4);
 test('P27 Lot161: average AI aim is deterministic for same window',()=>{
 assert.equal(averageAiAim({id:'a'},1000,0.6,'shoot'),averageAiAim({id:'a'},1000,0.6,'shoot'));
 });
+
+
+test('P27 Lot162: different AI action can produce distinct aim',()=>{
+assert.notEqual(averageAiAim({id:'a'},1000,0.6,'pass'),averageAiAim({id:'a'},1000,0.6,'shoot'));
+});
