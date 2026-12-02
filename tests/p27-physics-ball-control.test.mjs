@@ -411,3 +411,8 @@ const {passingPowerFactor}=await import('../src/gameplay-tuning.js'); assert.ok(
 test('P27 Lot100: stamina speed factor preserves full energy',async()=>{
 const {staminaSpeedFactor}=await import('../src/stamina.js'); assert.equal(staminaSpeedFactor(1),1);
 });
+
+
+test('P27 Lot101: stamina speed factor has a playable floor',async()=>{
+const {staminaSpeedFactor}=await import('../src/stamina.js'); assert.ok(staminaSpeedFactor(0)>=0.72);
+});
