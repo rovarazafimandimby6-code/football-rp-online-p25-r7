@@ -26,7 +26,6 @@ html, body {
 }
 
 #game-shell {
-  position: relative;
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -1377,9 +1376,9 @@ html, body {
 
 /* P27 Lot 11 — système visuel unifié et exploration des clubs */
 :root {
-  --ui-ink: #f1f6f2; --ui-muted: #9aafa1; --ui-line: rgba(221,239,226,.12);
-  --ui-panel: rgba(10,27,19,.9); --ui-panel-raised: rgba(17,42,29,.92);
-  --ui-gold: #e0c477; --ui-green: #65c58a;
+  --ui-ink: #f2f6fa; --ui-muted: #9aabba; --ui-line: rgba(211,226,239,.13);
+  --ui-panel: rgba(13,25,37,.94); --ui-panel-raised: rgba(24,39,54,.96);
+  --ui-gold: #e8c66f; --ui-green: #78a9c4;
 }
 #menu-content {
   overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
@@ -2141,9 +2140,9 @@ details.club-division.hidden { display:none !important; }
 
 /* P27 GAME SHELL — immersive football UI, edge-to-edge and library-only scrolling */
 :root {
-  --ui-gold: #e7c66d;
-  --ui-green: #5eae78;
-  --ui-ink: #f7f8f5;
+  --ui-gold: #e8c66f;
+  --ui-green: #78a9c4;
+  --ui-ink: #f2f6fa;
 }
 html, body {
   position: fixed;
