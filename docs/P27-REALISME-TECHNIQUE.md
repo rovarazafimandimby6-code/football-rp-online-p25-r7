@@ -192,3 +192,13 @@ Le modèle humanoïde reçoit maintenant les métadonnées calculées lors de la
 - Les collisions entre coéquipiers gardent une réponse neutre pour éviter que les duels ne perturbent les déplacements collectifs.
 - Tests couvrant les profils d'attributs, la répartition du déplacement, la conservation de vitesse et les métadonnées de contact.
 - Limite : ce lot n'implémente pas encore le déclenchement visuel complet d'une épaule, la chute, ni la perte automatique du ballon. Ces réactions doivent être raccordées au système d'animation et de possession séparément.
+
+
+## Lot 41 — réaction visuelle aux contacts
+
+- Le résultat de collision transmet l'intensité du duel et le côté du contact dans le repère du footballeur.
+- Au-dessus d'un seuil d'impact, le joueur déclenche une courte animation de déséquilibre et de récupération, avec délai anti-répétition.
+- Le rig humanoïde et le mannequin de secours disposent d'une pose de contact : flexion du bassin et du tronc, bras d'équilibre, appuis décalés.
+- Les gestes majeurs déjà actifs (tacle, plongeon, frappe, passe et geste technique) ne sont pas interrompus par cette réaction.
+- Les tests contrôlent le raccord collision → état d'animation → données du rig.
+- Limite : cette réaction ne simule pas encore une chute complète ni une perte de possession automatique ; elle reste une réponse visuelle courte au contact.
