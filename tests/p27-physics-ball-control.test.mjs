@@ -356,3 +356,8 @@ const {shotSpin}=await import('../src/gameplay-tuning.js'); const p={preferredFo
 test('P27 Lot89: tackle physical resistance is monotonic in strength',async()=>{
 const {tackleControlScore}=await import('../src/gameplay-tuning.js'); const d={attributes:{defense:70,tackling:70}},v=n=>({attributes:{control:60,strength:n,balance:60}}); assert.ok(tackleControlScore(d,v(90),0.8,3)<tackleControlScore(d,v(40),0.8,3));
 });
+
+
+test('P27 Lot90: tackle physical resistance is monotonic in balance',async()=>{
+const {tackleControlScore}=await import('../src/gameplay-tuning.js'); const d={attributes:{defense:70,tackling:70}},v=n=>({attributes:{control:60,strength:60,balance:n}}); assert.ok(tackleControlScore(d,v(90),0.8,3)<tackleControlScore(d,v(40),0.8,3));
+});
