@@ -501,3 +501,8 @@ const r=createTeamRoster('blue','2-2',[{id:'captain',role:'FWD',rating:90}], 'ca
 test('P27 Lot190: roster role distribution matches default formation',()=>{
 const r=createTeamRoster('blue','2-2'); assert.deepEqual(r.map(p=>p.role),['GK','DEF','DEF','FWD','FWD']);
 });
+
+
+test('P27 Lot191: roster remains five-a-side across supported formations',()=>{
+for(const f of ['2-2','1-2-1','2-1-1','unknown']) assert.equal(createTeamRoster('red',f).length,5);
+});
