@@ -686,6 +686,20 @@ export class Player {
         v.leftArm.shoulder.rotation.z = 0.2 + side * 0.12;
         v.rightArm.shoulder.rotation.z = -0.2 + side * 0.12;
       }
+    } else if (state === 'contact') {
+      const impact = THREE.MathUtils.clamp(this.contactReactionStrength || 0.4, 0.24, 1);
+      const side = this.contactReactionSide || 1;
+      v.body.position.y = 0.88 - impact * 0.08;
+      v.body.rotation.x = 0.12 + impact * 0.2;
+      v.body.rotation.z = -side * impact * 0.22;
+      v.leftLeg.hip.rotation.x = -0.18;
+      v.rightLeg.hip.rotation.x = 0.24;
+      v.leftLeg.knee.rotation.x = 0.32;
+      v.rightLeg.knee.rotation.x = 0.12;
+      v.leftArm.shoulder.rotation.x = -0.55;
+      v.rightArm.shoulder.rotation.x = -0.42;
+      v.leftArm.shoulder.rotation.z = -side * 0.32;
+      v.rightArm.shoulder.rotation.z = side * 0.38;
     } else if (state === 'tackle') {
       v.body.position.y = 0.42;
       v.body.rotation.x = -0.95;
