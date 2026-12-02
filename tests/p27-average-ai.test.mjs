@@ -231,3 +231,8 @@ const p={team:'blue',specialty:'runner',homePos:{x:-8,z:4}},o={pos:{x:0,z:0}}; c
 test('P27 Lot136: support target avoids close opponent lanes',()=>{
 const p={team:'blue',specialty:'runner',homePos:{x:-8,z:4}},o={pos:{x:0,z:0}},d={team:'red',role:'DEF',pos:{x:8,z:5}}; const t=getSupportTarget(p,o,[p,d],1); assert.ok(Number.isFinite(t.x)&&Number.isFinite(t.z));
 });
+
+
+test('P27 Lot137: defensive mentality holds a deeper line',()=>{
+const p={pos:{x:0,z:0},homePos:{x:-10,z:2}},b={pos:{x:0,z:0}}; const d=getDefensiveShapeTarget(p,b,[],1,'defensive'),a=getDefensiveShapeTarget(p,b,[],1,'attacking'); assert.ok(d.x<a.x);
+});
