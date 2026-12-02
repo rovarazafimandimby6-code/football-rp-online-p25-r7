@@ -436,3 +436,8 @@ const {updateStamina}=await import('../src/stamina.js'); const p={stamina:0.99};
 test('P27 Lot105: stamina update never drops below zero',async()=>{
 const {updateStamina}=await import('../src/stamina.js'); const p={stamina:0.01}; updateStamina(p,0.1,{sprinting:true,effort:1.8,endurance:1}); assert.ok(p.stamina>=0);
 });
+
+
+test('P27 Lot106: negative delta leaves stamina unchanged',async()=>{
+const {updateStamina}=await import('../src/stamina.js'); const p={stamina:0.6}; updateStamina(p,-1,{sprinting:true}); assert.equal(p.stamina,0.6);
+});
