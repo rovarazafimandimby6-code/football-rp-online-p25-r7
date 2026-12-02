@@ -1,4 +1,4 @@
-import { firstTouchProfile, dribbleLead, dribbleTouchOffset, dribbleControlProfile, spinAcceleration } from './gameplay-tuning.js';
+import { firstTouchProfile, dribbleLead, dribbleTouchOffset, dribbleControlProfile, duelContactProfile, spinAcceleration } from './gameplay-tuning.js';
 import { PITCH } from './pitch.js';
 
 const clamp01 = (value) => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
@@ -290,15 +290,31 @@ export class PhysicsEngine {
           const push = (minD - d) * 0.52;
           const nx = dx / d;
           const nz = dz / d;
-          a.pos.x -= nx * push;
-          a.pos.z -= nz * push;
-          b.pos.x += nx * push;
-          b.pos.z += nz * push;
           const relative = (a.vel.x - b.vel.x) * nx + (a.vel.z - b.vel.z) * nz;
-          if (relative > 0) {
-            const impulse = relative * 0.12;
-            a.vel.x -= nx * impulse; a.vel.z -= nz * impulse;
-            b.vel.x += nx * impulse; b.vel.z += nz * impulse;
+          const closingSpeed = Math.max(0, relative);
+          const duel = a.team !== b.team
+            ? duelContactProfile(a, b, closingSpeed)
+            : { mass: 1, opponentMass: 1, stability: 1, opponentStability: 1, impact: 0 };
+          // Masse et équilibre limitent le déplacement subi lors du contact.
+          const totalMass = duel.mass + duel.opponentMass;
+          const pushA = push * duel.opponentMass / totalMass;
+          const pushB = push * duel.mass / totalMass;
+          a.pos.x -= nx * pushA;
+          a.pos.z -= nz * pushA;
+          b.pos.x += nx * pushB;
+          b.pos.z += nz * pushB;
+          if (closingSpeed > 0) {
+            const impulse = closingSpeed * 0.16;
+            const responseA = impulse / duel.stability;
+            const responseB = impulse / duel.opponentStability;
+            a.vel.x -= nx * responseA; a.vel.z -= nz * responseA;
+            b.vel.x += nx * responseB; b.vel.z += nz * responseB;
+            if (a.team !== b.team) {
+              a.lastDuelImpact = duel.impact;
+              b.lastDuelImpact = duel.impact;
+              a.lastDuelOpponent = b.id ?? null;
+              b.lastDuelOpponent = a.id ?? null;
+            }
           }
         }
       }
