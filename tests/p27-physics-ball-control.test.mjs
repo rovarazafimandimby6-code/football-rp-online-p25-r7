@@ -83,3 +83,33 @@ test('physics applies a pressure-aware first touch and tracks the contact foot',
   assert.equal(receiver.firstTouchWeakFoot, false);
   assert.ok(ball.vel.x < 0, 'first touch should angle away from a defender on the right');
 });
+
+
+test('duel physique : force et équilibre réduisent le recul et la perte de vitesse', async () => {
+  const { duelContactProfile } = await import('../src/gameplay-tuning.js');
+  const elite = { attributes: { strength: 90, balance: 92, control: 88 } };
+  const novice = { attributes: { strength: 30, balance: 28, control: 35 } };
+  const profile = duelContactProfile(elite, novice, 5);
+  assert.ok(profile.mass > profile.opponentMass, 'le joueur plus puissant doit avoir une masse de contact supérieure');
+  assert.ok(profile.stability > profile.opponentStability, 'l’équilibre technique doit stabiliser le contact');
+  assert.ok(profile.carrierRetention > 0.58 && profile.carrierRetention <= 0.94);
+});
+
+test('collision opposée : le joueur plus puissant subit moins de déplacement et conserve mieux sa vitesse', () => {
+  const elite = {
+    id: 'elite', team: 'blue', attributes: { strength: 92, balance: 90, control: 85 },
+    pos: { x: 0, z: 0 }, vel: { x: 4, z: 0 }
+  };
+  const novice = {
+    id: 'novice', team: 'red', attributes: { strength: 28, balance: 30, control: 35 },
+    pos: { x: 0.55, z: 0 }, vel: { x: 0, z: 0 }
+  };
+  const beforeElite = elite.pos.x;
+  const beforeNovice = novice.pos.x;
+  new PhysicsEngine().resolvePlayerCollisions([elite, novice]);
+  assert.ok(Math.abs(elite.pos.x - beforeElite) < Math.abs(novice.pos.x - beforeNovice));
+  assert.ok(elite.vel.x > novice.vel.x, 'la stabilité doit limiter la décélération du joueur équilibré');
+  assert.equal(elite.lastDuelOpponent, 'novice');
+  assert.equal(novice.lastDuelOpponent, 'elite');
+  assert.ok(elite.lastDuelImpact >= 0 && elite.lastDuelImpact <= 1);
+});
