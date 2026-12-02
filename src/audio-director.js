@@ -72,7 +72,10 @@ export class AudioDirector {
   tone(frequency, duration = 0.1, volume = 0.08, type = 'triangle', endFrequency = null) {
     if (!this.options.effectsEnabled || this.options.effects <= 0) return false;
     void this.unlock();
-    if (!this.context || this.context.state !== 'running') return false;
+    if (!this.context || this.context.state !== 'running') {
+      void this.unlock().then(ready => { if (ready) this.tone(frequency, duration, volume, type, endFrequency); });
+      return Boolean(globalThis.AudioContext || globalThis.webkitAudioContext);
+    }
     const now = this.context.currentTime;
     const oscillator = this.context.createOscillator();
     const gain = this.context.createGain();
@@ -91,7 +94,10 @@ export class AudioDirector {
   noise(duration = 0.12, volume = 0.05, filterFrequency = 1500) {
     if (!this.options.effectsEnabled || this.options.effects <= 0) return false;
     void this.unlock();
-    if (!this.context || this.context.state !== 'running') return false;
+    if (!this.context || this.context.state !== 'running') {
+      void this.unlock().then(ready => { if (ready) this.noise(duration, volume, filterFrequency); });
+      return Boolean(globalThis.AudioContext || globalThis.webkitAudioContext);
+    }
     const length = Math.max(1, Math.floor(this.context.sampleRate * duration));
     const buffer = this.context.createBuffer(1, length, this.context.sampleRate);
     const data = buffer.getChannelData(0);
@@ -136,7 +142,8 @@ export class AudioDirector {
     if (now - this.lastSpeechAt < 1200) return false;
     this.lastSpeechAt = now;
     try {
-      const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 180));
+      const Utterance = globalThis.SpeechSynthesisUtterance;
+      const utterance = new Utterance(String(text).slice(0, 180));
       utterance.lang = language === 'en-US' ? 'en-US' : 'fr-FR';
       utterance.volume = this.options.commentary;
       utterance.rate = 1.04;
