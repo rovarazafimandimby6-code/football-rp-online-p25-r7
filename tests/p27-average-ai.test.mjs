@@ -138,3 +138,8 @@ assert.equal(decisionAttributeFactor({attributes:{passing:'bad'}},'passing'),dec
 test('P27 Lot118: same player cannot receive their own pass',()=>{
 const p={team:'blue',pos:{x:0,z:0}}; assert.equal(scorePassOption(p,p,[]),-Infinity);
 });
+
+
+test('P27 Lot119: opponent cannot be selected as teammate',()=>{
+const a={team:'blue',pos:{x:0,z:0}},b={team:'red',pos:{x:5,z:0}}; assert.equal(scorePassOption(a,b,[]),-Infinity);
+});
