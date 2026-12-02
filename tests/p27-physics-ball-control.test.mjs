@@ -196,3 +196,9 @@ test('match movement applies the fatigue acceleration factor to the control resp
   assert.match(source, /paceAccelerationRate\(p\)\s*\*\s*staminaAccelerationFactor\(p\.stamina\)/);
   assert.match(source, /staminaSpeedFactor\(p\.stamina\)/);
 });
+
+
+test('P27 Lot63: pace speed is bounded for extreme ratings', async () => {
+const { paceSpeedFactor } = await import('../src/gameplay-tuning.js');
+assert.ok(paceSpeedFactor(1) >= 0.75 && paceSpeedFactor(99) <= 1.22);
+});
