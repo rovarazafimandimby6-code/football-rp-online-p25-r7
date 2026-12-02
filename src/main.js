@@ -1302,6 +1302,21 @@ async function performServerMercatoAction(action, target) {
 }
 
 menu.addEventListener('click', event => {
+  const competitionTab = event.target.closest('[data-competition-tab]');
+  if (competitionTab) {
+    const root = document.getElementById('menu-content');
+    const selected = competitionTab.dataset.competitionTab;
+    root.querySelectorAll('[data-competition-tab]').forEach(button => {
+      const active = button.dataset.competitionTab === selected;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+    });
+    root.querySelectorAll('[data-competition-panel]').forEach(panel => {
+      panel.hidden = panel.dataset.competitionPanel !== selected;
+    });
+    return;
+  }
+
   const playerTab = event.target.closest('[data-player-tab]');
   if (playerTab) { selectPlayerScreenTab(document.getElementById('menu-content'), playerTab.dataset.playerTab); return; }
   const pageButton = event.target.closest('[data-page]');
@@ -1605,7 +1620,17 @@ menu.addEventListener('input',onPlayerLibraryFilter);
 menu.addEventListener('change',onPlayerLibraryFilter);
 
 menu.addEventListener('change', event => {
-  if (event.target.id === 'ranking-division') {
+  if (event.target.id === 'competition-division') {
+    const divisionId = event.target.value;
+    const division = clubs.listDivisions().find(item => item.id === divisionId);
+    const heading = document.getElementById('competition-division-name');
+    if (heading && division) heading.textContent = division.name;
+    const body = document.getElementById('competition-standings-body');
+    if (body) {
+      const rows = clubs.standings(divisionId);
+      body.innerHTML = rows.map((club,index)=>`<tr><td>${index+1}</td><td><b>${escapeHTML(club.name)}</b></td><td>${club.played}</td><td>${club.wins}</td><td>${club.draws}</td><td>${club.losses}</td><td>${club.goalsFor}</td><td>${club.goalsAgainst}</td><td><b>${club.points}</b></td></tr>`).join('') || '<tr><td colspan="9">Aucun club enregistré.</td></tr>';
+    }
+  } else if (event.target.id === 'ranking-division') {
     loadServerRankings(event.target.value, document.getElementById('ranking-conference')?.value || 'all');
   } else if (event.target.id === 'ranking-conference') {
     loadServerRankings(document.getElementById('ranking-division')?.value || 'all', event.target.value);
