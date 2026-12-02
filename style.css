@@ -3126,3 +3126,17 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 #menu-content .standings-table td:nth-child(9),
 #menu-content .standings-table th:nth-child(10),
 #menu-content .standings-table td:nth-child(10) { display:table-cell!important; }
+
+
+/* P27 club discovery: replace admin-style filter fields with game-native division chips. */
+.game-club-toolbar { display:grid; grid-template-columns:minmax(180px, 1fr) auto; align-items:center; gap:10px 16px; }
+.club-division-pills { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; }
+.club-division-pill { min-width:48px; min-height:36px; padding:7px 12px; border:1px solid rgba(255,255,255,.16); border-radius:6px; background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.025)); color:var(--text-primary,#f4f6f5); font:700 11px/1 inherit; letter-spacing:.06em; cursor:pointer; }
+.club-division-pill.active { color:#101b19; background:linear-gradient(180deg,#f5d27a,#d9a93e); border-color:#f5d27a; box-shadow:0 3px 12px rgba(217,169,62,.22); }
+.club-filter-proxy { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+.game-club-toolbar .club-filter-count { justify-self:end; white-space:nowrap; }
+@media (max-width:700px) {
+ .game-club-toolbar { grid-template-columns:1fr; }
+ .club-division-pills { justify-content:flex-start; }
+ .game-club-toolbar .club-filter-count { justify-self:start; }
+}
