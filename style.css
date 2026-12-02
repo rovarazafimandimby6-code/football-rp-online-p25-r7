@@ -3703,3 +3703,48 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
  #menu-content.has-market-tabs .market-history .history-list>div { grid-template-columns:1fr auto!important; }
  #menu-content.has-market-tabs .market-history .history-list span { grid-column:1/-1!important; }
 }
+
+
+/* P27 ranking/results: compact progressive league tables and clearer match identity. */
+#menu-content .ranking-group { margin:7px 0!important; overflow:hidden!important; border:1px solid rgba(220,232,245,.11)!important; border-radius:8px!important; background:rgba(255,255,255,.025)!important; }
+#menu-content .ranking-group>.division-table-title { display:flex!important; align-items:center!important; gap:8px 12px!important; min-height:43px!important; margin:0!important; padding:8px 10px!important; cursor:pointer!important; list-style:none!important; background:linear-gradient(90deg,rgba(48,75,99,.42),rgba(255,255,255,.015))!important; }
+#menu-content .ranking-group>.division-table-title::-webkit-details-marker { display:none!important; }
+#menu-content .ranking-group>.division-table-title::after { content:'+'!important; margin-left:auto!important; color:#dfc58e!important; font-size:17px!important; }
+#menu-content .ranking-group[open]>.division-table-title::after { content:'−'!important; }
+#menu-content .ranking-group>.division-table-title>b { flex:0 0 30px!important; }
+#menu-content .ranking-group>.division-table-title>span { min-width:0!important; color:#e5edf4!important; font-weight:800!important; }
+#menu-content .ranking-group>.division-table-title>small { color:#9aafc1!important; font-size:8px!important; }
+#menu-content .ranking-group-content { padding:7px!important; }
+#menu-content .ranking-group .standings-table th:first-child,#menu-content .ranking-group .standings-table td:first-child { width:32px!important; text-align:center!important; }
+#menu-content .ranking-group .standings-table td:nth-child(2) { min-width:120px!important; font-weight:800!important; color:#e8edf2!important; }
+#menu-content .ranking-group .standings-table td:last-child b { display:inline-flex!important; min-width:28px!important; justify-content:center!important; color:#f0d394!important; }
+#menu-content .results-list { display:grid!important; grid-template-columns:repeat(auto-fit,minmax(250px,1fr))!important; gap:9px!important; }
+#menu-content .result-card { min-width:0!important; padding:11px!important; border:1px solid rgba(225,236,247,.12)!important; border-radius:9px!important; background:linear-gradient(145deg,rgba(37,57,77,.78),rgba(10,19,30,.96))!important; }
+#menu-content .result-card-top { display:flex!important; justify-content:space-between!important; align-items:center!important; gap:8px!important; color:#a8bac9!important; font-size:9px!important; }
+#menu-content .result-card-top small { color:#7f96aa!important; font-size:7px!important; font-weight:900!important; letter-spacing:.08em!important; }
+#menu-content .result-scoreline { display:grid!important; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important; align-items:center!important; gap:10px!important; margin:12px 0!important; }
+#menu-content .result-scoreline>div { display:flex!important; flex-direction:column!important; align-items:center!important; gap:5px!important; min-width:0!important; }
+#menu-content .result-scoreline>div>b { max-width:100%!important; overflow:hidden!important; color:#d6e0e9!important; font-size:9px!important; text-overflow:ellipsis!important; white-space:nowrap!important; }
+#menu-content .result-scoreline>div>strong { color:#fff!important; font-size:clamp(25px,4vw,34px)!important; line-height:1!important; font-weight:950!important; }
+#menu-content .result-scoreline>i { color:#879caf!important; font-style:normal!important; font-weight:900!important; }
+#menu-content .result-card-bottom { display:flex!important; justify-content:space-between!important; align-items:center!important; flex-wrap:wrap!important; gap:7px!important; padding-top:8px!important; border-top:1px solid rgba(255,255,255,.08)!important; }
+#menu-content .result-outcome { max-width:65%!important; color:#d5e0e9!important; font-size:8px!important; font-weight:900!important; letter-spacing:.04em!important; }
+#menu-content .result-outcome.blue-win { color:#8fc8ff!important; }
+#menu-content .result-outcome.red-win { color:#ffaaa2!important; }
+#menu-content .result-outcome.draw { color:#e8d39d!important; }
+#menu-content .result-card-bottom .small-action { min-height:29px!important; padding:6px 9px!important; font-size:8px!important; }
+#menu-content .result-team-grid { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:8px!important; margin:8px 0!important; }
+#menu-content .result-team-stats { display:flex!important; flex-wrap:wrap!important; gap:6px!important; padding:10px!important; border:1px solid rgba(225,236,247,.1)!important; border-radius:8px!important; background:rgba(255,255,255,.025)!important; }
+#menu-content .result-team-stats>b { flex:1 0 100%!important; color:#f0d394!important; font-size:11px!important; }
+#menu-content .result-team-stats>span { padding:5px 7px!important; border-radius:5px!important; background:rgba(255,255,255,.055)!important; color:#c7d4df!important; font-size:8px!important; }
+@media (orientation:landscape) and (max-height:480px) {
+ #menu-content .ranking-group>.division-table-title { min-height:37px!important; padding:6px 9px!important; }
+ #menu-content .ranking-group-content { padding:5px!important; }
+ #menu-content .results-list { grid-template-columns:repeat(3,minmax(0,1fr))!important; }
+ #menu-content .result-card { padding:8px!important; }
+ #menu-content .result-scoreline { margin:8px 0!important; }
+}
+@media (max-width:640px) {
+ #menu-content .result-team-grid { grid-template-columns:1fr!important; }
+ #menu-content .result-card-bottom { align-items:flex-start!important; }
+}
