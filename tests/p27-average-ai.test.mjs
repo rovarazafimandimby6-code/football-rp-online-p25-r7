@@ -491,3 +491,8 @@ const r=createTeamRoster('blue'); assert.deepEqual(r.map(p=>p.slotIndex),[0,1,2,
 test('P27 Lot188: blue priority player is not forced into a mismatched role',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'human',role:'MID',rating:80}], 'human'); assert.ok(r.some(p=>p.id==='human'));
 });
+
+
+test('P27 Lot189: priority player keeps the selected source id',()=>{
+const r=createTeamRoster('blue','2-2',[{id:'captain',role:'FWD',rating:90}], 'captain'); assert.equal(r.find(p=>p.id==='captain').id,'captain');
+});
