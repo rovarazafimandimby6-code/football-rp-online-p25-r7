@@ -202,3 +202,12 @@ Le modèle humanoïde reçoit maintenant les métadonnées calculées lors de la
 - Les gestes majeurs déjà actifs (tacle, plongeon, frappe, passe et geste technique) ne sont pas interrompus par cette réaction.
 - Les tests contrôlent le raccord collision → état d'animation → données du rig.
 - Limite : cette réaction ne simule pas encore une chute complète ni une perte de possession automatique ; elle reste une réponse visuelle courte au contact.
+
+
+## 19. Protection de balle et réaction individuelle au contact — Lot42 à Lot45
+
+La conduite sous pression exploite désormais les attributs existants de contrôle, force et équilibre. Le profil de dribble calcule une qualité de protection bornée : elle réduit légèrement la dégradation de la fréquence des touches et module l'écart latéral du ballon, sans supprimer la pression adverse ni garantir la conservation.
+
+La simulation expose cette qualité sur le porteur pour faciliter les futurs retours visuels et gameplay. Lors d'un duel, l'intensité de réaction individuelle est pondérée par la stabilité corporelle de chaque joueur ; deux joueurs au même contact ne subissent donc pas nécessairement la même réaction. Les tests couvrent l'avantage physique borné et l'effet de stabilité.
+
+Limite actuelle : ces lots n'implémentent pas encore un système complet de tacle avec perte de possession, faute, chute et récupération automatique. Ils améliorent la conduite et la réponse au contact existantes sans prétendre remplacer cette future couche de duel.
