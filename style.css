@@ -2137,3 +2137,242 @@ details.club-division[open] > summary.club-division-heading:after { content:"−
 details.club-division > .club-grid { padding:10px; }
 details.club-division.hidden { display:none !important; }
 .club-discovery-toolbar { position:sticky; top:0; z-index:4; padding:10px; border-radius:9px; background:rgba(8,18,28,.97); backdrop-filter:blur(10px); }
+
+
+/* P27 GAME SHELL — immersive football UI, edge-to-edge and library-only scrolling */
+:root {
+  --ui-gold: #e7c66d;
+  --ui-green: #5eae78;
+  --ui-ink: #f7f8f5;
+}
+html, body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  background: #080d13;
+}
+body { touch-action: manipulation; }
+#main-menu {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #090f17 !important;
+}
+.menu-backdrop {
+  background:
+    radial-gradient(ellipse at 78% 32%, rgba(210,225,235,.17), transparent 35%),
+    linear-gradient(115deg, #080e17 0%, #152332 48%, #09131c 100%) !important;
+}
+.menu-backdrop:before {
+  opacity: .3 !important;
+  background: repeating-linear-gradient(90deg, transparent 0 8%, rgba(255,255,255,.05) 8.1% 8.3%) !important;
+}
+.stadium-pitch {
+  bottom: -35% !important;
+  left: 8% !important;
+  width: 110% !important;
+  height: 90% !important;
+  border: 2px solid rgba(255,255,255,.24) !important;
+  background: repeating-linear-gradient(90deg, rgba(31,111,67,.42) 0 10%, rgba(11,64,39,.4) 10% 20%) !important;
+  box-shadow: 0 -20px 100px rgba(20,100,61,.24) !important;
+}
+.menu-topbar {
+  position: absolute !important;
+  z-index: 20 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: clamp(48px, 10dvh, 66px) !important;
+  min-height: 0 !important;
+  padding: 0 clamp(12px, 2.2vw, 28px) !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255,255,255,.13) !important;
+  border-radius: 0 !important;
+  background: linear-gradient(180deg, rgba(3,8,14,.9), rgba(3,8,14,.48)) !important;
+  backdrop-filter: blur(10px);
+}
+.menu-layout {
+  position: absolute !important;
+  inset: clamp(48px, 10dvh, 66px) 0 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: clamp(8px,1.4dvh,14px) clamp(10px,2vw,26px) !important;
+  gap: 0 !important;
+}
+.menu-main {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  padding: 0 !important;
+}
+.menu-heading {
+  flex: 0 0 auto !important;
+  min-height: 34px !important;
+  margin: 0 0 8px !important;
+}
+.menu-heading h1 { margin: 0 !important; font-size: clamp(17px,2.4vw,25px) !important; }
+.menu-heading p { margin: 2px 0 0 !important; font-size: clamp(8px,1vw,11px) !important; }
+#menu-content {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  scrollbar-width: none !important;
+}
+#menu-content::-webkit-scrollbar { display: none !important; }
+#menu-content:has(.player-library),
+#menu-content:has(.club-discovery-toolbar),
+#menu-content:has(.roster-table-wrap) {
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin !important;
+}
+.menu-heading.home-heading-hidden { display: none !important; }
+.home-hub-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  grid-template-rows: repeat(3,minmax(0,1fr)) !important;
+  gap: clamp(7px,1.15vw,14px) !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.home-hub-grid .hub-tile {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-end !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding: clamp(10px,1.6vw,20px) !important;
+  border: 1px solid rgba(255,255,255,.22) !important;
+  border-radius: clamp(8px,1.1vw,14px) !important;
+  background: linear-gradient(145deg,rgba(29,48,66,.96),rgba(8,17,27,.96)) !important;
+  box-shadow: 0 7px 24px rgba(0,0,0,.3), inset 0 1px rgba(255,255,255,.08) !important;
+  text-align: left !important;
+  isolation: isolate;
+}
+.home-hub-grid .hub-tile:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: .8;
+  background: radial-gradient(ellipse at 78% 30%,rgba(255,255,255,.24),transparent 38%), linear-gradient(125deg,transparent 35%,rgba(0,0,0,.48));
+}
+.home-hub-grid .hub-tile:after {
+  content: "⚽";
+  position: absolute;
+  z-index: -1;
+  right: 4%;
+  top: 12%;
+  color: rgba(255,255,255,.17);
+  font-size: clamp(48px,8vw,110px);
+  line-height: 1;
+  transform: rotate(-18deg);
+  filter: drop-shadow(0 8px 12px rgba(0,0,0,.3));
+}
+.home-hub-grid .hub-tile-career { background: linear-gradient(130deg,#174e79,#071b31 78%) !important; }
+.home-hub-grid .hub-tile-friendly { background: linear-gradient(130deg,#8a2e32,#30151c 78%) !important; }
+.home-hub-grid .hub-tile-player { background: linear-gradient(130deg,#365d75,#152b3d 78%) !important; }
+.home-hub-grid .hub-tile-competitions { background: linear-gradient(130deg,#8a7138,#33291c 78%) !important; }
+.home-hub-grid .hub-tile-market { background: linear-gradient(130deg,#416e61,#172e2a 78%) !important; }
+.home-hub-grid .hub-tile-rankings { background: linear-gradient(130deg,#5c557c,#242139 78%) !important; }
+.home-hub-grid .hub-tile-clubs { background: linear-gradient(130deg,#4c6579,#1b2b3a 78%) !important; }
+.home-hub-grid .hub-tile-results { background: linear-gradient(130deg,#686b70,#252a31 78%) !important; }
+.home-hub-grid .hub-tile-ribbon {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  min-height: clamp(24px,4dvh,34px) !important;
+  padding: 0 10px !important;
+  background: rgba(3,8,14,.55) !important;
+  color: #fff !important;
+  font-size: clamp(8px,1.1vw,12px) !important;
+  font-style: italic !important;
+  font-weight: 950 !important;
+  letter-spacing: .7px !important;
+}
+.home-hub-grid .hub-tile-ribbon i { font-size: 16px !important; font-style: normal !important; }
+.home-hub-grid .hub-tile-visual {
+  position: absolute !important;
+  top: 27% !important;
+  right: 8% !important;
+  color: rgba(255,255,255,.84) !important;
+  font-size: clamp(27px,4.5vw,55px) !important;
+  line-height: 1 !important;
+  filter: drop-shadow(0 5px 9px rgba(0,0,0,.35));
+}
+.home-hub-grid .hub-tile b {
+  max-width: 80% !important;
+  margin: 0 0 3px !important;
+  color: #fff !important;
+  font-size: clamp(8px,1.15vw,13px) !important;
+  font-weight: 950 !important;
+  letter-spacing: .4px !important;
+}
+.home-hub-grid .hub-tile small {
+  max-width: 78% !important;
+  color: rgba(244,248,252,.76) !important;
+  font-size: clamp(6px,.78vw,9px) !important;
+  line-height: 1.25 !important;
+}
+.home-hub-grid .hub-tile-primary { grid-row: span 1 !important; }
+.hub-level-stars { color: var(--ui-gold) !important; font-size: 14px !important; letter-spacing: 1px !important; }
+.hub-level b,.hub-coins b { color: #fff !important; font-size: 11px !important; }
+.hub-coins { display:flex !important; align-items:center !important; gap:7px !important; }
+.hub-coins small { color:#b7c5d1 !important; font-size:7px !important; }
+.hub-settings {
+  width: 34px !important; height: 34px !important;
+  border: 1px solid rgba(255,255,255,.2) !important;
+  border-radius: 50% !important;
+  background: rgba(255,255,255,.1) !important;
+  color: #fff !important;
+}
+@media (orientation:landscape) and (max-height:460px) {
+  .menu-topbar { height: 42px !important; }
+  .menu-layout { inset: 42px 0 0 !important; padding: 6px 9px !important; }
+  .home-hub-grid { gap: 6px !important; }
+  .home-hub-grid .hub-tile { padding: 8px !important; }
+  .home-hub-grid .hub-tile-ribbon { min-height: 21px !important; }
+  .home-hub-grid .hub-tile-visual { top: 25% !important; }
+}
+@media (orientation:portrait) {
+  #main-menu:after {
+    content: "TOURNEZ VOTRE APPAREIL EN MODE PAYSAGE";
+    position: fixed; inset: 0; z-index: 1000;
+    display: grid; place-items: center;
+    padding: 30px; background: #08111b; color: white;
+    font-size: 15px; font-weight: 900; text-align: center; letter-spacing: 1px;
+  }
+}
