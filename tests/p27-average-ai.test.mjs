@@ -256,3 +256,8 @@ const p={pos:{x:0,z:0},homePos:{x:-10,z:2}},b={pos:{x:0,z:0}},g={role:'GK',pos:{
 test('P27 Lot141: roster default formation has five players',()=>{
 assert.equal(createTeamRoster('blue').length,5);
 });
+
+
+test('P27 Lot142: roster unknown formation safely falls back',()=>{
+assert.equal(createTeamRoster('blue','unknown').length,5);
+});
