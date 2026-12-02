@@ -371,3 +371,8 @@ const p=averageAiMovement({id:'a'},2000,0.5,-0.2); assert.ok(Number.isFinite(p.x
 test('P27 Lot164: average AI movement remains below full sprint',()=>{
 const p=averageAiMovement({id:'a'},2000,1,0); assert.ok(Math.hypot(p.x,p.z)<=0.72);
 });
+
+
+test('P27 Lot165: average AI movement remains directionally aligned',()=>{
+const p=averageAiMovement({id:'a'},2000,1,0); assert.ok(p.x>0);
+});
