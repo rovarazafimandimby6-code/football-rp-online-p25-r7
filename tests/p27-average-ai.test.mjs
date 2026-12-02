@@ -296,3 +296,8 @@ const b=createTeamRoster('blue'),r=createTeamRoster('red'); assert.ok(b.every((p
 test('P27 Lot149: priority player is included in blue roster',()=>{
 const roster=[{id:'human-7',role:'FWD',rating:80}]; const r=createTeamRoster('blue','2-2',roster,'human-7'); assert.ok(r.some(p=>p.id==='human-7'));
 });
+
+
+test('P27 Lot150: role tackle probability stays bounded',()=>{
+for(const role of ['GK','DEF','MID','FWD','unknown']) { const p=roleTackleProbability(role,0.7); assert.ok(p>=0&&p<=1); }
+});
