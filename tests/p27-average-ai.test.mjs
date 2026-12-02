@@ -128,3 +128,8 @@ assert.ok(decisionAttributeFactor({attributes:{passing:60,vision:90}},'passing',
 test('P27 Lot116: missing AI attributes use a neutral baseline',()=>{
 assert.equal(decisionAttributeFactor({},'passing'),decisionAttributeFactor({attributes:{passing:50}},'passing'));
 });
+
+
+test('P27 Lot117: invalid AI attributes use a neutral baseline',()=>{
+assert.equal(decisionAttributeFactor({attributes:{passing:'bad'}},'passing'),decisionAttributeFactor({},'passing'));
+});
