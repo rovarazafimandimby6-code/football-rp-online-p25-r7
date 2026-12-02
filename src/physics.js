@@ -41,6 +41,8 @@ export class PhysicsEngine {
         : 0;
       const controlProfile = dribbleControlProfile(p, speed, pressure, pressureSide, sprintingWithBall);
       p.dribblePressure = controlProfile.pressure;
+      p.ballShieldQuality = controlProfile.shielding ?? 0.86;
+      // La protection reste un indicateur physique borné, sans rendre le porteur invulnérable.
       const lead = dribbleLead(p, speed, sprintingWithBall) * controlProfile.leadScale + touchOffset.forward;
       const lateral = touchOffset.lateral + controlProfile.shieldOffset;
       const targetX = p.pos.x + fx * lead + Math.cos(p.facing) * lateral;
