@@ -4017,3 +4017,23 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 .home-hub-grid .hub-tile:hover { filter:brightness(1.08); box-shadow:0 11px 26px rgba(0,0,0,.28); }
 .home-hub-grid .hub-tile:focus-visible { outline:3px solid #f3c96b; outline-offset:2px; }
 .home-hub-grid .hub-tile:active { filter:brightness(.96); }
+
+/* P27 home tiles: protect copy from overlapping the large pitch and player artwork. */
+#menu-content .hub-tile-career>b,
+#menu-content .hub-tile-career>small { max-width:52%!important; }
+#menu-content .hub-tile-friendly>b,
+#menu-content .hub-tile-friendly>small { max-width:47%!important; }
+#menu-content .hub-tile>small {
+  display:-webkit-box!important;
+  overflow:hidden!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  overflow-wrap:anywhere!important;
+}
+@media (orientation:landscape) and (max-width:760px) {
+  #menu-content .hub-tile-career>b,
+  #menu-content .hub-tile-career>small { max-width:53%!important; }
+  #menu-content .hub-tile-friendly>b,
+  #menu-content .hub-tile-friendly>small { max-width:46%!important; }
+  #menu-content .hub-tile>small { font-size:clamp(6px,.9vw,7px)!important; }
+}
