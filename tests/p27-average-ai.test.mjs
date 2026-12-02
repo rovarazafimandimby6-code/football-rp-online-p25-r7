@@ -337,12 +337,12 @@ assert.ok(Math.abs(roleTacticalOffset('MID',2,'attack').lane)<10);
 
 
 test('P27 Lot158: role tactical offset handles defense phase',()=>{
-const p=roleTacticalOffset('FWD',2,'defend'); assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.z));
+const p=roleTacticalOffset('FWD',2,'defend'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane));
 });
 
 
 test('P27 Lot159: role tactical offset handles extreme slot safely',()=>{
-const p=roleTacticalOffset('DEF',99,'attack'); assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.z));
+const p=roleTacticalOffset('DEF',99,'attack'); assert.ok(Number.isFinite(p.depth)&&Number.isFinite(p.lane));
 });
 
 
