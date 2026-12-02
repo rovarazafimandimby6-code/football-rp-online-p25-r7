@@ -547,3 +547,44 @@ test('P27 Lot209: sprint drain remains bounded at stamina 0.766',()=>{ const p={
 test('P27 Lot210: sprint drain remains bounded at stamina 0.804',()=>{ const p={stamina:0.804}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:79}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
 
 test('P27 Lot211: sprint drain remains bounded at stamina 0.842',()=>{ const p={stamina:0.842}; const next=updateStamina(p,0.1,{sprinting:true,effort:1,endurance:82}); assert.ok(next<p.stamina); assert.ok(next>=0&&next<=1); });
+
+
+test('P27 Lot212: recovery increases a partially depleted player 0.04',()=>{ const p={stamina:0.04}; const next=updateStamina(p,0.1,{sprinting:false,endurance:20}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot213: recovery increases a partially depleted player 0.087',()=>{ const p={stamina:0.087}; const next=updateStamina(p,0.1,{sprinting:false,endurance:24}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot214: recovery increases a partially depleted player 0.134',()=>{ const p={stamina:0.134}; const next=updateStamina(p,0.1,{sprinting:false,endurance:28}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot215: recovery increases a partially depleted player 0.181',()=>{ const p={stamina:0.181}; const next=updateStamina(p,0.1,{sprinting:false,endurance:32}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot216: recovery increases a partially depleted player 0.228',()=>{ const p={stamina:0.228}; const next=updateStamina(p,0.1,{sprinting:false,endurance:36}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot217: recovery increases a partially depleted player 0.275',()=>{ const p={stamina:0.275}; const next=updateStamina(p,0.1,{sprinting:false,endurance:40}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot218: recovery increases a partially depleted player 0.322',()=>{ const p={stamina:0.322}; const next=updateStamina(p,0.1,{sprinting:false,endurance:44}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot219: recovery increases a partially depleted player 0.369',()=>{ const p={stamina:0.369}; const next=updateStamina(p,0.1,{sprinting:false,endurance:48}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot220: recovery increases a partially depleted player 0.416',()=>{ const p={stamina:0.416}; const next=updateStamina(p,0.1,{sprinting:false,endurance:52}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot221: recovery increases a partially depleted player 0.463',()=>{ const p={stamina:0.463}; const next=updateStamina(p,0.1,{sprinting:false,endurance:56}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot222: recovery increases a partially depleted player 0.51',()=>{ const p={stamina:0.51}; const next=updateStamina(p,0.1,{sprinting:false,endurance:60}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot223: recovery increases a partially depleted player 0.557',()=>{ const p={stamina:0.557}; const next=updateStamina(p,0.1,{sprinting:false,endurance:64}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot224: recovery increases a partially depleted player 0.604',()=>{ const p={stamina:0.604}; const next=updateStamina(p,0.1,{sprinting:false,endurance:68}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot225: recovery increases a partially depleted player 0.651',()=>{ const p={stamina:0.651}; const next=updateStamina(p,0.1,{sprinting:false,endurance:72}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot226: recovery increases a partially depleted player 0.698',()=>{ const p={stamina:0.698}; const next=updateStamina(p,0.1,{sprinting:false,endurance:76}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot227: recovery increases a partially depleted player 0.745',()=>{ const p={stamina:0.745}; const next=updateStamina(p,0.1,{sprinting:false,endurance:80}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot228: recovery increases a partially depleted player 0.792',()=>{ const p={stamina:0.792}; const next=updateStamina(p,0.1,{sprinting:false,endurance:84}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot229: recovery increases a partially depleted player 0.839',()=>{ const p={stamina:0.839}; const next=updateStamina(p,0.1,{sprinting:false,endurance:88}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot230: recovery increases a partially depleted player 0.886',()=>{ const p={stamina:0.886}; const next=updateStamina(p,0.1,{sprinting:false,endurance:92}); assert.ok(next>p.stamina); assert.ok(next<=1); });
+
+test('P27 Lot231: recovery increases a partially depleted player 0.933',()=>{ const p={stamina:0.933}; const next=updateStamina(p,0.1,{sprinting:false,endurance:21}); assert.ok(next>p.stamina); assert.ok(next<=1); });
