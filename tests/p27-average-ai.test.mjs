@@ -326,3 +326,8 @@ assert.ok(roleTackleProbability('DEF',1)<=1);
 test('P27 Lot155: role tactical offsets are finite',()=>{
 for(const role of ['GK','DEF','MID','FWD','unknown']) { const p=roleTacticalOffset(role,2,'attack'); assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.z)); }
 });
+
+
+test('P27 Lot156: defender holds deeper than striker in attack',()=>{
+assert.ok(roleTacticalOffset('DEF',2,'attack').x<roleTacticalOffset('FWD',2,'attack').x);
+});
