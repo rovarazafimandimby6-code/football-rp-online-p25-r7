@@ -113,3 +113,29 @@ test('collision opposée : le joueur plus puissant subit moins de déplacement e
   assert.equal(novice.lastDuelOpponent, 'elite');
   assert.ok(elite.lastDuelImpact >= 0 && elite.lastDuelImpact <= 1);
 });
+
+
+test('ball shielding under pressure rewards strength and balance without immunity', async () => {
+  const { dribbleControlProfile } = await import('../src/gameplay-tuning.js');
+  const physical = { attributes: { control: 70, strength: 92, balance: 90 } };
+  const fragile = { attributes: { control: 70, strength: 25, balance: 30 } };
+  const strong = dribbleControlProfile(physical, 4, 0.9, 1, false);
+  const weak = dribbleControlProfile(fragile, 4, 0.9, 1, false);
+  assert.ok(strong.touchRateScale > weak.touchRateScale, 'strong carrier should preserve more frequent controlled touches');
+  assert.ok(strong.shieldOffset < 0 && weak.shieldOffset < 0, 'both players still move the ball away from pressure');
+  assert.ok(strong.shielding <= 1 && weak.shielding >= 0.78, 'physical advantage remains capped');
+});
+
+test('same contact speed produces a lower reaction impact for the more stable player', () => {
+  const stable = {
+    team: 'blue', attributes: { strength: 92, balance: 94, control: 88 },
+    pos: { x: 0, z: 0 }, vel: { x: 5, z: 0 }, facing: 0
+  };
+  const unstable = {
+    team: 'red', attributes: { strength: 25, balance: 25, control: 30 },
+    pos: { x: 0.55, z: 0 }, vel: { x: 0, z: 0 }, facing: Math.PI
+  };
+  new PhysicsEngine().resolvePlayerCollisions([stable, unstable]);
+  assert.ok(stable.lastDuelImpact < unstable.lastDuelImpact,
+    'body stability should damp the contact reaction rather than only the displacement');
+});
