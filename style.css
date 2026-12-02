@@ -2496,3 +2496,29 @@ body { touch-action: manipulation; }
 @media (orientation:landscape) and (max-height:460px) {
  .hub-player-preview { top:22%!important;height:62%!important;width:38%!important; }
 }
+
+/* Compact competition hub: division selector + two game-native tabs, no page-length standings. */
+#menu-content .game-competition-screen { display:flex!important;flex-direction:column!important;gap:7px!important;height:100%!important;min-height:0!important;overflow:hidden!important; }
+#menu-content .competition-tabs { flex:0 0 auto!important;display:flex!important;gap:7px!important; }
+#menu-content .competition-tabs .game-screen-tab { min-width:0!important;flex:1 1 0!important; }
+#menu-content .competition-view { flex:1 1 0!important;min-height:0!important;height:100%!important;overflow:hidden!important;padding:0!important; }
+#menu-content .competition-quick-header { display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:0 0 7px!important;padding:8px 10px!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:9px!important;background:rgba(255,255,255,.04)!important; }
+#menu-content .competition-quick-header h2 { margin:2px 0!important;font-size:clamp(12px,1.6vw,18px)!important;color:#fff!important; }
+#menu-content .competition-quick-header label { display:flex!important;align-items:center!important;gap:7px!important;white-space:nowrap!important; }
+#menu-content .competition-quick-header select { max-width:44vw!important;min-height:32px!important; }
+#menu-content .competition-table-wrap { flex:1 1 0!important;min-height:0!important;overflow:hidden!important; }
+#menu-content .compact-standings { width:100%!important;table-layout:fixed!important;border-collapse:collapse!important; }
+#menu-content .compact-standings th { padding:5px 3px!important;font-size:7px!important; }
+#menu-content .compact-standings td { padding:4px 3px!important;font-size:clamp(7px,.85vw,10px)!important;line-height:1.1!important; }
+#menu-content .compact-standings th:nth-child(2),#menu-content .compact-standings td:nth-child(2) { width:43%!important;text-align:left!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important; }
+#menu-content .compact-fixtures { display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;overflow:hidden!important; }
+#menu-content .compact-fixtures .fixture-row { min-width:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:center!important;gap:5px!important;padding:7px!important;border-radius:8px!important;background:rgba(255,255,255,.045)!important; }
+#menu-content .compact-fixtures .fixture-row span { min-width:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important; }
+#menu-content .compact-fixtures .fixture-row b { font-size:8px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important; }
+#menu-content .compact-fixtures .fixture-row strong { color:#e4c16c!important;font-size:10px!important; }
+#menu-content .compact-fixtures .fixture-row small { font-size:7px!important;color:#9baab8!important; }
+@media (orientation:landscape) and (max-height:460px) {
+ #menu-content .compact-standings td { padding:2.5px 3px!important; }
+ #menu-content .competition-quick-header { padding:5px 8px!important;margin-bottom:4px!important; }
+ #menu-content .compact-fixtures .fixture-row { padding:5px!important; }
+}
