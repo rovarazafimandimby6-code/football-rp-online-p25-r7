@@ -91,7 +91,7 @@ test('P27 positionnement : les défenseurs s’engagent plus souvent dans les du
 });
 
 
-import { decisionAttributeFactor } from '../src/ai.js';
+import { decisionAttributeFactor, scorePassOption, scorePassOptionWithRequest, getDefensiveShapeTarget, getSupportTarget } from '../src/ai.js';
 
 test('P27 IA : les notes nulles restent faibles et les notes invalides utilisent le fallback', () => {
   const zero = decisionAttributeFactor({ attributes: { passing: 0 } }, 'passing');
@@ -101,8 +101,6 @@ test('P27 IA : les notes nulles restent faibles et les notes invalides utilisent
   assert.equal(invalid, absent, 'une note non numérique doit utiliser le fallback sûr');
 });
 
-
-import { decisionAttributeFactor, scorePassOption, scorePassOptionWithRequest, getDefensiveShapeTarget, getSupportTarget } from '../src/ai.js';
 
 
 test('P27 Lot112: decision factor stays bounded for low ratings',()=>{
