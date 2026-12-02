@@ -181,3 +181,14 @@ La réception d'un ballon libre prend maintenant en compte l'alignement du corps
 
 ### Lot 39 — animation de réception reliée à la première touche
 Le modèle humanoïde reçoit maintenant les métadonnées calculées lors de la prise de balle : pied de contact, utilisation du pied faible, qualité de l'amorti, alignement du corps et pression adverse. La pose de contrôle distingue l'appui du pied sollicité, écarte davantage les bras lorsque la réception est difficile et ajoute une protection corporelle discrète sous pression. Les mêmes paramètres alimentent le modèle GLTF et la représentation procédurale de secours. Les tests vérifient la transmission des cinq paramètres et la présence des branches d'animation correspondantes. Ces poses procédurales améliorent la différenciation visuelle mais ne constituent pas encore des clips mocap dédiés ni une validation visuelle sur appareil Android.
+
+
+## Lot 40 — duels physiques et stabilité au contact
+
+- Profil de duel calculé à partir des attributs déjà existants : force, équilibre, contrôle et stamina en valeurs de repli, sans ajouter de statistique obligatoire au profil.
+- La masse de contact répartit le déplacement : un joueur plus puissant est moins repoussé, tandis que le joueur léger absorbe davantage le déplacement.
+- La stabilité module la réponse de vitesse au contact et conserve une différence mesurée entre joueurs, sans collision spectaculaire ni avantage absolu.
+- Les collisions entre adversaires enregistrent l'intensité et l'identifiant du rival pour permettre une réaction animée ultérieure.
+- Les collisions entre coéquipiers gardent une réponse neutre pour éviter que les duels ne perturbent les déplacements collectifs.
+- Tests couvrant les profils d'attributs, la répartition du déplacement, la conservation de vitesse et les métadonnées de contact.
+- Limite : ce lot n'implémente pas encore le déclenchement visuel complet d'une épaule, la chute, ni la perte automatique du ballon. Ces réactions doivent être raccordées au système d'animation et de possession séparément.
