@@ -461,3 +461,8 @@ const r=createTeamRoster('blue','2-2',[{id:'low',role:'DEF',rating:50},{id:'high
 test('P27 Lot182: roster avoids selecting the same player twice',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'one',role:'DEF',rating:80}]); assert.equal(new Set(r.map(p=>p.id)).size,r.length);
 });
+
+
+test('P27 Lot183: roster fills missing slots with generated players',()=>{
+const r=createTeamRoster('blue','2-2',[{id:'one',role:'GK'}]); assert.equal(r.length,5); assert.ok(r.every(p=>p.id));
+});
