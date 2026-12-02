@@ -401,3 +401,8 @@ const {skillAccuracy}=await import('../src/gameplay-tuning.js'); assert.ok(skill
 test('P27 Lot98: shooting rating improves shot power',async()=>{
 const {shootingPowerFactor}=await import('../src/gameplay-tuning.js'); assert.ok(shootingPowerFactor({attributes:{shooting:90}})>shootingPowerFactor({attributes:{shooting:20}}));
 });
+
+
+test('P27 Lot99: passing rating improves pass power',async()=>{
+const {passingPowerFactor}=await import('../src/gameplay-tuning.js'); assert.ok(passingPowerFactor({attributes:{passing:90}})>passingPowerFactor({attributes:{passing:20}}));
+});
