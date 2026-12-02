@@ -346,3 +346,8 @@ const p=roleTacticalOffset('FWD',2,'defense'); assert.ok(Number.isFinite(p.x)&&N
 test('P27 Lot159: role tactical offset handles extreme slot safely',()=>{
 const p=roleTacticalOffset('DEF',99,'attack'); assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.z));
 });
+
+
+test('P27 Lot160: average AI aim stays bounded around facing',()=>{
+const a=averageAiAim({id:'a'},1000,0.6,'pass'); assert.ok(Math.abs(a-0.6)<=0.4);
+});
