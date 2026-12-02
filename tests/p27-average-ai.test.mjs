@@ -401,3 +401,8 @@ const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',name:'Keeper'}]); asse
 test('P27 Lot170: roster keeps supplied player name',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',name:'Keeper'}]); assert.equal(r[0].name,'Keeper');
 });
+
+
+test('P27 Lot171: roster keeps supplied shirt number',()=>{
+const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',number:99}]); assert.equal(r[0].number,99);
+});
