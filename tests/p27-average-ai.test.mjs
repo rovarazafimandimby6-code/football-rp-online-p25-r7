@@ -496,3 +496,8 @@ const r=createTeamRoster('blue','2-2',[{id:'human',role:'MID',rating:80}], 'huma
 test('P27 Lot189: priority player keeps the selected source id',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'captain',role:'FWD',rating:90}], 'captain'); assert.equal(r.find(p=>p.id==='captain').id,'captain');
 });
+
+
+test('P27 Lot190: roster role distribution matches default formation',()=>{
+const r=createTeamRoster('blue','2-2'); assert.deepEqual(r.map(p=>p.role),['GK','DEF','DEF','FWD','FWD']);
+});
