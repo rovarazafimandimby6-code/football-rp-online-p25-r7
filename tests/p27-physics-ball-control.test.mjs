@@ -321,3 +321,8 @@ assert.ok(Number.isFinite(o.lateral)&&Number.isFinite(o.forward));
 test('P27 Lot82: weak foot reduces first-touch redirect',async()=>{
 const {firstTouchProfile}=await import('../src/gameplay-tuning.js'); const p={preferredFoot:'right',attributes:{control:80}}; assert.ok(firstTouchProfile(p,7,0.7,0,0,'left').redirect<firstTouchProfile(p,7,0.7,0,0,'right').redirect);
 });
+
+
+test('P27 Lot83: poor control reduces dribble touch cadence',async()=>{
+const {dribbleControlProfile}=await import('../src/gameplay-tuning.js'); assert.ok(dribbleControlProfile({attributes:{control:90}},3,0).touchRateScale>dribbleControlProfile({attributes:{control:20}},3,0).touchRateScale);
+});
