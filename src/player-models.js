@@ -177,6 +177,18 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
             rotate('upperarm_l', 0.12, 0, -0.08);
             rotate('upperarm_r', -0.12, 0, 0.08);
           }
+        } else if (state === 'contact') {
+          // Réaction courte au duel : absorption du choc, bras d'équilibre et pas de récupération.
+          const impact = THREE.MathUtils.clamp(action.duelImpact ?? 0.4, 0.24, 1);
+          const direction = action.duelSide === -1 ? -1 : 1;
+          rotate('pelvis', 0.12 + impact * 0.22, 0, direction * impact * 0.28 * pulse);
+          rotate('spine_02', -impact * 0.28 * pulse, 0, -direction * impact * 0.2 * pulse);
+          rotate('thigh_l', -0.18 * pulse, 0, direction * 0.08 * pulse);
+          rotate('thigh_r', 0.24 * pulse, 0, direction * 0.06 * pulse);
+          rotate('calf_l', 0.32 * pulse, 0, 0);
+          rotate('calf_r', 0.12 * pulse, 0, 0);
+          rotate('upperarm_l', -0.55 * pulse, 0, -direction * 0.32 * pulse);
+          rotate('upperarm_r', -0.42 * pulse, 0, direction * 0.38 * pulse);
         } else if (state === 'tackle' || state === 'dive') {
           const direction = (action.diveDir || 1) * (state === 'dive' ? 1 : 0.45);
           rotate('pelvis', -0.72 * pulse, 0, direction * 0.9 * pulse);
