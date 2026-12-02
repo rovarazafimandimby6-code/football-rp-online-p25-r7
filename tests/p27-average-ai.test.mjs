@@ -406,3 +406,8 @@ const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',name:'Keeper'}]); asse
 test('P27 Lot171: roster keeps supplied shirt number',()=>{
 const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',number:99}]); assert.equal(r[0].number,99);
 });
+
+
+test('P27 Lot172: roster uses default shirt number when invalid',()=>{
+const r=createTeamRoster('blue','2-2',[{id:'p1',role:'GK',number:'99'}]); assert.equal(r[0].number,1);
+});
