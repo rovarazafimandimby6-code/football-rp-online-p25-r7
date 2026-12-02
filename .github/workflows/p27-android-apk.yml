@@ -1,0 +1,57 @@
+name: P27 Android APK
+
+on:
+  push:
+    branches: [p27-dev]
+    paths:
+      - "index.html"
+      - "style.css"
+      - "manifest.webmanifest"
+      - "service-worker.js"
+      - "src/**"
+      - "assets/**"
+      - "scripts/prepare-android-web.mjs"
+      - "capacitor.config.json"
+      - ".github/workflows/p27-android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    name: Build installable Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout P27
+        uses: actions/checkout@v4
+        with:
+          ref: p27-dev
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare web bundle
+        run: |
+          node scripts/prepare-android-web.mjs
+          npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+      - name: Generate Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="landscape"/' android/app/src/main/AndroidManifest.xml
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Football-RP-Online-P27-debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
