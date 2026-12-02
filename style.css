@@ -3941,3 +3941,46 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   #menu-content.has-market-tabs .contract-actions { grid-column:1!important; }
   #menu-content.has-market-tabs .offer-list { grid-template-columns:1fr!important; }
 }
+
+
+/* P27 COMPETITIONS — make the player's own league immediately recognizable. */
+#menu-content .server-league-block .competition-current-club {
+  background:linear-gradient(90deg,rgba(49,111,157,.28),rgba(49,111,157,.08))!important;
+  box-shadow:inset 3px 0 #69b8e8!important;
+}
+#menu-content .server-league-block .competition-current-club td {
+  color:#f3f7fb!important;
+  border-top:1px solid rgba(105,184,232,.18)!important;
+  border-bottom:1px solid rgba(105,184,232,.18)!important;
+}
+#menu-content .server-league-block .competition-current-club td:first-child {
+  color:#8fd0f5!important;
+  font-weight:950!important;
+}
+#menu-content .competition-club-cell {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:6px!important;
+  min-width:0!important;
+}
+#menu-content .competition-you-tag {
+  flex:0 0 auto!important;
+  padding:3px 5px!important;
+  border-radius:3px!important;
+  background:rgba(105,184,232,.17)!important;
+  color:#9bd9fa!important;
+  font-size:7px!important;
+  font-weight:950!important;
+  letter-spacing:.08em!important;
+}
+#menu-content .server-league-block[open]>.division-table-title {
+  background:linear-gradient(90deg,rgba(45,103,143,.36),rgba(255,255,255,.025))!important;
+}
+#menu-content .server-league-block[open]>.division-table-title>b {
+  color:#a6dcfa!important;
+}
+@media (max-width:640px) {
+  #menu-content .competition-club-cell { gap:4px!important; }
+  #menu-content .competition-you-tag { padding:2px 4px!important; font-size:6px!important; }
+}
