@@ -250,3 +250,10 @@ test('P27 Lot71: body alignment improves first touch', async () => {
 const { firstTouchRetention } = await import('../src/gameplay-tuning.js');
 assert.ok(firstTouchRetention({attributes:{control:70}},8,0.9) < firstTouchRetention({attributes:{control:70}},8,-0.8));
 });
+
+
+test('P27 Lot72: pressure increases retention loss', async () => {
+const { firstTouchProfile } = await import('../src/gameplay-tuning.js');
+const p={attributes:{control:70,balance:50,strength:50}};
+assert.ok(firstTouchProfile(p,8,0.5,0.9).retention > firstTouchProfile(p,8,0.5,0).retention);
+});
