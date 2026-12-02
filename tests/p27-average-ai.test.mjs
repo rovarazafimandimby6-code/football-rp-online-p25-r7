@@ -336,3 +336,8 @@ assert.ok(roleTacticalOffset('DEF',2,'attack').x<roleTacticalOffset('FWD',2,'att
 test('P27 Lot157: midfielder occupies central lane in attack',()=>{
 assert.ok(Math.abs(roleTacticalOffset('MID',2,'attack').z)<10);
 });
+
+
+test('P27 Lot158: role tactical offset handles defense phase',()=>{
+const p=roleTacticalOffset('FWD',2,'defense'); assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.z));
+});
