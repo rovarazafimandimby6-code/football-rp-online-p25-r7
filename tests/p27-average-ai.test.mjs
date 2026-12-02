@@ -834,3 +834,44 @@ test('P27 Lot349: decision factor remains calibrated for attribute pair 86/31',(
 test('P27 Lot350: decision factor remains calibrated for attribute pair 91/27',()=>{ const factor=decisionAttributeFactor({attributes:{passing:91,vision:27}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
 
 test('P27 Lot351: decision factor remains calibrated for attribute pair 96/23',()=>{ const factor=decisionAttributeFactor({attributes:{passing:96,vision:23}},'passing','vision'); assert.ok(factor>=0.78&&factor<=1.28); });
+
+
+test('P27 Lot352: valid teammate pass score stays finite at distance 2',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:2,z:-2}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot353: valid teammate pass score stays finite at distance 3.35',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:3.35,z:-1}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot354: valid teammate pass score stays finite at distance 4.7',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:4.7,z:0}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot355: valid teammate pass score stays finite at distance 6.05',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:6.05,z:1}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot356: valid teammate pass score stays finite at distance 7.4',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:7.4,z:2}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot357: valid teammate pass score stays finite at distance 8.75',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:8.75,z:-2}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot358: valid teammate pass score stays finite at distance 10.1',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:10.1,z:-1}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot359: valid teammate pass score stays finite at distance 11.45',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:11.45,z:0}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot360: valid teammate pass score stays finite at distance 12.8',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:12.8,z:1}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot361: valid teammate pass score stays finite at distance 14.15',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:14.15,z:2}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot362: valid teammate pass score stays finite at distance 15.5',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:15.5,z:-2}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot363: valid teammate pass score stays finite at distance 16.85',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:16.85,z:-1}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot364: valid teammate pass score stays finite at distance 18.2',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:18.2,z:0}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot365: valid teammate pass score stays finite at distance 19.55',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:19.55,z:1}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot366: valid teammate pass score stays finite at distance 20.9',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:20.9,z:2}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot367: valid teammate pass score stays finite at distance 22.25',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:22.25,z:-2}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot368: valid teammate pass score stays finite at distance 23.6',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:23.6,z:-1}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot369: valid teammate pass score stays finite at distance 24.95',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:24.95,z:0}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot370: valid teammate pass score stays finite at distance 26.3',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:26.3,z:1}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
+
+test('P27 Lot371: valid teammate pass score stays finite at distance 27.65',()=>{ const passer={team:'blue',pos:{x:0,z:0}},mate={team:'blue',pos:{x:27.65,z:2}}; const score=scorePassOption(passer,mate,[],1); assert.ok(Number.isFinite(score)); });
