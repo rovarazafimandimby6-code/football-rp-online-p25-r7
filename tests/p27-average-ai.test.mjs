@@ -89,3 +89,14 @@ test('P27 positionnement : les défenseurs s’engagent plus souvent dans les du
   assert.equal(goalkeeper, 0);
   assert.ok(defender <= 1 && forward >= 0);
 });
+
+
+import { decisionAttributeFactor } from '../src/ai.js';
+
+test('P27 IA : les notes nulles restent faibles et les notes invalides utilisent le fallback', () => {
+  const zero = decisionAttributeFactor({ attributes: { passing: 0 } }, 'passing');
+  const invalid = decisionAttributeFactor({ attributes: { passing: 'invalid' } }, 'passing');
+  const absent = decisionAttributeFactor({}, 'passing');
+  assert.ok(zero < absent, 'une note zéro ne doit pas être transformée en note moyenne');
+  assert.equal(invalid, absent, 'une note non numérique doit utiliser le fallback sûr');
+});
