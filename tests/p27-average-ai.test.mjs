@@ -133,3 +133,8 @@ assert.equal(decisionAttributeFactor({},'passing'),decisionAttributeFactor({attr
 test('P27 Lot117: invalid AI attributes use a neutral baseline',()=>{
 assert.equal(decisionAttributeFactor({attributes:{passing:'bad'}},'passing'),decisionAttributeFactor({},'passing'));
 });
+
+
+test('P27 Lot118: same player cannot receive their own pass',()=>{
+const p={team:'blue',pos:{x:0,z:0}}; assert.equal(scorePassOption(p,p,[]),-Infinity);
+});
