@@ -22,6 +22,7 @@ import { OnlineMatchBridge } from './online-match-bridge.js';
 import { TeamVoiceChat } from './team-voice-chat.js';
 import { LocalMatchReplay } from './local-match-replay.js';
 import { isMatchReplayActive } from './match-replay-guard.js';
+import { AudioDirector } from './audio-director.js';
 
 export class Game {
   constructor(container, callbacks = {}) {
@@ -259,6 +260,7 @@ export class Game {
     this.fpsAccum = 0;
     this.fpsFrames = 0;
     this.currentFps = 60;
+    this.audio = new AudioDirector();
     this.audioCtx = null;
     this.running = false;
     this.rafId = 0;
@@ -272,24 +274,13 @@ export class Game {
   }
 
   playTone(freq, duration = 0.08, gainVal = 0.05) {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!this.audioCtx) this.audioCtx = new AC();
-      if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
-      const osc = this.audioCtx.createOscillator();
-      const gain = this.audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.value = freq;
-      gain.gain.value = gainVal;
-      osc.connect(gain);
-      gain.connect(this.audioCtx.destination);
-      osc.start();
-      gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + duration);
-      osc.stop(this.audioCtx.currentTime + duration);
-    } catch (_) {
-      // Audio optionnel sur mobile
-    }
+    return this.audio?.tone(freq, duration, gainVal) || false;
+  }
+
+  announceCommentary(type, data = {}) {
+    const halfDuration = Math.max(1, Number(this.match.halfDuration) || 120);
+    const minute = Math.min(90, Math.floor((this.match.elapsedMatchTime / (halfDuration * 2)) * 90));
+    return this.audio?.announce(type, { minute, score: { blue: this.match.blueScore, red: this.match.redScore }, ...data }) || false;
   }
 
   resetPositions() {
@@ -643,7 +634,7 @@ export class Game {
       this.pendingControlledPass = target ? { passer, target, remaining: 4.5 } : null;
     }
     this.match.recordEvent('pass', passer.team, passer.name);
-    this.playTone(230, 0.07);
+    this.audio?.playFx('pass');
 
     // Changement automatique vers le coéquipier receveur
     // Football RP : une passe ne transfère jamais le contrôle humain au receveur.
@@ -669,7 +660,7 @@ export class Game {
     player.vel.x += rightX * escape * 1.65;
     player.vel.z += rightZ * escape * 1.65;
     this.ui?.setStatus?.(move.label.toUpperCase());
-    this.playTone(420, 0.045, 0.025);
+    this.audio?.playFx('kick');
     return true;
   }
 
@@ -714,7 +705,7 @@ export class Game {
     if (Math.abs(aimZ) <= PITCH.GOAL_W * 0.48) {
       this.match.stats[shooter.team].onTarget++;
     }
-    this.playTone(170, 0.11, 0.08);
+    this.audio?.playFx('kick');
     return true;
   }
 
@@ -796,7 +787,7 @@ export class Game {
       const restartX = penaltyAwarded ? direction * (PITCH.HALF_L - 11) : victim.pos.x;
       const restartZ = penaltyAwarded ? 0 : victim.pos.z;
       this.ui.setStatus((penaltyAwarded ? 'PÉNALTY' : 'FAUTE — COUP FRANC') + ' ' + (victim.team === 'blue' ? 'BLEU' : 'ROUGE'));
-      this.playTone(540, 0.16);
+      this.audio?.playFx('whistle');
       this.handleBallEvent({ type: penaltyAwarded ? 'penalty' : 'freekick', team: victim.team, foulingTeam: player.team, x: restartX, z: restartZ });
       return;
     }
@@ -824,7 +815,7 @@ export class Game {
       if (player.isControlled) this.playerMatchStats.tackles++;
       this.match.recordEvent('tackle', player.team, player.name);
       this.ui.setStatus(`TACLE RÉUSSI (${player.name})`);
-      this.playTone(300, 0.07);
+      this.audio?.playFx('tackle');
     } else if (opponentCarrier && distBall < 2.15) {
       // Un tacle manqué peut dévier le ballon, sans attribuer automatiquement la possession.
       const dx = this.ball.pos.x - player.pos.x;
@@ -936,7 +927,8 @@ export class Game {
       if (ev.scoringTeam === 'blue' && this.ball.lastTouchPlayer === this.activePlayer) this.playerMatchStats.goals++;
       const label = ev.scoringTeam === 'blue' ? 'BUT POUR LES BLEUS !' : 'BUT POUR LES ROUGES !';
       this.ui.setStatus(label);
-      this.playTone(880, 0.28, 0.08);
+      this.audio?.playFx('goal');
+      this.announceCommentary('goal', { team: ev.scoringTeam, teamName: ev.scoringTeam === 'blue' ? 'les bleus' : 'les rouges' });
       for (const p of this.players) {
         if (p.team === ev.scoringTeam) p.triggerAnim('celebrate', 2.0);
       }
@@ -964,6 +956,8 @@ export class Game {
       this.match.recordEvent(ev.type, ev.team, ev.foulingTeam || '');
       const labelMap = { throwin: 'TOUCHE', corner: 'CORNER', goalkick: 'SIX MÈTRES', freekick: 'COUP FRANC', penalty: 'PÉNALTY' };
       this.ui.setStatus(`${labelMap[ev.type]} — ${ev.team === 'blue' ? 'BLEU' : 'ROUGE'}`);
+      this.audio?.playFx(ev.type === 'penalty' ? 'whistle' : 'pass');
+      this.announceCommentary(ev.type, { team: ev.team });
       this.ball.reset(ev.x, ev.z);
 
       // Sélection du bot qui exécute la reprise ; le contrôle humain reste attaché à son avatar.
@@ -1066,12 +1060,14 @@ export class Game {
         for (const p of this.players) p.updateVisual(dt);
         const goalPeriodEnd = this.match.stepClock(clockDt, this.ball.owner?.team || this.ball.lastTouchTeam);
         if (goalPeriodEnd === 'halftime') {
-          this.playTone(700, 0.25);
+          this.audio?.playFx('halftime');
+          this.announceCommentary('halftime');
           this.match.phaseTimer = this.match.halftimePauseSeconds;
           this.ui.showPauseMenu(this.match, this.activePlayer);
         } else if (goalPeriodEnd === 'fulltime') {
           this.reportMatchEnd();
-          this.playTone(620, 0.35);
+          this.audio?.playFx('fulltime');
+          this.announceCommentary('fulltime');
           const pos = this.match.getPossessionPercent();
           const verdict = this.match.blueScore > this.match.redScore
             ? "Victoire de l'équipe Bleue !"
@@ -1200,6 +1196,7 @@ export class Game {
     this.ui?.dispose?.();
     this.weather?.dispose?.();
     this.sceneMgr?.dispose?.();
+    this.audio?.dispose();
     if (this.audioCtx && this.audioCtx.state !== 'closed') this.audioCtx.close().catch(() => {});
   }
 }
