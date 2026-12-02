@@ -159,3 +159,15 @@ test('balanced carrier absorbs a smaller pressure penalty on first reception', a
   const fragile = firstTouchProfile({ attributes: { ...common, balance: 25, strength: 28 } }, 10, 0.5, 0.9, 0, 'right');
   assert.ok(stable.retention < fragile.retention, 'stability softens only the pressure-related touch penalty');
 });
+
+
+test('tackle contest respects carrier physical resistance', async () => {
+  const { tackleControlScore } = await import('../src/gameplay-tuning.js');
+  const tackler = { role: 'DEF', attributes: { defense: 72, tackling: 76 } };
+  const weakCarrier = { role: 'FWD', attributes: { control: 65, strength: 28, balance: 30 } };
+  const robustCarrier = { role: 'FWD', attributes: { control: 65, strength: 90, balance: 88 } };
+  const weakScore = tackleControlScore(tackler, weakCarrier, 0.7, 4);
+  const robustScore = tackleControlScore(tackler, robustCarrier, 0.7, 4);
+  assert.ok(robustScore < weakScore, 'physical carrier resistance should lower tackle success probability');
+  assert.ok(robustScore >= 0.12 && robustScore <= 0.9);
+});
