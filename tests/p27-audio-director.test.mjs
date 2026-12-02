@@ -20,12 +20,27 @@ test('P27 audio settings are clamped and returned safely', () => {
 });
 
 test('P27 audio director degrades safely when browser audio and speech APIs are unavailable', () => {
-  const audio = new AudioDirector();
-  assert.equal(audio.playFx('goal'), false);
-  assert.equal(audio.speak('Test vocal'), false);
-  assert.equal(audio.announce('goal', { team: 'blue' }), false);
-  assert.equal(audio.playFx('unknown-event'), false);
-  audio.dispose();
+  const previousAudioContext = globalThis.AudioContext;
+  const previousWebkitAudioContext = globalThis.webkitAudioContext;
+  const previousSpeech = globalThis.speechSynthesis;
+  const previousUtterance = globalThis.SpeechSynthesisUtterance;
+  try {
+    delete globalThis.AudioContext;
+    delete globalThis.webkitAudioContext;
+    delete globalThis.speechSynthesis;
+    delete globalThis.SpeechSynthesisUtterance;
+    const audio = new AudioDirector();
+    assert.equal(audio.playFx('goal'), false);
+    assert.equal(audio.speak('Test vocal'), false);
+    assert.equal(audio.announce('goal', { team: 'blue' }), false);
+    assert.equal(audio.playFx('unknown-event'), false);
+    audio.dispose();
+  } finally {
+    if (previousAudioContext === undefined) delete globalThis.AudioContext; else globalThis.AudioContext = previousAudioContext;
+    if (previousWebkitAudioContext === undefined) delete globalThis.webkitAudioContext; else globalThis.webkitAudioContext = previousWebkitAudioContext;
+    if (previousSpeech === undefined) delete globalThis.speechSynthesis; else globalThis.speechSynthesis = previousSpeech;
+    if (previousUtterance === undefined) delete globalThis.SpeechSynthesisUtterance; else globalThis.SpeechSynthesisUtterance = previousUtterance;
+  }
 });
 
 test('P27 audio director rejects unsupported commentary languages and keeps supported selection', () => {
