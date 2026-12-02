@@ -297,3 +297,9 @@ const { dribbleLead } = await import('../src/gameplay-tuning.js');
 const p={attributes:{control:70},role:'MID'};
 assert.ok(dribbleLead(p,5,true)>dribbleLead(p,5,false));
 });
+
+
+test('P27 Lot79: forward role carries the ball farther in sprint', async () => {
+const { dribbleLead } = await import('../src/gameplay-tuning.js');
+assert.ok(dribbleLead({role:'FWD',attributes:{control:70}},5,true)>dribbleLead({role:'GK',attributes:{control:70}},5,true));
+});
