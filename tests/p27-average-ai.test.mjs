@@ -306,3 +306,8 @@ for(const role of ['GK','DEF','MID','FWD','unknown']) { const p=roleTackleProbab
 test('P27 Lot151: defender has higher tackle probability than striker',()=>{
 assert.ok(roleTackleProbability('DEF',0.4)>roleTackleProbability('FWD',0.4));
 });
+
+
+test('P27 Lot152: goalkeeper has conservative tackle probability',()=>{
+assert.ok(roleTackleProbability('GK',0.4)<roleTackleProbability('DEF',0.4));
+});
