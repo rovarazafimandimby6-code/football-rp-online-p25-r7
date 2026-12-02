@@ -62,10 +62,13 @@ export function firstTouchProfile(player, ballSpeed, approach = 0, pressure = 0,
   const side = clamp(pressureSide, -1, 1);
   const orientation = clamp(approach, -1, 1);
   const baseRetention = firstTouchRetention(player, ballSpeed, orientation);
-  // A pressured or poorly oriented reception is less clean; technical players
-  // absorb more of the incoming pace and can redirect the ball more deliberately.
+  const balance = attr(player, 'balance', attr(player, 'stamina', 50)) / 100;
+  const strength = attr(player, 'strength', attr(player, 'tackling', 50)) / 100;
+  const bodyStability = clamp(0.7 + balance * 0.18 + strength * 0.12, 0.78, 1.0);
+  // Physical stability slightly cushions the pressure component, not the technical/speed penalties.
+  const pressureRetention = (0.075 + (1 - technique) * 0.075) * (1.16 - bodyStability * 0.28);
   const retention = clamp(
-    baseRetention + threat * (0.075 + (1 - technique) * 0.075) + (weakFoot ? 0.045 : 0),
+    baseRetention + threat * pressureRetention + (weakFoot ? 0.045 : 0),
     0.025, 0.9
   );
   const redirect = clamp((0.1 + technique * 0.16) * (1 - Math.max(0, orientation) * 0.25)
