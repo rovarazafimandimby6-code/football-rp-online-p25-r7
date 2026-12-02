@@ -221,3 +221,8 @@ La première touche conserve son socle technique (contrôle, vitesse entrante, o
 ## 21. Résistance physique du porteur aux tacles — Lot51/Lot52
 
 Le calcul de réussite d'un tacle tient désormais compte de la force et de l'équilibre du porteur, en plus du contrôle, de la défense, du tacleur, de la distance et de la vitesse de fermeture. La résistance est une correction modérée de la probabilité, puis le résultat reste borné par les limites existantes. Elle ne signifie pas qu'un porteur robuste ne peut plus être taclé.
+
+
+## 22. Fatigue et qualité de conduite sous pression — Lot57/Lot58
+
+La fatigue réelle du match (stamina normalisée 0–1) réduit progressivement la qualité de protection de balle : la fréquence de toucher est un peu moins favorable sous pression et l'écart de protection latéral diminue. L'effet est cumulatif avec la baisse de vitesse et d'accélération déjà appliquée dans le déplacement, mais reste borné pour préserver la maniabilité. Le test compare un joueur frais et fatigué à attributs identiques.
