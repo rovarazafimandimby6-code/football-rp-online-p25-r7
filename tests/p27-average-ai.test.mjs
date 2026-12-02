@@ -206,3 +206,8 @@ import { createTeamRoster } from '../src/ai.js';
 test('P27 Lot131: cover specialty protects its home lane',()=>{
 const p={team:'blue',specialty:'cover',homePos:{x:-10,z:7}},o={pos:{x:8,z:0}},t=getSupportTarget(p,o,[p],1); assert.ok(t.z>3);
 });
+
+
+test('P27 Lot132: runner specialty supports farther forward than cover',()=>{
+const o={pos:{x:0,z:0}},base={team:'blue',homePos:{x:-8,z:4}}; const r=getSupportTarget({...base,specialty:'runner'},o,[base],1),c=getSupportTarget({...base,specialty:'cover'},o,[base],1); assert.ok(r.x>c.x);
+});
