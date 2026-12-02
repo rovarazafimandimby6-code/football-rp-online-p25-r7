@@ -216,3 +216,8 @@ Limite actuelle : ces lots n'implémentent pas encore un système complet de tac
 ## 20. Ajustement de la première touche par stabilité corporelle — Lot48/Lot49
 
 La première touche conserve son socle technique (contrôle, vitesse entrante, orientation et pied faible). Sous pression, une stabilité corporelle issue de l'équilibre et de la force réduit légèrement la pénalité de réception. Cet effet est borné et ne compense pas une mauvaise orientation, un ballon trop rapide ou le pied faible. Des tests de monotonie vérifient l'avantage sans supprimer les autres facteurs.
+
+
+## 21. Résistance physique du porteur aux tacles — Lot51/Lot52
+
+Le calcul de réussite d'un tacle tient désormais compte de la force et de l'équilibre du porteur, en plus du contrôle, de la défense, du tacleur, de la distance et de la vitesse de fermeture. La résistance est une correction modérée de la probabilité, puis le résultat reste borné par les limites existantes. Elle ne signifie pas qu'un porteur robuste ne peut plus être taclé.
