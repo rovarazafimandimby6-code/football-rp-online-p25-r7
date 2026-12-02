@@ -188,3 +188,11 @@ test('fatigue progressively weakens pressured dribble shielding', async () => {
   assert.ok(fresh.touchRateScale > tired.touchRateScale);
   assert.ok(Math.abs(tired.shieldOffset) < Math.abs(fresh.shieldOffset));
 });
+
+
+test('match movement applies the fatigue acceleration factor to the control response', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/game.js', import.meta.url), 'utf8');
+  assert.match(source, /paceAccelerationRate\(p\)\s*\*\s*staminaAccelerationFactor\(p\.stamina\)/);
+  assert.match(source, /staminaSpeedFactor\(p\.stamina\)/);
+});
