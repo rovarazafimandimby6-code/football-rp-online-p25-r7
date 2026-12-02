@@ -584,7 +584,7 @@ function renderPage(page = 'home') {
     content.innerHTML = `
       <nav class="home-hub-grid" aria-label="Menu principal du jeu">
         <button class="hub-tile hub-tile-career hub-tile-primary" data-action="online-menu">
-          <span class="hub-tile-ribbon">CARRIÈRE <i>→</i></span><span class="hub-tile-visual" aria-hidden="true">⚽</span>
+          <span class="hub-tile-ribbon">CARRIÈRE <i>→</i></span><span id="avatar-preview" class="avatar-preview-stage hub-player-preview" role="img" aria-label="Aperçu 3D de votre footballeur en tenue de match"></span>
           <b>VOTRE AVENTURE</b><small>Rejoindre le monde multijoueur et jouer votre carrière.</small>
         </button>
         <button class="hub-tile hub-tile-friendly hub-tile-primary" data-action="choose-match">
@@ -607,6 +607,8 @@ function renderPage(page = 'home') {
     if (hubStars) { hubStars.textContent = '★'.repeat(hubStarCount) + '☆'.repeat(5 - hubStarCount); hubStars.setAttribute('aria-label', `Progression ${hubStarCount} étoiles sur 5`); }
     if (hubCoins) hubCoins.textContent = Number(profile.progression.coins || 0).toLocaleString('fr-FR');
     if (hubXp) hubXp.style.width = `${progress}%`;
+    // Show the actual animated 3D career footballer on the hub, not a pixel avatar or emoji.
+    mountAvatarPreview(profile);
   } else if (page === 'player') {
     const p = profileStore.profile;
     const a = p.progression.attributes;
