@@ -5155,8 +5155,8 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 }
 #menu-content .hub-tile-friendly {
   background:
-    radial-gradient(ellipse at 80% 24%, rgba(124, 221, 177, .16), transparent 43%),
-    linear-gradient(145deg, #24584f 0%, #173c3a 48%, #0a1d25 100%) !important;
+    radial-gradient(ellipse at 80% 24%, rgba(238, 154, 151, .2), transparent 43%),
+    linear-gradient(145deg, #8b3c45 0%, #572b36 48%, #261d29 100%) !important;
 }
 #menu-content .hub-tile-ribbon {
   text-decoration: none;
@@ -5191,4 +5191,54 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   #menu-content .home-hub-grid .hub-tile-ribbon { font-size: 8px !important; }
   #menu-content .home-hub-grid .hub-tile > b { font-size: 9px !important; }
   #menu-content .home-hub-grid .hub-tile > small { font-size: 8px !important; }
+}
+
+
+/* P27 LOT 11 — cohérence des accents, focus clavier/tactile et panneaux secondaires. */
+#menu-content :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid #e8c66f !important;
+  outline-offset: 2px !important;
+}
+#menu-content :is(.game-screen-tab, .mercato-screen-tab)[aria-selected="true"],
+#menu-content :is(.game-screen-tab, .mercato-screen-tab).active {
+  border-color: rgba(232, 198, 111, .72) !important;
+  color: #f5dfaa !important;
+  box-shadow: inset 0 -2px 0 rgba(232, 198, 111, .82);
+}
+#menu-content :is(.game-screen-panel, .mercato-screen-panel, .competition-panel, .results-panel) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#menu-content :is(.game-screen-tabs, .mercato-screen-tabs) {
+  max-width: 100%;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+#menu-content :is(.game-screen-tabs, .mercato-screen-tabs) button {
+  flex: 0 0 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+#menu-content :is(.panel-heading, .results-pagination, .competition-quick-head) {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+#menu-content :is(.panel-heading h2, .competition-panel h2) {
+  overflow-wrap: anywhere;
+}
+@media (orientation: landscape) and (max-height: 460px) {
+  #menu-content :is(.game-screen-panel, .mercato-screen-panel, .competition-panel, .results-panel) {
+    padding: 9px !important;
+  }
+  #menu-content :is(.game-screen-tabs, .mercato-screen-tabs) {
+    gap: 5px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu-content :is(button, a, .game-screen-tab, .mercato-screen-tab) {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
