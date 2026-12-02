@@ -331,3 +331,8 @@ for(const role of ['GK','DEF','MID','FWD','unknown']) { const p=roleTacticalOffs
 test('P27 Lot156: defender holds deeper than striker in attack',()=>{
 assert.ok(roleTacticalOffset('DEF',2,'attack').x<roleTacticalOffset('FWD',2,'attack').x);
 });
+
+
+test('P27 Lot157: midfielder occupies central lane in attack',()=>{
+assert.ok(Math.abs(roleTacticalOffset('MID',2,'attack').z)<10);
+});
