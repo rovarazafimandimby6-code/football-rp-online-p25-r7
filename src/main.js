@@ -676,16 +676,15 @@ ${renderGoogleProtectionCard({ compact: true })}
     title.textContent='Effectif';
     subtitle.textContent='Tous les joueurs, clubs et postes en un coup d’œil.';
     content.innerHTML=`<div class="player-library">
-      <div class="player-library-overview"><div><b>${rosterPlayers.length}</b><span>JOUEURS RÉPERTORIÉS</span></div><div><b>${clubs.listClubs().length}</b><span>CLUBS COUVERTS</span></div><div><b>${average}</b><span>NOTE MOYENNE</span></div><div><b>${rosterPlayers.filter(p=>p.nationality==='MG').length}</b><span>JOUEURS MALGACHES</span></div></div>
-      <div class="player-library-toolbar">
-        <label><span>JOUEUR</span><input id="library-search" type="search" placeholder="Nom, archétype…" autocomplete="off"></label>
-        <label><span>CLUB</span><select id="library-club"><option value="all">Tous les clubs</option>${clubs.listClubs().map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join('')}</select></label>
-        <label><span>DIVISION</span><select id="library-division"><option value="all">Toutes</option><option value="D1">D1</option><option value="D2">D2</option><option value="D3">D3</option><option value="D4">D4</option><option value="D5">D5</option></select></label>
-        <label><span>STATUT</span><select id="library-status"><option value="all">Tous</option><option value="active">Sous contrat</option><option value="free">Libres</option><option value="loaned">Prêtés</option></select></label>
-        <label><span>TYPE</span><select id="library-type"><option value="all">Tous</option><option value="human">Humains</option><option value="system">Joueurs du système</option></select></label>
-        <label><span>POSTE</span><select id="library-role"><option value="all">Tous les postes</option><option value="GK">Gardiens</option><option value="DEF">Défenseurs</option><option value="MID">Milieux</option><option value="FWD">Attaquants</option></select></label>
-        <label><span>TRI</span><select id="library-sort"><option value="rating">Note générale</option><option value="potential">Potentiel</option><option value="age">Âge</option><option value="name">Nom A–Z</option></select></label>
-        <label><span>NOTE MIN.</span><select id="library-min-rating"><option value="0">Toutes</option><option value="60">60+</option><option value="70">70+</option><option value="80">80+</option></select></label>
+      <div class="player-library-toolbar game-player-library-toolbar">
+        <label class="player-library-search"><span>RECHERCHER UN JOUEUR</span><input id="library-search" type="search" placeholder="Nom ou archétype…" autocomplete="off"></label>
+        <div class="player-role-pills" role="group" aria-label="Filtrer par poste">
+          <button type="button" class="player-role-pill active" data-library-role="all" aria-pressed="true">TOUS</button>
+          <button type="button" class="player-role-pill" data-library-role="GK" aria-pressed="false">GARDIENS</button>
+          <button type="button" class="player-role-pill" data-library-role="DEF" aria-pressed="false">DÉFENSEURS</button>
+          <button type="button" class="player-role-pill" data-library-role="MID" aria-pressed="false">MILIEUX</button>
+          <button type="button" class="player-role-pill" data-library-role="FWD" aria-pressed="false">ATTAQUANTS</button>
+        </div>
       </div>
       <div class="player-library-resultline"><span id="library-count">${rosterPlayers.length} joueurs</span><span>EFFECTIF</span></div>
       <div class="player-library-grid" id="player-library-grid">${rosterPlayers.map((player,index)=>`<article class="player-library-card" role="button" tabindex="0" aria-label="Ouvrir le profil de ${escapeHTML(player.name)}" data-player-profile="${index}" data-library-card data-name="${escapeHTML(player.name.toLocaleLowerCase('fr'))}" data-archetype="${escapeHTML(player.archetype.toLocaleLowerCase('fr'))}" data-club="${escapeHTML(player.clubId||'')}" data-division="${escapeHTML(player.division||'')}" data-status="${player.status||'active'}" data-type="${player.playerType||'system'}" data-role="${player.role}" data-rating="${player.rating}" data-potential="${player.potential}" data-age="${player.age}" data-index="${index}">
@@ -1645,25 +1644,14 @@ const filterPlayerLibrary = () => {
   const root=document.getElementById('player-library-grid');
   if(!root) return;
   const query=(document.getElementById('library-search')?.value||'').trim().toLocaleLowerCase('fr');
-  const club=document.getElementById('library-club')?.value||'all';
-  const division=document.getElementById('library-division')?.value||'all';
-  const status=document.getElementById('library-status')?.value||'all';
-  const type=document.getElementById('library-type')?.value||'all';
-  const role=document.getElementById('library-role')?.value||'all';
-  const minRating=Number(document.getElementById('library-min-rating')?.value||0);
-  const sort=document.getElementById('library-sort')?.value||'rating';
+  const activeRole=document.querySelector('[data-library-role].active');
+  const role=activeRole?.dataset.libraryRole||'all';
   const cards=[...root.querySelectorAll('[data-library-card]')];
-  cards.sort((a,b)=>{
-    if(sort==='name') return a.dataset.name.localeCompare(b.dataset.name,'fr');
-    const key=sort==='potential'?'potential':sort==='age'?'age':'rating';
-    return sort==='age'?Number(a.dataset.age)-Number(b.dataset.age):Number(b.dataset[key])-Number(a.dataset[key]);
-  });
+  cards.sort((a,b)=>Number(b.dataset.rating)-Number(a.dataset.rating));
   let matched=0,visible=0;
   for(const card of cards){
     const match=(card.dataset.name.includes(query)||card.dataset.archetype.includes(query))
-      &&(club==='all'||card.dataset.club===club)&&(division==='all'||card.dataset.division===division)
-      &&(status==='all'||card.dataset.status===status)&&(type==='all'||card.dataset.type===type)
-      &&(role==='all'||card.dataset.role===role)&&Number(card.dataset.rating)>=minRating;
+      &&(role==='all'||card.dataset.role===role);
     card.classList.toggle('hidden',!match);
     if(match){matched++; if(visible<playerLibraryLimit){card.classList.remove('hidden');visible++;} else card.classList.add('hidden');}
     root.appendChild(card);
@@ -1676,10 +1664,21 @@ const filterPlayerLibrary = () => {
   if(more) more.hidden=visible>=matched;
 };
 const onPlayerLibraryFilter = event => {
-  if(['library-search','library-club','library-division','library-status','library-type','library-role','library-sort','library-min-rating'].includes(event.target.id)){
+  if(event.target.id==='library-search'){
     playerLibraryLimit=24; filterPlayerLibrary();
   }
 };
+menu.addEventListener('click',event=>{
+  const pill=event.target.closest('[data-library-role]');
+  if(!pill||!document.getElementById('player-library-grid')) return;
+  menu.querySelectorAll('[data-library-role]').forEach(button=>{
+    const active=button===pill;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  playerLibraryLimit=24;
+  filterPlayerLibrary();
+});
 menu.addEventListener('input',onPlayerLibraryFilter);
 menu.addEventListener('change',onPlayerLibraryFilter);
 
