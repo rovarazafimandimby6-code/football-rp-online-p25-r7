@@ -216,3 +216,8 @@ const o={pos:{x:0,z:0}},base={team:'blue',homePos:{x:-8,z:4}}; const r=getSuppor
 test('P27 Lot133: finisher support stays forward',()=>{
 const p={team:'blue',specialty:'finisher',homePos:{x:-8,z:4}},t=getSupportTarget(p,{pos:{x:0,z:0}},[p],1); assert.ok(t.x>p.homePos.x);
 });
+
+
+test('P27 Lot134: playmaker support stays near central channel',()=>{
+const p={team:'blue',specialty:'playmaker',homePos:{x:-8,z:8}},t=getSupportTarget(p,{pos:{x:0,z:0}},[p],1); assert.ok(Math.abs(t.z)<8);
+});
