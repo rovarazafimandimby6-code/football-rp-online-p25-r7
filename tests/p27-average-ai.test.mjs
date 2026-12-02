@@ -276,3 +276,8 @@ const r=createTeamRoster('blue','2-1-1'); assert.equal(r.length,5); assert.equal
 test('P27 Lot145: roster assigns unique player ids',()=>{
 const r=createTeamRoster('blue'); assert.equal(new Set(r.map(p=>p.id)).size,5);
 });
+
+
+test('P27 Lot146: roster assigns exactly one goalkeeper',()=>{
+const r=createTeamRoster('blue'); assert.equal(r.filter(p=>p.role==='GK').length,1);
+});
