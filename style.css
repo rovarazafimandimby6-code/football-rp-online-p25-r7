@@ -5598,3 +5598,33 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   #menu-content .online-lobby *,
   #menu-content .match-centre * { scroll-behavior:auto !important; }
 }
+
+
+/* P27 LOT 15 — accents du hub et repères de navigation contextuels. */
+#menu-content .hub-tile-friendly {
+  background:radial-gradient(ellipse at 82% 22%,rgba(246,166,157,.24),transparent 44%),linear-gradient(145deg,#91434b 0%,#602f3a 49%,#2b202b 100%) !important;
+}
+#menu-content .hub-tile-market {
+  background:radial-gradient(ellipse at 82% 22%,rgba(232,195,128,.2),transparent 44%),linear-gradient(145deg,#80613c 0%,#59432f 52%,#2c2630 100%) !important;
+}
+#menu-content .hub-tile-friendly .hub-tile-ribbon { color:#ffe1dc !important; }
+#menu-content .hub-tile-market .hub-tile-ribbon { color:#f6e2b8 !important; }
+#menu-content .match-centre.mode-card,
+#menu-content .online-lobby { width:100% !important; box-sizing:border-box !important; }
+#menu-content .match-centre .text-cta,
+#menu-content .online-lobby .text-cta {
+  align-self:center !important; min-height:34px !important; padding:7px 14px !important;
+}
+#menu-content .match-centre .match-launch-cta,
+#menu-content .online-lobby .primary-cta { touch-action:manipulation !important; }
+@media (orientation:landscape) and (max-height:520px) {
+  #menu-content .match-centre .match-preview-grid { align-items:stretch !important; }
+  #menu-content .match-centre .match-preview-card { justify-content:center !important; }
+  #menu-content .online-lobby .fixture-list { flex:1 1 auto !important; }
+}
+@media (max-width:560px) {
+  #menu-content .match-centre .match-preview-identity .club-crest-svg {
+    flex-basis:30px !important; width:30px !important; height:36px !important;
+  }
+  #menu-content .match-centre .match-preview-identity b { font-size:9px !important; }
+}
