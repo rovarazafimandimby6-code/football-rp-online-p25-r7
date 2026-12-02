@@ -139,3 +139,14 @@ test('same contact speed produces a lower reaction impact for the more stable pl
   assert.ok(stable.lastDuelImpact < unstable.lastDuelImpact,
     'body stability should damp the contact reaction rather than only the displacement');
 });
+
+
+test('shielding pressure penalty decreases monotonically with physical stability', async () => {
+  const { dribbleControlProfile } = await import('../src/gameplay-tuning.js');
+  const profile = (strength, balance) => dribbleControlProfile({ attributes: { control: 70, strength, balance } }, 4, 0.9, 1);
+  const low = profile(25, 30);
+  const mid = profile(60, 60);
+  const high = profile(92, 90);
+  assert.ok(low.touchRateScale < mid.touchRateScale && mid.touchRateScale < high.touchRateScale);
+  assert.ok(Math.abs(high.shieldOffset) <= 0.09, 'shield displacement remains capped');
+});
