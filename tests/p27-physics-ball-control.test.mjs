@@ -226,3 +226,9 @@ test('P27 Lot67: passing power remains capped', async () => {
 const { passingPowerFactor } = await import('../src/gameplay-tuning.js');
 assert.ok(passingPowerFactor({attributes:{passing:99}}) <= 1.1);
 });
+
+
+test('P27 Lot68: first touch retention stays inside safe limits', async () => {
+const { firstTouchRetention } = await import('../src/gameplay-tuning.js');
+assert.ok(firstTouchRetention({attributes:{control:99}},0,1) >= 0.025 && firstTouchRetention({attributes:{control:1}},50,-1) <= 0.82);
+});
