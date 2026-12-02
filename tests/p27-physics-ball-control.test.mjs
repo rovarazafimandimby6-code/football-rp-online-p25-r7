@@ -290,3 +290,10 @@ const { dribbleLead } = await import('../src/gameplay-tuning.js');
 const p={attributes:{control:70},role:'MID'};
 assert.ok(dribbleLead(p,8,false)>dribbleLead(p,1,false));
 });
+
+
+test('P27 Lot78: sprint extends the dribble lead', async () => {
+const { dribbleLead } = await import('../src/gameplay-tuning.js');
+const p={attributes:{control:70},role:'MID'};
+assert.ok(dribbleLead(p,5,true)>dribbleLead(p,5,false));
+});
