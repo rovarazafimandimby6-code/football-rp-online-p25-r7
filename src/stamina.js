@@ -9,7 +9,7 @@ export function updateStamina(player, dt, { sprinting = false, effort = 1, endur
   const recoveryFactor = Math.max(0.7, Math.min(1.3, 0.7 + enduranceValue / 166.6667));
   const next = sprinting
     ? current - delta * 0.28 * load * drainFactor
-    : current + delta * (current < 0.55 ? 0.15 : 0.18) * recoveryFactor;
+    : current + delta * (current < 0.55 ? 0.18 : 0.12) * recoveryFactor;
   player.stamina = Math.max(0, Math.min(1, next));
   return player.stamina;
 }
