@@ -366,3 +366,8 @@ const {tackleControlScore}=await import('../src/gameplay-tuning.js'); const d={a
 test('P27 Lot91: defensive role factor is finite for unknown roles',async()=>{
 const {roleActionFactor}=await import('../src/gameplay-tuning.js'); assert.equal(roleActionFactor({role:'UNKNOWN'},'tackle'),1);
 });
+
+
+test('P27 Lot92: duel mass remains bounded',async()=>{
+const {duelContactProfile}=await import('../src/gameplay-tuning.js'); assert.ok(duelContactProfile({attributes:{strength:99,balance:99}},{}).mass<=1.42);
+});
