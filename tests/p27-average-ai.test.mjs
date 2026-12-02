@@ -286,3 +286,8 @@ const r=createTeamRoster('blue'); assert.equal(r.filter(p=>p.role==='GK').length
 test('P27 Lot147: roster assigns valid pitch coordinates',()=>{
 const r=createTeamRoster('blue'); assert.ok(r.every(p=>Number.isFinite(p.homePos.x)&&Number.isFinite(p.homePos.z)));
 });
+
+
+test('P27 Lot148: red roster mirrors blue home positions',()=>{
+const b=createTeamRoster('blue'),r=createTeamRoster('red'); assert.ok(b.every((p,i)=>r[i].homePos.x===-p.homePos.x&&r[i].homePos.z===-p.homePos.z));
+});
