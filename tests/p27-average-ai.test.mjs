@@ -316,3 +316,8 @@ assert.ok(roleTackleProbability('GK',0.4)<roleTackleProbability('DEF',0.4));
 test('P27 Lot153: tackle probability preserves zero baseline',()=>{
 assert.equal(roleTackleProbability('DEF',0),0);
 });
+
+
+test('P27 Lot154: tackle probability preserves full baseline cap',()=>{
+assert.ok(roleTackleProbability('DEF',1)<=1);
+});
