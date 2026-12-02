@@ -361,3 +361,8 @@ assert.equal(averageAiAim({id:'a'},1000,0.6,'shoot'),averageAiAim({id:'a'},1000,
 test('P27 Lot162: different AI action can produce distinct aim',()=>{
 assert.notEqual(averageAiAim({id:'a'},1000,0.6,'pass'),averageAiAim({id:'a'},1000,0.6,'shoot'));
 });
+
+
+test('P27 Lot163: average AI movement has finite output',()=>{
+const p=averageAiMovement({id:'a'},2000,0.5,-0.2); assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.z));
+});
