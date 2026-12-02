@@ -123,6 +123,29 @@ export function tackleControlScore(tackler, victim, distance = 1.2, closingSpeed
   return clamp(technicalScore * roleActionFactor(tackler, 'tackle'), 0.12, 0.9);
 }
 
+/** Physical shoulder duel: strength, balance and ball control influence contact response. */
+export function duelContactProfile(player, opponent, closingSpeed = 0) {
+  const strength = attr(player, 'strength', attr(player, 'tackling', 50));
+  const balance = attr(player, 'balance', attr(player, 'stamina', 50));
+  const control = attr(player, 'control');
+  const opponentStrength = attr(opponent, 'strength', attr(opponent, 'tackling', 50));
+  const opponentBalance = attr(opponent, 'balance', attr(opponent, 'stamina', 50));
+  const opponentControl = attr(opponent, 'control');
+  const impact = clamp(Math.max(0, closingSpeed) / 8, 0, 1);
+  const stability = clamp(0.58 + balance * 0.0032 + strength * 0.0018 + control * 0.0012, 0.72, 1.12);
+  const opponentStability = clamp(0.58 + opponentBalance * 0.0032 + opponentStrength * 0.0018 + opponentControl * 0.0012, 0.72, 1.12);
+  const mass = clamp(0.82 + strength * 0.004 + balance * 0.0015, 0.9, 1.42);
+  const opponentMass = clamp(0.82 + opponentStrength * 0.004 + opponentBalance * 0.0015, 0.9, 1.42);
+  return {
+    stability,
+    opponentStability,
+    mass,
+    opponentMass,
+    impact,
+    carrierRetention: clamp(0.68 + control * 0.002 + balance * 0.0015 - impact * 0.12, 0.58, 0.94)
+  };
+}
+
 /** Portée de prise du gardien : réflexes/prise en main contre vitesse du tir. */
 export function goalkeeperSaveReach(distance, goalkeeper, ballSpeed = 0) {
   // P27 V1 n'a pas encore de notes réflexes/prise dédiées : utiliser les
