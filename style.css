@@ -3300,3 +3300,11 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 #menu-content .ranking-pill:hover{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.09)}
 #menu-content .ranking-pill.active{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 -2px 0 rgba(255,255,255,.55)}
 @media(max-width:600px){#menu-content .ranking-filter-bar{gap:12px;padding:10px}#menu-content .ranking-filter-group{width:100%;align-items:flex-start;flex-direction:column;gap:6px}#menu-content .ranking-pill{min-width:38px;padding:6px 10px}}
+
+
+/* P27 club directory: compact conference quick-filters. */
+#menu-content .club-conference-pills{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+#menu-content .club-conference-pill{min-height:30px;padding:5px 11px;border:1px solid rgba(255,255,255,.13);border-radius:6px;background:rgba(255,255,255,.045);color:inherit;font-size:10px;font-weight:800;letter-spacing:.045em;cursor:pointer}
+#menu-content .club-conference-pill:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3)}
+#menu-content .club-conference-pill.active{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.48);color:#fff;box-shadow:inset 0 -2px 0 rgba(255,255,255,.55)}
+@media(max-width:700px){#menu-content .club-conference-pills{justify-content:flex-start}}
