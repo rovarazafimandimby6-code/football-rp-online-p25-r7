@@ -3782,3 +3782,18 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 #menu-content .server-competition-error { display:grid!important; gap:6px!important; margin-top:10px!important; padding:12px!important; border:1px solid rgba(224,235,246,.1)!important; border-radius:8px!important; background:rgba(255,255,255,.025)!important; }
 #menu-content .server-competition-error h2 { margin:0!important; color:#edf2f6!important; font-size:14px!important; }
 #menu-content .server-competition-error .notice { margin:0!important; }
+
+
+/* P27 — repère visuel du club du joueur dans son championnat */
+#menu-content .ranking-current-club {
+  background: linear-gradient(90deg, rgba(35, 126, 207, .24), rgba(35, 126, 207, .07));
+  outline: 1px solid rgba(103, 177, 245, .48);
+  outline-offset: -1px;
+}
+#menu-content .ranking-current-club td:first-child {
+  color: #8ecbff;
+  font-weight: 900;
+}
+#menu-content .ranking-current-club td:nth-child(2) b {
+  color: #ffffff;
+}
