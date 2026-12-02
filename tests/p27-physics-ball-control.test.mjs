@@ -371,3 +371,8 @@ const {roleActionFactor}=await import('../src/gameplay-tuning.js'); assert.equal
 test('P27 Lot92: duel mass remains bounded',async()=>{
 const {duelContactProfile}=await import('../src/gameplay-tuning.js'); assert.ok(duelContactProfile({attributes:{strength:99,balance:99}},{}).mass<=1.42);
 });
+
+
+test('P27 Lot93: duel carrier retention stays inside its floor and ceiling',async()=>{
+const {duelContactProfile}=await import('../src/gameplay-tuning.js'); const r=duelContactProfile({attributes:{control:99,balance:99}}, {},0).carrierRetention; assert.ok(r>=0.58&&r<=0.94);
+});
