@@ -236,3 +236,8 @@ const p={team:'blue',specialty:'runner',homePos:{x:-8,z:4}},o={pos:{x:0,z:0}},d=
 test('P27 Lot137: defensive mentality holds a deeper line',()=>{
 const p={pos:{x:0,z:0},homePos:{x:-10,z:2}},b={pos:{x:0,z:0}}; const d=getDefensiveShapeTarget(p,b,[],1,'defensive'),a=getDefensiveShapeTarget(p,b,[],1,'attacking'); assert.ok(d.x<a.x);
 });
+
+
+test('P27 Lot138: attacking mentality pushes defensive line forward',()=>{
+const p={pos:{x:0,z:0},homePos:{x:-10,z:2}},b={pos:{x:0,z:0}}; const d=getDefensiveShapeTarget(p,b,[],1,'defensive'),a=getDefensiveShapeTarget(p,b,[],1,'attacking'); assert.ok(a.x>d.x);
+});
