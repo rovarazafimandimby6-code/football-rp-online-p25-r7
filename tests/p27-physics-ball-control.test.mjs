@@ -179,3 +179,12 @@ test('fatigue reduces acceleration response in addition to maximum speed', async
   assert.ok(staminaAccelerationFactor(0.4) < staminaAccelerationFactor(1));
   assert.ok(staminaAccelerationFactor(0) >= 0.78, 'fatigue keeps a playable minimum response');
 });
+
+
+test('fatigue progressively weakens pressured dribble shielding', async () => {
+  const { dribbleControlProfile } = await import('../src/gameplay-tuning.js');
+  const fresh = dribbleControlProfile({ stamina: 1, attributes: { control: 78, strength: 80, balance: 82 } }, 5, 0.85, 1);
+  const tired = dribbleControlProfile({ stamina: 0.18, attributes: { control: 78, strength: 80, balance: 82 } }, 5, 0.85, 1);
+  assert.ok(fresh.touchRateScale > tired.touchRateScale);
+  assert.ok(Math.abs(tired.shieldOffset) < Math.abs(fresh.shieldOffset));
+});
