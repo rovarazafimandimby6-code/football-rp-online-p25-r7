@@ -406,3 +406,8 @@ const {shootingPowerFactor}=await import('../src/gameplay-tuning.js'); assert.ok
 test('P27 Lot99: passing rating improves pass power',async()=>{
 const {passingPowerFactor}=await import('../src/gameplay-tuning.js'); assert.ok(passingPowerFactor({attributes:{passing:90}})>passingPowerFactor({attributes:{passing:20}}));
 });
+
+
+test('P27 Lot100: stamina speed factor preserves full energy',async()=>{
+const {staminaSpeedFactor}=await import('../src/stamina.js'); assert.equal(staminaSpeedFactor(1),1);
+});
