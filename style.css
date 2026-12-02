@@ -3144,3 +3144,42 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 
 /* P27 club roster: compact football-game player cards. */
 .game-roster-toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:12px 0 16px}.game-roster-toolbar label{min-width:170px;max-width:280px;flex:1}.roster-player-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.roster-player-card{min-width:0;padding:11px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018));cursor:pointer;transition:border-color .16s,transform .16s,background .16s}.roster-player-card:hover,.roster-player-card:focus-visible{outline:none;border-color:rgba(236,190,91,.72);background:linear-gradient(145deg,rgba(236,190,91,.13),rgba(255,255,255,.035));transform:translateY(-2px)}.roster-player-top{display:flex;align-items:center;gap:8px}.roster-shirt-number{color:var(--muted,#9da8a4);font-weight:800;font-size:11px}.roster-position{color:var(--muted,#aeb9b5);font-size:10px;font-weight:800;letter-spacing:.08em}.roster-player-top .player-rating{margin-left:auto;min-width:32px;padding:4px 6px;text-align:center;border-radius:5px;background:rgba(236,190,91,.16);color:#f2cb79;font-size:15px}.roster-player-identity{display:flex;align-items:center;gap:9px;min-width:0;margin:10px 0}.roster-player-monogram{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#657a73,#263b35);color:#fff;font-size:12px;font-weight:900}.roster-player-identity h3{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.roster-player-identity p{margin:3px 0 0;color:var(--muted,#9da8a4);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.roster-player-meta{display:flex;flex-wrap:wrap;gap:6px 10px;color:var(--muted,#aeb9b5);font-size:9px;font-weight:700}.roster-player-attributes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.09)}.roster-player-attributes span{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}.roster-player-attributes small{color:var(--muted,#8e9b96);font-size:8px;font-weight:800}.roster-player-attributes b{color:var(--text-primary,#f2f5f3);font-size:11px}@media(max-width:900px){.roster-player-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){.roster-player-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.roster-player-card{padding:8px}}
+
+
+/* P27 player library: search + football-position tabs, no admin filter form. */
+#menu-content .game-player-library-toolbar{
+  display:grid!important;
+  grid-template-columns:minmax(190px,.85fr) minmax(0,2fr)!important;
+  align-items:end!important;
+  gap:10px!important;
+  padding:8px 10px!important;
+  border:1px solid rgba(255,255,255,.1)!important;
+  border-radius:10px!important;
+  background:linear-gradient(110deg,rgba(26,43,59,.94),rgba(8,17,27,.96))!important;
+}
+#menu-content .player-library-search{display:grid!important;gap:5px!important;min-width:0!important}
+#menu-content .player-library-search span{color:#a9bdcc!important;font-size:8px!important;letter-spacing:.08em!important}
+#menu-content .player-library-search input{min-height:38px!important;font-size:11px!important}
+#menu-content .player-role-pills{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;min-width:0}
+#menu-content .player-role-pill{
+  min-height:34px;padding:0 11px;border:1px solid rgba(210,226,239,.16);border-radius:6px;
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.025));
+  color:#dce5ed;font:850 8px/1 inherit;letter-spacing:.045em;cursor:pointer;
+  transition:background .15s,border-color .15s,transform .15s;
+}
+#menu-content .player-role-pill:active{transform:scale(.96)}
+#menu-content .player-role-pill.active{
+  color:#101923;background:linear-gradient(135deg,#f0d47e,#c69a45);
+  border-color:#f0d47e;box-shadow:0 3px 10px rgba(205,164,76,.18)
+}
+#menu-content .player-library-resultline{padding:4px 3px!important}
+#menu-content .player-library-resultline span:first-child{color:#f1d17a!important;font-size:10px!important}
+@media (orientation:landscape) and (max-width:900px){
+  #menu-content .game-player-library-toolbar{grid-template-columns:minmax(145px,.7fr) minmax(0,2fr)!important;gap:7px!important;padding:6px 8px!important}
+  #menu-content .player-role-pills{justify-content:flex-end;gap:4px}
+  #menu-content .player-role-pill{min-height:31px;padding:0 8px;font-size:7px}
+}
+@media (max-width:620px){
+  #menu-content .game-player-library-toolbar{grid-template-columns:1fr!important}
+  #menu-content .player-role-pills{justify-content:flex-start}
+}
