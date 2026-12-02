@@ -100,3 +100,11 @@ test('P27 IA : les notes nulles restent faibles et les notes invalides utilisent
   assert.ok(zero < absent, 'une note zéro ne doit pas être transformée en note moyenne');
   assert.equal(invalid, absent, 'une note non numérique doit utiliser le fallback sûr');
 });
+
+
+import { decisionAttributeFactor, scorePassOption, scorePassOptionWithRequest, getDefensiveShapeTarget, getSupportTarget } from '../src/ai.js';
+
+
+test('P27 Lot112: decision factor stays bounded for low ratings',()=>{
+assert.ok(decisionAttributeFactor({attributes:{passing:1}},'passing')>=0.78);
+});
