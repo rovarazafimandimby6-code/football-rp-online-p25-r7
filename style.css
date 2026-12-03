@@ -6304,3 +6304,79 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   #menu-content .player-role-pill,
   #menu-content .mercato-screen-tabs .game-screen-tab { transition:none!important; }
 }
+
+
+/* P27 LOT 23 — fix du hub paysage : donner une hauteur réelle à la grille d'accueil. */
+#main-menu {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+#main-menu > .menu-topbar {
+  flex: 0 0 auto !important;
+}
+#main-menu > .menu-layout {
+  display: block !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: clamp(9px, 1.4vh, 14px) var(--p27-screen-edge) !important;
+  overflow: hidden !important;
+}
+#main-menu .menu-main {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+#main-menu .menu-heading {
+  flex: 0 0 auto !important;
+}
+#main-menu .menu-heading.home-heading-hidden {
+  display: none !important;
+}
+#main-menu #menu-content {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+#main-menu #menu-content .home-hub-grid {
+  display: grid !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-template-rows: minmax(0, 1.18fr) repeat(2, minmax(0, .91fr)) !important;
+  align-content: stretch !important;
+  gap: clamp(7px, 1vw, 12px) !important;
+}
+#main-menu #menu-content .hub-tile {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+#main-menu #menu-content .hub-tile-primary {
+  min-height: 0 !important;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #main-menu > .menu-layout {
+    padding-block: 6px !important;
+  }
+  #main-menu #menu-content .home-hub-grid {
+    gap: 6px !important;
+    grid-template-rows: minmax(0, 1.12fr) repeat(2, minmax(0, .94fr)) !important;
+  }
+  #main-menu #menu-content .hub-tile {
+    padding: clamp(7px, 1vw, 12px) !important;
+  }
+}
