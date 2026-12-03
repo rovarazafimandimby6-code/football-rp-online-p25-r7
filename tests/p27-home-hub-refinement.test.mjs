@@ -74,3 +74,14 @@ test('P27 hub: tactile visual hierarchy remains available in landscape', () => {
   assert.match(css, /hub-tile-primary \.hub-tile-ribbon/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
+
+
+test('P27 offline mode: friendly match starts locally without matchmaking or network selection', () => {
+  const offline = readFileSync(new URL('../src/offline-runtime.js', import.meta.url), 'utf8');
+  const friendly = readFileSync(new URL('../src/friendly-match-selection.js', import.meta.url), 'utf8');
+  assert.match(offline, /P27_OFFLINE_ONLY = true/);
+  assert.match(friendly, /Select two distinct system clubs for an instant friendly match/);
+  assert.match(main, /async function startAutomaticFriendlyMatch\(\)[\\s\\S]*?selectAutomaticFriendlyMatchup\\(availableClubs, preferredClubId\\)[\\s\\S]*?await startMatch\\(null\\)/);
+  assert.match(main, /if \(OFFLINE_ONLY\) online = null/);
+  assert.match(main, /action === 'choose-match'[\\s\\S]*?startAutomaticFriendlyMatch\(\)/);
+});
