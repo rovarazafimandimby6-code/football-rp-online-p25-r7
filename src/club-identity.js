@@ -96,7 +96,7 @@ const PARTNER_MOTIFS = [
   '<path d="M50 25 69 36 69 61 50 74 31 61 31 36Z"/><path d="M39 51h22" stroke="var(--brand-dark)" stroke-width="5"/>'
 ];
 const initialsForBrand = value => {
-  const parts = String(value || 'PARTNER').trim().split(/\\s+/).filter(Boolean);
+  const parts = String(value || 'PARTNER').trim().split(/\s+/).filter(Boolean);
   return (parts.length > 1 ? parts.slice(0, 2) : [String(value || 'P').slice(0, 2)])
     .map(part => Array.from(part)[0] || '').join('').toUpperCase().slice(0, 3) || 'P';
 };
