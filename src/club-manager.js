@@ -258,13 +258,13 @@ export class ClubManager {
         club.managerId = saved.managerId ? safeId(saved.managerId) : null;
         club.control = club.managerId ? 'player' : (club.humanAdmission === 'system-only' ? 'ai' : (club.control === 'open' ? 'open' : 'ai'));
       }
-      this.fixtures = (Array.isArray(data.fixtures) ? data.fixtures : []).filter(f => f && this.clubs.has(safeId(f.homeClubId)) && this.clubs.has(safeId(f.awayClubId)) && f.homeClubId !== f.awayClubId && ['scheduled','ready','completed'].includes(f.status) && Number.isFinite(Date.parse(f.scheduledAt))).slice(0, 500).map(f => ({ id: safeId(f.id), homeClubId: safeId(f.homeClubId), awayClubId: safeId(f.awayClubId), scheduledAt: new Date(f.scheduledAt).toISOString(), status: f.status, result: f.result && typeof f.result === 'object' ? { ...f.result } : null }));
+      this.fixtures = (Array.isArray(data.fixtures) ? data.fixtures : []).filter(f => f && safeId(f.id) && this.clubs.has(safeId(f.homeClubId)) && this.clubs.has(safeId(f.awayClubId)) && f.homeClubId !== f.awayClubId && ['scheduled','ready','completed'].includes(f.status) && Number.isFinite(Date.parse(f.scheduledAt))).slice(0, 5000).map(f => ({ id: safeId(f.id), homeClubId: safeId(f.homeClubId), awayClubId: safeId(f.awayClubId), scheduledAt: new Date(f.scheduledAt).toISOString(), status: f.status, result: f.result && typeof f.result === 'object' ? { ...f.result } : null, competitionId: safeId(f.competitionId), type: f.type === 'league' ? 'league' : 'friendly', division: normalizeDivision(f.division), conference: normalizeConference(normalizeDivision(f.division), f.conference), round: Number.isSafeInteger(f.round) && f.round > 0 ? f.round : null, leg: Number.isSafeInteger(f.leg) && f.leg > 0 ? f.leg : null }));
       return true;
     } catch (_) { return false; }
   }
 
   saveSeason() {
-    try { this.storage?.setItem(this.storageKey, JSON.stringify({ version: 8, clubs: this.listClubs(), fixtures: this.fixtures })); return true; } catch (_) { return false; }
+    try { this.storage?.setItem(this.storageKey, JSON.stringify({ version: 9, clubs: this.listClubs(), fixtures: this.fixtures })); return true; } catch (_) { return false; }
   }
 
   listClubs() { return [...this.clubs.values()].map(cloneClub); }
@@ -731,11 +731,12 @@ export class ClubManager {
     this.saveSeason(); return true;
   }
 
-  createFixture({ id, homeClubId, awayClubId, scheduledAt } = {}) {
+  createFixture({ id, homeClubId, awayClubId, scheduledAt, competitionId = null, type = 'friendly', division = null, conference = null, round = null, leg = null } = {}) {
     const fixtureId = safeId(id); const home = this.clubs.get(safeId(homeClubId)); const away = this.clubs.get(safeId(awayClubId)); const date = new Date(scheduledAt);
     if (!fixtureId || !home || !away || home === away || !Number.isFinite(date.getTime())) return { ok: false, reason: 'invalid-fixture' };
     if (this.fixtures.some(item => item.id === fixtureId)) return { ok: false, reason: 'duplicate-fixture' };
-    const fixture = { id: fixtureId, homeClubId: home.id, awayClubId: away.id, scheduledAt: date.toISOString(), status: 'scheduled', result: null };
+    const normalizedDivision = division ? normalizeDivision(division) : home.division;
+    const fixture = { id: fixtureId, homeClubId: home.id, awayClubId: away.id, scheduledAt: date.toISOString(), status: 'scheduled', result: null, competitionId: safeId(competitionId), type: type === 'league' ? 'league' : 'friendly', division: normalizedDivision, conference: normalizeConference(normalizedDivision, conference || home.conference), round: Number.isSafeInteger(round) && round > 0 ? round : null, leg: Number.isSafeInteger(leg) && leg > 0 ? leg : null };
     this.fixtures.push(fixture); this.saveSeason(); return { ok: true, fixture: { ...fixture } };
   }
 
