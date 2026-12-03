@@ -145,7 +145,7 @@ function mountAvatarPreview(profile) {
     scene.fog = new THREE.Fog(0x111d2b, 7, 15);
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 30);
     camera.position.set(0.08, 1.92, 4.25); camera.lookAt(0, 0.98, 0);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
     renderer.setSize(width, height); renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -676,26 +676,65 @@ function renderPage(page = 'home') {
     const homeClub = homeClubId ? clubs.getClub(homeClubId) : null;
     const homeClubLabel = homeClub
       ? [homeClub.name, homeClub.division, homeClub.conference ? 'GROUPE ' + homeClub.conference : null].filter(Boolean).join(' · ')
-      : 'Choisis ton club · construis ta saison';
+      : 'Joueur libre · à la recherche d’un club';
+    const displayName = profile.identity.displayName || 'Ton joueur';
     title.textContent = 'Accueil';
-    subtitle.textContent = 'Reprends ta carrière ou lance un match.';
+    subtitle.textContent = 'Ton football. Ta carrière. Ton histoire.';
     content.innerHTML = `
-      <nav class="home-hub-grid" aria-label="Menu principal du jeu">
-        <button class="hub-tile hub-tile-career hub-tile-primary" data-action="online-menu">
-          <span class="hub-tile-ribbon">CARRIÈRE <i>→</i></span><span id="avatar-preview" class="avatar-preview-stage hub-player-preview" role="img" aria-label="Aperçu 3D de votre footballeur en tenue de match"></span>
-          <b>MA CARRIÈRE</b><small>${escapeHTML(homeClubLabel)}</small>
+      <section class="home-hub-grid" aria-label="Hub principal du jeu">
+        <button class="hub-tile hub-tile-career hub-tile-primary" data-action="online-menu" aria-label="Continuer ma carrière">
+          <span class="hub-tile-ribbon">CARRIÈRE <i>→</i></span>
+          <span id="avatar-preview" class="avatar-preview-stage hub-player-preview" role="img" aria-label="Aperçu 3D de ton footballeur en tenue de match"></span>
+          <span class="career-hub-copy">
+            <span class="career-hub-eyebrow">PLAYER LIFE · FOOTBALL RP</span>
+            <b>TON PARCOURS<br>CONTINUE ICI</b>
+            <small>${escapeHTML(displayName)} <i>·</i> ${escapeHTML(homeClubLabel)}</small>
+            <span class="career-hub-cta">REPRENDRE <i>→</i></span>
+          </span>
+          <span class="career-hub-shine" aria-hidden="true"></span>
         </button>
-        <button class="hub-tile hub-tile-friendly hub-tile-primary" data-action="choose-match">
-          <span class="hub-tile-ribbon">MATCH AMICAL <i>→</i></span><span class="hub-tile-visual hub-pitch-visual" aria-hidden="true"><svg viewBox="0 0 120 76"><rect x="4" y="4" width="112" height="68" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M60 4v68M60 23a15 15 0 1 0 0 30a15 15 0 1 0 0-30M4 22h17v32H4M116 22H99v32h17M4 30h7v16H4M116 30h-7v16h7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="60" cy="38" r="2" fill="currentColor"/></svg></span>
-          <b>COUP D’ENVOI</b><small>5 contre 5 · rencontre rapide</small>
-        </button>
-        <button class="hub-tile hub-tile-player" data-page="player"><span class="hub-tile-ribbon">MON JOUEUR <i>→</i></span><span class="hub-tile-visual" aria-hidden="true"><svg viewBox="0 0 72 72"><circle cx="36" cy="22" r="13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 62c2-17 11-25 24-25s22 8 24 25" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><b>IDENTITÉ & PROGRESSION</b><small>Attributs · apparence · statistiques</small></button>
-        <button class="hub-tile hub-tile-competitions" data-page="competitions"><span class="hub-tile-ribbon">COMPÉTITIONS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true"><svg viewBox="0 0 72 72"><path d="M12 15h48v42H12zM12 25h48M24 15v42M48 15v42M6 62h60" fill="none" stroke="currentColor" stroke-width="3"/><path d="M30 36h12v11H30z" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><b>SAISON OFFICIELLE</b><small>Calendrier et compétitions</small></button>
-        <button class="hub-tile hub-tile-market" data-page="mercato"><span class="hub-tile-ribbon">MERCATO <i>→</i></span><span class="hub-tile-visual" aria-hidden="true"><svg viewBox="0 0 72 72"><path d="M8 24h49l-11-11M64 48H15l11 11" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="36" cy="36" r="8" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><b>VOTRE AVENIR</b><small>Contrat · mercato · prêts</small></button>
-        <button class="hub-tile hub-tile-rankings" data-page="rankings"><span class="hub-tile-ribbon">CLASSEMENTS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true"><svg viewBox="0 0 72 72"><path d="M12 60V14h48v46zM20 24h32M20 34h32M20 44h22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M27 60V52h18v8" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><b>TABLEAU DE LA LIGUE</b><small>Positions et progression</small></button>
-        <button class="hub-tile hub-tile-clubs" data-page="clubs"><span class="hub-tile-ribbon">CLUBS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true"><svg viewBox="0 0 72 72"><path d="M36 8l26 15v27L36 65 10 50V23z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M36 8v57M10 23l52 27M62 23L10 50" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><b>UNIVERS DES CLUBS</b><small>Équipes et effectifs</small></button>
-        <button class="hub-tile hub-tile-results" data-page="results"><span class="hub-tile-ribbon">RÉSULTATS <i>→</i></span><span class="hub-tile-visual" aria-hidden="true"><svg viewBox="0 0 72 72"><rect x="8" y="15" width="56" height="42" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M8 27h56M28 15v42M44 15v42M23 36h8M41 36h8" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><b>LE FIL DE LA SAISON</b><small>Scores et bilans de match</small></button>
-      </nav>`;
+
+        <div class="hub-side-stack">
+          <button class="hub-tile hub-tile-friendly hub-side-tile" data-action="choose-match">
+            <span class="hub-tile-ribbon">MATCH AMICAL <i>→</i></span>
+            <span class="hub-side-copy"><b>ENTRE SUR LE TERRAIN</b><small>Un match rapide · 5 contre 5</small></span>
+            <span class="hub-tile-visual hub-pitch-visual" aria-hidden="true">
+              <svg viewBox="0 0 120 76"><rect x="4" y="4" width="112" height="68" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M60 4v68M60 23a15 15 0 1 0 0 30a15 15 0 1 0 0-30M4 22h17v32H4M116 22H99v32h17M4 30h7v16H4M116 30h-7v16h7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="60" cy="38" r="2" fill="currentColor"/></svg>
+            </span>
+          </button>
+
+          <button class="hub-tile hub-tile-competitions hub-side-tile" data-page="competitions">
+            <span class="hub-tile-ribbon">COMPÉTITIONS <i>→</i></span>
+            <span class="hub-side-copy"><b>VISE LES SOMMETS</b><small>Ligues · saisons · trophées</small></span>
+            <span class="hub-tile-visual hub-cup-visual" aria-hidden="true">
+              <svg viewBox="0 0 72 72"><path d="M22 10h28v12c0 12-6 20-14 20s-14-8-14-20V10zM22 16H10v7c0 9 6 14 15 14M50 16h12v7c0 9-6 14-15 14M36 42v12M25 58h22M20 64h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </button>
+        </div>
+
+        <nav class="hub-quick-links" aria-label="Accès rapides">
+          <button class="hub-quick-link" data-page="player">
+            <span class="quick-link-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 29c1-7 5-11 11-11s10 4 11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+            <span><b>MON JOUEUR</b><small>Profil & progression</small></span><i>→</i>
+          </button>
+          <button class="hub-quick-link" data-page="mercato">
+            <span class="quick-link-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 10h22l-5-5M27 22H5l5 5M16 10v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span><b>MERCATO</b><small>Contrats & transferts</small></span><i>→</i>
+          </button>
+          <button class="hub-quick-link" data-page="rankings">
+            <span class="quick-link-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 27V5h22v22zM10 11h12M10 16h12M10 21h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+            <span><b>CLASSEMENTS</b><small>Tableaux des ligues</small></span><i>→</i>
+          </button>
+          <button class="hub-quick-link" data-page="clubs">
+            <span class="quick-link-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3l12 7v13l-12 6L4 23V10zM16 3v26M4 10l24 13M28 10L4 23" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+            <span><b>CLUBS</b><small>Équipes & effectifs</small></span><i>→</i>
+          </button>
+          <button class="hub-quick-link" data-page="results">
+            <span class="quick-link-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 12h24M12 6v20M20 6v20" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+            <span><b>RÉSULTATS</b><small>Scores & historique</small></span><i>→</i>
+          </button>
+        </nav>
+      </section>`;
     const hubLevel = document.querySelector('[data-hub-level]');
     const hubCoins = document.querySelector('[data-hub-coins]');
     if (hubLevel) hubLevel.textContent = `NIVEAU ${level}`;
@@ -703,7 +742,6 @@ function renderPage(page = 'home') {
     const hubStarCount = Math.min(5, Math.max(1, Math.ceil(level / 20)));
     if (hubStars) { hubStars.textContent = '★'.repeat(hubStarCount) + '☆'.repeat(5 - hubStarCount); hubStars.setAttribute('aria-label', `Progression ${hubStarCount} étoiles sur 5`); }
     if (hubCoins) hubCoins.textContent = Number(profile.progression.coins || 0).toLocaleString('fr-FR');
-    // Show the actual animated 3D career footballer on the hub, not a pixel avatar or emoji.
     mountAvatarPreview(profile);
   } else if (page === 'player') {
     const p = profileStore.profile;
