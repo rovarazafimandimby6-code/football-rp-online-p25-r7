@@ -141,8 +141,8 @@ function mountAvatarPreview(profile) {
     const width = Math.max(180, host.clientWidth || 280);
     const height = Math.max(220, host.clientHeight || 300);
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x111d2b);
-    scene.fog = new THREE.Fog(0x111d2b, 7, 15);
+    scene.background = null;
+    scene.fog = null;
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 30);
     camera.position.set(0.08, 1.92, 4.25); camera.lookAt(0, 0.98, 0);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
