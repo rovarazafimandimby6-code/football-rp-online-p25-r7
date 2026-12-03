@@ -7,13 +7,11 @@ import { LocalPlayerProfile } from './local-player-profile.js';
 import { CareerManager } from './career-manager.js';
 import { syncCareerPlayerRoster } from './career-roster-sync.js';
 import { PlayerSeasonStats } from './player-season-stats.js';
-import { resolveOnlinePlayerPerformance } from './online-career-sync.js';
 import { renderClubCrest, renderCompetitionMark } from './club-identity.js';
 import { renderClubFinanceIdentityCards } from './club-finance-identity.js';
 import { Player } from './player.js';
 import { createMatchSquad } from './match-squad.js';
 import { selectAutomaticFriendlyMatchup } from './friendly-match-selection.js';
-import { listJoinableHumanMatchRooms } from './automatic-matchmaking.js';
 import { OnlineMatchClient } from './online-client.js';
 import { OnlineAccountClient } from './online-account-client.js';
 import { PlayerSyncOutbox } from './player-sync-outbox.js';
@@ -24,6 +22,7 @@ import { restoreAccountSnapshot } from './account-recovery.js';
 import { createLegacyProfileBackup, buildLegacyProfileMigrationPayload } from './legacy-profile-migration.js';
 import * as THREE from 'three';
 
+const OFFLINE_ONLY = true;
 const shell = document.getElementById('game-shell');
 const menu = document.getElementById('main-menu');
 const container = document.getElementById('webgl-container');
@@ -168,7 +167,7 @@ let activeMenuPage = 'home';
 let serverMercatoRequestSequence = 0;
 const accountClient = new OnlineAccountClient({ baseUrl: location.origin });
 let pendingAccountRecoveryPreview = null;
-accountClient.restoreSession();
+// Online account sessions are paused during the offline-only P27 phase.
 const profileSyncOutbox = new PlayerSyncOutbox();
 const offlineMatchOutbox = new OfflineMatchOutbox();
 const profileSyncCoordinator = new ProfileSyncCoordinator({
@@ -204,31 +203,7 @@ function syncPendingOfflineMatchEvidence() {
   offlineMatchEvidenceSyncPromise = pending;
   return pending;
 }
-void accountClient.resumeCookieSession().then(async () => {
-  if (!localPlayerIdentity && localPlayerProfileStore && /^FRP-[0-9]{6}$/.test(accountClient.account?.playerId || '')) {
-    try {
-      localPlayerIdentity = await accountClient.createLocalReplica(localPlayerProfileStore);
-      document.querySelectorAll('[data-player-id]').forEach(node => { node.textContent = localPlayerIdentity.id; });
-    } catch (_) {
-      // Do not overwrite or fabricate a local identity if safe adoption is unavailable.
-    }
-  }
-  void profileSyncCoordinator.flush();
-  void syncPendingOfflineMatchEvidence();
-  if (activeMenuPage === 'mercato') renderPage('mercato');
-  const button = document.querySelector('[data-action="account-recovery-preview"]');
-  if (button) button.disabled = false;
-}).catch(() => {});
-window.addEventListener('online', () => {
-  void profileSyncCoordinator.flush().catch(() => {});
-  void accountClient.resumeCookieSession().then(() => syncPendingOfflineMatchEvidence()).catch(() => {});
-});
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
-    void profileSyncCoordinator.flush().catch(() => {});
-    if (navigator.onLine) void accountClient.resumeCookieSession().then(() => syncPendingOfflineMatchEvidence()).catch(() => {});
-  }
-});
+// Online account restoration and background synchronization are paused.
 const onlineClient = new OnlineMatchClient({ baseUrl: location.origin, accountTokenProvider: () => accountClient.token });
 let avatarPreview = null;
 function disposeAvatarPreview() {
@@ -1296,41 +1271,10 @@ async function createOnlineRoom() {
 
 async function startAutomaticFriendlyMatch() {
   const availableClubs = clubs.listClubs();
-  const preferredClubId = career.clubId && !career.getContractStatus()?.expired
-    ? career.clubId
-    : null;
+  const preferredClubId = career.clubId && !career.getContractStatus()?.expired ? career.clubId : null;
   selectedMatchup = selectAutomaticFriendlyMatchup(availableClubs, preferredClubId);
-  let online = null;
-
-  // A friendly is online only when another real human is already available.
-  // No human found (or no network) means an immediate local match against system players.
-  if (navigator.onLine) {
-    try {
-      const controller = new AbortController();
-      const discoveryTimeout = window.setTimeout(() => controller.abort(), 1_500);
-      let rooms = [];
-      try { rooms = await onlineClient.listRooms({ signal: controller.signal }); }
-      finally { window.clearTimeout(discoveryTimeout); }
-      for (const room of listJoinableHumanMatchRooms(rooms)) {
-        try {
-          const joinResult = await onlineClient.joinRoom(room.id, {
-            displayName: profileStore.profile.identity.displayName,
-            role: profileStore.profile.identity.role
-          });
-          online = { client: onlineClient, joinResult };
-          break;
-        } catch (error) {
-          // A room can fill or close between discovery and join; try the next human room.
-          if (error?.message === 'HUMAN_ALREADY_IN_ACTIVE_MATCH') break;
-        }
-      }
-    } catch (error) {
-      console.info('[Football RP Online] Aucun matchmaking distant disponible, lancement local :', error?.message || error);
-    }
-  }
-
-  pendingOnlineMatch = online;
-  await startMatch(online);
+  pendingOnlineMatch = null;
+  await startMatch(null);
 }
 
 async function joinOnlineRoom(roomId) {
@@ -1951,13 +1895,8 @@ menu.addEventListener('click', event => {
   } else if (action === 'account-train' || action === 'account-practice') {
     submitAccountTraining(action, event.target.closest('[data-attribute]')?.dataset.attribute || '');
   } else if (action === 'online-menu') {
-    document.querySelector('.menu-heading')?.classList.remove('home-heading-hidden');
-    document.getElementById('menu-page-title').textContent = 'Carrière';
-    document.getElementById('menu-page-subtitle').textContent = 'Crée un salon ou rejoins une rencontre multijoueur.';
-    document.getElementById('menu-content').innerHTML = `<section class="mode-card online-lobby"><span class="eyebrow">CARRIÈRE MULTIJOUEUR</span><h2>Lobby des matchs</h2><div class="online-lobby-actions"><button class="primary-cta" data-action="create-online">CRÉER UN MATCH</button><button class="small-action" data-action="refresh-online">ACTUALISER</button></div><div class="online-join-row"><label>CODE DU SALON<input id="online-room-id" maxlength="12" placeholder="12 caractères" autocapitalize="characters"></label><button class="primary-cta" data-action="join-online">REJOINDRE <span>→</span></button></div><div id="online-room-list" class="fixture-list"><p class="notice">Recherche des salons actifs…</p></div><p class="notice" id="online-status" aria-live="polite">Identité de joueur : ${escapeHTML(profileStore.profile.identity.displayName)}.</p><button class="text-cta" data-page="home">RETOUR AU HUB</button></section>`;
-    refreshOnlineRooms();
-  }
-  else if (action === 'create-online') {
+    renderPage('mercato');
+    else if (action === 'create-online') {
     createOnlineRoom();
   } else if (action === 'refresh-online') {
     refreshOnlineRooms();
@@ -2116,7 +2055,6 @@ menu.addEventListener('submit', event => {
 });
 
 renderPage(hasSavedPlayerProfile ? 'home' : 'onboarding');
-void reserveLocalPlayerIdentity();
 window.addEventListener('pagehide', () => game?.dispose?.(), { once: true });
 
 const filterPlayerLibrary = () => {
