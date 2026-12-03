@@ -62,6 +62,28 @@ function attachHair(model, hairGltf, appearance) {
   }
 }
 
+function hasCompleteFootballKit(model) {
+  let hasUpper = false;
+  let hasLower = false;
+  model.traverse((node) => {
+    if (!node.isMesh) return;
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    const labels = [node.name, ...materials.map((material) => material?.name || '')]
+      .join(' ')
+      .toLowerCase()
+      .replace(/[_-]+/g, ' ');
+    // Un uniforme complet peut être un seul mesh ; sinon, exiger haut et bas.
+    if (/football kit|full kit|uniform|complete kit/.test(labels)) {
+      hasUpper = true;
+      hasLower = true;
+      return;
+    }
+    if (/jersey|shirt|football top|upper kit|t shirt/.test(labels)) hasUpper = true;
+    if (/shorts?|trousers|pants|lower kit/.test(labels)) hasLower = true;
+  });
+  return hasUpper && hasLower;
+}
+
 export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appearance, onReady }) {
   try {
     const [base, animationSource] = await Promise.all([loadBase(), loadAnimations()]);
@@ -69,6 +91,14 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     const model = cloneSkeleton(base.scene);
     model.name = 'P27_Provisional_Male_Humanoid';
     setKitMaterials(model, team, isGK, appearance);
+
+    // Ne jamais afficher un corps de base sans équipement. Certains modèles
+    // humanoïdes (ex. SuperHero_Male) sont anatomiques et ne contiennent aucun
+    // maillot/short : on conserve alors le joueur procédural déjà habillé.
+    if (!hasCompleteFootballKit(model)) {
+      disposePlayerVisualResources(model);
+      return null;
+    }
 
     const bounds = new THREE.Box3().setFromObject(model);
     const size = bounds.getSize(new THREE.Vector3());
