@@ -21,7 +21,7 @@ function validStoredValue(name, value) {
   if (name === 'profile') return Boolean(value.identity && typeof value.identity === 'object' && value.progression && typeof value.progression === 'object');
   if (name === 'career') return Number.isFinite(Number(value.wallet)) && Array.isArray(value.history);
   if (name === 'season') return Boolean(value.totals && typeof value.totals === 'object' && Array.isArray(value.matches));
-  if (name === 'localIdentity') return value.version === 1 && Boolean(value.profile && /^FRP-\\d{6}$/.test(value.profile.id || '') && typeof value.profile.displayName === 'string');
+  if (name === 'localIdentity') return value.version === 1 && Boolean(value.profile && /^FRP-\d{6}$/.test(value.profile.id || '') && typeof value.profile.displayName === 'string');
   if (name === 'clubSeason') return Number.isSafeInteger(value.version) && value.version >= 1 && Array.isArray(value.clubs) && Array.isArray(value.fixtures);
   if (name === 'finance') return value.version === 1 && Array.isArray(value.accounts);
   if (name === 'preferences') return typeof value === 'object' && !Array.isArray(value);
