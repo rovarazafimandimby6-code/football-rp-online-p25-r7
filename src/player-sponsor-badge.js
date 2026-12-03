@@ -17,7 +17,10 @@ export function createPlayerSponsorBadge(sponsor, accent = '#ffffff') {
   if (!ctx) return null;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = 'rgba(8, 17, 28, .92)';
-  ctx.beginPath(); ctx.roundRect(5, 5, 182, 86, 16); ctx.fill();
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(5, 5, 182, 86, 16);
+  else ctx.rect(5, 5, 182, 86);
+  ctx.fill();
   ctx.strokeStyle = /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#ffffff';
   ctx.lineWidth = 5; ctx.stroke();
   ctx.fillStyle = '#ffffff';
