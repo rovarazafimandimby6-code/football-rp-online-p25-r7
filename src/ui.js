@@ -357,8 +357,8 @@ export class UIManager {
       label.classList.toggle('ai-controlled', aiControlled);
       if (label.dataset.aiControlled !== String(aiControlled)) {
         label.dataset.aiControlled = String(aiControlled);
-        label.textContent = `${player.number ? `#${player.number} ` : ''}${player.name}${aiControlled ? ' · IA' : ''}`;
-        label.title = aiControlled ? 'Contrôlé par l’IA · niveau moyen' : '';
+        label.textContent = `${player.number ? `#${player.number} ` : ''}${player.name}${aiControlled ? ' · joueur du système' : ''}`;
+        label.title = aiControlled ? 'Contrôlé par le système' : '';
       }
       label.style.setProperty('--label-scale', player.isControlled ? '1' : String(Math.max(0.84, 1 - item.distanceBall * 0.025)));
     }
@@ -388,9 +388,9 @@ export class UIManager {
     const performers = (result.awards?.topPerformers || []).map((p,index) => '<div class="match-rating-row"><b>'+(index+1)+'</b><span>'+safe(p.name)+'</span><small>'+p.goals+' B · '+p.assists+' PD</small><strong>'+Number(p.rating).toFixed(1)+'</strong></div>').join('');
     const rows = (result.players || []).filter(p => p.rating !== null).sort((a,b)=>(b.rating||0)-(a.rating||0)).map(p => '<div class="match-rating-row"><span>'+safe(p.name)+'<small> · '+(p.team==='blue'?'BLEU':'ROUGE')+' · '+(p.role||'')+'</small></span><small>'+Math.round(p.minutesPlayedMs/60000)+' min · '+p.stats.completedPasses+'/'+p.stats.passes+' passes</small><strong>'+Number(p.rating).toFixed(1)+'</strong></div>').join('');
     const stats = team => result.teamStats?.[team] || {};
-    const summary = teamName('blue')+' '+result.score.blue+' – '+result.score.red+' '+teamName('red')+'\n\n'+(award?'HOMME DU MATCH : '+award.name+' · '+award.rating.toFixed(1)+'/10':'Aucune performance individuelle classée')+'\n\nBILAN COLLECTIF\n'+teamName('blue')+' : '+(stats('blue').shots||0)+' tirs · '+(stats('blue').completedPasses||0)+'/'+(stats('blue').passes||0)+' passes réussies · '+(stats('blue').tackles||0)+' tacles\n'+teamName('red')+' : '+(stats('red').shots||0)+' tirs · '+(stats('red').completedPasses||0)+'/'+(stats('red').passes||0)+' passes réussies · '+(stats('red').tackles||0)+' tacles';
+    const summary = teamName('blue')+' '+result.score.blue+' – '+result.score.red+' '+teamName('red')+'\n\n'+(award?'JOUEUR DU MATCH : '+award.name+' · '+award.rating.toFixed(1)+'/10':'Aucune performance individuelle classée')+'\n\nBILAN COLLECTIF\n'+teamName('blue')+' : '+(stats('blue').shots||0)+' tirs · '+(stats('blue').completedPasses||0)+'/'+(stats('blue').passes||0)+' passes réussies · '+(stats('blue').tackles||0)+' tacles\n'+teamName('red')+' : '+(stats('red').shots||0)+' tirs · '+(stats('red').completedPasses||0)+'/'+(stats('red').passes||0)+' passes réussies · '+(stats('red').tackles||0)+' tacles';
     this.showOverlay('Rapport de match',summary,'QUITTER LE MATCH');
-    this.pauseActionsEl.innerHTML='<section class="match-report-ratings"><h3>TOP PERFORMANCES</h3>'+(performers||'<p>Aucune performance disponible.</p>')+'<h3>NOTES DES JOUEURS</h3>'+(rows||'<p>Aucun joueur avec du temps de jeu.</p>')+'</section>';
+    this.pauseActionsEl.innerHTML='<section class="match-report-ratings"><h3>MEILLEURES PERFORMANCES</h3>'+(performers||'<p>Aucune performance disponible.</p>')+'<h3>NOTES DES JOUEURS</h3>'+(rows||'<p>Aucun joueur avec du temps de jeu.</p>')+'</section>';
     this.overlay.classList.remove('hidden');
     return true;
   }
@@ -452,7 +452,7 @@ export class UIManager {
       const score = this.pauseMatch ? `${this.pauseMatch.blueScore} – ${this.pauseMatch.redScore}` : '0 – 0';
       const homeName = document.getElementById('blue-name')?.textContent || 'Antananarivo FC';
       const awayName = document.getElementById('red-name')?.textContent || 'Toamasina United';
-      this.pauseActionsEl.innerHTML = `<div class="pause-score"><div>${renderClubCrest({id:'antananarivo-fc',name:homeName,size:44,compact:true})}<b>${homeName}</b></div><strong>${score}</strong><div>${renderClubCrest({id:'toamasina-united',name:awayName,size:44,compact:true})}<b>${awayName}</b></div></div><div class="pause-menu-grid">${button('substitutions','⚽  GESTION DE L’ÉQUIPE')}${button('stats','▥  STATISTIQUES DU MATCH')}${button('settings','⚙  PARAMÈTRES DU MATCH')}${button('quit','↩  QUITTER LE MATCH','danger')}${this.pauseMatch?.phase === 'halftime' ? button('halftime-continue',this.halftimeReady ? 'ATTENTE DE L’AUTRE ÉQUIPE…' : '▶  REPRENDRE','primary') : button('resume','▶  REPRENDRE','primary')}</div>`;
+      this.pauseActionsEl.innerHTML = `<div class="pause-score"><div>${renderClubCrest({id:'antananarivo-fc',name:homeName,size:44,compact:true})}<b>${homeName}</b></div><strong>${score}</strong><div>${renderClubCrest({id:'toamasina-united',name:awayName,size:44,compact:true})}<b>${awayName}</b></div></div><div class="pause-menu-grid">${button('substitutions','⚽  COMPOSITIONS & REMPLACEMENTS')}${button('stats','▥  STATS DU MATCH')}${button('settings','⚙  RÉGLAGES DU MATCH')}${button('quit','↩  QUITTER LE MATCH','danger')}${this.pauseMatch?.phase === 'halftime' ? button('halftime-continue',this.halftimeReady ? 'ATTENTE DE L’AUTRE ÉQUIPE…' : '▶  REPRENDRE','primary') : button('resume','▶  REPRENDRE','primary')}</div>`;
       this.overlayText.textContent = this.pauseMatch?.phase === 'halftime' ? `00:${String(Math.ceil(this.pauseMatch.phaseTimer || 15)).padStart(2, '0')}${this.halftimeReady ? ' · Attente de l’autre équipe…' : ''}` : 'Score, performances et réglages de la rencontre.';
       return;
     }
