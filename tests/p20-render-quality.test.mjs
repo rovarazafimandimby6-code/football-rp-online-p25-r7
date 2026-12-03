@@ -40,5 +40,5 @@ test('P20 : les fanions de corner ont une animation légère et le mode auto est
   assert.match(fieldSource, /this\.cornerFlags/);
   assert.match(fieldSource, /Math\.sin\(this\.elapsed \* 2\.2/);
   assert.match(sceneSource, /resolveRenderProfile\(level/);
-  assert.match(mainSource, /value="auto"/);
+  assert.match(mainSource, /\['auto','AUTO'\]/);
 });
