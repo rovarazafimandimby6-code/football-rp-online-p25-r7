@@ -7064,3 +7064,41 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   .value-increase-pop, .value-increase-float { animation: none !important; }
   .value-increase-float { opacity: 1; }
 }
+
+
+/* Short, non-blocking match reward celebration. */
+.match-reward-celebration {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  min-width: min(250px, 72vw);
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 17px 24px 16px;
+  border: 1px solid rgba(255, 221, 137, 0.72);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(23, 34, 43, 0.97), rgba(9, 18, 25, 0.96));
+  box-shadow: 0 14px 42px rgba(0, 0, 0, 0.48), inset 0 1px rgba(255, 255, 255, 0.12);
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: reward-celebration-in 260ms cubic-bezier(.2,.85,.25,1.2) both, reward-celebration-out 380ms ease-in 2.35s both;
+}
+.reward-kicker { color: #b9c7d1; font-size: 9px; font-weight: 900; letter-spacing: 1.8px; }
+.reward-title { color: #ffe3a0; font-size: 21px; font-weight: 950; letter-spacing: 1.2px; }
+.reward-coins { color: #ffdc78; font-size: 16px; font-weight: 950; }
+.reward-xp { color: #9ed7ff; font-size: 12px; font-weight: 850; }
+@keyframes reward-celebration-in {
+  from { opacity: 0; transform: translate(-50%, -42%) scale(.78); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes reward-celebration-out {
+  to { opacity: 0; transform: translate(-50%, -60%) scale(.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .match-reward-celebration { animation: none; }
+}
