@@ -76,3 +76,20 @@ test('P27 sauvegarde locale : ne crée pas de fichier vide et refuse une source 
   const storage = memoryStorage({ [LOCAL_PLAYER_BACKUP_KEYS.profile]: '{broken' });
   await assert.rejects(make(storage).export(), /LOCAL_BACKUP_SOURCE_CORRUPT:profile/);
 });
+
+test('P27 sauvegarde locale : inclut aussi identité FRP, clubs, finances et paramètres', async () => {
+  const extended = {
+    ...seed(),
+    [LOCAL_PLAYER_BACKUP_KEYS.localIdentity]: JSON.stringify({ version: 1, profile: { id: 'FRP-123456', displayName: 'Joueur local' } }),
+    [LOCAL_PLAYER_BACKUP_KEYS.clubSeason]: JSON.stringify({ version: 8, clubs: [{ id: 'club-a' }], fixtures: [] }),
+    [LOCAL_PLAYER_BACKUP_KEYS.finance]: JSON.stringify({ version: 1, accounts: [{ clubId: 'club-a' }] }),
+    [LOCAL_PLAYER_BACKUP_KEYS.preferences]: JSON.stringify({ cameraMode: 'broadcast', quality: 'low' })
+  };
+  const source = make(memoryStorage(extended));
+  const backup = await source.export();
+  const target = memoryStorage();
+  await make(target).restore(backup);
+  for (const key of Object.values(LOCAL_PLAYER_BACKUP_KEYS)) {
+    assert.equal(target.getItem(key), extended[key]);
+  }
+});
