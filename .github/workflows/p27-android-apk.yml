@@ -38,8 +38,8 @@ jobs:
           node-version: 22
       - name: Prepare web bundle
         run: |
+          npm install --no-save --package-lock=false three@0.170.0 @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           node scripts/prepare-android-web.mjs
-          npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
       - name: Generate Android project
         run: |
           npx cap add android
