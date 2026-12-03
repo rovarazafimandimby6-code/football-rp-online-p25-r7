@@ -14,6 +14,7 @@ import { renderClubFinanceIdentityCards } from './club-finance-identity.js';
 import { Player } from './player.js';
 import { createMatchSquad } from './match-squad.js';
 import { selectAutomaticFriendlyMatchup } from './friendly-match-selection.js';
+import { buildLocalLeagueSchedule } from './local-league-schedule.js';
 import { OnlineMatchClient } from './online-client.js';
 import { OnlineAccountClient } from './online-account-client.js';
 import { PlayerSyncOutbox } from './player-sync-outbox.js';
@@ -166,6 +167,7 @@ const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTra
 syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
 let game = null;
 let pendingOnlineMatch = null;
+let pendingCompetitionFixture = null;
 let activeMenuPage = 'home';
 let serverMercatoRequestSequence = 0;
 const accountClient = new OnlineAccountClient({ baseUrl: location.origin });
@@ -893,10 +895,21 @@ function renderPage(page = 'home') {
     const divisions = clubs.listDivisions();
     const division = divisions[0] || { id:'D1', name:'Premier League' };
     const standings = clubs.standings(division.id);
-    const fixtures = clubs.fixtures.slice().sort((a,b)=>new Date(a.scheduledAt)-new Date(b.scheduledAt));
+    const playerClubId = career.clubId || null;
+    const activePlayerContract = Boolean(career.contract && career.contract.clubId === playerClubId && !career.getContractStatus()?.expired);
+    const fixtures = clubs.fixtures.slice().sort((a,b) => {
+      const aPlayer = playerClubId && (a.homeClubId === playerClubId || a.awayClubId === playerClubId) ? 0 : 1;
+      const bPlayer = playerClubId && (b.homeClubId === playerClubId || b.awayClubId === playerClubId) ? 0 : 1;
+      return aPlayer - bPlayer || new Date(a.scheduledAt) - new Date(b.scheduledAt);
+    });
     const divisionOptions = divisions.map(item=>`<option value="${escapeHTML(item.id)}">${escapeHTML(item.id)} · ${escapeHTML(item.name)}</option>`).join('');
     const standingsRows = standings.map((club,index)=>`<tr><td>${index+1}</td><td><b>${escapeHTML(club.name)}</b></td><td>${club.played}</td><td>${club.wins}</td><td>${club.draws}</td><td>${club.losses}</td><td>${club.goalsFor}</td><td>${club.goalsAgainst}</td><td><b>${club.points}</b></td></tr>`).join('');
-    const fixtureCards = fixtures.slice(0,12).map(f=>{const home=clubs.getClub(f.homeClubId),away=clubs.getClub(f.awayClubId);return `<article class="fixture-row"><span><b>${escapeHTML(home?.name||'Club')}</b><small>${new Date(f.scheduledAt).toLocaleDateString('fr-FR')}</small></span><strong>${f.status==='completed'?`${f.result.home} – ${f.result.away}`:'VS'}</strong><span><b>${escapeHTML(away?.name||'Club')}</b><small>${escapeHTML(f.division||'Championnat')}</small></span></article>`;}).join('');
+    const fixtureCards = fixtures.slice(0,12).map(f=>{
+      const home=clubs.getClub(f.homeClubId),away=clubs.getClub(f.awayClubId);
+      const isPlayerFixture = activePlayerContract && f.status === 'scheduled' && (f.homeClubId === playerClubId || f.awayClubId === playerClubId);
+      const score = f.status === 'completed' ? `${f.result.home} – ${f.result.away}` : 'VS';
+      return `<article class="fixture-row"><span><b>${escapeHTML(home?.name||'Club')}</b><small>${new Date(f.scheduledAt).toLocaleDateString('fr-FR')} · ${escapeHTML(f.division||'Championnat')}</small></span><strong>${score}</strong><span><b>${escapeHTML(away?.name||'Club')}</b><small>${f.status==='completed'?'TERMINÉ':escapeHTML(f.conference ? 'GROUPE '+f.conference : 'CHAMPIONNAT')}</small></span>${isPlayerFixture ? `<button class="small-action" data-action="play-fixture" data-fixture="${escapeHTML(f.id)}">JOUER</button>` : ''}</article>`;
+    }).join('');
     title.textContent = 'Compétitions'; subtitle.textContent = 'Classements et calendrier des championnats.';
     content.innerHTML = `<div class="game-competition-screen">
       <nav class="game-screen-tabs competition-tabs" aria-label="Rubriques compétition"><button class="game-screen-tab active" data-competition-tab="standings" aria-selected="true">CLASSEMENT</button><button class="game-screen-tab" data-competition-tab="calendar" aria-selected="false">CALENDRIER</button></nav>
@@ -906,7 +919,7 @@ function renderPage(page = 'home') {
         <p class="notice">Les points évoluent uniquement après un résultat enregistré.</p>
       </section>
       <section class="game-screen-panel competition-view" data-competition-panel="calendar" hidden>
-        <div class="competition-quick-header"><div><span class="eyebrow">RENCONTRES PROGRAMMÉES</span><h2>Calendrier</h2></div><span class="local-tag">${fixtures.length} MATCHS</span></div>
+        <div class="competition-quick-header"><div><span class="eyebrow">RENCONTRES PROGRAMMÉES</span><h2>Calendrier</h2></div><span class="local-tag">${fixtures.length} MATCHS</span></div>${fixtures.length ? "" : '<button class="primary-cta" data-action="create-schedule">GÉNÉRER LE CALENDRIER</button>'}
         <div class="fixture-list compact-fixtures">${fixtureCards||'<div class="empty-fixtures"><b>Calendrier vide</b><p>Les prochaines rencontres apparaîtront ici.</p></div>'}</div>
       </section>
     </div>`;
@@ -1131,6 +1144,7 @@ async function joinOnlineRoom(roomId) {
 function showMainMenu() {
   if (game) { game.dispose(); game = null; }
   if (pendingOnlineMatch) { onlineClient.leave().catch(() => {}); pendingOnlineMatch = null; }
+  pendingCompetitionFixture = null;
   if (container) container.innerHTML = '';
   shell.classList.add('hidden');
   menu.classList.remove('hidden');
@@ -1231,6 +1245,19 @@ async function startMatch(online = null) {
         profileStore.grantMatchRewards(reward);
               showMatchRewardCelebration(reward);
         seasonStats.recordMatch({ matchId, result: outcome, stats: { ...result.playerStats, cleanSheet }, minutesPlayedMs: result.playerStats?.minutesPlayedMs, role: profileStore.profile.identity.role });
+        if (pendingCompetitionFixture) {
+          const fixture = clubs.fixtures.find(item => item.id === pendingCompetitionFixture.id);
+          if (fixture) {
+            const attendance = clubs.resolveAttendance(fixture.id, 5, 5);
+            if (attendance.ok) {
+              const homeGoals = pendingCompetitionFixture.userWasHome ? result.blueScore : result.redScore;
+              const awayGoals = pendingCompetitionFixture.userWasHome ? result.redScore : result.blueScore;
+              const recorded = clubs.recordResult(fixture.id, Number(homeGoals) || 0, Number(awayGoals) || 0);
+              if (!recorded.ok) console.warn('[Football RP Offline] Résultat de championnat non enregistré :', recorded.reason);
+            }
+          }
+          pendingCompetitionFixture = null;
+        }
         // Keep solo/offline match evidence on-device for a later authenticated review.
         // It remains unverified and must never be treated as an official online result.
         if (localPlayerIdentity?.id && matchId) {
@@ -1799,17 +1826,20 @@ menu.addEventListener('click', event => {
     const result=clubs.takeOver(event.target.closest('[data-club]')?.dataset.club,'local-player');
     renderPage('clubs');
     if(!result.ok) document.querySelector('.menu-main .menu-heading p').textContent='Ce club ne peut pas être repris dans cette session.';
+  } else if (action === 'play-fixture') {
+    const fixtureId = event.target.closest('[data-fixture]')?.dataset.fixture;
+    const fixture = clubs.fixtures.find(item => item.id === fixtureId && item.status === 'scheduled');
+    const playerClubId = career.clubId;
+    if (!fixture || !playerClubId || !career.contract || career.contract.clubId !== playerClubId || career.getContractStatus()?.expired) return;
+    const userWasHome = fixture.homeClubId === playerClubId;
+    const opponentId = userWasHome ? fixture.awayClubId : fixture.homeClubId;
+    selectedMatchup = { home: playerClubId, away: opponentId };
+    pendingCompetitionFixture = { id: fixture.id, userWasHome };
+    void startMatch(null);
   } else if (action === 'create-schedule') {
-    if (!clubs.fixtures.length) {
-      let round=0;
-      for(const division of clubs.listDivisions()) {
-        const list=division.clubs;
-        for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++) {
-          const date=new Date(Date.now()+(round+1)*86400000);
-          clubs.createFixture({id:`local-season-${division.id}-${i}-${j}`,homeClubId:list[i].id,awayClubId:list[j].id,scheduledAt:date.toISOString()}); round++;
-        }
-      }
-    }
+    const schedule = buildLocalLeagueSchedule(clubs.listClubs(), { startAt: Date.now() + 5 * 60 * 1000, matchIntervalHours: 4 });
+    clubs.fixtures = schedule.fixtures.map(fixture => ({ ...fixture, status: 'scheduled', result: null }));
+    clubs.saveSeason();
     renderPage('competitions');
   }
   else if (action === 'practice-player') {
