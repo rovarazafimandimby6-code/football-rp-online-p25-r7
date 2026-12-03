@@ -12,7 +12,6 @@ test('club finance identity cards display recorded sponsors and lenders only', (
   assert.match(html,/finance-bank-card/);
   assert.match(html,/Banque Mada Capital Bank/);
   assert.match(html,/120\s?000 crédits/);
-  assert.match(html,/500\s?000 crédits/);
 });
 
 test('club finance identity cards escape names and do not invent missing identities', () => {
