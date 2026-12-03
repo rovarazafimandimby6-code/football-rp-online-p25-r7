@@ -71,3 +71,50 @@ export function renderCompetitionMark({ id = 'p27-league', title = 'Compétition
   const divisionCode = cup ? 'COC' : division;
   return `<span class="competition-mark${cup ? ' competition-mark-cup' : ''}" role="img" aria-label="${label}" style="--comp-primary:${primary};--comp-dark:${dark};--comp-accent:${accent};--comp-size:${size}px"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="comp-metal-${safeId}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4d2"/><stop offset=".5" stop-color="var(--comp-accent)"/><stop offset="1" stop-color="#8a642b"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="#101923" stroke="url(#comp-metal-${safeId})" stroke-width="3"/><circle cx="50" cy="50" r="39" fill="var(--comp-dark)" stroke="rgba(255,255,255,.3)" stroke-width="1.5"/><path d="M50 12 54 20 63 17 64 27 74 30 69 39 78 46 69 53 73 63 63 66 61 76 51 72 43 79 38 70 28 72 29 61 20 56 27 47 20 39 30 34 29 24 40 25 45 16Z" fill="rgba(255,255,255,.06)"/>${mark}<path d="M25 82H75" stroke="var(--comp-accent)" stroke-width="2"/><text x="50" y="91" text-anchor="middle" font-size="10" font-weight="900" letter-spacing="1.3" fill="#fff">${divisionCode}</text></svg></span>`;
 }
+
+
+const PARTNER_PALETTES = Object.freeze([
+  ['#d7a94d','#503719','#fff0bd'],
+  ['#64a8c8','#173d58','#dff5ff'],
+  ['#a77bc8','#3e2454','#f2dcff'],
+  ['#6fa985','#214a36','#d9f3e2'],
+  ['#d47d69','#5d2925','#ffe1d7'],
+  ['#8e9fc5','#303c62','#e5ebff']
+]);
+const BANK_PALETTES = Object.freeze([
+  ['#c8a65a','#4a371b','#fff0c0'],
+  ['#7898b8','#243b55','#e1efff'],
+  ['#7aa68b','#244b37','#e3f4e8'],
+  ['#9b8bb8','#403454','#eee5ff']
+]);
+const PARTNER_MOTIFS = [
+  '<path d="M50 26 58 42 76 45 63 58 66 77 50 68 34 77 37 58 24 45 42 42Z"/>',
+  '<path d="M29 37h42v30H29z"/><path d="M37 29h26v8H37zM37 67v8m26-8v8" fill="none" stroke="var(--brand-dark)" stroke-width="4"/>',
+  '<path d="M50 24 73 37v26L50 76 27 63V37Z"/><path d="m38 51 8 8 17-19" fill="none" stroke="var(--brand-dark)" stroke-width="5" stroke-linecap="round"/>',
+  '<path d="M50 24c-16 0-25 13-25 27 0 16 11 26 25 26s25-10 25-26C75 37 66 24 50 24Z"/><path d="M38 51h24M50 39v24" fill="none" stroke="var(--brand-dark)" stroke-width="4"/>',
+  '<path d="M26 43h48v29H26z"/><path d="m26 43 24-17 24 17" fill="none" stroke="var(--brand-dark)" stroke-width="5"/>',
+  '<path d="M50 25 69 36 69 61 50 74 31 61 31 36Z"/><path d="M39 51h22" stroke="var(--brand-dark)" stroke-width="5"/>'
+];
+const initialsForBrand = value => {
+  const parts = String(value || 'PARTNER').trim().split(/\\s+/).filter(Boolean);
+  return (parts.length > 1 ? parts.slice(0, 2) : [String(value || 'P').slice(0, 2)])
+    .map(part => Array.from(part)[0] || '').join('').toUpperCase().slice(0, 3) || 'P';
+};
+function renderBrandMark({id='brand',name='Partenaire',kind='sponsor',size=48,industry='general'}={}) {
+  const bank = kind === 'bank';
+  const palette = (bank ? BANK_PALETTES : PARTNER_PALETTES)[hashId(id + ':' + industry) % (bank ? BANK_PALETTES.length : PARTNER_PALETTES.length)];
+  const [primary,dark,accent] = palette;
+  const safeId = safeSvgId(kind + '-' + id);
+  const initials = initialsForBrand(name);
+  const motif = PARTNER_MOTIFS[hashId(id + ':' + kind) % PARTNER_MOTIFS.length];
+  const shape = bank
+    ? '<path d="M50 16 82 31v5H18v-5Z" fill="url(#brand-metal-'+safeId+')"/><path d="M23 40h54v6H23zM27 48h8v27h-8zM46 48h8v27h-8zM65 48h8v27h-8zM18 77h64v7H18z" fill="var(--brand-accent)"/>'
+    : '<circle cx="50" cy="45" r="29" fill="rgba(255,255,255,.09)" stroke="var(--brand-accent)" stroke-width="2"/><g fill="var(--brand-accent)">'+motif+'</g>';
+  return '<span class="brand-mark '+(bank?'brand-mark-bank':'brand-mark-sponsor')+'" role="img" aria-label="'+(bank?'Banque ':'Sponsor ')+clean(name)+'" style="--brand-primary:'+primary+';--brand-dark:'+dark+';--brand-accent:'+accent+';--brand-size:'+size+'px"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="brand-metal-'+safeId+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3ce"/><stop offset=".55" stop-color="var(--brand-accent)"/><stop offset="1" stop-color="#8a642b"/></linearGradient></defs><circle cx="50" cy="50" r="47" fill="#101923" stroke="url(#brand-metal-'+safeId+')" stroke-width="3"/><circle cx="50" cy="50" r="40" fill="var(--brand-dark)" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>'+shape+'<path d="M20 87H80" stroke="var(--brand-accent)" stroke-width="2"/><text x="50" y="94" text-anchor="middle" font-size="'+(initials.length>2?9:11)+'" font-weight="900" letter-spacing="1" fill="#fff" font-family="Arial,sans-serif">'+initials+'</text></svg></span>';
+}
+export function renderSponsorMark(options={}) {
+  return renderBrandMark({...options,kind:'sponsor'});
+}
+export function renderBankMark(options={}) {
+  return renderBrandMark({...options,kind:'bank'});
+}
