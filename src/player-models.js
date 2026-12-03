@@ -86,7 +86,10 @@ function hasCompleteFootballKit(model) {
 
 export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appearance, onReady }) {
   try {
-    const [base, animationSource] = await Promise.all([loadBase(), loadAnimations()]);
+    // Charger d'abord le modèle de base : si son contenu ne comporte pas
+    // une tenue de football complète, on conserve immédiatement le joueur
+    // procédural habillé sans télécharger inutilement les animations.
+    const base = await loadBase();
     if (root?.userData?.disposed) return null;
     const model = cloneSkeleton(base.scene);
     model.name = 'P27_Provisional_Male_Humanoid';
@@ -96,6 +99,12 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     // humanoïdes (ex. SuperHero_Male) sont anatomiques et ne contiennent aucun
     // maillot/short : on conserve alors le joueur procédural déjà habillé.
     if (!hasCompleteFootballKit(model)) {
+      disposePlayerVisualResources(model);
+      return null;
+    }
+
+    const animationSource = await loadAnimations();
+    if (root?.userData?.disposed) {
       disposePlayerVisualResources(model);
       return null;
     }
