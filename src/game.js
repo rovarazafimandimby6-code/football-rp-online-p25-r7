@@ -865,7 +865,10 @@ export class Game {
       return;
     }
 
-    this.controls.setRole(p.role);
+    const ballSituation = this.ball.owner === p ? 'own'
+      : this.ball.owner ? (this.ball.owner.team === p.team ? 'teammate' : 'opponent')
+        : 'loose';
+    this.controls.setRole(p.role, ballSituation);
     const mv = this.controls.getMoveVector();
     const sprinting = this.controls.isSprinting() && p.stamina > 0.08 && mv.mag > 0.15;
     p.dribbleSprintHeld = this.ball.owner === p && sprinting;
