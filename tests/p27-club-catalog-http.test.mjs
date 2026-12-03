@@ -56,6 +56,17 @@ test('P27 API HTTP : catalogue consultable, filtrable et protégé contre les fi
     assert.equal(detail.club.conference,'A');
     assert.equal(Object.hasOwn(detail.club,'roster'),false);
 
+    const partnersResponse=await fetch(base+'/api/clubs/antsiranana-north-fc/partners');
+    assert.equal(partnersResponse.status,200);
+    const partners=await partnersResponse.json();
+    assert.equal(partners.clubId,'antsiranana-north-fc');
+    assert.ok(Array.isArray(partners.sponsors));
+    assert.ok(Array.isArray(partners.banks));
+    assert.equal(Object.hasOwn(partners,'balance'),false);
+    assert.equal(Object.hasOwn(partners,'account'),false);
+    const missingPartners=await fetch(base+'/api/clubs/not-a-real-club/partners');
+    assert.equal(missingPartners.status,404);
+
     const invalidResponse=await fetch(base+'/api/clubs?division=D6');
     assert.equal(invalidResponse.status,400);
     assert.equal((await invalidResponse.json()).error,'INVALID_DIVISION');
