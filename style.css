@@ -6971,3 +6971,65 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 #action-buttons[data-situation="opponent"] #action-context { border-color: rgba(235,112,94,.55); color: #ffb5a8; }
 #action-buttons[data-situation="teammate"] #action-context { border-color: rgba(112,174,238,.58); color: #b9d9ff; }
 #action-buttons[data-situation="loose"] #action-context { border-color: rgba(225,237,248,.28); color: #e8f0f7; }
+
+
+/* P27 — accents chromatiques du hub : différencier les rubriques sans saturer l'écran. */
+#main-menu #menu-content .hub-tile-career {
+  border-color: rgba(116, 190, 232, .38) !important;
+  box-shadow: 0 13px 32px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.10), inset 3px 0 0 rgba(104,183,226,.55) !important;
+}
+#main-menu #menu-content .hub-tile-career > .hub-tile-ribbon {
+  border-left-color: #79c7ef !important;
+  color: #c3eaff !important;
+}
+#main-menu #menu-content .hub-tile-friendly {
+  border-color: rgba(255, 139, 132, .42) !important;
+  box-shadow: 0 10px 24px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.09), inset 3px 0 0 rgba(255,130,122,.48) !important;
+}
+#main-menu #menu-content .hub-tile-friendly .hub-tile-visual {
+  color: #ffd0ca !important;
+}
+#main-menu #menu-content .hub-tile-competitions {
+  border-color: rgba(239, 201, 119, .42) !important;
+  box-shadow: 0 10px 24px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.09), inset 3px 0 0 rgba(235,190,94,.48) !important;
+}
+#main-menu #menu-content .hub-tile-competitions .hub-tile-visual {
+  color: #ffe4a6 !important;
+}
+#main-menu #menu-content .hub-quick-link {
+  border-top: 2px solid var(--hub-accent, rgba(220,234,246,.18)) !important;
+  background:
+    linear-gradient(145deg, var(--hub-tint, rgba(24,42,59,.94)), rgba(8,18,29,.96)) !important;
+}
+#main-menu #menu-content .hub-quick-link:nth-child(1) {
+  --hub-accent: #59c9b1;
+  --hub-tint: rgba(28,91,83,.42);
+}
+#main-menu #menu-content .hub-quick-link:nth-child(2) {
+  --hub-accent: #b69af4;
+  --hub-tint: rgba(77,55,112,.42);
+}
+#main-menu #menu-content .hub-quick-link:nth-child(3) {
+  --hub-accent: #79baf1;
+  --hub-tint: rgba(39,79,119,.44);
+}
+#main-menu #menu-content .hub-quick-link:nth-child(4) {
+  --hub-accent: #80ce9b;
+  --hub-tint: rgba(37,92,60,.42);
+}
+#main-menu #menu-content .hub-quick-link:nth-child(5) {
+  --hub-accent: #e9ad70;
+  --hub-tint: rgba(111,67,36,.42);
+}
+#main-menu #menu-content .hub-quick-link .quick-link-icon {
+  border-color: color-mix(in srgb, var(--hub-accent) 38%, transparent) !important;
+  background: color-mix(in srgb, var(--hub-accent) 13%, transparent) !important;
+  color: var(--hub-accent) !important;
+}
+#main-menu #menu-content .hub-quick-link > i {
+  color: var(--hub-accent, #d6b96f) !important;
+}
+#main-menu #menu-content .hub-quick-link:active {
+  border-color: var(--hub-accent, rgba(232,198,111,.65)) !important;
+  filter: brightness(1.12) !important;
+}
