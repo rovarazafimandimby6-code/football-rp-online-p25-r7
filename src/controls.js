@@ -97,7 +97,7 @@ export class ControlsManager {
       : {
           shoot: isGoalkeeper ? 'PLONGEON' : 'TACLE',
           pass: nextSituation === 'teammate' ? 'APPEL' : 'PRESSION',
-          defend: ''
+          defend: 'INDISP.'
         };
     for (const key of Object.keys(this.actionLabels)) {
       const element = this.actionLabels[key];
@@ -109,6 +109,11 @@ export class ControlsManager {
     buttons?.setAttribute('data-situation', nextSituation);
     const roleNames = { GK: 'gardien', DEF: 'défenseur', MID: 'milieu', FWD: 'attaquant' };
     buttons?.setAttribute('aria-label', `Commandes ${roleNames[nextRole]}`);
+    const context = document.getElementById('action-context');
+    if (context) {
+      const contextLabels = { own: 'EN POSSESSION', opponent: 'À LA RÉCUPÉRATION', teammate: 'SOUTIEN AU PARTENAIRE', loose: 'BALLON LIBRE' };
+      context.textContent = contextLabels[nextSituation];
+    }
 
     const shootButton = document.getElementById('shoot');
     const passButton = document.getElementById('pass');
@@ -259,8 +264,9 @@ export class ControlsManager {
       e.preventDefault(); b.classList.remove('active');
       if (this.replayMode || this.benchMode) { this.passPressAt = 0; return; }
       const heldFor = this.passPressAt ? performance.now() - this.passPressAt : 0;
-      if (heldFor >= 480 || this.ballSituation === 'teammate') this.pendingCallForPass = true;
-      else { this.pendingPass = { lofted: false }; this.pendingPress = true; }
+      if (this.ballSituation === 'own') { this.pendingPass = { lofted: false }; this.pendingPress = false; }
+      else if (heldFor >= 480 || this.ballSituation === 'teammate') this.pendingCallForPass = true;
+      else { this.pendingPress = true; }
       this.passPressAt = 0;
     }, this.listenerOptions);
     b.addEventListener('pointercancel', () => { b.classList.remove('active'); this.passPressAt = 0; }, this.listenerOptions);
