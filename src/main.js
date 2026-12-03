@@ -1950,7 +1950,25 @@ menu.addEventListener('submit', event => {
   if (status) status.textContent = 'Personnalisation enregistrée localement.';
 });
 
-renderPage(hasSavedPlayerProfile ? 'home' : 'onboarding');
+try {
+  renderPage(hasSavedPlayerProfile ? 'home' : 'onboarding');
+  window.dispatchEvent(new Event('p27:ready'));
+} catch (error) {
+  console.error('[P27] Initialisation de l’accueil impossible', error);
+  const host = document.getElementById('menu-content');
+  const heading = document.getElementById('menu-page-title');
+  const subtitle = document.getElementById('menu-page-subtitle');
+  if (heading) heading.textContent = 'Accueil';
+  if (subtitle) subtitle.textContent = 'Le chargement a rencontré un problème.';
+  if (host && !host.querySelector('.home-hub-grid')) {
+    host.innerHTML = `<section class="competition-panel boot-error-card" role="alert">
+      <span class="eyebrow">PLAYER LIFE · FOOTBALL RP</span>
+      <h2>Le jeu n’a pas terminé son chargement.</h2>
+      <p>Vos données locales sont conservées. Relancez le jeu pour réessayer.</p>
+      <button class="primary-cta" type="button" onclick="window.location.reload()">RELANCER LE JEU ↻</button>
+    </section>`;
+  }
+}
 window.addEventListener('pagehide', () => game?.dispose?.(), { once: true });
 
 const filterPlayerLibrary = () => {
