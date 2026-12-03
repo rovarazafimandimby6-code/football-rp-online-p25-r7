@@ -316,7 +316,7 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
       lastState = state;
     };
     onReady?.({ model, mixer, actions });
-    return { model, mixer, update, dispose() { mixer.stopAllAction(); model.visible = false; model.removeFromParent(); disposePlayerVisualResources(model); } };
+    return { model, mixer, update, dispose() { mixer.stopAllAction(); model.visible = false; model.removeFromParent(); model.traverse(node => { if (node.userData?.p27SponsorBadge) disposePlayerSponsorBadge(node); }); disposePlayerVisualResources(model); } };
   } catch (error) {
     console.warn('P25 humanoid model unavailable; procedural fallback retained.', error);
     return null;
