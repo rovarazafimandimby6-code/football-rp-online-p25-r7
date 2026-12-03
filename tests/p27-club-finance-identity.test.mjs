@@ -5,7 +5,7 @@ import { renderClubFinanceIdentityCards } from '../src/club-finance-identity.js'
 test('club finance identity cards display recorded sponsors and lenders only', () => {
   const html = renderClubFinanceIdentityCards({
     sponsors:[{id:'sponsor-one',name:'Northstar Energy',contractValue:120000,status:'active'}],
-    loans:[{id:'bank-one',lender:'Mada Capital Bank',principal:500000,status:'active'}]
+    loans:[{id:'bank-one',name:'Mada Capital Bank',status:'active'}]
   });
   assert.match(html,/finance-sponsor-card/);
   assert.match(html,/Sponsor Northstar Energy/);
