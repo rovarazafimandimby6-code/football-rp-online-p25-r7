@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderClubCrest, renderCompetitionMark, clubInitials } from '../src/club-identity.js';
+
+test('club crests render a complete accessible badge with stable unique motif selection', () => {
+  const first = renderClubCrest({ id: 'antananarivo-fc', name: 'Antananarivo Crown FC', colors: ['#1769aa','#092e55','#f3d36a'] });
+  const second = renderClubCrest({ id: 'toamasina-united', name: 'Toamasina Coast FC', colors: ['#168b83','#064c4b','#e6d78b'] });
+  assert.match(first, /aria-label="Écusson Antananarivo Crown FC"/);
+  assert.match(first, /linearGradient/);
+  assert.match(first, /crest-antananarivo-fc/);
+  assert.notEqual(first, second);
+  assert.match(second, /Toamasina Coast FC/);
+});
+
+test('club initials remain compact and deterministic', () => {
+  assert.equal(clubInitials('Antananarivo Crown FC'), 'AC');
+  assert.equal(clubInitials('Mahajanga'), 'M');
+});
+
+test('each league division receives a distinct official competition identity', () => {
+  const marks = ['D1','D2','D3','D4','D5'].map(division => renderCompetitionMark({ id: 'league-'+division, title: 'League '+division, division }));
+  assert.ok(marks.every(mark => mark.includes('competition-mark')));
+  assert.equal(new Set(marks).size, 5);
+});
+
+test('cup identity uses a trophy mark and remains accessible', () => {
+  const mark = renderCompetitionMark({ id: 'cup-of-champion', title: 'Cup of Champion', kind: 'cup' });
+  assert.match(mark, /aria-label="Cup of Champion"/);
+  assert.match(mark, /competition-mark-cup/);
+  assert.match(mark, /COC/);
+});
