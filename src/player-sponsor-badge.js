@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
-const cleanSponsorName = value => String(value ?? '').replace(/[<>\\u0000-\\u001f]/g, ' ').trim().slice(0, 48);
+const cleanSponsorName = value => String(value ?? '').replace(/[<>\u0000-\u001f]/g, ' ').trim().slice(0, 48);
 
 export function sponsorInitials(value) {
-  const words = cleanSponsorName(value).split(/\\s+/).filter(Boolean);
+  const words = cleanSponsorName(value).split(/\s+/).filter(Boolean);
   if (!words.length) return '';
   return (words.length > 1 ? words.slice(0, 2).map(word => Array.from(word)[0]) : Array.from(words[0]).slice(0, 3)).join('').toUpperCase();
 }
