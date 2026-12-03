@@ -1200,7 +1200,9 @@ async function startMatch(online = null) {
     gl2.getExtension('WEBGL_lose_context')?.loseContext();
     const { Game } = await import('./game.js');
     const onlineTeams = online?.joinResult?.state?.teams || null;
-    const homeClub = onlineTeams?.blue?.id ? clubs.getClub(onlineTeams.blue.id) : clubs.getClub(selectedMatchup.home);
+    const activeCareerClub = career.clubId && !career.getContractStatus()?.expired ? clubs.getClub(career.clubId) : null;
+    const homeClub = onlineTeams?.blue?.id ? clubs.getClub(onlineTeams.blue.id) : (activeCareerClub || clubs.getClub(selectedMatchup.home));
+    const careerClubEntry = homeClub?.roster?.find(player => player.id === 'career-player') || null;
     const awayClub = onlineTeams?.red?.id ? clubs.getClub(onlineTeams.red.id) : clubs.getClub(selectedMatchup.away);
     const kitPalette = (club) => club?.colors?.length >= 3
       ? { primary: club.colors[0], secondary: club.colors[1], accent: club.colors[2] }
@@ -1209,7 +1211,7 @@ async function startMatch(online = null) {
       careerPlayerId: 'career-player',
       playerRole: profileStore.profile.identity.role,
       playerName: profileStore.profile.identity.displayName,
-      playerNumber: profileStore.profile.identity.number,
+      playerNumber: careerClubEntry?.number ?? profileStore.profile.identity.number,
       playerAppearance: profileStore.profile.appearance,
       playerAttributes: profileStore.profile.progression.attributes,
       onlineClient: online?.client || null,
