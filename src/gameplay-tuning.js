@@ -53,7 +53,7 @@ export function firstTouchRetention(player, ballSpeed, approach = 0) {
  * approach is body-facing alignment (-1 behind, +1 in front); pressureSide
  * is the nearest defender's lateral position in the receiver's local frame.
  */
-export function firstTouchProfile(player, ballSpeed, approach = 0, pressure = 0, pressureSide = 0, contactFoot = 'right') {
+export function firstTouchProfile(player, ballSpeed, approach = 0, pressure = 0, pressureSide = 0, contactFoot = 'right', receiverSpeed = 0) {
   const control = attr(player, 'control');
   const technique = control / 100;
   const preferred = player?.preferredFoot || player?.profile?.identity?.preferredFoot || 'right';
@@ -67,15 +67,19 @@ export function firstTouchProfile(player, ballSpeed, approach = 0, pressure = 0,
   const bodyStability = clamp(0.7 + balance * 0.18 + strength * 0.12, 0.78, 1.0);
   // Physical stability slightly cushions the pressure component, not the technical/speed penalties.
   const pressureRetention = (0.075 + (1 - technique) * 0.075) * (1.16 - bodyStability * 0.28);
+  // Un joueur lancé doit absorber son propre élan en même temps que celui du ballon.
+  // L'équilibre réduit ce surcoût sans l'annuler ; la borne évite une réception punitive.
+  const momentum = clamp(receiverSpeed, 0, 12) / 12;
+  const momentumPenalty = momentum * (0.018 + (1 - balance) * 0.045);
   const retention = clamp(
-    baseRetention + threat * pressureRetention + (weakFoot ? 0.045 : 0),
+    baseRetention + threat * pressureRetention + (weakFoot ? 0.045 : 0) + momentumPenalty,
     0.025, 0.9
   );
   const redirect = clamp((0.1 + technique * 0.16) * (1 - Math.max(0, orientation) * 0.25)
     * (weakFoot ? 0.72 : 1), 0.06, 0.28);
   // Small lateral outlet moves the first touch away from the nearest opponent.
   const lateralOutlet = side === 0 ? 0 : -Math.sign(side) * threat * (0.035 + technique * 0.075);
-  return { retention, redirect, lateralOutlet, pressure: threat, weakFoot: Boolean(weakFoot) };
+  return { retention, redirect, lateralOutlet, pressure: threat, weakFoot: Boolean(weakFoot), momentumPenalty };
 }
 
 export function dribbleLead(player, speed = 0, sprinting = false) {
