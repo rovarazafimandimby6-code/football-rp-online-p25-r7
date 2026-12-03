@@ -27,6 +27,8 @@ test('P27 home hub: all eight primary destinations are present and actionable', 
     assert.ok(main.includes(key), `destination manquante: ${key}`);
   }
   assert.match(main, /home-hub-grid/);
+  assert.match(main, /action === 'online-menu'[\s\S]*?renderPage\('player'\)/);
+  assert.doesNotMatch(main, /action === 'online-menu'[\s\S]*?renderPage\('mercato'\)/);
   assert.match(main, /data-hub-stars/);
   assert.match(main, /data-hub-coins/);
 });
