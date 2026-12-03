@@ -21,6 +21,8 @@ export class ControlsManager {
     this.pendingCallForPass = false;
     this.callPressAt = 0;
     this.role = null;
+    this.ballSituation = 'loose';
+    this.actionStateKey = '';
     this.benchMode = false;
     this.replayMode = false;
     this.penaltyMode = null;
@@ -75,18 +77,61 @@ export class ControlsManager {
     }
   }
 
-  setRole(role) {
+  setRole(role, ballSituation = 'loose') {
     const nextRole = ['GK','DEF','MID','FWD'].includes(role) ? role : 'MID';
-    if (nextRole === this.role) return;
+    const nextSituation = ['own','opponent','teammate','loose'].includes(ballSituation) ? ballSituation : 'loose';
     this.role = nextRole;
-    const actions = rolePresentation(this.role).actions;
-    for (const key of Object.keys(this.actionLabels)) if (this.actionLabels[key]) this.actionLabels[key].textContent = actions[key];
+    this.ballSituation = nextSituation;
+    const stateKey = nextRole + ':' + nextSituation;
+    if (stateKey === this.actionStateKey) return;
+    this.actionStateKey = stateKey;
+
+    const hasPossession = nextSituation === 'own';
+    const isGoalkeeper = nextRole === 'GK';
+    const labels = hasPossession
+      ? {
+          shoot: isGoalkeeper ? 'DÉGAGEMENT' : nextRole === 'FWD' ? 'FRAPPE' : 'TIR',
+          pass: 'PASSE',
+          defend: 'PASSE LOBÉE'
+        }
+      : {
+          shoot: isGoalkeeper ? 'PLONGEON' : 'TACLE',
+          pass: nextSituation === 'teammate' ? 'APPEL' : 'PRESSION',
+          defend: ''
+        };
+    for (const key of Object.keys(this.actionLabels)) {
+      const element = this.actionLabels[key];
+      if (element) element.textContent = labels[key];
+    }
+
     const buttons = document.getElementById('action-buttons');
-    buttons?.setAttribute('data-role', this.role.toLowerCase());
-    const labels = { GK: 'Commandes gardien', DEF: 'Commandes défenseur', MID: 'Commandes milieu', FWD: 'Commandes attaquant' };
-    buttons?.setAttribute('aria-label', labels[this.role]);
+    buttons?.setAttribute('data-role', nextRole.toLowerCase());
+    buttons?.setAttribute('data-situation', nextSituation);
+    const roleNames = { GK: 'gardien', DEF: 'défenseur', MID: 'milieu', FWD: 'attaquant' };
+    buttons?.setAttribute('aria-label', `Commandes ${roleNames[nextRole]}`);
+
+    const shootButton = document.getElementById('shoot');
+    const passButton = document.getElementById('pass');
+    const lobButton = document.getElementById('defend');
+    if (shootButton) {
+      shootButton.disabled = nextSituation === 'teammate';
+      shootButton.setAttribute('aria-label', hasPossession
+        ? (isGoalkeeper ? 'Dégagement' : 'Tir')
+        : (isGoalkeeper ? 'Plongeon' : 'Tacle'));
+    }
+    if (passButton) {
+      passButton.setAttribute('aria-label', hasPossession
+        ? 'Passe ; maintenir pour demander le ballon'
+        : nextSituation === 'teammate'
+          ? 'Demander le ballon'
+          : 'Pression ; maintenir pour demander le ballon');
+    }
+    if (lobButton) {
+      lobButton.disabled = !hasPossession;
+      lobButton.setAttribute('aria-label', hasPossession ? 'Passe lobée' : 'Passe lobée indisponible sans le ballon');
+    }
     const sprintLabel = document.querySelector('#sprint');
-    if (sprintLabel) sprintLabel.setAttribute('aria-label', this.role === 'GK' ? 'Déplacement rapide du gardien' : 'Maintenir pour sprinter');
+    if (sprintLabel) sprintLabel.setAttribute('aria-label', isGoalkeeper ? 'Déplacement rapide du gardien' : 'Maintenir pour sprinter');
   }
 
   setPenaltyMode(shootout, playerId) {
@@ -214,7 +259,7 @@ export class ControlsManager {
       e.preventDefault(); b.classList.remove('active');
       if (this.replayMode || this.benchMode) { this.passPressAt = 0; return; }
       const heldFor = this.passPressAt ? performance.now() - this.passPressAt : 0;
-      if (heldFor >= 480) this.pendingCallForPass = true;
+      if (heldFor >= 480 || this.ballSituation === 'teammate') this.pendingCallForPass = true;
       else { this.pendingPass = { lofted: false }; this.pendingPress = true; }
       this.passPressAt = 0;
     }, this.listenerOptions);
