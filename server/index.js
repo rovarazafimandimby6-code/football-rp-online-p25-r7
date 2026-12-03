@@ -341,7 +341,7 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         limit,offset
       }));
     }
-    const publicClubPartnersMatch=url.pathname.match(/^\\/api\\/clubs\\/([a-z0-9-]{1,48})\\/partners$/i);
+    const publicClubPartnersMatch=url.pathname.match(/^\/api\/clubs\/([a-z0-9-]{1,48})\/partners$/i);
     if (req.method === 'GET' && publicClubPartnersMatch) {
       const clubId=publicClubPartnersMatch[1];
       if (!competitionStore.clubs.has(clubId)) return json(res,404,{error:'CLUB_NOT_FOUND'});
