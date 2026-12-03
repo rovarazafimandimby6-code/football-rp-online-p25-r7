@@ -1,3 +1,4 @@
+import { P27_OFFLINE_ONLY } from './offline-runtime.js';
 import { ClubManager } from './club-manager.js';
 import { PlayerProfileStore } from './player-profile.js';
 import { listP27Players } from './p27-player-library.js';
@@ -22,7 +23,7 @@ import { restoreAccountSnapshot } from './account-recovery.js';
 import { createLegacyProfileBackup, buildLegacyProfileMigrationPayload } from './legacy-profile-migration.js';
 import * as THREE from 'three';
 
-const OFFLINE_ONLY = true;
+const OFFLINE_ONLY = P27_OFFLINE_ONLY;
 const shell = document.getElementById('game-shell');
 const menu = document.getElementById('main-menu');
 const container = document.getElementById('webgl-container');
