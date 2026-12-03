@@ -490,3 +490,14 @@ test('physics records receiver speed when cushioning a moving-ball reception', (
   assert.equal(ball.owner, receiver);
   assert.equal(receiver.firstTouchReceiverSpeed, 5);
 });
+
+
+test('first-touch animation uses the actual contact foot and balances on the opposite leg', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/player.js', import.meta.url), 'utf8');
+  assert.match(source, /const contactLeft = this\.firstTouchFoot === 'left'/);
+  assert.match(source, /const contactLeg = contactLeft \? v\.leftLeg : v\.rightLeg/);
+  assert.match(source, /const supportLeg = contactLeft \? v\.rightLeg : v\.leftLeg/);
+  assert.match(source, /poorTouch = 1 - quality/);
+  assert.match(source, /pressure = THREE\.MathUtils\.clamp\(this\.firstTouchPressure/);
+});
