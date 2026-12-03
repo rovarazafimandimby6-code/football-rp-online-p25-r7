@@ -139,6 +139,7 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     // The visual may have been removed while optional accessories were loading.
     // Never attach a late GLTF to a disposed match/player instance.
     if (root?.userData?.disposed) {
+      model.traverse(node => { if (node.userData?.p27SponsorBadge) disposePlayerSponsorBadge(node); });
       disposePlayerVisualResources(model);
       return null;
     }
