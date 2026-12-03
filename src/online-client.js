@@ -11,11 +11,12 @@ export class OnlineMatchClient {
     this.sequence = 0;
   }
 
-  async request(path, { method = 'GET', body, auth = false, accountAuth = false } = {}) {
+  async request(path, { method = 'GET', body, auth = false, accountAuth = false, signal } = {}) {
     if (typeof this.fetchImpl !== 'function') throw new Error('FETCH_UNAVAILABLE');
     const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
-      method, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(auth && this.token ? { authorization: `Bearer ${this.token}` } : {}), ...(accountAuth && this.accountTokenProvider() ? { authorization: `Bearer ${this.accountTokenProvider()}` } : {}) },
+      method, credentials: 'same-origin', headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(auth && this.token ? { authorization: `Bearer ${this.token}` } : {}), ...(accountAuth && this.accountTokenProvider() ? { authorization: `Bearer ${this.accountTokenProvider()}` } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
+      ...(signal ? { signal } : {}),
     });
     if (response.status === 204) return null;
     const data = await response.json();
@@ -24,7 +25,7 @@ export class OnlineMatchClient {
   }
 
   async createRoom(options = {}) { return this.request('/api/rooms', { method: 'POST', body: options }); }
-  async listRooms() { const result = await this.request('/api/rooms'); return Array.isArray(result?.rooms) ? result.rooms : []; }
+  async listRooms({ signal } = {}) { const result = await this.request('/api/rooms', { signal }); return Array.isArray(result?.rooms) ? result.rooms : []; }
 
   persistSession() {
     if (!this.storage || !this.roomId || !this.token || !this.playerId) return false;
