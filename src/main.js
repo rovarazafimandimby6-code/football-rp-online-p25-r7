@@ -2004,6 +2004,8 @@ menu.addEventListener('click',event=>{
     button.classList.toggle('active',active);
     button.setAttribute('aria-pressed',String(active));
   });
+  const roleSelect=document.getElementById('library-role');
+  if(roleSelect) roleSelect.value=pill.dataset.libraryRole||'all';
   playerLibraryLimit=24;
   filterPlayerLibrary();
 });
