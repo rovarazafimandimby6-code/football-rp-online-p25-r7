@@ -7139,3 +7139,28 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 @media (prefers-reduced-motion: reduce) {
   .reward-counter-arrival { animation: none; }
 }
+
+
+/* P27 identity system: premium crests and official competition marks */
+.club-crest-svg {
+  display:inline-grid;place-items:center;flex:0 0 auto;
+  width:var(--crest-size,54px);height:calc(var(--crest-size,54px) * 1.12);
+  filter:drop-shadow(0 4px 5px rgba(0,0,0,.38));
+}
+.club-crest-svg svg {display:block;width:100%;height:100%;overflow:visible}
+.club-crest-svg.compact {width:var(--crest-size,44px);height:calc(var(--crest-size,44px) * 1.12)}
+.competition-mark {
+  display:inline-grid;place-items:center;flex:0 0 auto;
+  width:var(--comp-size,56px);height:var(--comp-size,56px);
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.35));
+}
+.competition-mark svg {display:block;width:100%;height:100%;overflow:visible}
+.division-table-title .competition-mark {margin-right:9px;vertical-align:middle}
+.division-table-title {display:flex;align-items:center;gap:9px}
+.division-table-title>span:not(.competition-mark) {flex:1;min-width:0}
+.competition-panel .panel-heading>.competition-mark {margin-left:auto}
+.competition-mark-cup {--comp-primary:#e8c36f!important;--comp-dark:#493519!important;--comp-accent:#ffe7a6!important}
+@media(max-width:520px) {
+  .division-table-title .competition-mark {--comp-size:38px!important}
+  .division-table-title {gap:6px}
+}
