@@ -178,6 +178,7 @@ const profileSyncCoordinator = new ProfileSyncCoordinator({
   getLocalIdentity: () => localPlayerIdentity
 });
 const queueAndSyncCurrentProfile = async () => {
+  if (OFFLINE_ONLY) return { uploaded: 0, skipped: true };
   profileSyncCoordinator.enqueueCurrentProfile();
   return profileSyncCoordinator.flush();
 };
@@ -326,6 +327,7 @@ const crest = (club) => renderClubCrest({ id: club.id, name: club.name, size: 58
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
 async function reserveLocalPlayerIdentity() {
+  if (OFFLINE_ONLY) return localPlayerIdentity;
   if (!localPlayerProfileStore || !localPlayerIdentity || localPlayerIdentity.identityStatus === 'reserved') return;
   try {
     localPlayerIdentity = await localPlayerProfileStore.reserveWithServer();
@@ -407,6 +409,7 @@ async function loadServerCompetitionOverview() {
 }
 
 async function loadServerMercato(statusMessage = '') {
+  if (OFFLINE_ONLY) return;
   const requestId = ++serverMercatoRequestSequence;
   const host = document.getElementById('menu-content');
   if (!host || activeMenuPage !== 'mercato' || !accountClient.hasSession) return;
@@ -1036,6 +1039,7 @@ async function renderResultsPage(offset = 0, selectedMatchId = null) {
 }
 
 async function renderResultDetail(roomId, requestId = resultsRequestSequence) {
+  if (OFFLINE_ONLY) return;
   const host = document.getElementById('result-detail');
   if (!host || !/^[a-f0-9]{12}$/.test(roomId)) return;
   host.innerHTML = '<p class="notice">Chargement de la feuille de match…</p>';
@@ -1065,6 +1069,7 @@ async function renderResultDetail(roomId, requestId = resultsRequestSequence) {
 }
 
 async function refreshOnlineRooms() {
+  if (OFFLINE_ONLY) return;
   const list = document.getElementById('online-room-list');
   const status = document.getElementById('online-status');
   if (!list) return;
@@ -1081,6 +1086,7 @@ async function refreshOnlineRooms() {
 }
 
 async function createOnlineRoom() {
+  if (OFFLINE_ONLY) return;
   const status = document.getElementById('online-status');
   if (status) status.textContent = 'Création du salon…';
   try {
@@ -1106,6 +1112,7 @@ async function startAutomaticFriendlyMatch() {
 }
 
 async function joinOnlineRoom(roomId) {
+  if (OFFLINE_ONLY) return;
   const status = document.getElementById('online-status');
   const id = String(roomId).trim().toLowerCase();
   if (!/^[a-f0-9]{12}$/.test(id)) { if (status) status.textContent = 'Code invalide : 12 caractères hexadécimaux attendus.'; return; }
@@ -1442,6 +1449,7 @@ async function restoreAccountRecoveryFromUi() {
 }
 
 async function submitAccountForm(action) {
+  if (OFFLINE_ONLY) return;
   const status = document.getElementById('account-status');
   const username = String(document.getElementById('account-username')?.value || '').trim().toLowerCase();
   const password = String(document.getElementById('account-password')?.value || '');
@@ -1858,9 +1866,6 @@ menu.addEventListener('submit', event => {
         : localPlayerProfileStore?.create({ displayName }) || null;
       if (!localPlayerIdentity) throw new Error('LOCAL_PLAYER_ID_UNAVAILABLE');
       hasSavedPlayerProfile = true;
-      profileSyncCoordinator.enqueueCurrentProfile();
-      void profileSyncCoordinator.flush().catch(() => {});
-      void reserveLocalPlayerIdentity();
       syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
       renderPage('home');
     } catch (error) {
@@ -1880,10 +1885,7 @@ menu.addEventListener('submit', event => {
   selectPlayerScreenTab(document.getElementById('menu-content'), 'appearance');
   const status=document.getElementById('profile-save-status');
   if(status) status.textContent='Personnalisation enregistrée.';
-  void queueAndSyncCurrentProfile().then(result => {
-    const currentStatus = document.getElementById('profile-save-status');
-    if (currentStatus && result.uploaded > 0) currentStatus.textContent = 'Profil enregistré et synchronisé.';
-  }).catch(() => {});
+  if (status) status.textContent = 'Personnalisation enregistrée localement.';
 });
 
 renderPage(hasSavedPlayerProfile ? 'home' : 'onboarding');
