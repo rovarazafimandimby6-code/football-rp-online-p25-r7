@@ -6945,3 +6945,29 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   pointer-events: none;
   transform: scale(.96);
 }
+
+
+/* P27 — repère discret de possession au-dessus des commandes tactiles. */
+#action-context {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid rgba(225,237,248,.24);
+  border-radius: 5px;
+  background: rgba(7,16,27,.78);
+  color: #e8f0f7;
+  font-size: clamp(7px, .95vw, 9px);
+  font-weight: 850;
+  letter-spacing: .08em;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0,0,0,.8);
+}
+#action-buttons[data-situation="own"] #action-context { border-color: rgba(91,205,151,.55); color: #a7f0c8; }
+#action-buttons[data-situation="opponent"] #action-context { border-color: rgba(235,112,94,.55); color: #ffb5a8; }
+#action-buttons[data-situation="teammate"] #action-context { border-color: rgba(112,174,238,.58); color: #b9d9ff; }
+#action-buttons[data-situation="loose"] #action-context { border-color: rgba(225,237,248,.28); color: #e8f0f7; }
