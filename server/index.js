@@ -341,6 +341,17 @@ const server = http.createServer({ maxHeaderSize: 16 * 1024 }, async (req, res) 
         limit,offset
       }));
     }
+    const publicClubPartnersMatch=url.pathname.match(/^\\/api\\/clubs\\/([a-z0-9-]{1,48})\\/partners$/i);
+    if (req.method === 'GET' && publicClubPartnersMatch) {
+      const clubId=publicClubPartnersMatch[1];
+      if (!competitionStore.clubs.has(clubId)) return json(res,404,{error:'CLUB_NOT_FOUND'});
+      const account=clubFinance.store.getAccount(clubId);
+      return json(res,200,{
+        clubId,
+        sponsors:(account?.sponsors||[]).map(item=>({id:item.id,name:item.name,industry:item.industry||'general',status:item.status})),
+        banks:(account?.loans||[]).map(item=>({id:item.id,name:item.lender,status:item.status}))
+      });
+    }
     const publicClubMatch=url.pathname.match(/^\/api\/clubs\/([a-z0-9-]{1,48})$/i);
     if (req.method === 'GET' && publicClubMatch) {
       const club=resolvePublicClub(publicClubMatch[1],[...competitionStore.clubs.values()]);
