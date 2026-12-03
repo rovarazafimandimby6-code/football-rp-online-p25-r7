@@ -1298,7 +1298,11 @@ async function startAutomaticFriendlyMatch() {
   // No human found (or no network) means an immediate local match against system players.
   if (navigator.onLine) {
     try {
-      const rooms = await onlineClient.listRooms();
+      const controller = new AbortController();
+      const discoveryTimeout = window.setTimeout(() => controller.abort(), 1_500);
+      let rooms = [];
+      try { rooms = await onlineClient.listRooms({ signal: controller.signal }); }
+      finally { window.clearTimeout(discoveryTimeout); }
       for (const room of listJoinableHumanMatchRooms(rooms)) {
         try {
           const joinResult = await onlineClient.joinRoom(room.id, {
@@ -1457,6 +1461,9 @@ async function startMatch(online = null) {
                 stats: result.playerStats || {}
               }
             });
+            // If the account is already linked and the network is available,
+            // submit the evidence now; otherwise online/visibility events retry it later.
+            void syncPendingOfflineMatchEvidence();
           } catch (error) {
             // Preserve the completed local match even if browser storage is full
             // or unavailable; expose the queue failure for diagnostics.
