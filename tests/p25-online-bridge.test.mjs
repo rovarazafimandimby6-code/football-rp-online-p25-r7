@@ -133,16 +133,18 @@ test('disposed bridge rejects future state application and clears interpolation 
 });
 
 
-test('P25 R12 : le moteur online injecte le pont et isole la simulation locale', async () => {
+test('P27 offline-only phase keeps the dormant online bridge isolated from the local game', async () => {
   const { readFile } = await import('node:fs/promises');
   const game = await readFile(new URL('../src/game.js', import.meta.url), 'utf8');
   const main = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(game, /new OnlineMatchBridge/);
   assert.match(game, /if \(this\.onlineBridge\)/);
   assert.match(game, /this\.onlineBridge\.update\(now\)/);
-  assert.match(main, /onlineClient: online\?\.client/);
-  assert.match(main, /data-action="create-online"/);
-  assert.match(main, /data-action="join-online"/);
+  assert.match(main, /P27_OFFLINE_ONLY/);
+  assert.match(main, /if \(OFFLINE_ONLY\) online = null/);
+  assert.match(main, /await startMatch\(null\)/);
+  assert.doesNotMatch(main, /data-action="create-online"/);
+  assert.doesNotMatch(main, /data-action="join-online"/);
 });
 
 test('P25 R13 : le pont suspend les inputs pendant le backoff après une panne réseau', async () => {
