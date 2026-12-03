@@ -27,6 +27,13 @@ export function clubPalette(clubId, fallback = 'antananarivo-fc', customColors =
   return [...(PALETTES[clubId] || PALETTES[fallback])];
 }
 
+const CREST_SHELLS = [
+  { outer:'M8 7H92L86 68Q82 91 50 107Q18 91 14 68Z', inner:'M15 13H85L80 67Q76 86 50 100Q24 86 20 67Z' },
+  { outer:'M9 8H91V59Q89 88 50 105Q11 88 9 59Z', inner:'M16 14H84V58Q82 82 50 97Q18 82 16 58Z' },
+  { outer:'M8 8H92L88 75Q82 96 50 105Q18 96 12 75Z', inner:'M15 14H85L81 72Q76 89 50 98Q24 89 19 72Z' },
+  { outer:'M10 7H90L84 78 50 106 16 78Z', inner:'M17 14H83L78 74 50 98 22 74Z' },
+  { outer:'M7 12 50 5 93 12 86 73Q80 93 50 106Q20 93 14 73Z', inner:'M15 17 50 11 85 17 79 70Q74 87 50 98Q26 87 21 70Z' }
+];
 const CREST_MOTIFS = [
   '<path d="M50 29 56 42 70 44 60 54 62 68 50 61 38 68 40 54 30 44 44 42Z"/>',
   '<path d="M50 29 68 43 62 66 50 76 38 66 32 43Z"/><path d="M40 48h20M50 38v29" fill="none" stroke="var(--crest-dark)" stroke-width="4"/>',
@@ -42,6 +49,7 @@ export function renderClubCrest({ id = 'antananarivo-fc', name = 'Football Club'
   const label = clean(name);
   const safeId = safeSvgId(id);
   const motif = CREST_MOTIFS[hashId(id) % CREST_MOTIFS.length];
+  const shell = CREST_SHELLS[hashId(id + ':shape') % CREST_SHELLS.length];
   const stripe = hashId(id + ':stripe') % 3;
   const stripes = stripe === 0
     ? '<path d="M23 22 43 22 31 77 22 69Z M57 22 77 22 78 69 69 77Z" fill="rgba(255,255,255,.13)"/>'
@@ -49,7 +57,7 @@ export function renderClubCrest({ id = 'antananarivo-fc', name = 'Football Club'
       ? '<path d="M22 44h56v10H22z M25 61h50v5H25z" fill="rgba(255,255,255,.13)"/>'
       : '<path d="m22 22 10 0 36 55H56Z M68 22h10L42 77H32Z" fill="rgba(255,255,255,.11)"/>';
   const fontSize = initials.length > 2 ? 9 : 11;
-  return `<span class="club-crest-svg${compact ? ' compact' : ''}" role="img" aria-label="Écusson ${label}" style="--crest-primary:${primary};--crest-dark:${dark};--crest-accent:${accent};--crest-size:${size}px"><svg viewBox="0 0 100 112" aria-hidden="true" focusable="false"><defs><linearGradient id="crest-${safeId}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--crest-primary)"/><stop offset="1" stop-color="var(--crest-dark)"/></linearGradient><linearGradient id="metal-${safeId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4ce"/><stop offset=".48" stop-color="var(--crest-accent)"/><stop offset="1" stop-color="#8c6425"/></linearGradient></defs><path d="M8 7H92L87 72Q82 94 50 107Q18 94 13 72Z" fill="#101a25" stroke="url(#metal-${safeId})" stroke-width="5"/><path d="M13 12H87L82 70Q78 89 50 101Q22 89 18 70Z" fill="url(#crest-${safeId})"/>${stripes}<path d="M24 19H76L72 66Q69 82 50 91Q31 82 28 66Z" fill="none" stroke="rgba(255,255,255,.72)" stroke-width="1.5"/><path d="M36 19 50 10 64 19" fill="none" stroke="url(#metal-${safeId})" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="31" r="15" fill="rgba(8,16,25,.38)" stroke="url(#metal-${safeId})" stroke-width="2"/><g fill="var(--crest-accent)" stroke="rgba(15,24,34,.35)" stroke-width="1">${motif}</g><path d="M24 78H76L69 91H31Z" fill="url(#metal-${safeId})" stroke="#6d5225" stroke-width="1"/><text x="50" y="87" text-anchor="middle" fill="#17202a" font-size="${fontSize}" font-weight="900" letter-spacing=".7" font-family="Arial,sans-serif">${initials}</text><path d="M18 31 10 25M82 31 90 25" stroke="var(--crest-accent)" stroke-width="3" stroke-linecap="round"/></svg></span>`;
+  return `<span class="club-crest-svg${compact ? ' compact' : ''}" role="img" aria-label="Écusson ${label}" style="--crest-primary:${primary};--crest-dark:${dark};--crest-accent:${accent};--crest-size:${size}px"><svg viewBox="0 0 100 112" aria-hidden="true" focusable="false"><defs><linearGradient id="crest-${safeId}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--crest-primary)"/><stop offset="1" stop-color="var(--crest-dark)"/></linearGradient><linearGradient id="metal-${safeId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4ce"/><stop offset=".48" stop-color="var(--crest-accent)"/><stop offset="1" stop-color="#8c6425"/></linearGradient></defs><path d="${shell.outer}" fill="#101a25" stroke="url(#metal-${safeId})" stroke-width="5"/><path d="${shell.inner}" fill="url(#crest-${safeId})"/>${stripes}<path d="${shell.inner}" transform="translate(0 1) scale(1 .98)" fill="none" stroke="rgba(255,255,255,.72)" stroke-width="1.5"/><path d="M36 19 50 10 64 19" fill="none" stroke="url(#metal-${safeId})" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="31" r="15" fill="rgba(8,16,25,.38)" stroke="url(#metal-${safeId})" stroke-width="2"/><g fill="var(--crest-accent)" stroke="rgba(15,24,34,.35)" stroke-width="1">${motif}</g><path d="M24 78H76L69 91H31Z" fill="url(#metal-${safeId})" stroke="#6d5225" stroke-width="1"/><text x="50" y="87" text-anchor="middle" fill="#17202a" font-size="${fontSize}" font-weight="900" letter-spacing=".7" font-family="Arial,sans-serif">${initials}</text><path d="M18 31 10 25M82 31 90 25" stroke="var(--crest-accent)" stroke-width="3" stroke-linecap="round"/></svg></span>`;
 }
 
 export function renderCompetitionMark({ id = 'p27-league', title = 'Compétition', kind = 'league', division = 'D1', size = 64 } = {}) {
