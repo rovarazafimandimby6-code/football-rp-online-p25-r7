@@ -182,7 +182,7 @@ const queueAndSyncCurrentProfile = async () => {
 };
 let offlineMatchEvidenceSyncPromise = null;
 function syncPendingOfflineMatchEvidence() {
-  if (!accountClient.hasSession || !localPlayerIdentity?.accountId || !localPlayerIdentity?.id) {
+  if (OFFLINE_ONLY || !accountClient.hasSession || !localPlayerIdentity?.accountId || !localPlayerIdentity?.id) {
     return Promise.resolve({ submitted: 0, skipped: true });
   }
   if (offlineMatchEvidenceSyncPromise) return offlineMatchEvidenceSyncPromise;
@@ -903,9 +903,7 @@ function renderPage(page = 'home') {
         <div class="competition-quick-header"><div><span class="eyebrow">RENCONTRES PROGRAMMÉES</span><h2>Calendrier</h2></div><span class="local-tag">${fixtures.length} MATCHS</span></div>
         <div class="fixture-list compact-fixtures">${fixtureCards||'<div class="empty-fixtures"><b>Calendrier vide</b><p>Les prochaines rencontres apparaîtront ici.</p></div>'}</div>
       </section>
-      <div id="server-competition-overview"></div>
     </div>`;
-    loadServerCompetitionOverview();
   } else if (page === 'results') {
     title.textContent = 'Résultats des matchs';
     subtitle.textContent = 'Scores et rencontres terminées.';
@@ -913,7 +911,7 @@ function renderPage(page = 'home') {
   } else if (page === 'rankings') {
     title.textContent = 'Classements';
     const rankingScope = getDefaultRankingScope();
-    subtitle.textContent = rankingScope.clubId ? 'Votre championnat en premier · autres divisions accessibles.' : 'Classements officiels des championnats.';
+    subtitle.textContent = rankingScope.clubId ? 'Votre championnat en premier · autres divisions accessibles.' : 'Classements de la saison locale.';
     content.innerHTML = '<section class="competition-panel"><p class="notice" id="rankings-status">Chargement des classements officiels…</p></section>';
     loadServerRankings(rankingScope.division, rankingScope.conference);
   } else if (page === 'settings') {
@@ -942,21 +940,20 @@ function renderPage(page = 'home') {
     </section>
     <section class="competition-panel settings-account-shortcut"><div class="panel-heading"><div><span class="eyebrow">JOUEUR</span><h2>Profil et sauvegarde</h2></div><span class="local-tag">LOCAL</span></div><p class="notice">Protège ta carrière et retrouve-la sur un autre appareil.</p><button class="small-action" type="button" data-page="account"><span aria-hidden="true">◎</span> PROFIL & SAUVEGARDE <span aria-hidden="true">→</span></button></section>`;
   } else if (page === 'account') {
-    title.textContent = 'Profil et synchronisation';
-    subtitle.textContent = 'Jouez librement, puis associez Google si vous souhaitez protéger votre carrière.';
+    title.textContent = 'Profil local';
+    subtitle.textContent = 'Votre joueur et votre progression restent sur cet appareil.';
     const profile = profileStore.profile;
     const localId = localPlayerIdentity?.id || 'Profil local';
-    content.innerHTML = `<section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">VOTRE IDENTITÉ FOOTBALL RP</span><h2>${escapeHTML(profile.identity.displayName)}</h2></div><span class="local-tag">PROFIL LOCAL ACTIF</span></div>
-      <p class="notice">Identifiant joueur : ${escapeHTML(localId)} · Niveau ${profile.progression.level} · Aucun mot de passe requis.</p>
-      <p class="notice">Vous pouvez jouer, créer votre footballeur et faire progresser votre carrière sans compte Google. L'association est un choix, pas une condition d'accès au jeu.</p>
-    </section>${renderGoogleProtectionCard()}<section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">À SAVOIR</span><h2>Avant d'associer Google</h2></div></div><p class="notice">Une fois la fonction disponible, Google protégera ce profil existant : aucune nouvelle carrière ne sera créée et la synchronisation se fera automatiquement lorsque la connexion Internet sera disponible.</p><p class="notice">Tant que Google n'est pas associé, les données restent sur cet appareil. Un formatage ou une suppression des données de l'application peut les faire perdre.</p></section>
-      <section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">SAUVEGARDE CLOUD</span><h2>Vérifier une récupération</h2></div></div>
-      <p class="notice">Cette vérification compare l'identité du compte, la sauvegarde serveur et les données locales. Elle ne restaure et ne remplace aucune donnée.</p>
-      <button class="small-action" data-action="account-recovery-preview" ${accountClient.hasSession ? '' : 'disabled'}>ANALYSER MA SAUVEGARDE</button>
-      <button class="small-action" data-action="account-recovery-restore" disabled>RESTAURER MA CARRIÈRE</button>
-      <p class="notice" id="account-recovery-status" aria-live="polite">${accountClient.hasSession ? 'Compte connecté : vérification disponible.' : 'Connectez le compte associé à votre joueur pour vérifier sa sauvegarde.'}</p></section>`;
+    const matches = seasonStats.snapshot().totals.matches;
+    content.innerHTML = '<section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">IDENTITÉ FOOTBALL RP</span><h2>' + escapeHTML(profile.identity.displayName) + '</h2></div><span class="local-tag">LOCAL</span></div>'
+      + '<p class="notice">Identifiant : ' + escapeHTML(localId) + ' · Niveau ' + profile.progression.level + ' · ' + matches + ' match(s) joués.</p>'
+      + '<p class="notice">Toutes les fonctions du jeu sont en mode local. Aucun compte, serveur, matchmaking ou service Internet n’est requis.</p></section>'
+      + '<section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">SAUVEGARDE</span><h2>Données sur cet appareil</h2></div><span class="local-tag">AUTOMATIQUE</span></div>'
+      + '<p class="notice">Le joueur, son apparence, ses attributs, ses pièces, sa carrière, ses contrats, les effectifs et les résultats sont enregistrés localement.</p>'
+      + '<p class="notice">Ne désinstalle pas l’application et n’efface pas ses données avant l’ajout de l’export/import de sauvegarde.</p></section>';
+
   } else if (page === 'mercato') {
-    if (accountClient.hasSession) {
+    if (!OFFLINE_ONLY && accountClient.hasSession) {
       title.textContent = 'Mercato & contrats';
       subtitle.textContent = 'Contrat, offres et transferts de votre carrière.';
       content.innerHTML = '<section class="competition-panel"><p class="notice">Chargement de votre carrière serveur…</p></section>';
@@ -987,7 +984,7 @@ function renderPage(page = 'home') {
     content.innerHTML = `<div class="coming-soon"><span>EN DÉVELOPPEMENT</span><h2>${escapeHTML(t)}</h2><p>${escapeHTML(d)}</p><button class="secondary-cta" data-page="home">RETOUR À L’ACCUEIL</button></div>`;
   }
   if (page === 'player') mountPlayerScreenTabs(content);
-  if (page === 'mercato' && !accountClient.hasSession) mountMercatoScreenTabs(content);
+  if (page === 'mercato') mountMercatoScreenTabs(content);
 
 }
 
@@ -1134,6 +1131,7 @@ function showMainMenu() {
 }
 
 async function startMatch(online = null) {
+  if (OFFLINE_ONLY) online = null;
   menu.classList.add('hidden');
   shell.classList.remove('hidden');
   try {
@@ -1489,6 +1487,7 @@ async function submitAccountForm(action) {
 }
 
 async function performServerMercatoAction(action, target) {
+  if (OFFLINE_ONLY) return;
   const status = document.getElementById('menu-page-subtitle');
   if (status) status.textContent = 'Transmission de l’opération au serveur…';
   try {
@@ -1729,8 +1728,10 @@ menu.addEventListener('click', event => {
     else if (action === 'create-online') {
     createOnlineRoom();
   } else if (action === 'refresh-online') {
+    if (OFFLINE_ONLY) return;
     refreshOnlineRooms();
   } else if (action === 'join-online') {
+    if (OFFLINE_ONLY) return;
     joinOnlineRoom(document.getElementById('online-room-id')?.value || '');
   } else if (action === 'join-listed-room') {
     const id = event.target.closest('[data-room]')?.dataset.room || '';
