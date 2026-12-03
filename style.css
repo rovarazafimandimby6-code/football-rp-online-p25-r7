@@ -6917,3 +6917,21 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   #menu-content .settings-quick-card { grid-template-columns:1fr!important; }
   #menu-content .settings-feedback { grid-column:1!important; }
 }
+
+
+/* P27 — personnalisation joueur : commandes courtes et options avancées repliées. */
+#menu-content.has-player-tabs #profile-editor .editor-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;align-content:start!important}
+#menu-content.has-player-tabs #profile-editor .editor-group{min-width:0!important;padding:10px!important;border:1px solid rgba(220,232,243,.12)!important;border-radius:9px!important;background:rgba(17,30,44,.68)!important}
+#menu-content.has-player-tabs #profile-editor .editor-group h4{margin:0 0 8px!important;color:#9fb4c9!important;font-size:9px!important;font-weight:800!important;letter-spacing:.12em!important}
+#menu-content.has-player-tabs #profile-editor .editor-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;min-width:0!important}
+#menu-content.has-player-tabs #profile-editor .editor-fields label{min-width:0!important;font-size:10px!important}
+#menu-content.has-player-tabs #profile-editor .editor-fields input,#menu-content.has-player-tabs #profile-editor .editor-fields select{width:100%!important;min-width:0!important;min-height:36px!important;padding:7px 9px!important;font-size:12px!important}
+#menu-content.has-player-tabs #profile-editor .appearance-advanced{grid-column:1/-1!important;min-width:0!important;border:1px solid rgba(220,232,243,.12)!important;border-radius:9px!important;background:rgba(10,20,31,.72)!important}
+#menu-content.has-player-tabs #profile-editor .appearance-advanced summary{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-height:40px!important;padding:9px 11px!important;color:#eaf1f8!important;font-size:10px!important;font-weight:800!important;letter-spacing:.06em!important;cursor:pointer!important;list-style:none!important}
+#menu-content.has-player-tabs #profile-editor .appearance-advanced summary::-webkit-details-marker{display:none!important}
+#menu-content.has-player-tabs #profile-editor .appearance-advanced summary::after{content:"+";font-size:18px!important;line-height:1!important;color:#a9c2d8!important}
+#menu-content.has-player-tabs #profile-editor .appearance-advanced[open] summary::after{content:"−"}
+#menu-content.has-player-tabs #profile-editor .appearance-advanced summary span{margin-left:auto!important;color:#91a5b9!important;font-size:8px!important;font-weight:500!important;letter-spacing:0!important;text-align:right!important}
+#menu-content.has-player-tabs #profile-editor .appearance-advanced>.editor-fields{padding:0 10px 10px!important}
+#menu-content.has-player-tabs #profile-editor .appearance-save{min-height:40px!important;padding:9px 18px!important;letter-spacing:.08em!important}
+@media(max-width:560px){#menu-content.has-player-tabs #profile-editor .editor-grid{grid-template-columns:1fr!important}#menu-content.has-player-tabs #profile-editor .editor-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
