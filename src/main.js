@@ -1,4 +1,5 @@
 import { P27_OFFLINE_ONLY } from './offline-runtime.js';
+import { LocalPlayerBackup } from './local-player-backup.js';
 import { ClubManager } from './club-manager.js';
 import { PlayerProfileStore } from './player-profile.js';
 import { listP27Players } from './p27-player-library.js';
@@ -153,6 +154,7 @@ try {
   // The football career remains playable even if local profile metadata storage is unavailable.
 }
 const seasonStats = new PlayerSeasonStats();
+const localPlayerBackup = new LocalPlayerBackup();
 function buildTransferWindows() {
   const now = new Date(); const windows = [];
   for (let year = now.getFullYear(); year <= now.getFullYear() + 3; year++) {
@@ -954,7 +956,7 @@ function renderPage(page = 'home') {
       + '<p class="notice">Toutes les fonctions du jeu sont en mode local. Aucun compte, serveur, matchmaking ou service Internet n’est requis.</p></section>'
       + '<section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">SAUVEGARDE</span><h2>Données sur cet appareil</h2></div><span class="local-tag">AUTOMATIQUE</span></div>'
       + '<p class="notice">Le joueur, son apparence, ses attributs, ses pièces, sa carrière, ses contrats, les effectifs et les résultats sont enregistrés localement.</p>'
-      + '<p class="notice">Ne désinstalle pas l’application et n’efface pas ses données avant l’ajout de l’export/import de sauvegarde.</p></section>';
+      + '<p class="notice">Conserve une copie de sauvegarde avant de désinstaller le jeu ou d’effacer ses données.</p><div class="backup-actions"><button class="primary-cta" data-action="export-local-backup">EXPORTER LA SAUVEGARDE</button><button class="small-action" data-action="import-local-backup">IMPORTER UNE SAUVEGARDE</button><input id="local-backup-file" type="file" accept="application/json,.json" hidden></div><p class="notice" id="local-backup-status" aria-live="polite">La sauvegarde contient le joueur, la carrière, les clubs, les finances et les paramètres.</p></section>';
 
   } else if (page === 'mercato') {
     if (!OFFLINE_ONLY && accountClient.hasSession) {
@@ -1687,6 +1689,28 @@ menu.addEventListener('click', event => {
   if (playerCard && event.target.closest('.player-card-details') && !event.target.closest('[data-action="open-player-profile"]')) return;
   if (playerCard) { const index = Number(playerCard.dataset.playerProfile); selectedPlayerProfile = Number.isInteger(index) ? playerLibraryProfiles[index] || null : null; playerProfileReturnPage = playerCard.dataset.profileOrigin || 'players'; renderPage('player-detail'); return; }
   const action = event.target.closest('[data-action]')?.dataset.action;
+  if (action === 'export-local-backup') {
+    void (async () => {
+      const status = document.getElementById('local-backup-status');
+      try {
+        const backup = await localPlayerBackup.export();
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'football-rp-p27-sauvegarde-' + new Date().toISOString().slice(0,10) + '.json';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        if (status) status.textContent = 'Sauvegarde locale exportée.';
+      } catch (error) {
+        if (status) status.textContent = 'Export impossible : ' + String(error?.message || error).slice(0,100);
+      }
+    })();
+  } else if (action === 'import-local-backup') {
+    document.getElementById('local-backup-file')?.click();
+  }
   if (action === 'retry-server-mercato') { void loadServerMercato(); }
   else if (action?.startsWith('server-')) { void performServerMercatoAction(action, event.target); }
   else if (action === 'retry-server-competitions') { void loadServerCompetitionOverview(); }
@@ -1861,6 +1885,28 @@ menu.addEventListener('keydown', event => {
   selectedPlayerProfile = Number.isInteger(index) ? playerLibraryProfiles[index] || null : null;
   playerProfileReturnPage = card.dataset.profileOrigin || 'players';
   renderPage('player-detail');
+});
+
+menu.addEventListener('change', event => {
+  if (event.target.id !== 'local-backup-file') return;
+  const file = event.target.files?.[0];
+  if (!file) return;
+  void (async () => {
+    const status = document.getElementById('local-backup-status');
+    try {
+      const backup = JSON.parse(await file.text());
+      const verification = await localPlayerBackup.verify(backup);
+      if (!verification.ok) throw new Error(verification.reason);
+      if (!window.confirm('Remplacer les données locales actuelles par cette sauvegarde ?')) return;
+      await localPlayerBackup.restore(backup);
+      if (status) status.textContent = 'Sauvegarde restaurée. Redémarrage du jeu…';
+      window.location.reload();
+    } catch (error) {
+      if (status) status.textContent = 'Import refusé : ' + String(error?.message || error).slice(0,100);
+    } finally {
+      event.target.value = '';
+    }
+  })();
 });
 
 menu.addEventListener('submit', event => {
