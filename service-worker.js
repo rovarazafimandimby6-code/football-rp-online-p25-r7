@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'football-rp-p27-';
-const CACHE_NAME = CACHE_PREFIX + 'offline-v3';
+const CACHE_NAME = CACHE_PREFIX + 'offline-v4';
 const APP_MODULES = [
   './src/account-recovery-adapters.js',
   './src/account-recovery-mapping.js',
@@ -47,6 +47,7 @@ const APP_MODULES = [
   './src/network-sync.js',
   './src/offline-match-outbox.js',
   './src/offline-runtime.js',
+  './src/local-league-schedule.js',
   './src/online-account-client.js',
   './src/online-career-sync.js',
   './src/online-client.js',
