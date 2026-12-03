@@ -64,6 +64,17 @@ test('P27 API HTTP : catalogue consultable, filtrable et protégé contre les fi
     assert.ok(Array.isArray(partners.banks));
     assert.equal(Object.hasOwn(partners,'balance'),false);
     assert.equal(Object.hasOwn(partners,'account'),false);
+    assert.equal(Object.hasOwn(partners,'weeklyPayroll'),false);
+    assert.equal(Object.hasOwn(partners,'budget'),false);
+    assert.equal(Object.hasOwn(partners,'transactions'),false);
+    for (const sponsor of partners.sponsors) {
+      assert.equal(Object.hasOwn(sponsor,'weeklyPayment'),false);
+      assert.equal(Object.hasOwn(sponsor,'contractValue'),false);
+    }
+    for (const bank of partners.banks) {
+      assert.equal(Object.hasOwn(bank,'principal'),false);
+      assert.equal(Object.hasOwn(bank,'balance'),false);
+    }
     const missingPartners=await fetch(base+'/api/clubs/not-a-real-club/partners');
     assert.equal(missingPartners.status,404);
 
