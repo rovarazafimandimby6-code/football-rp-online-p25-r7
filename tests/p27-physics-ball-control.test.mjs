@@ -461,3 +461,32 @@ const {updateStamina}=await import('../src/stamina.js'); const a={stamina:0.8},b
 test('P27 Lot110: all gameplay output helpers return finite bounded values on missing profiles',async()=>{
 const {paceSpeedFactor,paceAccelerationRate,shootingPowerFactor,passingPowerFactor,firstTouchRetention,skillAccuracy}=await import('../src/gameplay-tuning.js'); const p={}; for(const v of [paceSpeedFactor(p),paceAccelerationRate(p),shootingPowerFactor(p),passingPowerFactor(p),firstTouchRetention(p,5),skillAccuracy(p)]) assert.ok(Number.isFinite(v));
 });
+
+
+test('first touch accounts for receiver momentum and rewards balance', async () => {
+  const { firstTouchProfile } = await import('../src/gameplay-tuning.js');
+  const calm = firstTouchProfile({ attributes: { control: 78, balance: 80 } }, 7, 0.7, 0, 0, 'right', 0);
+  const moving = firstTouchProfile({ attributes: { control: 78, balance: 80 } }, 7, 0.7, 0, 0, 'right', 9);
+  const unstable = firstTouchProfile({ attributes: { control: 78, balance: 25 } }, 7, 0.7, 0, 0, 'right', 9);
+  assert.ok(moving.retention > calm.retention, 'running into the reception should make the first touch less clean');
+  assert.ok(unstable.retention > moving.retention, 'balance should absorb part of the receiver momentum');
+  assert.ok(moving.momentumPenalty > 0 && moving.momentumPenalty <= 0.07);
+});
+
+test('physics records receiver speed when cushioning a moving-ball reception', () => {
+  const receiver = {
+    team: 'blue', role: 'MID', preferredFoot: 'right',
+    attributes: { control: 80, balance: 75 }, pos: { x: 0, z: 0 }, vel: { x: 0, z: 5 },
+    facing: 0, actionCooldown: 0,
+    triggerAnim() {}
+  };
+  const ball = {
+    owner: null, lastTouchTeam: 'red',
+    pos: { x: 0, y: PITCH.BALL_R, z: 0.12 },
+    vel: { x: 0, y: 0, z: -6, set(x, y, z) { this.x = x; this.y = y; this.z = z; }, multiplyScalar(s) { this.x *= s; this.y *= s; this.z *= s; } },
+    syncVisual() {}
+  };
+  new PhysicsEngine().stepBall(ball, [receiver], 0.01);
+  assert.equal(ball.owner, receiver);
+  assert.equal(receiver.firstTouchReceiverSpeed, 5);
+});
