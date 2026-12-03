@@ -917,8 +917,30 @@ function renderPage(page = 'home') {
     content.innerHTML = '<section class="competition-panel"><p class="notice" id="rankings-status">Chargement des classements officiels…</p></section>';
     loadServerRankings(rankingScope.division, rankingScope.conference);
   } else if (page === 'settings') {
-    title.textContent = 'Paramètres'; subtitle.textContent = 'Préparez votre expérience de jeu.';
-    content.innerHTML = `<div class="settings-card"><div class="settings-choice"><span>CAMÉRA DU MATCH</span><nav class="settings-pills" aria-label="Caméra du match">${[['player','JOUEUR'],['touchline','TOUCHE'],['broadcast','TV'],['close','RAPPROCHÉE'],['tactical','TACTIQUE'],['spectator','SPECTATEUR']].map(([value,label])=>'<button type="button" class="settings-pill'+(preferences.cameraMode===value?' active':'')+'" data-setting-camera="'+value+'" aria-pressed="'+(preferences.cameraMode===value)+'">'+label+'</button>').join('')}</nav><select id="pref-camera" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="player" ${preferences.cameraMode==='player'?'selected':''}>Joueur</option><option value="touchline" ${preferences.cameraMode==='touchline'?'selected':''}>Touche</option><option value="broadcast" ${preferences.cameraMode==='broadcast'?'selected':''}>TV</option><option value="close" ${preferences.cameraMode==='close'?'selected':''}>Rapprochée</option><option value="tactical" ${preferences.cameraMode==='tactical'?'selected':''}>Tactique</option><option value="spectator" ${preferences.cameraMode==='spectator'?'selected':''}>Spectateur</option></select></div><label>Zoom caméra · référence 55 %<input id="pref-zoom" type="range" min="0" max="100" value="${preferences.cameraZoom}"></label><label>Affichage des noms<select id="pref-names"><option value="standard" selected>Standard · joueur contrôlé + deux proches</option></select></label><div class="settings-choice"><span>QUALITÉ GRAPHIQUE</span><nav class="settings-pills" aria-label="Qualité graphique">${[['auto','AUTO'],['low','BASSE'],['medium','MOYENNE'],['high','HAUTE']].map(([value,label])=>'<button type="button" class="settings-pill'+(preferences.quality===value?' active':'')+'" data-setting-quality="'+value+'" aria-pressed="'+(preferences.quality===value)+'">'+label+'</button>').join('')}</nav><select id="pref-quality" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="auto" ${preferences.quality==='auto'?'selected':''}>Auto</option><option value="low" ${preferences.quality==='low'?'selected':''}>Basse</option><option value="medium" ${preferences.quality==='medium'?'selected':''}>Moyenne</option><option value="high" ${preferences.quality==='high'?'selected':''}>Haute</option></select></div><button class="primary-cta" data-action="save-settings">ENREGISTRER</button></div><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">PROFIL & SAUVEGARDE</span><h2>Compte et synchronisation</h2></div></div><p class="notice">L'association Google sera facultative et recommandée. Elle permettra de retrouver la carrière sur un autre appareil.</p><button class="small-action" type="button" data-page="account">GÉRER MON PROFIL JOUEUR</button></section><p class="notice">Les réglages graphiques s'appliquent au prochain lancement du match.</p>`;
+    title.textContent = 'Paramètres';
+    subtitle.textContent = 'Réglages rapides · effet au prochain match.';
+    const cameraOptions = [['player','JOUEUR'],['touchline','TOUCHE'],['broadcast','TV'],['close','PROCHE'],['tactical','TACTIQUE'],['spectator','LIBRE']];
+    const qualityOptions = [['auto','AUTO'],['low','ÉCO'],['medium','STANDARD'],['high','ÉLEVÉE']];
+    content.innerHTML = `<section class="settings-card settings-quick-card" aria-label="Paramètres du jeu">
+      <div class="settings-quick-group">
+        <div class="settings-quick-heading"><span class="settings-icon" aria-hidden="true">◉</span><div><b>Caméra</b><small>Vue du match</small></div></div>
+        <nav class="settings-pills settings-camera-options" aria-label="Choisir la caméra">${cameraOptions.map(([value,label])=>'<button type="button" class="settings-pill'+(preferences.cameraMode===value?' active':'')+'" data-setting-camera="'+value+'" aria-pressed="'+(preferences.cameraMode===value)+'">'+label+'</button>').join('')}</nav>
+      </div>
+      <div class="settings-quick-group">
+        <div class="settings-quick-heading"><span class="settings-icon" aria-hidden="true">◐</span><div><b>Zoom caméra</b><small>Réglage de distance</small></div><strong class="settings-zoom-value" id="settings-zoom-value">${preferences.cameraZoom}%</strong></div>
+        <div class="settings-stepper" aria-label="Régler le zoom caméra">
+          <button type="button" class="settings-step-button" data-setting-zoom-step="-5" aria-label="Diminuer le zoom">−</button>
+          <div class="settings-zoom-track"><span style="width:${preferences.cameraZoom}%"></span></div>
+          <button type="button" class="settings-step-button" data-setting-zoom-step="5" aria-label="Augmenter le zoom">+</button>
+        </div>
+      </div>
+      <div class="settings-quick-group">
+        <div class="settings-quick-heading"><span class="settings-icon" aria-hidden="true">▧</span><div><b>Qualité graphique</b><small>Adaptée aux performances du téléphone</small></div></div>
+        <nav class="settings-pills settings-quality-options" aria-label="Choisir la qualité graphique">${qualityOptions.map(([value,label])=>'<button type="button" class="settings-pill'+(preferences.quality===value?' active':'')+'" data-setting-quality="'+value+'" aria-pressed="'+(preferences.quality===value)+'">'+label+'</button>').join('')}</nav>
+      </div>
+      <p class="settings-feedback" id="settings-feedback" role="status" aria-live="polite">Les changements sont enregistrés automatiquement.</p>
+    </section>
+    <section class="competition-panel settings-account-shortcut"><div class="panel-heading"><div><span class="eyebrow">JOUEUR</span><h2>Profil et sauvegarde</h2></div><span class="local-tag">LOCAL</span></div><p class="notice">Protège ta carrière et retrouve-la sur un autre appareil.</p><button class="small-action" type="button" data-page="account"><span aria-hidden="true">◎</span> PROFIL & SAUVEGARDE <span aria-hidden="true">→</span></button></section>`;
   } else if (page === 'account') {
     title.textContent = 'Profil et synchronisation';
     subtitle.textContent = 'Jouez librement, puis associez Google si vous souhaitez protéger votre carrière.';
@@ -1535,18 +1557,31 @@ menu.addEventListener('click', event => {
     });
     return;
   }
+  const zoomStep = event.target.closest('[data-setting-zoom-step]');
+  if (zoomStep) {
+    preferences.cameraZoom = Math.max(0, Math.min(100, preferences.cameraZoom + Number(zoomStep.dataset.settingZoomStep)));
+    const value = document.getElementById('settings-zoom-value');
+    const track = menu.querySelector('.settings-zoom-track span');
+    if (value) value.textContent = preferences.cameraZoom + '%';
+    if (track) track.style.width = preferences.cameraZoom + '%';
+    try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {}
+    const feedback = document.getElementById('settings-feedback');
+    if (feedback) feedback.textContent = 'Zoom mis à jour.';
+    return;
+  }
   const settingPill = event.target.closest('[data-setting-camera], [data-setting-quality]');
   if (settingPill) {
     const camera = settingPill.hasAttribute('data-setting-camera');
-    const select = document.getElementById(camera ? 'pref-camera' : 'pref-quality');
-    if (select) {
-      select.value = camera ? settingPill.dataset.settingCamera : settingPill.dataset.settingQuality;
-      menu.querySelectorAll(camera ? '[data-setting-camera]' : '[data-setting-quality]').forEach(button => {
-        const active = button === settingPill;
-        button.classList.toggle('active', active);
-        button.setAttribute('aria-pressed', String(active));
-      });
-    }
+    if (camera) preferences.cameraMode = settingPill.dataset.settingCamera;
+    else preferences.quality = settingPill.dataset.settingQuality;
+    try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {}
+    menu.querySelectorAll(camera ? '[data-setting-camera]' : '[data-setting-quality]').forEach(button => {
+      const active = button === settingPill;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const feedback = document.getElementById('settings-feedback');
+    if (feedback) feedback.textContent = camera ? 'Caméra mise à jour.' : 'Qualité graphique mise à jour.';
     return;
   }
   const rankingPill = event.target.closest('[data-ranking-division], [data-ranking-conference]');
@@ -1832,15 +1867,7 @@ menu.addEventListener('click', event => {
   } else if (action === 'reject-offer') {
     career.rejectOffer(event.target.closest('[data-offer]')?.dataset.offer);
     renderPage('mercato');
-  } else if (action === 'save-settings') {
-    preferences.quality = document.getElementById('pref-quality').value;
-    preferences.cameraMode = document.getElementById('pref-camera')?.value || 'broadcast';
-    preferences.cameraZoom = Number(document.getElementById('pref-zoom')?.value ?? 55);
-    preferences.nameDisplay = 'standard';
-    try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {}
-    renderPage('settings');
-    document.getElementById('menu-page-subtitle').textContent = 'Préférences enregistrées pour votre prochain match.';
-  }
+
 });
 
 menu.addEventListener('keydown', event => {
