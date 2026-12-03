@@ -6935,3 +6935,13 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 #menu-content.has-player-tabs #profile-editor .appearance-advanced>.editor-fields{padding:0 10px 10px!important}
 #menu-content.has-player-tabs #profile-editor .appearance-save{min-height:40px!important;padding:9px 18px!important;letter-spacing:.08em!important}
 @media(max-width:560px){#menu-content.has-player-tabs #profile-editor .editor-grid{grid-template-columns:1fr!important}#menu-content.has-player-tabs #profile-editor .editor-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+
+/* Commandes contextuelles : seules les actions disponibles restent actives. */
+#action-buttons .control:disabled {
+  opacity: .38;
+  filter: saturate(.35);
+  cursor: default;
+  pointer-events: none;
+  transform: scale(.96);
+}
