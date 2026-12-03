@@ -31,7 +31,7 @@ test('P22 : la sélection caméra est accessible dans le menu et la pause', asyn
     readFile(new URL('../src/game.js', import.meta.url), 'utf8')
   ]);
   for (const mode of Object.keys(CAMERA_PRESETS)) {
-    assert.ok(main.includes(`value="${mode}"`));
+    assert.ok(main.includes(`['${mode}'`));
     assert.ok(ui.includes(`value="${mode}"`));
   }
   assert.ok(game.includes('this.cam.setMode(mode)'));
