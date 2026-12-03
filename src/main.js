@@ -44,7 +44,59 @@ function animateProgressionIncrease(element, key, nextValue, formatDelta = value
     if (event.target === element) element.classList.remove('value-increase-pop');
   }, { once: true });
 }
+let pendingRewardCoinFlight = 0;
+function animateRewardCoinsToCounter(amount) {
+  const target = document.querySelector('[data-hub-coins]');
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!target || !amount || reducedMotion || typeof document.createElement('span').animate !== 'function') return;
+  const rect = target.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const originX = Math.min(window.innerWidth - 18, Math.max(18, window.innerWidth * 0.52));
+  const originY = Math.min(window.innerHeight - 18, Math.max(18, window.innerHeight * 0.48));
+  const destinationX = rect.left + rect.width / 2;
+  const destinationY = rect.top + rect.height / 2;
+  const layer = document.createElement('div');
+  layer.className = 'reward-coin-flight-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(layer);
+  for (let i = 0; i < 7; i++) {
+    const coin = document.createElement('span');
+    coin.className = 'reward-coin-particle';
+    coin.style.left = `${originX}px`;
+    coin.style.top = `${originY}px`;
+    layer.appendChild(coin);
+    const spreadX = (i - 3) * 13;
+    const spreadY = ((i % 3) - 1) * 15;
+    coin.animate([
+      { transform: 'translate(-50%, -50%) scale(.35) rotate(0deg)', opacity: 0 },
+      { transform: `translate(calc(-50% + ${spreadX}px), calc(-50% + ${spreadY}px)) scale(1) rotate(100deg)`, opacity: 1, offset: .2 },
+      { transform: `translate(calc(-50% + ${destinationX - originX}px), calc(-50% + ${destinationY - originY}px)) scale(.35) rotate(300deg)`, opacity: 0 }
+    ], { duration: 720 + i * 35, delay: i * 45, easing: 'cubic-bezier(.22,.72,.25,1)', fill: 'forwards' });
+  }
+  target.classList.remove('reward-counter-arrival');
+  void target.offsetWidth;
+  target.classList.add('reward-counter-arrival');
+  window.setTimeout(() => { layer.remove(); target.classList.remove('reward-counter-arrival'); }, 1250);
+}
 function showMatchRewardCelebration(reward) {
+  if (!reward || reward.ok === false || reward.duplicate) return;
+  const host = document.getElementById('game-shell') || document.body;
+  host.querySelector('.match-reward-celebration')?.remove();
+  const panel = document.createElement('div');
+  panel.className = 'match-reward-celebration';
+  panel.setAttribute('role', 'status');
+  panel.setAttribute('aria-live', 'polite');
+  const coins = Math.max(0, Number(reward.coins) || 0);
+  const experience = Math.max(0, Number(reward.experience) || 0);
+  pendingRewardCoinFlight += coins;
+  panel.innerHTML = `<span class="reward-kicker">MATCH TERMINÉ</span><strong class="reward-title">RÉCOMPENSE</strong><span class="reward-coins">🪙 +${coins.toLocaleString('fr-FR')} PIÈCES</span><span class="reward-xp">+${experience.toLocaleString('fr-FR')} XP</span><span class="reward-coin-hint">LES PIÈCES REJOINDRONT TON SOLDE</span>`;
+  host.appendChild(panel);
+  const finish = () => panel.remove();
+  panel.addEventListener('animationend', event => {
+    if (event.animationName === 'reward-celebration-out') finish();
+  });
+  window.setTimeout(finish, 2800);
+}unction showMatchRewardCelebration(reward) {
   if (!reward || reward.ok === false || reward.duplicate) return;
   const host = document.getElementById('game-shell') || document.body;
   host.querySelector('.match-reward-celebration')?.remove();
@@ -1228,6 +1280,9 @@ function showMainMenu() {
   shell.classList.add('hidden');
   menu.classList.remove('hidden');
   renderPage('home');
+  const earnedCoins = pendingRewardCoinFlight;
+  pendingRewardCoinFlight = 0;
+  if (earnedCoins > 0) window.setTimeout(() => animateRewardCoinsToCounter(earnedCoins), 160);
 }
 
 async function startMatch(online = null) {
