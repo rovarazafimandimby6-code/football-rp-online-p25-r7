@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PlayerProfileStore } from '../src/player-profile.js';
 import { ClubManager } from '../src/club-manager.js';
+import { buildLocalLeagueSchedule } from '../src/local-league-schedule.js';
 
 function memoryStorage() {
   const values = new Map();
@@ -33,23 +34,21 @@ test('P13: une reprise de club ouvert est autorisée une seule fois par joueur',
   assert.equal(clubs.takeOver('antananarivo-fc', 'another-player').reason, 'club-not-available');
 });
 
-test('P13: calendrier aller simple crée une rencontre unique par paire de clubs', () => {
-  const clubs = new ClubManager();
-  let count = 0;
-  for (const division of clubs.listDivisions()) {
-    const list = division.clubs;
-    for (let i = 0; i < list.length; i++) {
-      for (let j = i + 1; j < list.length; j++) {
-        const result = clubs.createFixture({ id: `p13-${division.id}-${i}-${j}`, homeClubId: list[i].id, awayClubId: list[j].id, scheduledAt: new Date(2026, 0, count + 1).toISOString() });
-        assert.equal(result.ok, true);
-        count++;
-      }
-    }
-  }
-  assert.equal(count, 3098);
-  assert.equal(clubs.fixtures.length, 3098);
-  const firstDivision = clubs.listDivisions()[0].clubs;
-  assert.equal(clubs.createFixture({ id: 'p13-D1-0-1', homeClubId: firstDivision[0].id, awayClubId: firstDivision[1].id, scheduledAt: new Date().toISOString() }).reason, 'duplicate-fixture');
+test('P27: le calendrier local complet conserve les 1 892 matchs des neuf ligues', () => {
+  const storage = memoryStorage();
+  const clubs = new ClubManager(undefined, storage, 'p27-calendar');
+  const schedule = buildLocalLeagueSchedule(clubs.listClubs(), { seasonId: 'p27-local-season', startAt: 1767225600000 });
+  assert.equal(schedule.groups.length, 9);
+  assert.equal(schedule.fixtures.length, 1892);
+  assert.ok(schedule.fixtures.length > 500);
+  assert.ok(schedule.fixtures.every(fixture => fixture.type === 'league' && fixture.competitionId && fixture.division && fixture.round));
+  clubs.fixtures = schedule.fixtures.map(fixture => ({ ...fixture, status: 'scheduled', result: null }));
+  assert.equal(clubs.saveSeason(), true);
+  const restored = new ClubManager(undefined, storage, 'p27-calendar');
+  assert.equal(restored.fixtures.length, 1892);
+  const first = restored.fixtures[0];
+  const duplicate = restored.createFixture({ id: first.id, homeClubId: first.homeClubId, awayClubId: first.awayClubId, scheduledAt: first.scheduledAt });
+  assert.equal(duplicate.reason, 'duplicate-fixture');
 });
 
 test('P13: le match amical démarre automatiquement sans sélection manuelle', async () => {
