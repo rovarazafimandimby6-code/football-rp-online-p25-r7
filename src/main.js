@@ -1790,8 +1790,8 @@ menu.addEventListener('click', event => {
     const field = document.getElementById('online-room-id'); if (field) field.value = id;
     joinOnlineRoom(id);
   } else if (action === 'choose-match') {
-    // Connectivity is automatic: join another human if one is available,
-    // otherwise launch immediately against system players on this device.
+    // P27 V1 is strictly local: launch immediately against system players.
+    // Online matchmaking remains paused and is never probed in this build.
     void startAutomaticFriendlyMatch();
   } else if (action === 'show-lineup') {
     void startAutomaticFriendlyMatch();
