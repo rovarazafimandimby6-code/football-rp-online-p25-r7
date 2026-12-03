@@ -96,25 +96,7 @@ function showMatchRewardCelebration(reward) {
     if (event.animationName === 'reward-celebration-out') finish();
   });
   window.setTimeout(finish, 2800);
-}unction showMatchRewardCelebration(reward) {
-  if (!reward || reward.ok === false || reward.duplicate) return;
-  const host = document.getElementById('game-shell') || document.body;
-  host.querySelector('.match-reward-celebration')?.remove();
-  const panel = document.createElement('div');
-  panel.className = 'match-reward-celebration';
-  panel.setAttribute('role', 'status');
-  panel.setAttribute('aria-live', 'polite');
-  const coins = Math.max(0, Number(reward.coins) || 0);
-  const experience = Math.max(0, Number(reward.experience) || 0);
-  panel.innerHTML = `<span class="reward-kicker">MATCH TERMINÉ</span><strong class="reward-title">RÉCOMPENSE</strong><span class="reward-coins">🪙 +${coins.toLocaleString('fr-FR')} PIÈCES</span><span class="reward-xp">+${experience.toLocaleString('fr-FR')} XP</span>`;
-  host.appendChild(panel);
-  const finish = () => panel.remove();
-  panel.addEventListener('animationend', event => {
-    if (event.animationName === 'reward-celebration-out') finish();
-  });
-  window.setTimeout(finish, 2800);
 }
-
 
 const fullscreenButtons = [document.getElementById('menu-fullscreen'), document.getElementById('match-fullscreen')].filter(Boolean);
 function refreshFullscreenControls() {
