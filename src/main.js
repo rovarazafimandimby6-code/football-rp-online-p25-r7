@@ -931,7 +931,7 @@ function renderPage(page = 'home') {
     title.textContent = 'Classements';
     const rankingScope = getDefaultRankingScope();
     subtitle.textContent = rankingScope.clubId ? 'Votre championnat en premier · autres divisions accessibles.' : 'Classements de la saison locale.';
-    content.innerHTML = '<section class="competition-panel"><p class="notice" id="rankings-status">Chargement des classements officiels…</p></section>';
+    content.innerHTML = '<section class="competition-panel"><p class="notice" id="rankings-status">Calcul des classements locaux…</p></section>';
     loadServerRankings(rankingScope.division, rankingScope.conference);
   } else if (page === 'settings') {
     title.textContent = 'Paramètres';
@@ -1172,7 +1172,7 @@ async function startMatch(online = null) {
     const awayClub = onlineTeams?.red?.id ? clubs.getClub(onlineTeams.red.id) : clubs.getClub(selectedMatchup.away);
     const loadActiveClubSponsor = async (clubId) => {
       // Local matches must not wait on optional sponsor API requests.
-      if (!online || !clubId) return null;
+      if (OFFLINE_ONLY || !online || !clubId) return null;
       try {
         const data = await onlineClient.request(`/api/clubs/${encodeURIComponent(clubId)}/partners`);
         const sponsor = (Array.isArray(data?.sponsors) ? data.sponsors : [])
@@ -1211,32 +1211,7 @@ async function startMatch(online = null) {
       onCameraZoom: (zoom) => { preferences.cameraZoom = zoom; try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {} },
       onExitMatch: showMainMenu,
       onMatchEnd: (result) => {
-        if (online) {
-          // Online career rewards and season statistics must come from the authoritative
-          // server report, never from the local presentation simulation.
-          return (async () => {
-            try {
-              const serverResult = await online.client.request(`/api/rooms/${encodeURIComponent(online.client.roomId)}/result`);
-              const performance = resolveOnlinePlayerPerformance(serverResult, online.joinResult?.playerId);
-              if (!performance) throw new Error('ONLINE_PLAYER_RESULT_UNAVAILABLE');
-              const matchId = online.client.roomId;
-              const reward = career.recordMatch({
-                matchId,
-                result: performance.result,
-                goals: performance.stats.goals,
-                assists: performance.stats.assists,
-                cleanSheet: performance.cleanSheet
-              });
-              reward.matchId = matchId;
-              profileStore.grantMatchRewards(reward);
-              showMatchRewardCelebration(reward);
-              seasonStats.recordMatch({ matchId, result: performance.result, stats: { ...performance.stats, cleanSheet: performance.cleanSheet }, minutesPlayedMs: performance.minutesPlayedMs, role: performance.role, rating: performance.rating, playerOfMatch: performance.playerOfMatch, opponent: performance.opponent });
-            } catch (error) {
-              console.warn('[Football RP Online] Statistiques de carrière en ligne non synchronisées :', error);
-              throw error;
-            }
-          })();
-        }
+        // Online result authority is paused; all match outcomes are processed locally.
         const outcome = !result.winner ? 'draw' : result.winner === 'blue' ? 'win' : 'loss';
         const cleanSheet = outcome === 'win' && (result.winner === 'blue' ? result.redScore === 0 : result.blueScore === 0);
         const matchId = result.matchId || game.match.matchId;
@@ -1794,7 +1769,8 @@ menu.addEventListener('click', event => {
     submitAccountTraining(action, event.target.closest('[data-attribute]')?.dataset.attribute || '');
   } else if (action === 'online-menu') {
     renderPage('mercato');
-    else if (action === 'create-online') {
+  } else if (action === 'create-online') {
+    if (OFFLINE_ONLY) return;
     createOnlineRoom();
   } else if (action === 'refresh-online') {
     if (OFFLINE_ONLY) return;
@@ -1803,6 +1779,7 @@ menu.addEventListener('click', event => {
     if (OFFLINE_ONLY) return;
     joinOnlineRoom(document.getElementById('online-room-id')?.value || '');
   } else if (action === 'join-listed-room') {
+    if (OFFLINE_ONLY) return;
     const id = event.target.closest('[data-room]')?.dataset.room || '';
     const field = document.getElementById('online-room-id'); if (field) field.value = id;
     joinOnlineRoom(id);
@@ -1811,16 +1788,7 @@ menu.addEventListener('click', event => {
     // otherwise launch immediately against system players on this device.
     void startAutomaticFriendlyMatch();
   } else if (action === 'show-lineup') {
-    document.getElementById('menu-page-title').textContent = 'Avant-match';
-    document.getElementById('menu-page-subtitle').textContent = 'Vérifie les titulaires et les remplaçants avant le coup d’envoi.';
-    const content=document.getElementById('menu-content');
-    const home=clubs.getClub(selectedMatchup.home), away=clubs.getClub(selectedMatchup.away);
-    const homeSquad = createMatchSquad('blue','2-2',home.roster,'career-player');
-    const awaySquad = createMatchSquad('red','2-2',away.roster);
-    const roleLabels = { GK:'Gardien', DEF:'Défenseur', MID:'Milieu', FWD:'Attaquant' };
-    const renderPlayers = (players) => players.map(player=>`<div class="pre-match-player"><span class="pre-match-number">${player.number}</span><b>${escapeHTML(player.name)}</b><small>${roleLabels[player.role]||player.role}</small><strong>${player.rating}</strong></div>`).join('');
-    const renderLineup = (team, squad) => `<section class="pre-match-team ${team}"><div class="pre-match-team-heading"><span class="eyebrow">${team==='blue'?'ÉQUIPE DOMICILE':'ÉQUIPE EXTÉRIEURE'}</span><b>${team==='blue'?'BLEU':'ROUGE'} · ${squad.starters.length}/5</b></div><div class="pre-match-player-list">${renderPlayers(squad.starters)}</div><div class="pre-match-bench-heading"><span>REMPLAÇANTS</span><b>${squad.substitutes.length}</b></div><div class="pre-match-player-list pre-match-bench-list">${squad.substitutes.length ? renderPlayers(squad.substitutes) : '<p class="pre-match-no-bench">Aucun remplaçant enregistré</p>'}</div><small class="pre-match-squad-total">Effectif disponible : ${squad.squadSize} joueur(s)</small></section>`;
-    content.innerHTML=`<div class="match-intro"><span class="eyebrow">PRÉSENTATION DU MATCH</span><h2>LE TERRAIN VOUS ATTEND</h2><p>5 contre 5 · 4 minutes · Stade de démonstration</p><div class="intro-versus"><div>${crest(home)}<b>${escapeHTML(home.name)}</b><small>${escapeHTML(home.city)}</small></div><strong>VS</strong><div>${crest(away)}<b>${escapeHTML(away.name)}</b><small>${escapeHTML(away.city)}</small></div></div><div class="intro-lineup"><span>FORMATION 2–2</span><span>10 TITULAIRES · RÉSERVES AFFICHÉES</span><span>CONTRÔLE INDIVIDUEL</span></div><div class="pre-match-lineups">${renderLineup('blue',homeSquad)}${renderLineup('red',awaySquad)}</div><button class="primary-cta" data-action="start-match">ENTRER SUR LE TERRAIN <span>→</span></button><button class="text-cta" data-action="choose-match">Modifier les équipes</button></div>`;
+    void startAutomaticFriendlyMatch();
   } else if (action === 'start-match') startMatch();
   else if (action === 'take-club') {
     const result=clubs.takeOver(event.target.closest('[data-club]')?.dataset.club,'local-player');
