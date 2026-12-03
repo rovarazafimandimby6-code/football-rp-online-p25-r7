@@ -1,3 +1,5 @@
+import { resolveMatchConnectivity } from './match-connectivity.js';
+
 /**
  * Finds active match rooms that already contain at least one other human.
  * System players do not count: a solo room is never an online matchmaking target.
@@ -13,7 +15,8 @@ export function listJoinableHumanMatchRooms(rooms) {
       const total = Number.isSafeInteger(room.totalHumans)
         ? room.totalHumans
         : (Number.isSafeInteger(blue) ? blue : 0) + (Number.isSafeInteger(red) ? red : 0);
-      return total >= 1 && total < 10;
+      return total >= 0 && total < 10
+        && resolveMatchConnectivity({ humanParticipantCount: total + 1 }).requiresInternet;
     })
     .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
 }
