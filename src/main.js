@@ -44,6 +44,25 @@ function animateProgressionIncrease(element, key, nextValue, formatDelta = value
     if (event.target === element) element.classList.remove('value-increase-pop');
   }, { once: true });
 }
+function showMatchRewardCelebration(reward) {
+  if (!reward || reward.ok === false || reward.duplicate) return;
+  const host = document.getElementById('game-shell') || document.body;
+  host.querySelector('.match-reward-celebration')?.remove();
+  const panel = document.createElement('div');
+  panel.className = 'match-reward-celebration';
+  panel.setAttribute('role', 'status');
+  panel.setAttribute('aria-live', 'polite');
+  const coins = Math.max(0, Number(reward.coins) || 0);
+  const experience = Math.max(0, Number(reward.experience) || 0);
+  panel.innerHTML = `<span class="reward-kicker">MATCH TERMINÉ</span><strong class="reward-title">RÉCOMPENSE</strong><span class="reward-coins">🪙 +${coins.toLocaleString('fr-FR')} PIÈCES</span><span class="reward-xp">+${experience.toLocaleString('fr-FR')} XP</span>`;
+  host.appendChild(panel);
+  const finish = () => panel.remove();
+  panel.addEventListener('animationend', event => {
+    if (event.animationName === 'reward-celebration-out') finish();
+  });
+  window.setTimeout(finish, 2800);
+}
+
 
 const fullscreenButtons = [document.getElementById('menu-fullscreen'), document.getElementById('match-fullscreen')].filter(Boolean);
 function refreshFullscreenControls() {
@@ -1267,6 +1286,7 @@ async function startMatch(online = null) {
               });
               reward.matchId = matchId;
               profileStore.grantMatchRewards(reward);
+              showMatchRewardCelebration(reward);
               seasonStats.recordMatch({ matchId, result: performance.result, stats: { ...performance.stats, cleanSheet: performance.cleanSheet }, minutesPlayedMs: performance.minutesPlayedMs, role: performance.role, rating: performance.rating, playerOfMatch: performance.playerOfMatch, opponent: performance.opponent });
             } catch (error) {
               console.warn('[Football RP Online] Statistiques de carrière en ligne non synchronisées :', error);
@@ -1280,6 +1300,7 @@ async function startMatch(online = null) {
         const reward = career.recordMatch({ matchId, result: outcome, goals: result.playerStats?.goals, assists: result.playerStats?.assists, cleanSheet });
         reward.matchId = matchId;
         profileStore.grantMatchRewards(reward);
+              showMatchRewardCelebration(reward);
         seasonStats.recordMatch({ matchId, result: outcome, stats: { ...result.playerStats, cleanSheet }, minutesPlayedMs: result.playerStats?.minutesPlayedMs, role: profileStore.profile.identity.role });
         // Keep solo/offline match evidence on-device for a later authenticated review.
         // It remains unverified and must never be treated as an official online result.
