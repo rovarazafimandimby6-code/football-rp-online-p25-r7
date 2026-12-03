@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-const cleanSponsorName = value => String(value ?? '').replace(/[<>\u0000-\u001f]/g, ' ').trim().slice(0, 48);
+const cleanSponsorName = value => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 48);
 
 export function sponsorInitials(value) {
   const words = cleanSponsorName(value).split(/\s+/).filter(Boolean);
