@@ -1303,9 +1303,26 @@ async function startMatch(online = null) {
     const homeClub = onlineTeams?.blue?.id ? clubs.getClub(onlineTeams.blue.id) : (activeCareerClub || clubs.getClub(selectedMatchup.home));
     const careerClubEntry = homeClub?.roster?.find(player => player.id === 'career-player') || null;
     const awayClub = onlineTeams?.red?.id ? clubs.getClub(onlineTeams.red.id) : clubs.getClub(selectedMatchup.away);
-    const kitPalette = (club) => club?.colors?.length >= 3
-      ? { primary: club.colors[0], secondary: club.colors[1], accent: club.colors[2] }
-      : null;
+    const loadActiveClubSponsor = async (clubId) => {
+      if (!clubId) return null;
+      try {
+        const data = await onlineClient.request(`/api/clubs/${encodeURIComponent(clubId)}/partners`);
+        const sponsor = (Array.isArray(data?.sponsors) ? data.sponsors : [])
+          .filter(item => item?.status === 'active' && typeof item.name === 'string' && item.name.trim())
+          .sort((left, right) => String(left.id).localeCompare(String(right.id)))[0];
+        return sponsor ? { id: String(sponsor.id), name: sponsor.name.trim().slice(0, 48), industry: String(sponsor.industry || 'general').slice(0, 24) } : null;
+      } catch (_) {
+        // Un club sans contrat actif ou un serveur indisponible conserve son maillot nu de marque.
+        return null;
+      }
+    };
+    const [homeSponsor, awaySponsor] = await Promise.all([
+      loadActiveClubSponsor(homeClub?.id),
+      loadActiveClubSponsor(awayClub?.id)
+    ]);
+    const kitPalette = (club, sponsor) => club?.colors?.length >= 3
+      ? { primary: club.colors[0], secondary: club.colors[1], accent: club.colors[2], ...(sponsor ? { sponsor } : {}) }
+      : (sponsor ? { sponsor } : null);
     game = new Game(container, {
       careerPlayerId: 'career-player',
       playerRole: profileStore.profile.identity.role,
@@ -1318,8 +1335,8 @@ async function startMatch(online = null) {
       preferredFoot: profileStore.profile.identity.preferredFoot,
       homeRoster: homeClub?.roster,
       awayRoster: awayClub?.roster,
-      homeKitColors: kitPalette(homeClub),
-      awayKitColors: kitPalette(awayClub),
+      homeKitColors: kitPalette(homeClub, homeSponsor),
+      awayKitColors: kitPalette(awayClub, awaySponsor),
       cameraMode: preferences.cameraMode,
       cameraZoom: preferences.cameraZoom,
       onCameraMode: (mode) => { preferences.cameraMode = mode; try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {} },
