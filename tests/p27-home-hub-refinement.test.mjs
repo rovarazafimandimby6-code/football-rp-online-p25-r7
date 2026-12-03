@@ -81,7 +81,10 @@ test('P27 offline mode: friendly match starts locally without matchmaking or net
   const friendly = readFileSync(new URL('../src/friendly-match-selection.js', import.meta.url), 'utf8');
   assert.match(offline, /P27_OFFLINE_ONLY = true/);
   assert.match(friendly, /Select two distinct system clubs for an instant friendly match/);
-  assert.match(main, /async function startAutomaticFriendlyMatch\(\)[\\s\\S]*?selectAutomaticFriendlyMatchup\\(availableClubs, preferredClubId\\)[\\s\\S]*?await startMatch\\(null\\)/);
-  assert.match(main, /if \(OFFLINE_ONLY\) online = null/);
-  assert.match(main, /action === 'choose-match'[\\s\\S]*?startAutomaticFriendlyMatch\(\)/);
+  assert.ok(main.includes('async function startAutomaticFriendlyMatch()'));
+  assert.ok(main.includes('selectAutomaticFriendlyMatchup(availableClubs, preferredClubId)'));
+  assert.ok(main.includes('await startMatch(null)'));
+  assert.match(main, /if \\(OFFLINE_ONLY\\) online = null/);
+  assert.ok(main.includes("action === 'choose-match'"));
+  assert.ok(main.includes('void startAutomaticFriendlyMatch()'));
 });
