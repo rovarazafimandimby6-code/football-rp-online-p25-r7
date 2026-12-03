@@ -84,7 +84,7 @@ test('P27 offline mode: friendly match starts locally without matchmaking or net
   assert.ok(main.includes('async function startAutomaticFriendlyMatch()'));
   assert.ok(main.includes('selectAutomaticFriendlyMatchup(availableClubs, preferredClubId)'));
   assert.ok(main.includes('await startMatch(null)'));
-  assert.match(main, /if \\(OFFLINE_ONLY\\) online = null/);
+  assert.ok(main.includes('if (OFFLINE_ONLY) online = null'));
   assert.ok(main.includes("action === 'choose-match'"));
   assert.ok(main.includes('void startAutomaticFriendlyMatch()'));
 });
