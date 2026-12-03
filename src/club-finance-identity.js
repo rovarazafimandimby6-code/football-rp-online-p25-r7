@@ -31,7 +31,7 @@ export function renderClubFinanceIdentityCards({ sponsors = [], loans = [] } = {
     const principal = amount(item.principal);
     const status = item.status === 'repaid' ? 'PRÊT REMBOURSÉ' : 'FINANCEMENT EN COURS';
     return '<article class="finance-identity-card finance-bank-card">'
-      + renderBankMark({ id:item.id, name:item.lender || item.name, industry:'finance', size:54 })
+      + renderBankMark({ id:item.id, brandKey:item.lenderId || item.bankId || item.lender || item.name, name:item.lender || item.name, industry:'finance', size:54 })
       + '<div class="finance-identity-copy"><b>' + safe(item.lender || item.name) + '</b>'
       + '<span>' + status + '</span>'
       + (principal ? '<small>Capital : ' + principal + '</small>' : '')
