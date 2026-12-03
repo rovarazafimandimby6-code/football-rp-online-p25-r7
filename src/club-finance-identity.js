@@ -19,7 +19,7 @@ export function renderClubFinanceIdentityCards({ sponsors = [], loans = [] } = {
     const status = item.status === 'completed' ? 'PARTENARIAT TERMINÉ'
       : item.status === 'active' ? 'PARTENARIAT ACTIF' : 'PARTENARIAT';
     return '<article class="finance-identity-card finance-sponsor-card">'
-      + renderSponsorMark({ id:item.id, name:item.name, industry:item.industry || 'general', size:54 })
+      + renderSponsorMark({ id:item.id, brandKey:item.brandId || item.name || item.id, name:item.name, industry:item.industry || 'general', size:54 })
       + '<div class="finance-identity-copy"><b>' + safe(item.name) + '</b>'
       + '<span>' + status + '</span>'
       + (value ? '<small>' + value + '</small>' : '')
