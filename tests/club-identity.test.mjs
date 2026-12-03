@@ -45,3 +45,11 @@ test('bank identities render as institutional marks, separate from sponsor marks
   assert.match(bank, /aria-label="Banque Mada Capital Bank"/);
   assert.notEqual(bank, sponsor);
 });
+
+test('the same bank keeps the same visual identity across separate loans', () => {
+  const first = renderBankMark({ id:'loan-100', brandKey:'mada-capital-bank', name:'Mada Capital Bank', industry:'finance' });
+  const second = renderBankMark({ id:'loan-205', brandKey:'mada-capital-bank', name:'Mada Capital Bank', industry:'finance' });
+  const firstStyle = first.match(/style="([^"]+)"/)?.[1];
+  const secondStyle = second.match(/style="([^"]+)"/)?.[1];
+  assert.equal(firstStyle, secondStyle);
+});
