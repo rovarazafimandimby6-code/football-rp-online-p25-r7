@@ -142,6 +142,14 @@ export class OnlineMatchBridge {
       this.ball.syncVisual?.(0);
     }
     this.lastState = state;
+    const localState = (state.players || []).find(player => player.id === this.localServerId);
+    const localAvatar = this.players.find(player => player.isControlled);
+    const ownerId = state.ball?.ownerId || null;
+    const ownerState = ownerId ? (state.players || []).find(player => player.id === ownerId) : null;
+    const ballSituation = ownerId === this.localServerId ? 'own'
+      : ownerState ? (ownerState.team === localState?.team ? 'teammate' : 'opponent')
+        : 'loose';
+    this.controls?.setRole?.(localState?.role || localAvatar?.role || 'MID', ballSituation);
     this.controls?.setPenaltyMode?.(state.penaltyShootout || null, this.localServerId);
     const restartTakers = new Set();
     for (const event of events || []) {
