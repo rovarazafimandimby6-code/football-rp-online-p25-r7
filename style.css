@@ -6380,3 +6380,459 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
     padding: clamp(7px, 1vw, 12px) !important;
   }
 }
+
+
+
+/* P27 LOT 24 — refonte du hub : scène carrière, deux cartes d'action et accès rapides. */
+#main-menu {
+  color-scheme: dark !important;
+  background: #07111d !important;
+}
+#main-menu .menu-backdrop {
+  background:
+    radial-gradient(ellipse at 68% 18%, rgba(102, 142, 179, .2), transparent 38%),
+    radial-gradient(ellipse at 14% 78%, rgba(33, 79, 112, .22), transparent 44%),
+    linear-gradient(180deg, #111f30 0%, #0a1725 58%, #050c15 100%) !important;
+}
+#main-menu .menu-backdrop::before {
+  opacity: .18 !important;
+  background: repeating-linear-gradient(90deg, transparent 0 8%, rgba(218, 231, 242, .045) 8.1% 8.25%) !important;
+}
+#main-menu .stadium-lights {
+  top: -2% !important;
+  left: 36% !important;
+  width: 76vw !important;
+  height: 42vh !important;
+  background:
+    radial-gradient(ellipse at 24% 45%, rgba(235, 243, 250, .23), transparent 27%),
+    radial-gradient(ellipse at 75% 38%, rgba(202, 221, 239, .16), transparent 32%) !important;
+  filter: blur(17px) !important;
+  opacity: .9 !important;
+}
+#main-menu .stadium-pitch {
+  left: 5% !important;
+  bottom: -42% !important;
+  width: 112% !important;
+  height: 91% !important;
+  border: 1px solid rgba(193, 211, 226, .16) !important;
+  background:
+    repeating-linear-gradient(90deg, rgba(90, 125, 145, .13) 0 8%, rgba(15, 38, 53, .12) 8% 16%),
+    linear-gradient(180deg, rgba(42, 82, 93, .16), rgba(3, 17, 24, .12)) !important;
+  box-shadow: 0 -26px 100px rgba(74, 116, 149, .16) !important;
+  filter: blur(1.2px) !important;
+  opacity: .7 !important;
+}
+#main-menu .stadium-pitch::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 7% 6% !important;
+  border: 2px solid rgba(221, 233, 242, .18) !important;
+  background:
+    linear-gradient(90deg, transparent 49.7%, rgba(221,233,242,.15) 49.9% 50.1%, transparent 50.3%),
+    radial-gradient(circle at 50% 50%, transparent 0 12%, rgba(221,233,242,.15) 12.2% 12.45%, transparent 12.7%) !important;
+}
+#main-menu .stadium-pitch::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 7% !important;
+  top: 28% !important;
+  width: 86% !important;
+  height: 44% !important;
+  border: 1px solid rgba(221, 233, 242, .14) !important;
+  border-radius: 50% !important;
+}
+#main-menu > .menu-topbar {
+  position: relative !important;
+  z-index: 5 !important;
+  height: clamp(48px, 7.2vh, 66px) !important;
+  min-height: 46px !important;
+  padding: 0 clamp(14px, 3.2vw, 42px) !important;
+  border-bottom: 1px solid rgba(222, 235, 246, .12) !important;
+  background: linear-gradient(90deg, rgba(5, 13, 23, .97), rgba(15, 29, 45, .91)) !important;
+  box-shadow: 0 8px 30px rgba(0,0,0,.2) !important;
+  backdrop-filter: blur(14px) !important;
+}
+#main-menu .hub-level { gap: clamp(7px, 1.2vw, 13px) !important; }
+#main-menu .hub-level-stars {
+  color: #f0d28b !important;
+  font-size: clamp(15px, 1.8vw, 20px) !important;
+  letter-spacing: .08em !important;
+}
+#main-menu .hub-level b {
+  color: #e8edf3 !important;
+  font-size: clamp(9px, .9vw, 11px) !important;
+  letter-spacing: .1em !important;
+}
+#main-menu .hub-coins {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 6px 11px !important;
+  border: 1px solid rgba(229, 195, 122, .25) !important;
+  border-radius: 6px !important;
+  background: linear-gradient(180deg, rgba(202, 161, 82, .14), rgba(202, 161, 82, .045)) !important;
+}
+#main-menu .hub-coins > span { color: #eac779 !important; font-size: 15px !important; }
+#main-menu .hub-coins b { color: #fff !important; font-size: 13px !important; }
+#main-menu .hub-coins small { color: #aab5c0 !important; font-size: 7px !important; letter-spacing: .12em !important; }
+#main-menu .hub-settings {
+  width: 35px !important;
+  height: 35px !important;
+  border: 1px solid rgba(224, 236, 247, .2) !important;
+  border-radius: 7px !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.1), rgba(255,255,255,.025)) !important;
+  color: #eaf0f5 !important;
+  font-size: 18px !important;
+}
+#main-menu > .menu-layout {
+  position: relative !important;
+  z-index: 2 !important;
+  padding: clamp(8px, 1.25vh, 14px) clamp(12px, 2.8vw, 38px) !important;
+}
+#main-menu .menu-heading.home-heading-hidden { display: none !important; }
+#main-menu #menu-content {
+  height: 100% !important;
+  overflow: hidden !important;
+}
+#main-menu #menu-content .home-hub-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, .92fr) !important;
+  grid-template-rows: minmax(0, 1fr) minmax(66px, .24fr) !important;
+  grid-template-areas:
+    "career side"
+    "quick quick" !important;
+  gap: clamp(8px, 1.2vw, 15px) !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  align-content: stretch !important;
+}
+#main-menu #menu-content .hub-tile {
+  position: relative !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  border: 1px solid rgba(224, 235, 245, .17) !important;
+  border-radius: 9px !important;
+  color: #f5f7fa !important;
+  text-align: left !important;
+  box-shadow: 0 13px 32px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.08) !important;
+  transition: transform .16s ease, filter .16s ease, border-color .16s ease !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+#main-menu #menu-content .hub-tile:active {
+  transform: scale(.988) !important;
+  filter: brightness(1.12) !important;
+}
+#main-menu #menu-content .hub-tile::after {
+  pointer-events: none !important;
+}
+#main-menu #menu-content .hub-tile-career {
+  grid-area: career !important;
+  display: block !important;
+  overflow: hidden !important;
+  padding: clamp(13px, 2vw, 25px) !important;
+  background:
+    radial-gradient(ellipse at 77% 28%, rgba(102, 169, 211, .25), transparent 43%),
+    linear-gradient(125deg, #24506d 0%, #17354d 48%, #0a1b2c 100%) !important;
+}
+#main-menu #menu-content .hub-tile-career::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  background:
+    linear-gradient(90deg, rgba(6,17,29,.16) 0%, rgba(6,17,29,.05) 48%, rgba(6,17,29,.02) 100%),
+    radial-gradient(ellipse at 78% 92%, rgba(26, 91, 77, .34), transparent 46%) !important;
+  pointer-events: none !important;
+}
+#main-menu #menu-content .hub-tile-career > .hub-tile-ribbon {
+  position: relative !important;
+  z-index: 4 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 18px !important;
+  min-height: 28px !important;
+  padding: 5px 10px !important;
+  border-left: 3px solid #e7c36f !important;
+  background: linear-gradient(90deg, rgba(7,17,28,.82), rgba(7,17,28,.28)) !important;
+  color: #f3d58d !important;
+  font-size: clamp(10px, 1vw, 13px) !important;
+  font-style: italic !important;
+  font-weight: 950 !important;
+  letter-spacing: .1em !important;
+}
+#main-menu #menu-content .hub-tile-ribbon i,
+#main-menu #menu-content .hub-quick-link > i { font-style: normal !important; }
+#main-menu #menu-content .hub-player-preview {
+  position: absolute !important;
+  z-index: 1 !important;
+  top: 5% !important;
+  right: 0 !important;
+  width: 59% !important;
+  height: 94% !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: radial-gradient(ellipse at 52% 83%, rgba(45, 111, 92, .36), transparent 64%) !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+}
+#main-menu #menu-content .hub-player-preview canvas {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+}
+#main-menu #menu-content .hub-player-preview > span,
+#main-menu #menu-content .hub-player-preview .avatar-preview-hint { display: none !important; }
+#main-menu #menu-content .career-hub-copy {
+  position: absolute !important;
+  z-index: 3 !important;
+  left: clamp(13px, 2vw, 25px) !important;
+  bottom: clamp(15px, 2.5vh, 27px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: clamp(5px, .9vh, 10px) !important;
+  width: 55% !important;
+  max-width: 460px !important;
+  pointer-events: none !important;
+}
+#main-menu #menu-content .career-hub-eyebrow {
+  color: #b6c9d9 !important;
+  font-size: clamp(7px, .75vw, 9px) !important;
+  font-weight: 900 !important;
+  letter-spacing: .17em !important;
+}
+#main-menu #menu-content .career-hub-copy > b {
+  color: #fff !important;
+  font-size: clamp(24px, 3.6vw, 48px) !important;
+  font-style: italic !important;
+  font-weight: 1000 !important;
+  line-height: .98 !important;
+  letter-spacing: -.045em !important;
+  text-shadow: 0 4px 18px rgba(0,0,0,.28) !important;
+}
+#main-menu #menu-content .career-hub-copy > small {
+  max-width: 100% !important;
+  color: #d4e0e9 !important;
+  font-size: clamp(8px, .85vw, 11px) !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  overflow-wrap: anywhere !important;
+}
+#main-menu #menu-content .career-hub-copy > small i { color: #e5c67d !important; font-style: normal !important; }
+#main-menu #menu-content .career-hub-cta {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 17px !important;
+  min-height: 34px !important;
+  margin-top: 4px !important;
+  padding: 0 14px !important;
+  border: 1px solid rgba(255,255,255,.34) !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, #e8ca82, #b58b42) !important;
+  color: #172331 !important;
+  font-size: 9px !important;
+  font-weight: 1000 !important;
+  letter-spacing: .08em !important;
+  box-shadow: 0 5px 16px rgba(0,0,0,.2) !important;
+}
+#main-menu #menu-content .career-hub-shine {
+  position: absolute !important;
+  z-index: 2 !important;
+  top: 0 !important;
+  right: 0 !important;
+  width: 55% !important;
+  height: 100% !important;
+  background: linear-gradient(90deg, transparent, rgba(180,211,232,.055)) !important;
+  pointer-events: none !important;
+}
+#main-menu #menu-content .hub-side-stack {
+  grid-area: side !important;
+  display: grid !important;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+  gap: clamp(8px, 1.2vw, 15px) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+#main-menu #menu-content .hub-side-tile {
+  display: block !important;
+  min-height: 0 !important;
+  padding: clamp(11px, 1.5vw, 18px) !important;
+  border-radius: 8px !important;
+}
+#main-menu #menu-content .hub-tile-friendly {
+  background:
+    radial-gradient(ellipse at 84% 30%, rgba(232, 139, 128, .28), transparent 42%),
+    linear-gradient(140deg, #8b3d43 0%, #5a2935 56%, #271b27 100%) !important;
+}
+#main-menu #menu-content .hub-tile-competitions {
+  background:
+    radial-gradient(ellipse at 85% 25%, rgba(232, 194, 117, .23), transparent 42%),
+    linear-gradient(140deg, #76603f 0%, #4a3a2c 56%, #25232a 100%) !important;
+}
+#main-menu #menu-content .hub-side-tile .hub-tile-ribbon {
+  position: relative !important;
+  z-index: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100% !important;
+  padding-bottom: 7px !important;
+  border-bottom: 1px solid rgba(255,255,255,.22) !important;
+  color: #fff !important;
+  font-size: clamp(9px, .95vw, 12px) !important;
+  font-style: italic !important;
+  font-weight: 950 !important;
+  letter-spacing: .08em !important;
+}
+#main-menu #menu-content .hub-side-copy {
+  position: absolute !important;
+  z-index: 2 !important;
+  left: clamp(11px, 1.5vw, 18px) !important;
+  bottom: clamp(11px, 1.6vw, 18px) !important;
+  display: grid !important;
+  gap: 5px !important;
+  max-width: 68% !important;
+}
+#main-menu #menu-content .hub-side-copy b {
+  color: #fff !important;
+  font-size: clamp(12px, 1.45vw, 18px) !important;
+  font-style: italic !important;
+  font-weight: 1000 !important;
+  line-height: 1.05 !important;
+}
+#main-menu #menu-content .hub-side-copy small {
+  color: rgba(255,255,255,.78) !important;
+  font-size: clamp(8px, .78vw, 10px) !important;
+  font-weight: 700 !important;
+}
+#main-menu #menu-content .hub-side-tile .hub-tile-visual {
+  position: absolute !important;
+  z-index: 1 !important;
+  top: 28% !important;
+  right: 7% !important;
+  width: clamp(54px, 7vw, 92px) !important;
+  height: clamp(48px, 6vw, 78px) !important;
+  color: rgba(255,255,255,.74) !important;
+  opacity: .88 !important;
+}
+#main-menu #menu-content .hub-side-tile .hub-tile-visual svg {
+  width: 100% !important;
+  height: 100% !important;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,.18)) !important;
+}
+#main-menu #menu-content .hub-quick-links {
+  grid-area: quick !important;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: clamp(6px, .9vw, 11px) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+#main-menu #menu-content .hub-quick-link {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: clamp(5px, .8vw, 10px) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 7px clamp(7px, 1vw, 12px) !important;
+  border: 1px solid rgba(220, 234, 246, .14) !important;
+  border-radius: 6px !important;
+  background: linear-gradient(145deg, rgba(24, 42, 59, .94), rgba(8, 18, 29, .94)) !important;
+  color: #edf2f6 !important;
+  text-align: left !important;
+  box-shadow: 0 7px 18px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.05) !important;
+}
+#main-menu #menu-content .hub-quick-link:active {
+  border-color: rgba(232, 198, 111, .65) !important;
+  background: linear-gradient(145deg, rgba(52, 66, 78, .98), rgba(15, 28, 40, .98)) !important;
+}
+#main-menu #menu-content .quick-link-icon {
+  display: grid !important;
+  place-items: center !important;
+  width: clamp(25px, 3vw, 34px) !important;
+  height: clamp(25px, 3vw, 34px) !important;
+  border: 1px solid rgba(224, 236, 246, .15) !important;
+  border-radius: 5px !important;
+  background: rgba(255,255,255,.055) !important;
+  color: #e7c77f !important;
+}
+#main-menu #menu-content .quick-link-icon svg { width: 72% !important; height: 72% !important; }
+#main-menu #menu-content .hub-quick-link > span:nth-child(2) {
+  display: grid !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+#main-menu #menu-content .hub-quick-link b {
+  color: #f4f6f8 !important;
+  font-size: clamp(7px, .78vw, 10px) !important;
+  font-weight: 950 !important;
+  letter-spacing: .035em !important;
+  white-space: nowrap !important;
+}
+#main-menu #menu-content .hub-quick-link small {
+  color: #9fadb9 !important;
+  font-size: clamp(6px, .66vw, 8px) !important;
+  white-space: nowrap !important;
+}
+#main-menu #menu-content .hub-quick-link > i {
+  color: #d6b96f !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+}
+#main-menu #menu-content .hub-quick-link:focus-visible,
+#main-menu #menu-content .hub-tile:focus-visible {
+  outline: 2px solid #f0d28b !important;
+  outline-offset: 3px !important;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #main-menu > .menu-topbar { height: 43px !important; min-height: 42px !important; }
+  #main-menu > .menu-layout { padding-block: 6px !important; }
+  #main-menu #menu-content .home-hub-grid {
+    grid-template-rows: minmax(0, 1fr) 58px !important;
+    gap: 7px !important;
+  }
+  #main-menu #menu-content .hub-tile-career { padding: 10px !important; }
+  #main-menu #menu-content .career-hub-copy { left: 11px !important; bottom: 10px !important; gap: 5px !important; }
+  #main-menu #menu-content .career-hub-copy > b { font-size: clamp(22px, 3.3vw, 36px) !important; }
+  #main-menu #menu-content .career-hub-cta { min-height: 27px !important; padding-inline: 10px !important; }
+  #main-menu #menu-content .hub-side-tile { padding: 9px !important; }
+  #main-menu #menu-content .hub-side-copy { left: 9px !important; bottom: 9px !important; gap: 3px !important; }
+  #main-menu #menu-content .hub-side-copy b { font-size: clamp(11px, 1.35vw, 15px) !important; }
+  #main-menu #menu-content .hub-side-tile .hub-tile-visual { top: 25% !important; width: clamp(46px, 6vw, 70px) !important; height: clamp(42px, 5vw, 60px) !important; }
+  #main-menu #menu-content .hub-quick-link { padding: 5px 7px !important; }
+  #main-menu #menu-content .quick-link-icon { width: 25px !important; height: 25px !important; }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  #main-menu #menu-content .home-hub-grid { grid-template-rows: minmax(0, 1fr) 50px !important; gap: 5px !important; }
+  #main-menu #menu-content .career-hub-copy > b { font-size: clamp(19px, 3vw, 29px) !important; }
+  #main-menu #menu-content .career-hub-copy > small { font-size: 7px !important; }
+  #main-menu #menu-content .career-hub-cta { min-height: 24px !important; font-size: 8px !important; }
+  #main-menu #menu-content .hub-quick-link small { display: none !important; }
+}
+@media (orientation: portrait) {
+  #main-menu #menu-content { overflow-y: auto !important; }
+  #main-menu #menu-content .home-hub-grid {
+    height: auto !important;
+    min-height: 100% !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: minmax(280px, 1.1fr) minmax(125px, .7fr) minmax(125px, .7fr) auto !important;
+    grid-template-areas:
+      "career career"
+      "side side"
+      "side side"
+      "quick quick" !important;
+  }
+  #main-menu #menu-content .hub-side-stack { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-template-rows: 145px !important; }
+  #main-menu #menu-content .hub-quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #main-menu #menu-content .hub-quick-link { min-height: 58px !important; }
+  #main-menu #menu-content .career-hub-copy { width: 58% !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #main-menu #menu-content .hub-tile { transition: none !important; }
+}
