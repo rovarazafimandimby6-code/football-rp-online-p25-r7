@@ -12,6 +12,7 @@ import { renderClubCrest, renderCompetitionMark } from './club-identity.js';
 import { renderClubFinanceIdentityCards } from './club-finance-identity.js';
 import { Player } from './player.js';
 import { createMatchSquad } from './match-squad.js';
+import { selectAutomaticFriendlyMatchup } from './friendly-match-selection.js';
 import { OnlineMatchClient } from './online-client.js';
 import { OnlineAccountClient } from './online-account-client.js';
 import { PlayerSyncOutbox } from './player-sync-outbox.js';
@@ -1893,41 +1894,14 @@ menu.addEventListener('click', event => {
     const field = document.getElementById('online-room-id'); if (field) field.value = id;
     joinOnlineRoom(id);
   } else if (action === 'choose-match') {
-    document.querySelector('.menu-heading')?.classList.remove('home-heading-hidden');
-    document.getElementById('menu-page-title').textContent = 'Match amical';
-    document.getElementById('menu-page-subtitle').textContent = 'Sélectionne les deux clubs pour ce match amical.';
-    const options = clubs.listClubs().map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join('');
-    document.getElementById('menu-content').innerHTML = `<section class="match-centre mode-card">
-      <div class="match-centre-heading"><span class="eyebrow">MATCH AMICAL · 5 CONTRE 5</span><h2>Choisis les équipes</h2><small>4 minutes · contrôle de ton footballeur</small></div>
-      <div class="matchup-selectors compact-matchup"><label>DOMICILE<select id="match-home">${options}</select></label><span class="versus-mark">VS</span><label>EXTÉRIEUR<select id="match-away">${options}</select></label></div>
-      <div class="match-preview-grid">
-        <article class="match-preview-card home"><div id="home-match-identity" class="match-preview-identity"></div><div class="match-preview-stadium" id="home-match-stadium"></div><div class="match-preview-rating"><span>NOTE</span><b id="home-match-rating">—</b><small id="home-match-squad">— joueurs</small></div><div class="match-preview-stars" id="home-match-stars"></div></article>
-        <div class="match-pitch-preview" aria-label="Terrain tactique 5 contre 5"><div class="pitch-half-line"></div><div class="pitch-circle"></div><div class="pitch-box top"></div><div class="pitch-box bottom"></div><div class="pitch-formation-label">2 — 2</div><div class="pitch-dots home-dots"><i></i><i></i><i></i><i></i><i></i></div><div class="pitch-dots away-dots"><i></i><i></i><i></i><i></i><i></i></div></div>
-        <article class="match-preview-card away"><div id="away-match-identity" class="match-preview-identity"></div><div class="match-preview-stadium" id="away-match-stadium"></div><div class="match-preview-rating"><span>NOTE</span><b id="away-match-rating">—</b><small id="away-match-squad">— joueurs</small></div><div class="match-preview-stars" id="away-match-stars"></div></article>
-      </div>
-      <div class="match-centre-foot"><span>5 CONTRE 5</span><span>90’ · 4 MIN</span></div>
-      <button class="primary-cta match-launch-cta" data-action="show-lineup">ENTRER DANS LE MATCH <span>→</span></button>
-      <button class="text-cta" data-page="home">RETOUR AU HUB</button>
-    </section>`;
-    const homeSelect=document.getElementById('match-home'), awaySelect=document.getElementById('match-away');
-    homeSelect.value=selectedMatchup.home; awaySelect.value=selectedMatchup.away;
-    const updateMatchup=()=>{
-      if(homeSelect.value===awaySelect.value) awaySelect.value=clubs.listClubs().find(c=>c.id!==homeSelect.value)?.id||awaySelect.value;
-      selectedMatchup={home:homeSelect.value,away:awaySelect.value};
-      const renderSide=(side,club)=>{
-        if(!club) return;
-        const average=club.roster.length?Math.round(club.roster.reduce((sum,p)=>sum+p.rating,0)/club.roster.length):0;
-        const leaders=club.roster.slice().sort((a,b)=>b.rating-a.rating).slice(0,3);
-        document.getElementById(side+'-match-identity').innerHTML=`${crest(club)}<div><b>${escapeHTML(club.name)}</b><small>${escapeHTML(club.city)} · ${escapeHTML(club.country)}</small></div>`;
-        document.getElementById(side+'-match-stadium').textContent=club.stadium;
-        document.getElementById(side+'-match-rating').textContent=average||club.rating;
-        document.getElementById(side+'-match-squad').textContent=club.roster.length+' joueurs · Niveau club '+club.rating;
-        document.getElementById(side+'-match-stars').innerHTML=leaders.map((p,i)=>`<span><i>${i+1}</i><b>${escapeHTML(p.name)}</b><small>${p.role} · ${p.rating}</small></span>`).join('');
-      };
-      renderSide('home',clubs.getClub(selectedMatchup.home));
-      renderSide('away',clubs.getClub(selectedMatchup.away));
-    };
-    homeSelect.addEventListener('change',updateMatchup); awaySelect.addEventListener('change',updateMatchup); updateMatchup();
+    // Friendly matches are instant, local-first sessions: no club selection,
+    // room creation, human opponent, or network connection is required.
+    const availableClubs = clubs.listClubs();
+    const preferredClubId = career.clubId && !career.getContractStatus()?.expired
+      ? career.clubId
+      : null;
+    selectedMatchup = selectAutomaticFriendlyMatchup(availableClubs, preferredClubId);
+    startMatch();
   } else if (action === 'show-lineup') {
     document.getElementById('menu-page-title').textContent = 'Avant-match';
     document.getElementById('menu-page-subtitle').textContent = 'Vérifie les titulaires et les remplaçants avant le coup d’envoi.';
