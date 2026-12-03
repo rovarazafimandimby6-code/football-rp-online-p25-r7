@@ -350,193 +350,59 @@ function renderGoogleProtectionCard({ compact = false } = {}) {
 }
 
 
-async function loadPlayerCareer(player) {
+function loadPlayerCareer(player) {
   const target = document.getElementById('player-career-stats');
   if (!target) return;
-  const sequence = ++playerCareerRequestSequence;
-  const playerId = player?.careerPlayerId;
-  if (!playerId) {
-    target.innerHTML = '<b>Statistiques non disponibles</b><p>Cette fiche ne possède pas encore d’identifiant sportif relié aux matchs du serveur.</p>';
+  const local = seasonStats.snapshot();
+  const isCareerPlayer = player?.id === 'career-player' || player?.careerPlayerId === 'career-player';
+  if (!isCareerPlayer || !local.totals.matches) {
+    target.innerHTML = '<b>Parcours local prêt</b><p>Les statistiques personnelles apparaîtront ici après tes premières rencontres jouées.</p>';
     return;
   }
-  try {
-    const response = await fetch(`/api/players/${encodeURIComponent(playerId)}/career`, { headers: { accept: 'application/json' }, cache: 'no-store' });
-    if (sequence !== playerCareerRequestSequence || selectedPlayerProfile !== player) return;
-    if (response.status === 404) {
-      target.innerHTML = '<b>Aucun match enregistré</b><p>Ce joueur n’a pas encore participé à un match enregistré sur le serveur.</p>';
-      return;
-    }
-    if (!response.ok) throw new Error('CAREER_UNAVAILABLE');
-    const payload = await response.json();
-    const career = payload?.career;
-    if (!career?.player || sequence !== playerCareerRequestSequence || selectedPlayerProfile !== player) return;
-    const clubHistory = Array.isArray(career.clubHistory) ? career.clubHistory : [];
-    const timeline = document.getElementById('player-career-club-history');
-    if (timeline && clubHistory.length) {
-      timeline.innerHTML = clubHistory.slice().reverse().map(item => {
-        const firstDate = new Date(Number(item.firstMatchAt) || 0).toLocaleDateString('fr-FR');
-        return '<div class="player-career-timeline-item"><i></i><div><b>' + escapeHTML(item.clubName) + '</b><span>Club observé dans les matchs archivés</span><small>Première apparition : ' + firstDate + ' · ' + item.appearances + ' match(s)</small></div><strong>ARCHIVÉ</strong></div>';
-      }).join('');
-    }
-    const totals = career.totals || {};
-    const count = key => Math.max(0, Number(totals[key]) || 0);
-    const minutes = Math.floor(count('minutesPlayedMs') / 60000);
-    const matches = Array.isArray(career.matches) ? career.matches.slice().reverse() : [];
-    const resultLabel = value => value === 'win' ? 'Victoire' : value === 'draw' ? 'Nul' : 'Défaite';
-    target.innerHTML = `<div class="player-career-stat-grid">
-      <span><b>${count('matches')}</b><small>MATCHS</small></span><span><b>${minutes}</b><small>MINUTES</small></span>
-      <span><b>${count('goals')}</b><small>BUTS</small></span><span><b>${count('assists')}</b><small>PASSES DÉC.</small></span>
-      <span><b>${count('shots')}</b><small>TIRS</small></span><span><b>${count('passes')}</b><small>PASSES</small></span>
-      <span><b>${count('wins')}</b><small>VICTOIRES</small></span><span><b>${career.averageRating ?? '—'}</b><small>NOTE MOY.</small></span>
-    </div>${matches.length ? `<div class="player-career-match-history"><h3>Derniers matchs enregistrés</h3>${matches.slice(0,8).map(match=>`<article><b>${resultLabel(match.result)}</b><span>${escapeHTML(match.teamName || player.clubName)} · vs ${escapeHTML(match.opponent || 'Adversaire')}</span><small>${Math.floor((Number(match.minutesPlayedMs)||0)/60000)} min · note ${match.rating ?? '—'} · ${Number(match.stats?.goals)||0} but(s)</small></article>`).join('')}</div>` : ''}`;
-  } catch (error) {
-    if (sequence !== playerCareerRequestSequence || selectedPlayerProfile !== player) return;
-    target.innerHTML = '<b>Parcours temporairement indisponible</b><p>Impossible de récupérer les statistiques du serveur. Réessaie lorsque la connexion sera rétablie.</p>';
-  }
+  const t = local.totals;
+  const rows = local.matches.slice().reverse().slice(0, 8).map(match =>
+    '<article><b>' + (match.result === 'win' ? 'Victoire' : match.result === 'draw' ? 'Match nul' : 'Défaite') + '</b>'
+    + '<span>' + escapeHTML(match.opponent || 'Match amical') + '</span>'
+    + '<small>' + Math.floor((match.minutesPlayedMs || 0) / 60000) + ' min · note ' + match.rating + ' · ' + match.goals + ' but(s)</small></article>'
+  ).join('');
+  target.innerHTML = '<div class="player-career-stat-grid">'
+    + '<span><b>' + t.matches + '</b><small>MATCHS</small></span><span><b>' + Math.floor(t.minutesPlayedMs / 60000) + '</b><small>MINUTES</small></span>'
+    + '<span><b>' + t.goals + '</b><small>BUTS</small></span><span><b>' + t.assists + '</b><small>PASSES DÉC.</small></span>'
+    + '<span><b>' + t.shots + '</b><small>TIRS</small></span><span><b>' + t.passes + '</b><small>PASSES</small></span>'
+    + '<span><b>' + t.wins + '</b><small>VICTOIRES</small></span><span><b>' + (local.averageRating ?? '—') + '</b><small>NOTE MOY.</small></span>'
+    + '</div><div class="player-career-match-history"><h3>Derniers matchs locaux</h3>' + rows + '</div>';
 }
-
 
 let publicClubDirectoryCache = new Map();
 let publicClubDirectoryRequest = 0;
 const publicDivisionNames = {D1:'Premier League',D2:'Ligue 2',D3:'National League',D4:'Challenger League',D5:'Regional League'};
 async function loadPublicClubDirectory() {
-  const requestId=++publicClubDirectoryRequest;
-  if(!document.getElementById('club-search')) return;
-  const status=document.getElementById('club-directory-status');
-  if(status) status.textContent='Synchronisation du catalogue de la saison active…';
-  try {
-    const fetchPage=async offset=>{
-      const response=await fetch('/api/clubs?limit=100&offset='+offset,{headers:{Accept:'application/json'}});
-      if(!response.ok) throw new Error('CATALOGUE_HTTP_'+response.status);
-      return response.json();
-    };
-    const pages=await Promise.all([fetchPage(0),fetchPage(100)]);
-    if(requestId!==publicClubDirectoryRequest || !document.getElementById('club-search')) return;
-    const items=[...(pages[0].clubs||[]),...(pages[1].clubs||[])];
-    if(pages[0].total!==156 || items.length!==156 || new Set(items.map(item=>item.id)).size!==156) throw new Error('CATALOGUE_INCOMPLETE');
-    publicClubDirectoryCache=new Map(items.map(item=>[item.id,item]));
-    const countrySelect=document.getElementById('club-country-filter');
-    if(countrySelect) countrySelect.innerHTML='<option value="all">Tous les pays</option>'+[...new Set(items.map(item=>item.country).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr')).map(value=>'<option value="'+escapeHTML(value)+'">'+escapeHTML(value)+'</option>').join('');
-    const groups=['D1','D2','D3','D4','D5'].map(division=>({division,clubs:items.filter(item=>item.division===division)}));
-    const html=groups.map(group=>{
-      const cards=group.clubs.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(club=>{
-        const conference=club.conference?'<span class="club-conference-tag">'+escapeHTML(club.conference)+'</span>':'';
-        return '<article class="club-card" data-club-card data-name="'+escapeHTML(club.name.toLocaleLowerCase('fr'))+'" data-location="'+escapeHTML((club.city+' '+club.country+' '+(club.stadium||'')).toLocaleLowerCase('fr'))+'" data-country="'+escapeHTML(club.country||'')+'" data-division="'+club.division+'" data-conference="'+escapeHTML(club.conference||'')+'" data-rating="'+Number(club.rating||0)+'" data-roster="0" data-reputation="'+Number(club.reputation||0)+'">'+
-          renderClubCrest({id:club.id,name:club.name,size:58,colors:club.colors})+
-          '<div class="club-card-copy"><div class="club-card-kickers"><span>'+club.division+'</span>'+conference+'</div><h3>'+escapeHTML(club.name)+'</h3><p>'+escapeHTML(club.city)+' · '+escapeHTML(club.country)+'</p><div class="club-meta-line"><span>Niveau '+Number(club.rating||0)+'</span><span>'+Number(club.reputation||0)+' réputation</span></div><div class="club-stadium">'+escapeHTML(club.stadium||'Stade non renseigné')+'</div><button class="small-action" data-action="view-roster" data-club="'+escapeHTML(club.id)+'">OUVRIR LA FICHE DU CLUB</button></div></article>';
-      }).join('');
-      const conferenceSummary=group.division==='D4'?'Conférence A · 16 clubs | Conférence B · 16 clubs':group.division==='D5'?'Conférences A, B, C et D · 16 clubs chacune':'Compétition nationale';
-      return '<details class="club-division" data-division="'+group.division+'" '+(group.division==='D1'?'open':'')+'><summary class="club-division-heading"><div><span class="eyebrow">'+group.division+'</span><h2>'+publicDivisionNames[group.division]+'</h2><small>'+conferenceSummary+'</small></div></summary><div class="club-grid">'+cards+'</div></details>';
-    }).join('');
-    document.querySelectorAll('.club-division').forEach(node=>node.remove());
-    const toolbar=document.querySelector('.club-discovery-toolbar');
-    if(toolbar) toolbar.insertAdjacentHTML('afterend',html);
-    if(status) status.textContent='Catalogue serveur synchronisé · divisions et conférences de la saison active.';
-    const counter=document.getElementById('club-filter-count');
-    if(counter) counter.textContent='Catalogue synchronisé';
-  } catch(error) {
-    if(requestId!==publicClubDirectoryRequest) return;
-    const note=document.getElementById('club-directory-status');
-    if(note) note.textContent='Serveur indisponible : catalogue local de secours affiché. Les affectations peuvent ne pas refléter la saison active.';
-  }
+  const requestId = ++publicClubDirectoryRequest;
+  const status = document.getElementById('club-directory-status');
+  if (!status || !document.getElementById('club-search')) return;
+  const items = clubs.listClubs();
+  if (requestId !== publicClubDirectoryRequest) return;
+  publicClubDirectoryCache = new Map(items.map(item => [item.id, item]));
+  status.textContent = 'Catalogue local prêt · ' + items.length + ' clubs disponibles sans connexion.';
+  const counter = document.getElementById('club-filter-count');
+  if (counter) counter.textContent = items.length + ' clubs locaux';
 }
 
-
-
 async function loadClubFinanceIdentitySection(clubId) {
-  const host=document.getElementById('club-finance-identities-list');
-  if(!host)return;
-  host.innerHTML='<p class="notice">Chargement des partenaires du club…</p>';
-  try {
-    const response=await fetch('/api/clubs/'+encodeURIComponent(clubId)+'/partners',{headers:{Accept:'application/json'}});
-    if(!response.ok)throw new Error('PARTNERS_HTTP_'+response.status);
-    const data=await response.json();
-    if(activeMenuPage!=='clubs'||selectedClubId!==clubId||!host.isConnected)return;
-    host.innerHTML=renderClubFinanceIdentityCards({sponsors:data.sponsors||[],loans:data.banks||[]})
-      ||'<p class="notice">Aucun sponsor ni établissement financier enregistré pour ce club.</p>';
-  } catch(error) {
-    if(activeMenuPage!=='clubs'||selectedClubId!==clubId||!host.isConnected)return;
-    host.innerHTML='<p class="notice">Les identités des partenaires sont momentanément indisponibles.</p>';
-  }
+  const host = document.getElementById('club-finance-identities-list');
+  if (!host) return;
+  const club = clubs.getClub(clubId);
+  const identities = renderClubFinanceIdentityCards({
+    sponsors: Array.isArray(club?.sponsors) ? club.sponsors : [],
+    loans: Array.isArray(club?.bankLoans) ? club.bankLoans : []
+  });
+  host.innerHTML = identities || '<p class="notice">Aucun partenariat ni financement enregistré pour ce club dans la sauvegarde locale.</p>';
 }
 
 let publicCompetitionRequest = 0;
 async function loadServerCompetitionOverview() {
-  const requestId=++publicCompetitionRequest;
-  const host=document.getElementById('menu-content');
-  const serverHost=host?.querySelector('#server-competition-overview');
-  if(!host || !serverHost || !host.querySelector('.game-competition-screen')) return;
-  try {
-    const response=await fetch('/api/competitions',{headers:{Accept:'application/json'}});
-    if(!response.ok) throw new Error('COMPETITIONS_HTTP_'+response.status);
-    const snapshot=await response.json();
-    if(requestId!==publicCompetitionRequest || !document.getElementById('menu-content')?.querySelector('#server-competition-overview')) return;
-    const leagues=(snapshot.competitions||[]).filter(item=>item.type==='league');
-    if(leagues.length!==9 || !snapshot.scheduleAudit?.ok || snapshot.scheduleAudit.fixtureCount!==1892) throw new Error('COMPETITION_SNAPSHOT_INCOMPLETE');
-    const currentCareerClubId=career.clubId||career.contract?.clubId||null;
-    const currentCareerClub=currentCareerClubId?clubs.getClub(currentCareerClubId):null;
-    const order={D1:1,D2:2,D3:3,D4:4,D5:5};
-    const conferenceOrder={A:1,B:2,C:3,D:4};
-    leagues.sort((a,b)=>order[a.division]-order[b.division]||(conferenceOrder[a.conference]||0)-(conferenceOrder[b.conference]||0));
-    const groups=leagues.map(competition=>{
-      const members=new Map((competition.members||[]).map(member=>[member.id,member.name]));
-      const rows=(competition.standings||[]).map((row,index)=>{const isCurrentClub=Boolean(currentCareerClubId&&row.id===currentCareerClubId);return '<tr'+(isCurrentClub?' class="competition-current-club"':'')+'><td>'+ (index+1) +'</td><td><span class="competition-club-cell">'+escapeHTML(row.name||members.get(row.id)||row.id)+(isCurrentClub?'<b class="competition-you-tag">VOUS</b>':'')+'</span></td><td>'+Number(row.played||0)+'</td><td>'+Number(row.wins||0)+'</td><td>'+Number(row.draws||0)+'</td><td>'+Number(row.losses||0)+'</td><td>'+Number(row.goalsFor||0)+'</td><td>'+Number(row.goalsAgainst||0)+'</td><td><b>'+Number(row.points||0)+'</b></td></tr>';}).join('');
-      const recent=(competition.fixtures||[]).filter(item=>item.status==='completed').sort((a,b)=>b.round-a.round).slice(0,3);
-      const next=(competition.fixtures||[]).filter(item=>item.status==='scheduled'&&item.homeClubId&&item.awayClubId).sort((a,b)=>a.round-b.round).slice(0,3);
-      const fixtures=recent.map(item=>'<div class="fixture-row"><span>'+escapeHTML(members.get(item.homeClubId)||item.homeClubId)+'</span><b>'+Number(item.result?.home||0)+' – '+Number(item.result?.away||0)+'</b><span>'+escapeHTML(members.get(item.awayClubId)||item.awayClubId)+'</span><small>J'+item.round+' · TERMINÉ</small></div>').join('')+
-        next.map(item=>'<div class="fixture-row"><span>'+escapeHTML(members.get(item.homeClubId)||item.homeClubId)+'</span><b>VS</b><span>'+escapeHTML(members.get(item.awayClubId)||item.awayClubId)+'</span><small>J'+item.round+' · À JOUER</small></div>').join('');
-      const groupName=competition.conference?'CONFÉRENCE '+competition.conference:'CHAMPIONNAT NATIONAL';
-      const formatLabel=competition.matchFormat==='home-away'?'ALLER-RETOUR':'ALLER SIMPLE';
-      return '<details class="division-table-block server-league-block" data-league-division="'+competition.division+'" data-league-conference="'+(competition.conference||'all')+'" '+((currentCareerClub?competition.division===currentCareerClub.division&&(competition.conference||'all')===(currentCareerClub.conference||'all'):competition.division==='D1')?'open':'')+'><summary class="division-table-title">'+renderCompetitionMark({id:'league-'+competition.division+'-'+(competition.conference||'national'),title:competition.name,division:competition.division,size:48})+'<b>'+competition.division+'</b><span>'+escapeHTML(competition.name)+' · '+groupName+' · '+formatLabel+'</span><small>'+competition.members.length+' clubs · '+competition.fixtures.length+' matchs</small></summary><div class="server-league-content"><div class="table-scroll"><table class="standings-table"><thead><tr><th>#</th><th>CLUB</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>PTS</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="server-fixture-preview">'+(fixtures||'<p class="notice">Aucun résultat officiel ni rencontre jouée pour ce groupe.</p>')+'</div></div></details>';
-    }).join('');
-    const cup=(snapshot.competitions||[]).find(item=>item.type==='cup');
-    const cupAudit=snapshot.cupAudit;
-    const cupAuditStatus=cupAudit?.ok?'<p class="notice cup-audit-ok">TABLEAU CONTRÔLÉ · '+Number(cupAudit.completedFixtures||0)+' / '+Number(cup?.fixtures?.length||0)+' rencontres terminées</p>':'<p class="notice cup-audit-warning">ANOMALIE DU TABLEAU · '+escapeHTML(cupAudit?.reason||'contrôle indisponible')+'</p>';
-    const cupStageLabel=cup?.stage==='completed'?'COMPÉTITION TERMINÉE':cup?.stage==='knockout'?'PHASE À ÉLIMINATION DIRECTE':'PHASE DE GROUPES';
-    const cupClubNames=new Map((cup?.members||[]).map(member=>[member.id,member.name]));
-    const cocFixtureRow=fixture=>{
-      const home=cupClubNames.get(fixture.homeClubId)||'À déterminer',away=cupClubNames.get(fixture.awayClubId)||'À déterminer';
-      const score=fixture.result?Number(fixture.result.home)+' – '+Number(fixture.result.away):'VS';
-      const status=fixture.status==='completed'?'TERMINÉ':fixture.status==='waiting'?'EN ATTENTE':'À JOUER';
-      const tieBreak=fixture.result?.extraTime?' · Prol. '+fixture.result.extraTime.home+'–'+fixture.result.extraTime.away+(fixture.result.penalties?' · TAB '+fixture.result.penalties.home+'–'+fixture.result.penalties.away:''):'';
-      return '<div class="fixture-row"><span>'+escapeHTML(home)+'</span><b>'+score+'</b><span>'+escapeHTML(away)+'</span><small>'+status+escapeHTML(tieBreak)+'</small></div>';
-    };
-    const cupGroupPanels=(cup?.groups||[]).map(group=>{
-      const standings=group.standings||[];
-      const rows=standings.map((row,index)=>'<tr><td>'+(index+1)+'</td><td>'+escapeHTML(row.name||cupClubNames.get(row.id)||row.id)+'</td><td>'+Number(row.played||0)+'</td><td>'+Number(row.wins||0)+'</td><td>'+Number(row.draws||0)+'</td><td>'+Number(row.losses||0)+'</td><td>'+Number(row.goalsFor||0)+'</td><td>'+Number(row.goalsAgainst||0)+'</td><td><b>'+Number(row.points||0)+'</b></td></tr>').join('');
-      const matches=(cup?.fixtures||[]).filter(item=>item.stage==='group'&&item.groupId===group.id);
-      const matchdays=[1,2,3,4,5].map(round=>{
-        const games=matches.filter(item=>item.round===round);
-        return '<details class="coc-matchday"><summary>JOURNÉE '+round+' · '+games.filter(item=>item.status==='completed').length+'/3 terminés</summary><div class="server-fixture-preview">'+games.map(cocFixtureRow).join('')+'</div></details>';
-      }).join('');
-      return '<details class="coc-group-block"><summary>GROUPE '+escapeHTML(group.id)+' · '+standings.filter(row=>row.played===5).length+'/6 clubs à 5 matchs</summary><div class="table-scroll"><table class="standings-table"><thead><tr><th>#</th><th>CLUB</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>PTS</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+matchdays+'</details>';
-    }).join('');
-    const cupRoundNames={1:'32es de finale',2:'16es de finale',3:'8es de finale',4:'Quarts de finale',5:'Demi-finales',6:'Finale'};
-    const cupKnockoutPanels=[1,2,3,4,5,6].map(round=>{
-      const games=(cup?.fixtures||[]).filter(item=>item.stage==='knockout'&&item.round===round);
-      if(!games.length)return '';
-      return '<details class="coc-knockout-round"><summary>'+cupRoundNames[round]+' · '+games.filter(item=>item.status==='completed').length+'/'+games.length+' terminés</summary><div class="server-fixture-preview">'+games.map(cocFixtureRow).join('')+'</div></details>';
-    }).join('');
-    const cupQualifiers=(cup?.qualifiers||[]).length?'<details class="coc-qualifiers"><summary>64 CLUBS QUALIFIÉS</summary><div class="server-fixture-preview">'+cup.qualifiers.map(item=>'<div class="fixture-row"><span>'+escapeHTML(item.name||cupClubNames.get(item.id)||item.id)+'</span><b>'+escapeHTML(item.groupId||'')+'</b><span>'+escapeHTML(item.qualification==='group-winner'?'1er':item.qualification==='runner-up'?'2e':'Meilleur 3e')+'</span></div>').join('')+'</div></details>':'';
-    const cupChampion=cup?.status==='completed'&&cup?.championClubId?'<p class="notice">Vainqueur : '+escapeHTML(cupClubNames.get(cup.championClubId)||cup.championClubId)+'</p>':'';
-    const clubNames=new Map((snapshot.competitions||[]).flatMap(item=>(item.members||[]).map(member=>[member.id,member.name])));
-    const playoffCompetitions=(snapshot.competitions||[]).filter(item=>item.type==='promotion-playoff');
-    const playoffPanels=playoffCompetitions.map(playoff=>{
-      const matches=playoff.fixtures.map(fixture=>{
-        const home=clubNames.get(fixture.homeClubId)||'À déterminer';
-        const away=clubNames.get(fixture.awayClubId)||'À déterminer';
-        const score=fixture.result?Number(fixture.result.home)+' – '+Number(fixture.result.away):'VS';
-        const status=fixture.status==='completed'?'TERMINÉ':fixture.status==='replay-required'?'REJOUER':fixture.status==='waiting'?'EN ATTENTE':'À JOUER';
-        return '<div class="fixture-row"><span>'+escapeHTML(home)+'</span><b>'+score+'</b><span>'+escapeHTML(away)+'</span><small>'+escapeHTML(fixture.stage||'Match')+' · '+status+'</small></div>';
-      }).join('');
-      return '<details class="division-table-block promotion-playoff-block"><summary class="division-table-title"><b>'+escapeHTML(playoff.division)+'</b><span>'+escapeHTML(playoff.name)+'</span><small>'+(playoff.status==='completed'?'Barrages terminés':'Barrages en cours')+'</small></summary><div class="server-league-content"><div class="server-fixture-preview">'+matches+'</div>'+(playoff.championClubId?'<p class="notice">Qualifié : '+escapeHTML(clubNames.get(playoff.championClubId)||playoff.championClubId)+'</p>':'')+'</div></details>';
-    }).join('');
-    const movement=snapshot.movementPreview?.ok?'<details class="competition-panel movement-preview"><summary class="movement-summary"><span><span class="eyebrow">FIN DE SAISON · BARÈME APPROUVÉ</span><b>Mouvements de division</b></span><span class="local-tag">20 MONTÉES · 20 DESCENTES</span></summary><div class="movement-content"><p>'+Number(snapshot.movementPreview.promotions)+' promotions · '+Number(snapshot.movementPreview.relegations)+' relégations. Les promotions issues des barrages sont attribuées aux vainqueurs des finales.</p><div class="movement-list">'+snapshot.movementPreview.movements.map(item=>'<div class="fixture-row"><span>'+escapeHTML(item.clubName||clubNames.get(item.clubId)||item.clubId)+'</span><b>'+(item.type==='promotion'?'↑':'↓')+'</b><span>'+item.fromDivision+(item.fromConference?' · '+item.fromConference:'')+' → '+item.toDivision+(item.toConference?' · '+item.toConference:'')+'</span><small>'+escapeHTML(item.qualificationStage==='playoff'?'BARRAGE GAGNÉ':'CLASSEMENT DIRECT')+' · '+Number(item.finalPosition)+'e</small></div>').join('')+'</div></div></details>':'<p class="notice">Les mouvements seront calculés après la fin des neuf championnats et la résolution des huit tableaux de barrages.</p>';
-    serverHost.innerHTML='<div class="competition-layout"><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">SAISON SERVEUR · '+escapeHTML(snapshot.season?.id||'')+'</span><h2>Classements officiels</h2></div><span class="local-tag">SYNCHRONISÉ</span></div><div class="server-season-status"><span>CHAMPIONNATS OFFICIELS</span><b>SAISON '+escapeHTML(snapshot.season?.id||'EN COURS')+'</b></div>'+groups+'</section><aside class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">COMPÉTITION OFFICIELLE</span><h2>CUP OF CHAMPION (COC)</h2></div>'+renderCompetitionMark({id:'cup-of-champion',title:'Cup of Champion',kind:'cup',division:'D1',size:58})+'<span class="local-tag">'+cupStageLabel+'</span></div><div class="server-season-status"><span>COMPÉTITION À ÉLIMINATION</span><b>'+cupStageLabel+'</b></div>'+cupAuditStatus+'<p class="notice">26 groupes de six clubs · cinq journées · 64 qualifiés · élimination directe en match unique.</p>'+cupChampion+'<section class="coc-groups-panel"><div class="division-table-title"><b>PHASE DE GROUPES</b><small>Classements et cinq journées par groupe</small></div>'+cupGroupPanels+'</section>'+(cupKnockoutPanels?'<section class="coc-knockout-panel"><div class="division-table-title"><b>PHASE FINALE</b><small>32es · 16es · 8es · quarts · demies · finale</small></div>'+cupQualifiers+cupKnockoutPanels+'</section>':'')+'<div class="promotion-playoff-list"><div class="panel-heading"><div><span class="eyebrow">MONTÉES EN DIVISION SUPÉRIEURE</span><h2>BARRAGES DE PROMOTION</h2></div></div>'+ (playoffPanels||'<p class="notice">Les barrages seront créés après la clôture des classements concernés.</p>')+'</div>'+movement+'</aside></div><p class="notice">Classements, calendriers, barrages et résultats chargés depuis le serveur de compétition. Les statistiques ne sont modifiées que par des résultats validés.</p>';
-  } catch(error) {
-    if(requestId!==publicCompetitionRequest || !serverHost?.isConnected) return;
-    serverHost.innerHTML='<section class="competition-panel server-competition-error"><span class="eyebrow">COMPÉTITIONS OFFICIELLES</span><h2>Synchronisation indisponible</h2><p class="notice">Le calendrier local reste accessible. Les classements officiels seront affichés lorsque le serveur répondra.</p><button type="button" class="small-action" data-action="retry-server-competitions">RÉESSAYER</button></section>';
-  }
+  // Competition screens are backed only by the local ClubManager during this phase.
+  return { offline: true };
 }
 
 async function loadServerMercato(statusMessage = '') {
@@ -1140,71 +1006,35 @@ function getDefaultRankingScope() {
 
 let publicRankingsRequest = 0;
 async function loadServerRankings(division = null, conference = null) {
-  const defaultScope = getDefaultRankingScope();
-  division = division || defaultScope.division;
-  conference = conference || defaultScope.conference;
-  const currentClubId = defaultScope.clubId;
-  const requestId = ++publicRankingsRequest;
+  const scope = getDefaultRankingScope();
+  division = division || scope.division;
+  conference = conference || scope.conference;
   const host = document.getElementById('menu-content');
   if (!host) return;
-  const current = host.querySelector('[data-rankings-page]');
-  if (!current) {
-    host.innerHTML = '<section class="competition-panel"><p class="notice" id="rankings-status">Chargement des classements officiels…</p></section>';
-  } else {
-    const status = host.querySelector('#rankings-status');
-    if (status) status.textContent = 'Actualisation des classements…';
-  }
-  try {
-    const response = await fetch('/api/competitions', { headers:{ Accept:'application/json' }, cache:'no-store' });
-    if (!response.ok) throw new Error('COMPETITIONS_HTTP_' + response.status);
-    const snapshot = await response.json();
-    const view = buildP27Rankings(snapshot, { division, conference });
-    if (!view.ok) throw new Error('RANKINGS_' + view.reason.toUpperCase().replace(/-/g,'_'));
-    if (requestId !== publicRankingsRequest || !document.getElementById('menu-content')) return;
-    const divisionOptions = ['D1','D2','D3','D4','D5'].map(value => '<option value="' + value + '"' + (division===value?' selected':'') + '>' + value + '</option>').join('');
-    const conferenceOptions = ['A','B','C','D'].map(value => '<option value="' + value + '"' + (conference===value?' selected':'') + '>' + value + '</option>').join('');
-    const groups = view.groups.map(group => {
-      const rows = group.rows.map(row => '<tr' + (currentClubId && row.id === currentClubId ? ' class="ranking-current-club" aria-current="true"' : '') + '><td>' + row.position + '</td><td>' + (currentClubId && row.id === currentClubId ? '<b>' + escapeHTML(row.name) + ' · VOUS</b>' : escapeHTML(row.name)) + '</td><td>' + row.played + '</td><td>' + row.wins + '</td><td>' + row.draws + '</td><td>' + row.losses + '</td><td>' + row.goalsFor + '</td><td>' + row.goalsAgainst + '</td><td>' + (row.goalDifference>0?'+':'') + row.goalDifference + '</td><td><b>' + row.points + '</b></td></tr>').join('');
-      const groupName = group.conference ? 'CONFÉRENCE ' + group.conference : 'GROUPE NATIONAL';
-      return '<details class="division-table-block ranking-group" data-ranking-group="' + group.division + '-' + (group.conference || 'N') + '" ' + ((currentClubId && group.rows.some(row => row.id === currentClubId)) || (!currentClubId && group.division === 'D1') ? 'open' : '') + '><summary class="division-table-title"><b>' + group.division + '</b><span>' + escapeHTML(group.name) + ' · ' + groupName + '</span><small>' + group.members + ' clubs · ' + group.completedFixtures + ' / ' + group.totalFixtures + ' matchs</small></summary><div class="ranking-group-content"><div class="table-scroll"><table class="standings-table"><thead><tr><th>#</th><th>CLUB</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>Diff.</th><th>PTS</th></tr></thead><tbody>' + rows + '</tbody></table></div></div></details>';
-    }).join('');
-    host.innerHTML = '<div class="competition-layout" data-rankings-page><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">SAISON SERVEUR · ' + escapeHTML(view.seasonId || 'ACTIVE') + '</span><h2>Classements officiels</h2></div><span class="local-tag">VALIDÉ</span></div><div class="season-status-strip"><span>SAISON ACTIVE</span><b>TABLEAU OFFICIEL</b><span>MISE À JOUR SERVEUR</span></div><div class="ranking-filter-bar"><div class="ranking-filter-group"><span>DIVISION</span><nav class="ranking-pills" aria-label="Filtrer par division">' + ['all','D1','D2','D3','D4','D5'].map(value => '<button type="button" class="ranking-pill' + (division===value?' active':'') + '" data-ranking-division="' + value + '" aria-pressed="' + (division===value) + '">' + (value==='all'?'TOUTES':value) + '</button>').join('') + '</nav></div><div class="ranking-filter-group"><span>GROUPE</span><nav class="ranking-pills ranking-conference-pills" aria-label="Filtrer par groupe">' + ['all','A','B','C','D'].map(value => '<button type="button" class="ranking-pill' + (conference===value?' active':'') + '" data-ranking-conference="' + value + '" aria-pressed="' + (conference===value) + '">' + (value==='all'?'TOUS':value) + '</button>').join('') + '</nav></div><select id="ranking-division" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Toutes</option>' + divisionOptions + '</select><select id="ranking-conference" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Tous</option>' + conferenceOptions + '</select></div>' + (groups || '<p class="notice">Aucun groupe ne correspond à ces filtres.</p>') + '</section></div><p class="notice">Les points et positions proviennent exclusivement des résultats validés par le serveur. Les groupes ne sont pas comparés entre divisions, car leur nombre de rencontres diffère.</p>';
-  } catch (error) {
-    if (requestId !== publicRankingsRequest) return;
-    host.innerHTML = '<section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">CLASSEMENTS SERVEUR</span><h2>Données indisponibles</h2></div></div><p class="notice">Impossible de charger un classement officiel : ' + escapeHTML(String(error?.message || error).slice(0,100)) + '.</p><button class="small-action" data-action="retry-rankings">RÉESSAYER</button></section>';
-  }
+  const selectedDivisions = division === 'all' ? clubs.listDivisions() : clubs.listDivisions().filter(item => item.id === division);
+  const groups = selectedDivisions.map(item => {
+    const rows = clubs.standings(item.id).filter(club => conference === 'all' || !club.conference || club.conference === conference);
+    const body = rows.map((club, index) => '<tr' + (club.id === scope.clubId ? ' class="ranking-current-club"' : '') + '><td>' + (index + 1) + '</td><td><b>' + escapeHTML(club.name) + (club.id === scope.clubId ? ' · VOUS' : '') + '</b></td><td>' + club.played + '</td><td>' + club.wins + '</td><td>' + club.draws + '</td><td>' + club.losses + '</td><td>' + club.goalsFor + '</td><td>' + club.goalsAgainst + '</td><td>' + (club.goalsFor - club.goalsAgainst) + '</td><td><b>' + club.points + '</b></td></tr>').join('');
+    return '<details class="division-table-block ranking-group" ' + (item.id === (scope.clubId ? clubs.getClub(scope.clubId)?.division : 'D1') ? 'open' : '') + '><summary class="division-table-title"><b>' + item.id + '</b><span>' + escapeHTML(item.name) + '</span><small>' + rows.length + ' clubs · classement local</small></summary><div class="ranking-group-content"><div class="table-scroll"><table class="standings-table"><thead><tr><th>#</th><th>CLUB</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>Diff.</th><th>PTS</th></tr></thead><tbody>' + (body || '<tr><td colspan="10">Aucun club dans ce groupe.</td></tr>') + '</tbody></table></div></div></details>';
+  }).join('');
+  host.innerHTML = '<div class="competition-layout" data-rankings-page><section class="competition-panel"><div class="panel-heading"><div><span class="eyebrow">SAISON LOCALE</span><h2>Classements</h2></div><span class="local-tag">SUR CET APPAREIL</span></div><div class="ranking-filter-bar"><div class="ranking-filter-group"><span>DIVISION</span><nav class="ranking-pills">' + ['all','D1','D2','D3','D4','D5'].map(value => '<button type="button" class="ranking-pill' + (division === value ? ' active' : '') + '" data-ranking-division="' + value + '" aria-pressed="' + (division === value) + '">' + (value === 'all' ? 'TOUTES' : value) + '</button>').join('') + '</nav></div><div class="ranking-filter-group"><span>GROUPE</span><nav class="ranking-pills ranking-conference-pills">' + ['all','A','B','C','D'].map(value => '<button type="button" class="ranking-pill' + (conference === value ? ' active' : '') + '" data-ranking-conference="' + value + '" aria-pressed="' + (conference === value) + '">' + (value === 'all' ? 'TOUS' : value) + '</button>').join('') + '</nav></div><select id="ranking-division" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Toutes</option>' + ['D1','D2','D3','D4','D5'].map(value => '<option value="' + value + '"' + (division === value ? ' selected' : '') + '>' + value + '</option>').join('') + '</select><select id="ranking-conference" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Tous</option>' + ['A','B','C','D'].map(value => '<option value="' + value + '"' + (conference === value ? ' selected' : '') + '>' + value + '</option>').join('') + '</select></div>' + (groups || '<p class="notice">Aucun classement disponible.</p>') + '</section></div><p class="notice">Les classements sont enregistrés localement. Les résultats des matchs amicaux ne modifient pas automatiquement les championnats.</p>';
 }
 
 let resultsRequestSequence = 0;
 const resultNumber = value => Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0;
 
-async function renderResultsPage(offset = 0, selectedRoomId = null) {
+async function renderResultsPage(offset = 0, selectedMatchId = null) {
   const content = document.getElementById('menu-content');
   if (!content) return;
-  const requestId = ++resultsRequestSequence;
-  content.innerHTML = '<section class="competition-panel results-panel"><p class="notice">Chargement de l’historique des rencontres…</p></section>';
-  try {
-    const response = await fetch(`/api/results?limit=10&offset=${Math.max(0, Math.min(5000, Math.floor(offset)))}`, { headers: { accept: 'application/json' }, cache: 'no-store' });
-    if (!response.ok) throw new Error(response.status === 404 ? 'Le serveur ne propose pas encore l’historique des résultats.' : `Serveur indisponible (${response.status}).`);
-    const payload = await response.json();
-    if (requestId !== resultsRequestSequence || !document.getElementById('menu-content')) return;
-    const rows = Array.isArray(payload.results) ? payload.results : [];
-    const page = payload.pagination || { limit: 10, offset, total: rows.length, hasMore: false, nextOffset: null };
-    const dateLabel = value => Number.isFinite(Number(value)) ? new Date(Number(value)).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) : 'Date inconnue';
-    const cards = rows.map(result => {
-      const blue = result.score?.blue ?? 0, red = result.score?.red ?? 0;
-      const blueName = result.teams?.blue?.name || 'Équipe bleue';
-      const redName = result.teams?.red?.name || 'Équipe rouge';
-      const outcome = result.outcome === 'draw' ? 'MATCH NUL' : result.outcome === 'blue' ? 'VICTOIRE · ' + blueName : result.outcome === 'red' ? 'VICTOIRE · ' + redName : 'RENCONTRE TERMINÉE';
-      const outcomeClass = result.outcome === 'draw' ? 'draw' : result.outcome === 'blue' ? 'blue-win' : result.outcome === 'red' ? 'red-win' : 'complete';
-      return `<article class="result-card"><div class="result-card-top"><span>${dateLabel(result.finalizedAt)}</span><small>RENCONTRE TERMINÉE</small></div><div class="result-scoreline"><div><b>${escapeHTML(blueName)}</b><strong>${resultNumber(blue)}</strong></div><i>–</i><div><b>${escapeHTML(redName)}</b><strong>${resultNumber(red)}</strong></div></div><div class="result-card-bottom"><span class="result-outcome ${outcomeClass}">${escapeHTML(outcome)}</span><button class="small-action" data-action="show-result" data-room="${escapeHTML(result.roomId)}">FEUILLE DE MATCH</button></div></article>`;
-    }).join('');
-    content.innerHTML = `<section class="competition-panel results-panel"><div class="panel-heading"><div><span class="eyebrow">ARCHIVES SERVEUR</span><h2>${resultNumber(page.total)} rencontre(s) enregistrée(s)</h2></div><span class="local-tag">RÉSULTATS VALIDÉS</span></div>${rows.length ? `<div class="results-list">${cards}</div>` : '<div class="empty-fixtures"><b>Aucun résultat disponible</b><p>Les matchs terminés et sauvegardés sur le serveur apparaîtront ici. Les matchs locaux ne sont pas ajoutés à cet historique.</p></div>'}<div class="results-pagination"><span>Page ${Math.floor((page.offset || 0) / Math.max(1, page.limit || 10)) + 1} · ${resultNumber(page.total)} résultat(s)</span><div><button class="small-action" data-action="results-page" data-offset="${Math.max(0, (page.offset || 0) - (page.limit || 10))}" ${!page.offset ? 'disabled' : ''}>← PRÉCÉDENTS</button><button class="small-action" data-action="results-page" data-offset="${page.nextOffset ?? 0}" ${!page.hasMore ? 'disabled' : ''}>SUIVANTS →</button></div></div><p class="notice">Les archives sont partagées par le serveur. Leur conservation après redéploiement dépend du volume persistant configuré côté hébergement.</p><div id="result-detail"></div></section>`;
-    if (selectedRoomId) await renderResultDetail(selectedRoomId, requestId);
-  } catch (error) {
-    if (requestId !== resultsRequestSequence) return;
-    content.innerHTML = `<section class="competition-panel results-panel"><span class="eyebrow">HISTORIQUE DES RENCONTRES</span><h2>Connexion au serveur impossible</h2><p class="notice">${escapeHTML(error?.message || 'Erreur de chargement.')}</p><button class="small-action" data-action="retry-results">RÉESSAYER</button><button class="text-cta" data-page="home">RETOUR À L’ACCUEIL</button></section>`;
-  }
+  const matches = seasonStats.snapshot().matches.slice().reverse();
+  const limit = 10;
+  const start = Math.max(0, Math.floor(offset / limit) * limit);
+  const rows = matches.slice(start, start + limit);
+  const cards = rows.map(match => {
+    const outcome = match.result === 'win' ? 'VICTOIRE' : match.result === 'draw' ? 'MATCH NUL' : 'DÉFAITE';
+    return '<article class="result-card"><div class="result-card-top"><span>' + new Date(match.date).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) + '</span><small>MATCH LOCAL</small></div><div class="result-scoreline"><div><b>' + escapeHTML(profileStore.profile.identity.displayName) + '</b><strong>' + match.goals + ' but(s)</strong></div><i>·</i><div><b>' + escapeHTML(match.opponent || 'Équipe du système') + '</b><strong>' + escapeHTML(outcome) + '</strong></div></div><div class="result-card-bottom"><span class="result-outcome">' + outcome + '</span><span>NOTE ' + match.rating + ' · ' + Math.floor(match.minutesPlayedMs / 60000) + ' min</span></div></article>';
+  }).join('');
+  content.innerHTML = '<section class="competition-panel results-panel"><div class="panel-heading"><div><span class="eyebrow">HISTORIQUE PERSONNEL</span><h2>' + matches.length + ' rencontre(s)</h2></div><span class="local-tag">SAUVEGARDE LOCALE</span></div>' + (cards || '<div class="empty-fixtures"><b>Aucun match terminé</b><p>Tes rencontres et performances apparaîtront ici après le premier coup de sifflet final.</p></div>') + '<div class="results-pagination"><span>Page ' + (Math.floor(start / limit) + 1) + ' · ' + matches.length + ' résultat(s)</span><div><button class="small-action" data-action="results-page" data-offset="' + Math.max(0, start - limit) + '" ' + (!start ? 'disabled' : '') + '>← PRÉCÉDENTS</button><button class="small-action" data-action="results-page" data-offset="' + (start + limit) + '" ' + (start + limit >= matches.length ? 'disabled' : '') + '>SUIVANTS →</button></div></div></section>';
 }
 
 async function renderResultDetail(roomId, requestId = resultsRequestSequence) {
