@@ -53,3 +53,11 @@ test('the same bank keeps the same visual identity across separate loans', () =>
   const secondStyle = second.match(/style="([^"]+)"/)?.[1];
   assert.equal(firstStyle, secondStyle);
 });
+
+test('the same sponsor keeps the same visual identity across separate contracts', () => {
+  const first = renderSponsorMark({ id:'contract-100', brandKey:'northstar-energy', name:'Northstar Energy', industry:'energy' });
+  const second = renderSponsorMark({ id:'contract-205', brandKey:'northstar-energy', name:'Northstar Energy', industry:'energy' });
+  const firstStyle = first.match(/style="([^"]+)"/)?.[1];
+  const secondStyle = second.match(/style="([^"]+)"/)?.[1];
+  assert.equal(firstStyle, secondStyle);
+});
