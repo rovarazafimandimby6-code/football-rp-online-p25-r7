@@ -21,19 +21,18 @@ test('P23 interface clubs: recherche et filtre de poste sont reliés aux lignes 
   assert.match(main, /roster-empty/);
 });
 
-test('P23 interface clubs: fiche mobile affiche note, potentiel, âge et nationalité', () => {
-  for (const token of ['nationalityNames[player.nationality]', 'player.age', 'player.rating', 'player.potential', 'player.archetype', 'player.attributes?.pace', 'player.attributes?.shooting', 'player.attributes?.passing', 'player.attributes?.defense', 'player.attributes?.stamina', 'player.attributes?.control']) assert.ok(main.includes(token), token);
+test('P23 interface clubs: fiche mobile affiche note, potentiel, âge, nationalité et les six attributs', () => {
+  for (const token of ['nationalityNames[player.nationality]', 'player.age', 'player.rating', 'player.potential', 'player.archetype', 'player.attributes?.[key]']) assert.ok(main.includes(token), token);
+  for (const attribute of ['pace','shooting','passing','defense','stamina','control']) assert.ok(main.includes("['" + attribute + "'"), attribute);
   assert.match(css, /\.roster-table-wrap\s*\{\s*overflow-x:auto/);
   assert.match(css, /@media\(max-width:560px\).*\.roster-filters/s);
 });
 
-test('P23 interface match: la présentation avant coup d’envoi affiche les dix titulaires issus des clubs', () => {
-  assert.match(main, /import \{ createMatchSquad \} from '\.\/match-squad\.js'/);
-  assert.match(main, /homeSquad = createMatchSquad/);
-  assert.match(main, /awaySquad = createMatchSquad/);
-  assert.match(main, /pre-match-player-list/);
-  assert.match(main, /REMPLAÇANTS/);
-  assert.match(main, /squad\.substitutes/);
-  assert.match(main, /player\.rating/);
-  assert.match(main, /pre-match-lineups/);
+test('P27 interface match: les matchs locaux démarrent sans écran de sélection manuelle', () => {
+  assert.match(main, /await startMatch\(null\)/);
+  assert.match(main, /homeRoster: homeClub\?\.roster/);
+  assert.match(main, /awayRoster: awayClub\?\.roster/);
+  assert.match(main, /data-action="play-fixture"/);
+  assert.doesNotMatch(main, /pre-match-player-list/);
+  assert.doesNotMatch(main, /Modifier les équipes/);
 });
