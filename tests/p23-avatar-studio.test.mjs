@@ -37,7 +37,7 @@ test('P23 avatar : transitions articulaires amorties pour les poses et actions',
 });
 
 test('P23 avatar : aperçu 3D interactif du profil monté puis nettoyé à la navigation', () => {
-  assert.match(mainSource, /function mountAvatarPreview\(profile\)/);
+  assert.match(mainSource, /function mountAvatarPreview\(profile, club = null\)/);
   assert.match(mainSource, /new THREE\.WebGLRenderer/);
   assert.match(mainSource, /new Player\(\{ id: 'avatar-preview'/);
   assert.match(mainSource, /function disposeAvatarPreview\(\)/);
