@@ -43,13 +43,16 @@ export function syncCareerPlayerRoster({ clubs, career, profile, playerId = CARE
     if (!added.ok) return added;
   }
 
+  const clubEntry = target.roster.find(player => player.id === id);
+  const clubNumber = Number.isInteger(clubEntry?.number) && clubEntry.number >= 1 && clubEntry.number <= 99
+    ? clubEntry.number : profile.identity?.number;
   const attributes = profile.progression?.attributes || DEFAULT_ATTRIBUTES;
   const role = ['GK','DEF','MID','FWD'].includes(profile.identity?.role) ? profile.identity.role : 'MID';
   const rating = averageRating(attributes);
   const updated = clubs.updatePlayer(targetId, {
     id,
     name: profile.identity?.displayName || 'Nouveau joueur',
-    number: profile.identity?.number,
+    number: clubNumber,
     role,
     preferredFoot: profile.identity?.preferredFoot,
     nationality: target.countryCode,
