@@ -7102,3 +7102,40 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
 @media (prefers-reduced-motion: reduce) {
   .match-reward-celebration { animation: none; }
 }
+
+
+.reward-coin-hint {
+  margin-top: 3px;
+  color: rgba(255, 231, 177, .72);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .8px;
+}
+.reward-coin-flight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  overflow: hidden;
+  pointer-events: none;
+}
+.reward-coin-particle {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #fff0b8;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff5bd, #e7a92e 62%, #9c641b);
+  box-shadow: 0 0 9px rgba(255, 207, 92, .7);
+  will-change: transform, opacity;
+}
+.reward-counter-arrival {
+  animation: reward-counter-pop 480ms cubic-bezier(.2,.85,.25,1.25);
+}
+@keyframes reward-counter-pop {
+  0% { transform: scale(1); filter: brightness(1); }
+  45% { transform: scale(1.2); filter: brightness(1.65); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reward-counter-arrival { animation: none; }
+}
