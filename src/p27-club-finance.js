@@ -26,6 +26,7 @@ const normalizeLoan = loan => {
 const normalizeSponsor = sponsor => {
   if(!sponsor||typeof sponsor!=='object')return null;
   const id=cleanId(sponsor.id), name=String(sponsor.name||'').replace(/[<>\u0000-\u001f]/g,'').trim().slice(0,80);
+  const industry=String(sponsor.industry||'general').replace(/[^a-z0-9-]/gi,'').toLowerCase().slice(0,32)||'general';
   const durationWeeks=sponsor.durationWeeks, signedAt=Number(sponsor.signedAt);
   if(!id||!name||!Number.isInteger(durationWeeks)||durationWeeks<1||durationWeeks>104||!Number.isSafeInteger(signedAt)||signedAt<0)return null;
   if(sponsor.contractValue!==undefined){
@@ -35,14 +36,14 @@ const normalizeSponsor = sponsor => {
     const activationAmount=Math.floor(contractValue*0.30);
     const midSeasonAmount=Math.floor(contractValue*0.40);
     const completionAmount=contractValue-activationAmount-midSeasonAmount;
-    return {id,name,contractValue,durationWeeks,signedAt,paidMilestones,
+    return {id,name,industry,contractValue,durationWeeks,signedAt,paidMilestones,
       milestones:{activation:activationAmount,'mid-season':midSeasonAmount,completion:completionAmount},
       weeklyPayment:Math.ceil(contractValue/durationWeeks),
       status:paidMilestones.length===3?'completed':'active'};
   }
   const weeklyPayment=money(sponsor.weeklyPayment),paidWeeks=Number(sponsor.paidWeeks||0);
   if(weeklyPayment===null||weeklyPayment===0||!Number.isInteger(paidWeeks)||paidWeeks<0||paidWeeks>durationWeeks)return null;
-  return {id,name,weeklyPayment,durationWeeks,signedAt,paidWeeks,status:paidWeeks>=durationWeeks?'completed':'active'};
+  return {id,name,industry,weeklyPayment,durationWeeks,signedAt,paidWeeks,status:paidWeeks>=durationWeeks?'completed':'active'};
 };
 export class ClubFinanceStore {
   constructor(storage=null, storageKey='football-rp-online.p27-finance.v1') {
