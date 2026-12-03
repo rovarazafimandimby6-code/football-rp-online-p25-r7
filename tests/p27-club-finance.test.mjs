@@ -34,7 +34,7 @@ test('P27 finance : contrats sponsors versent les échéances dues une seule foi
  const data=new Map(),storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,String(v))};
  const f=new ClubFinanceStore(storage,'sponsor-payments');f.openAccount('club',0);
  const start=Date.UTC(2026,0,1);
- assert.equal(f.signSponsorContract('club',{id:'main',name:'Partenaire principal',weeklyPayment:5000,durationWeeks:4,signedAt:start}).ok,true);
+ assert.equal(f.signSponsorContract('club',{id:'main',name:'Partenaire principal',industry:'energy',weeklyPayment:5000,durationWeeks:4,signedAt:start}).ok,true);
  const first=f.settleSponsorPayments('club',start+15*86400000);
  assert.equal(first.paid,2);assert.equal(first.amount,10000);assert.equal(first.account.balance,10000);
  assert.equal(f.settleSponsorPayments('club',start+15*86400000).paid,0);
@@ -42,6 +42,7 @@ test('P27 finance : contrats sponsors versent les échéances dues une seule foi
  const final=restored.settleSponsorPayments('club',start+40*86400000);
  assert.equal(final.paid,2);assert.equal(final.account.balance,20000);
  assert.equal(final.account.sponsors[0].status,'completed');
+ assert.equal(final.account.sponsors[0].industry,'energy');
 });
 test('P27 finance : une paie hebdomadaire est débitée en lot ou pas du tout',()=>{
  const f=new ClubFinanceStore(null,'payroll-batch');f.openAccount('club',1500);
