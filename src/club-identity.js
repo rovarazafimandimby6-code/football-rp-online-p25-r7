@@ -104,7 +104,7 @@ function renderBrandMark({id='brand',name='Partenaire',kind='sponsor',size=48,in
   const bank = kind === 'bank';
   const palette = (bank ? BANK_PALETTES : PARTNER_PALETTES)[hashId(id + ':' + industry) % (bank ? BANK_PALETTES.length : PARTNER_PALETTES.length)];
   const [primary,dark,accent] = palette;
-  const safeId = safeSvgId(kind + '-' + id);
+  const safeId = safeSvgId(kind + '-' + id + '-' + industry);
   const initials = initialsForBrand(name);
   const motif = PARTNER_MOTIFS[hashId(id + ':' + kind) % PARTNER_MOTIFS.length];
   const shape = bank
