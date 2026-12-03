@@ -467,7 +467,7 @@ async function loadServerMercato(statusMessage = '') {
     host.innerHTML = '<div class="career-summary"><div><span class="eyebrow">SOLDE DE CARRIÈRE SERVEUR</span><strong>' + money(view.wallet) + ' crédits</strong><small>Solde personnel confirmé par votre compte.</small></div><div><span class="eyebrow">FENÊTRE OFFICIELLE</span><strong class="' + (view.transferWindowOpen ? 'window-open' : 'window-closed') + '">' + (view.transferWindowOpen ? 'OUVERTE' : 'FERMÉE') + '</strong><small>' + (view.transferWindowOpen ? 'Les transferts et prêts sont autorisés.' : 'Les transferts et prêts sont suspendus.') + '</small></div></div>'
       + (statusMessage ? '<p class="notice" role="status">' + escapeHTML(statusMessage) + '</p>' : '')
       + '<section class="competition-panel contract-panel"><div class="panel-heading"><div><span class="eyebrow">SITUATION PROFESSIONNELLE</span><h2>Mon contrat</h2></div><span class="local-tag">SERVEUR SYNCHRONISÉ</span></div>' + contract + '</section>'
-      + '<section class="competition-panel market-panel"><div class="panel-heading"><div><span class="eyebrow">OFFRES DES CLUBS</span><h2>Table des négociations</h2></div></div>'
+      + '<section class="competition-panel market-panel"><div class="panel-heading"><div><span class="eyebrow">OFFRES DES CLUBS</span><h2>Offres et négociations</h2></div></div>'
       + (active ? '<div class="sign-contract-row"><label>Club à solliciter<select id="server-transfer-club">' + options + '</select></label><button class="small-action" data-action="server-request-transfer" ' + (view.transferWindowOpen && options ? '' : 'disabled') + '>DEMANDER UNE OFFRE</button></div>' : '')
       + (offers || '<p class="notice">Aucune offre de transfert en attente sur le serveur.</p>') + '</section>'
       + (active ? '<section class="competition-panel market-panel"><div class="panel-heading"><div><span class="eyebrow">MOBILITÉ TEMPORAIRE</span><h2>Prêt</h2></div></div><div class="sign-contract-row"><label>Club d’accueil<select id="server-loan-club">' + options + '</select></label><label>Durée<input id="server-loan-days" type="number" min="7" max="365" value="30"></label><button class="small-action" data-action="server-request-loan" ' + (view.transferWindowOpen && options ? '' : 'disabled') + '>DEMANDER UN PRÊT</button></div>' + (loans || '<p class="notice">Aucune proposition de prêt en attente.</p>') + '</section>' : '')
@@ -658,10 +658,10 @@ function renderPage(page = 'home') {
   if (headerCoins) headerCoins.textContent = Number(headerProgress.coins || 0).toLocaleString('fr-FR');
   if (page === 'onboarding') {
     title.textContent = 'Nouvelle carrière';
-    subtitle.textContent = 'Ton aventure football commence maintenant.';
+    subtitle.textContent = 'Crée ton joueur et lance ta carrière.';
     content.innerHTML = `<section class="career-entry-screen">
       <div class="career-entry-visual"><span class="eyebrow">PLAYER LIFE · FOOTBALL RP</span><div id="avatar-preview" class="avatar-preview-stage entry-player-preview" role="img" aria-label="Modèle 3D du footballeur à personnaliser"></div><div class="career-entry-tag">TA CARRIÈRE · TON JOUEUR · TON CLUB</div></div>
-      <div class="career-entry-form"><span class="eyebrow">NOUVEAU JOUEUR</span><h2>Entre sur le terrain.</h2><p>Choisis ton nom de joueur. Le reste de ton parcours se construit en match.</p>
+      <div class="career-entry-form"><span class="eyebrow">NOUVEAU JOUEUR</span><h2>Crée ton joueur.</h2><p>Choisis le nom affiché sur ton maillot. Tu pourras ensuite commencer ta carrière.</p>
         <form id="player-onboarding-form" class="career-form">
           <label>TON NOM<input name="displayName" maxlength="20" autocomplete="nickname" value="${escapeHTML(profileStore.profile.identity.displayName === 'Nouveau joueur' ? '' : profileStore.profile.identity.displayName)}" placeholder="Nom sur le maillot" required></label>
           <button class="primary-cta" type="submit">CRÉER MA CARRIÈRE <span>→</span></button>
@@ -689,7 +689,7 @@ function renderPage(page = 'home') {
           <span id="avatar-preview" class="avatar-preview-stage hub-player-preview" role="img" aria-label="Aperçu 3D de ton footballeur en tenue de match"></span>
           <span class="career-hub-copy">
             <span class="career-hub-eyebrow">PLAYER LIFE · FOOTBALL RP</span>
-            <b>TON PARCOURS<br>CONTINUE ICI</b>
+            <b>REPRENDS TA<br>CARRIÈRE</b>
             <small>${escapeHTML(displayName)} <i>·</i> ${escapeHTML(homeClubLabel)}</small>
             <span class="career-hub-cta">REPRENDRE <i>→</i></span>
           </span>
@@ -707,7 +707,7 @@ function renderPage(page = 'home') {
 
           <button class="hub-tile hub-tile-competitions hub-side-tile" data-page="competitions">
             <span class="hub-tile-ribbon">COMPÉTITIONS <i>→</i></span>
-            <span class="hub-side-copy"><b>VISE LES SOMMETS</b><small>Ligues · saisons · trophées</small></span>
+            <span class="hub-side-copy"><b>SUIS LES CHAMPIONNATS</b><small>Classements · calendriers</small></span>
             <span class="hub-tile-visual hub-cup-visual" aria-hidden="true">
               <svg viewBox="0 0 72 72"><path d="M22 10h28v12c0 12-6 20-14 20s-14-8-14-20V10zM22 16H10v7c0 9 6 14 15 14M50 16h12v7c0 9-6 14-15 14M36 42v12M25 58h22M20 64h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
@@ -832,7 +832,7 @@ function renderPage(page = 'home') {
     const average=rosterPlayers.length?Math.round(rosterPlayers.reduce((sum,p)=>sum+p.rating,0)/rosterPlayers.length):0;
     playerLibraryLimit=24;
     title.textContent='Effectif';
-    subtitle.textContent='Tous les joueurs, clubs et postes en un coup d’œil.';
+    subtitle.textContent='Joueurs, clubs, postes et notes.';
     content.innerHTML=`<div class="player-library">
       <div class="player-library-toolbar game-player-library-toolbar">
         <label class="player-library-search"><span>RECHERCHER UN JOUEUR</span><input id="library-search" type="search" placeholder="Nom ou archétype…" autocomplete="off"></label>
@@ -864,7 +864,7 @@ function renderPage(page = 'home') {
     const attributeNames = { pace:'Vitesse', shooting:'Finition', passing:'Passe', defense:'Défense', stamina:'Endurance', control:'Contrôle' };
     const nationalityNames = { MG:'Madagascar', FR:'France', SN:'Sénégal', BR:'Brésil', ES:'Espagne', AR:'Argentine', PT:'Portugal', JP:'Japon', NG:'Nigeria', IT:'Italie', GB:'Angleterre', KE:'Kenya' };
     title.textContent = player.name;
-    subtitle.textContent = 'Fiche joueur · identité, statut contractuel et parcours disponible.';
+    subtitle.textContent = 'Profil du joueur · poste, club et statistiques.';
     const initials = player.name.split(/\s+/).map(part=>part[0]).slice(0,2).join('').toUpperCase();
     content.innerHTML = `<button class="text-cta" data-action="back-player-library">← RETOUR À L’EFFECTIF</button>
       <section class="player-career-hero">
@@ -922,7 +922,7 @@ function renderPage(page = 'home') {
     const divisionOptions = divisions.map(item=>`<option value="${escapeHTML(item.id)}">${escapeHTML(item.id)} · ${escapeHTML(item.name)}</option>`).join('');
     const standingsRows = standings.map((club,index)=>`<tr><td>${index+1}</td><td><b>${escapeHTML(club.name)}</b></td><td>${club.played}</td><td>${club.wins}</td><td>${club.draws}</td><td>${club.losses}</td><td>${club.goalsFor}</td><td>${club.goalsAgainst}</td><td><b>${club.points}</b></td></tr>`).join('');
     const fixtureCards = fixtures.slice(0,12).map(f=>{const home=clubs.getClub(f.homeClubId),away=clubs.getClub(f.awayClubId);return `<article class="fixture-row"><span><b>${escapeHTML(home?.name||'Club')}</b><small>${new Date(f.scheduledAt).toLocaleDateString('fr-FR')}</small></span><strong>${f.status==='completed'?`${f.result.home} – ${f.result.away}`:'VS'}</strong><span><b>${escapeHTML(away?.name||'Club')}</b><small>${escapeHTML(f.division||'Championnat')}</small></span></article>`;}).join('');
-    title.textContent = 'Compétitions'; subtitle.textContent = 'Championnat · calendrier · classement.';
+    title.textContent = 'Compétitions'; subtitle.textContent = 'Classements et calendrier des championnats.';
     content.innerHTML = `<div class="game-competition-screen">
       <nav class="game-screen-tabs competition-tabs" aria-label="Rubriques compétition"><button class="game-screen-tab active" data-competition-tab="standings" aria-selected="true">CLASSEMENT</button><button class="game-screen-tab" data-competition-tab="calendar" aria-selected="false">CALENDRIER</button></nav>
       <section class="game-screen-panel competition-view" data-competition-panel="standings">
@@ -939,7 +939,7 @@ function renderPage(page = 'home') {
     loadServerCompetitionOverview();
   } else if (page === 'results') {
     title.textContent = 'Résultats des matchs';
-    subtitle.textContent = 'Historique officiel des rencontres terminées sur le serveur.';
+    subtitle.textContent = 'Scores et rencontres terminées.';
     renderResultsPage(0);
   } else if (page === 'rankings') {
     title.textContent = 'Classements';
@@ -989,7 +989,7 @@ function renderPage(page = 'home') {
   } else if (page === 'mercato') {
     if (accountClient.hasSession) {
       title.textContent = 'Mercato & contrats';
-      subtitle.textContent = 'Votre carrière professionnelle synchronisée sur le serveur.';
+      subtitle.textContent = 'Contrat, offres et transferts de votre carrière.';
       content.innerHTML = '<section class="competition-panel"><p class="notice">Chargement de votre carrière serveur…</p></section>';
       void loadServerMercato();
     } else {
@@ -1777,7 +1777,7 @@ menu.addEventListener('click', event => {
   } else if (action === 'choose-match') {
     document.querySelector('.menu-heading')?.classList.remove('home-heading-hidden');
     document.getElementById('menu-page-title').textContent = 'Match amical';
-    document.getElementById('menu-page-subtitle').textContent = 'Choisis deux clubs avant de préparer les compositions.';
+    document.getElementById('menu-page-subtitle').textContent = 'Sélectionne les deux clubs pour ce match amical.';
     const options = clubs.listClubs().map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join('');
     document.getElementById('menu-content').innerHTML = `<section class="match-centre mode-card">
       <div class="match-centre-heading"><span class="eyebrow">MATCH AMICAL · 5 CONTRE 5</span><h2>Choisis les équipes</h2><small>4 minutes · contrôle de ton footballeur</small></div>
