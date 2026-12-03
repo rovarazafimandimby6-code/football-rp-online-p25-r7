@@ -126,7 +126,9 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
         let found = null; model.traverse(node => { if (!found && node.isBone && node.name === name) found = node; }); return found;
       }).find(Boolean);
       if (chestBone) {
-        sponsorBadge.position.set(0.12, 0.08, 0.105);
+        // Compensate for the imported model's root scale so the badge stays at jersey size.
+        sponsorBadge.scale.setScalar(1 / scale);
+        sponsorBadge.position.set(0.12 / scale, 0.08 / scale, 0.105 / scale);
         chestBone.add(sponsorBadge);
       } else disposePlayerSponsorBadge(sponsorBadge);
     }
