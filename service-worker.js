@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'football-rp-p27-';
-const CACHE_NAME = CACHE_PREFIX + 'shell-v1';
+const CACHE_NAME = CACHE_PREFIX + 'offline-v2';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -25,14 +25,14 @@ self.addEventListener('activate', event => {
 });
 
 function isDynamicEndpoint(url) {
-  return /\\/(?:api|auth|oauth|health|ready|metrics)(?:\\/|$)/i.test(url.pathname)
+  return /\/(?:api|auth|oauth|health|ready|metrics)(?:\/|$)/i.test(url.pathname)
     || url.pathname.includes('/.well-known/');
 }
 
 function isCacheableAsset(request, url) {
   if (request.method !== 'GET' || url.origin !== self.location.origin || isDynamicEndpoint(url)) return false;
   return ['script', 'style', 'image', 'font'].includes(request.destination)
-    || /\\.(?:js|mjs|css|svg|png|jpe?g|webp|woff2?|webmanifest)$/i.test(url.pathname);
+    || /\.(?:js|mjs|css|svg|png|jpe?g|webp|woff2?|webmanifest|glb|gltf|bin|mp3|ogg|wav|ktx2|hdr)$/i.test(url.pathname);
 }
 
 self.addEventListener('fetch', event => {
@@ -62,10 +62,13 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
-    const network = fetch(request).then(response => {
-      if (response.ok && response.type === 'basic') void cache.put(request, response.clone());
+    if (cached) return cached;
+    try {
+      const response = await fetch(request);
+      if (response.ok && response.type === 'basic') await cache.put(request, response.clone());
       return response;
-    }).catch(() => null);
-    return cached || (await network) || Response.error();
+    } catch (_) {
+      return Response.error();
+    }
   })());
 });
