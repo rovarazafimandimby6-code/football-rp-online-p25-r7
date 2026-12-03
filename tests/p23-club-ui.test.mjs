@@ -23,7 +23,7 @@ test('P23 interface clubs: recherche et filtre de poste sont reliés aux lignes 
 
 test('P23 interface clubs: fiche mobile affiche note, potentiel, âge, nationalité et les six attributs', () => {
   for (const token of ['nationalityNames[player.nationality]', 'player.age', 'player.rating', 'player.potential', 'player.archetype', 'player.attributes?.[key]']) assert.ok(main.includes(token), token);
-  for (const attribute of ['pace','shooting','passing','defense','stamina','control']) assert.ok(main.includes("['" + attribute + "'"), attribute);
+  for (const attribute of ['pace','shooting','passing','defense','stamina','control']) assert.ok(main.includes('["' + attribute + '"'), attribute);
   assert.match(css, /\.roster-table-wrap\s*\{\s*overflow-x:auto/);
   assert.match(css, /@media\(max-width:560px\).*\.roster-filters/s);
 });
