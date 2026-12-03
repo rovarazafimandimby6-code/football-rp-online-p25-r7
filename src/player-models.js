@@ -63,6 +63,29 @@ function attachHair(model, hairGltf, appearance) {
   }
 }
 
+function normalizeBoneName(name) {
+  return String(name || '').replace(/^.*[:|]/, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+}
+
+// Les rigs GLTF ne partagent pas tous la même convention de nommage.
+// On privilégie le haut du sternum, puis la poitrine et enfin le haut du dos.
+export function findSponsorChestBone(model) {
+  const bones = [];
+  model?.traverse?.(node => {
+    if (node?.isBone && node.name) bones.push({ node, name: normalizeBoneName(node.name) });
+  });
+  const priorities = [
+    name => name === 'spine2' || name.endsWith('spine2') || name === 'spine02',
+    name => name === 'chest' || name.endsWith('chest') || name === 'upperchest',
+    name => name === 'spine1' || name.endsWith('spine1') || name === 'spine01'
+  ];
+  for (const matches of priorities) {
+    const found = bones.find(entry => matches(entry.name));
+    if (found) return found.node;
+  }
+  return null;
+}
+
 function hasCompleteFootballKit(model) {
   let hasUpper = false;
   let hasLower = false;
@@ -122,9 +145,7 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     // Le badge suit le torse animé du modèle complet lorsqu'un squelette de poitrine existe.
     const sponsorBadge = createPlayerSponsorBadge(appearance?.sponsor, appearance?.kitColors?.accent || '#ffffff');
     if (sponsorBadge) {
-      const chestBone = ['spine_02', 'spine_01', 'chest', 'Chest'].map(name => {
-        let found = null; model.traverse(node => { if (!found && node.isBone && node.name === name) found = node; }); return found;
-      }).find(Boolean);
+      const chestBone = findSponsorChestBone(model);
       if (chestBone) {
         // Compensate for the imported model's root scale so the badge stays at jersey size.
         sponsorBadge.scale.setScalar(1 / scale);
