@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { setKitMaterials, cloneHairMaterials, disposePlayerVisualResources, configurePlayerMeshPerformance } from './player-materials.js';
+import { createPlayerSponsorBadge, disposePlayerSponsorBadge } from './player-sponsor-badge.js';
 
 const loader = new GLTFLoader();
 const BASE_URL = './assets/players/';
@@ -99,6 +100,7 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     // humanoïdes (ex. SuperHero_Male) sont anatomiques et ne contiennent aucun
     // maillot/short : on conserve alors le joueur procédural déjà habillé.
     if (!hasCompleteFootballKit(model)) {
+      model.traverse(node => { if (node.userData?.p27SponsorBadge) disposePlayerSponsorBadge(node); });
       disposePlayerVisualResources(model);
       return null;
     }
@@ -116,6 +118,18 @@ export async function mountHumanoidPlayer({ root, fallbackBody, team, isGK, appe
     const scale = targetHeight / Math.max(0.001, size.y);
     model.scale.setScalar(scale);
     model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+
+    // Le badge suit le torse animé du modèle complet lorsqu'un squelette de poitrine existe.
+    const sponsorBadge = createPlayerSponsorBadge(appearance?.sponsor, appearance?.kitColors?.accent || '#ffffff');
+    if (sponsorBadge) {
+      const chestBone = ['spine_02', 'spine_01', 'chest', 'Chest'].map(name => {
+        let found = null; model.traverse(node => { if (!found && node.isBone && node.name === name) found = node; }); return found;
+      }).find(Boolean);
+      if (chestBone) {
+        sponsorBadge.position.set(0.12, 0.08, 0.105);
+        chestBone.add(sponsorBadge);
+      } else disposePlayerSponsorBadge(sponsorBadge);
+    }
 
     const hairStyle = ({ shaved: 'buzzed', fade: 'buzzed', short: 'short', curly: 'short', afro: 'buns', buns: 'buns', long: 'long' })[appearance?.hairStyle] || 'short';
     const [hair, beard] = await Promise.all([
