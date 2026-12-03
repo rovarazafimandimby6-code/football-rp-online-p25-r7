@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderClubCrest, renderCompetitionMark, clubInitials } from '../src/club-identity.js';
+import { renderClubCrest, renderCompetitionMark, renderSponsorMark, renderBankMark, clubInitials } from '../src/club-identity.js';
 
 test('club crests render a complete accessible badge with stable unique motif selection', () => {
   const first = renderClubCrest({ id: 'antananarivo-fc', name: 'Antananarivo Crown FC', colors: ['#1769aa','#092e55','#f3d36a'] });
@@ -28,4 +28,20 @@ test('cup identity uses a trophy mark and remains accessible', () => {
   assert.match(mark, /aria-label="Cup of Champion"/);
   assert.match(mark, /competition-mark-cup/);
   assert.match(mark, /COC/);
+});
+
+test('sponsor identities render as distinct commercial marks', () => {
+  const first = renderSponsorMark({ id:'northstar-energy', name:'Northstar Energy', industry:'energy' });
+  const second = renderSponsorMark({ id:'island-telecom', name:'Island Telecom', industry:'telecom' });
+  assert.match(first, /brand-mark-sponsor/);
+  assert.match(first, /aria-label="Sponsor Northstar Energy"/);
+  assert.notEqual(first, second);
+});
+
+test('bank identities render as institutional marks, separate from sponsor marks', () => {
+  const bank = renderBankMark({ id:'mada-capital-bank', name:'Mada Capital Bank', industry:'finance' });
+  const sponsor = renderSponsorMark({ id:'mada-capital-bank', name:'Mada Capital Bank', industry:'finance' });
+  assert.match(bank, /brand-mark-bank/);
+  assert.match(bank, /aria-label="Banque Mada Capital Bank"/);
+  assert.notEqual(bank, sponsor);
 });
