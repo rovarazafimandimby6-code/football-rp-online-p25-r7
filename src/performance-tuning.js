@@ -6,7 +6,7 @@ export function chooseRenderProfile({ hardwareConcurrency = 4, deviceMemory = 2,
   const lowEnd = cores <= 4 || memory <= 3;
   return {
     tier: lowEnd ? 'low' : 'standard',
-    pixelRatio: Math.min(ratio, lowEnd ? 1.28 : 1.5),
+    pixelRatio: Math.min(ratio, lowEnd ? 1.05 : 1.5),
     shadows: !lowEnd,
     // Edge smoothing remains enabled on low-tier devices; reduced DPR and no shadows
     // keep the 30 FPS budget while avoiding visibly jagged player silhouettes.
