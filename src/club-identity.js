@@ -100,13 +100,14 @@ const initialsForBrand = value => {
   return (parts.length > 1 ? parts.slice(0, 2) : [String(value || 'P').slice(0, 2)])
     .map(part => Array.from(part)[0] || '').join('').toUpperCase().slice(0, 3) || 'P';
 };
-function renderBrandMark({id='brand',name='Partenaire',kind='sponsor',size=48,industry='general'}={}) {
+function renderBrandMark({id='brand',brandKey=id,name='Partenaire',kind='sponsor',size=48,industry='general'}={}) {
   const bank = kind === 'bank';
-  const palette = (bank ? BANK_PALETTES : PARTNER_PALETTES)[hashId(id + ':' + industry) % (bank ? BANK_PALETTES.length : PARTNER_PALETTES.length)];
+  const identityKey = String(brandKey || id);
+  const palette = (bank ? BANK_PALETTES : PARTNER_PALETTES)[hashId(identityKey + ':' + industry) % (bank ? BANK_PALETTES.length : PARTNER_PALETTES.length)];
   const [primary,dark,accent] = palette;
   const safeId = safeSvgId(kind + '-' + id + '-' + industry);
   const initials = initialsForBrand(name);
-  const motif = PARTNER_MOTIFS[hashId(id + ':' + kind) % PARTNER_MOTIFS.length];
+  const motif = PARTNER_MOTIFS[hashId(identityKey + ':' + kind) % PARTNER_MOTIFS.length];
   const shape = bank
     ? '<path d="M50 16 82 31v5H18v-5Z" fill="url(#brand-metal-'+safeId+')"/><path d="M23 40h54v6H23zM27 48h8v27h-8zM46 48h8v27h-8zM65 48h8v27h-8zM18 77h64v7H18z" fill="var(--brand-accent)"/>'
     : '<circle cx="50" cy="45" r="29" fill="rgba(255,255,255,.09)" stroke="var(--brand-accent)" stroke-width="2"/><g fill="var(--brand-accent)">'+motif+'</g>';
