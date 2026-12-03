@@ -200,7 +200,9 @@ export class PhysicsEngine {
               : 0;
             const contactLateral = dx * Math.cos(p.facing) - dz * Math.sin(p.facing);
             const contactFoot = contactLateral < 0 ? 'left' : 'right';
-            const touchProfile = firstTouchProfile(p, speed, approach, receptionPressure, pressureSide, contactFoot);
+            const receiverSpeed = Math.hypot(p.vel?.x || 0, p.vel?.z || 0);
+            const touchProfile = firstTouchProfile(p, speed, approach, receptionPressure, pressureSide, contactFoot, receiverSpeed);
+            p.firstTouchReceiverSpeed = receiverSpeed;
             const facingX = Math.sin(p.facing);
             const facingZ = Math.cos(p.facing);
             const lateralX = Math.cos(p.facing);
