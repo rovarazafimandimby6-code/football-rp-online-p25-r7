@@ -8,6 +8,19 @@ const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
 const appIcon = readFileSync(new URL('../assets/p27-app-icon.svg', import.meta.url), 'utf8');
 
+test('P27 home hub: a visible offline hub exists before the application module finishes booting', () => {
+  assert.match(html, /id="menu-content">\s*<section class="home-hub-grid boot-home-fallback"/);
+  for (const label of ['CARRIÈRE', 'MATCH AMICAL', 'COMPÉTITIONS', 'MON JOUEUR', 'MERCATO', 'CLASSEMENTS', 'CLUBS', 'RÉSULTATS']) {
+    assert.ok(html.includes(label), 'accès de secours manquant: ' + label);
+  }
+  assert.match(main, /try\s*\{\s*renderPage\(hasSavedPlayerProfile \? 'home' : 'onboarding'\)/);
+  assert.match(main, /Initialisation de l’accueil impossible/);
+});
+
+test('P27 offline shell: updated startup assets invalidate the previous cache-first shell', () => {
+  assert.match(worker, /offline-v5/);
+});
+
 test('P27 home hub: all eight primary destinations are present and actionable', () => {
   for (const key of ['online-menu', 'choose-match', 'player', 'competitions', 'mercato', 'rankings', 'clubs', 'results']) {
     assert.ok(main.includes(key), `destination manquante: ${key}`);
