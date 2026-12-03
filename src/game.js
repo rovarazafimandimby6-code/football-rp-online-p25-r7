@@ -69,7 +69,7 @@ export class Game {
       const kitColors = cfg.team === 'blue' ? callbacks.homeKitColors : callbacks.awayKitColors;
       const appearance = {
         ...(cfg === controlledConfig ? (callbacks.playerAppearance || {}) : {}),
-        ...(kitColors ? { kitColors } : {})
+        ...(kitColors ? { kitColors, sponsor: kitColors.sponsor || null } : {})
       };
       return new Player({
         ...cfg,
@@ -115,7 +115,7 @@ export class Game {
             role: ['GK','DEF','MID','FWD'].includes(remote.role) ? remote.role : 'MID',
             name: String(remote.name || 'Réserviste').slice(0, 20),
             number: Number.isInteger(remote.slot) ? remote.slot + 1 : 12,
-            appearance: { ...(remote.appearance && typeof remote.appearance === 'object' ? remote.appearance : {}), ...(remote.team === 'blue' ? { kitColors: callbacks.homeKitColors } : { kitColors: callbacks.awayKitColors }) }
+            appearance: { ...(remote.appearance && typeof remote.appearance === 'object' ? remote.appearance : {}), ...(remote.team === 'blue' ? { kitColors: callbacks.homeKitColors, sponsor: callbacks.homeKitColors?.sponsor || null } : { kitColors: callbacks.awayKitColors, sponsor: callbacks.awayKitColors?.sponsor || null }) }
           });
           reserve.serverPlayerId = remote.id;
           reserve.isOnPitch = remote.isOnPitch !== false;
