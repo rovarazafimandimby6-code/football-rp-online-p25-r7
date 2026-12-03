@@ -52,13 +52,13 @@ test('P13: calendrier aller simple crée une rencontre unique par paire de clubs
   assert.equal(clubs.createFixture({ id: 'p13-D1-0-1', homeClubId: firstDivision[0].id, awayClubId: firstDivision[1].id, scheduledAt: new Date().toISOString() }).reason, 'duplicate-fixture');
 });
 
-test('P13: le parcours de lancement impose la sélection et la présentation avant le moteur', async () => {
+test('P13: le match amical démarre automatiquement sans sélection manuelle', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(source, /data-action="choose-match"/);
-  assert.match(source, /data-action="show-lineup"/);
-  assert.match(source, /data-action="start-match"/);
-  assert.ok(source.indexOf("action === 'show-lineup'") < source.indexOf("action === 'start-match'"));
+  assert.match(source, /await startMatch\(null\)/);
+  assert.doesNotMatch(source, /data-action="show-lineup"/);
+  assert.doesNotMatch(source, /Modifier les équipes/);
   assert.match(source, /new Game\(container/);
 });
 
