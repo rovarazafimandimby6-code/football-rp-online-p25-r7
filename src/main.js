@@ -812,6 +812,10 @@ function renderPage(page = 'home') {
     content.innerHTML=`<div class="player-library">
       <div class="player-library-toolbar game-player-library-toolbar">
         <label class="player-library-search"><span>RECHERCHER UN JOUEUR</span><input id="library-search" type="search" placeholder="Nom ou archétype…" autocomplete="off"></label>
+        <label>CLUB<select id="library-club"><option value="all">Tous les clubs</option>${clubRows.map(club=>`<option value="${escapeHTML(club.id)}">${escapeHTML(club.name)}</option>`).join('')}</select></label>
+        <label>NOTE MINIMALE<input id="library-min-rating" type="number" min="1" max="99" value="1"></label>
+        <label>TRIER<select id="library-sort"><option value="rating">Note</option><option value="potential">Potentiel</option><option value="name">Nom A–Z</option><option value="age">Âge</option></select></label>
+        <select id="library-role" class="club-filter-proxy" aria-hidden="true" tabindex="-1"><option value="all">Tous les postes</option><option value="GK">Gardien</option><option value="DEF">Défenseur</option><option value="MID">Milieu</option><option value="FWD">Attaquant</option></select>
         <div class="player-role-pills" role="group" aria-label="Filtrer par poste">
           <button type="button" class="player-role-pill active" data-library-role="all" aria-pressed="true">TOUS</button>
           <button type="button" class="player-role-pill" data-library-role="GK" aria-pressed="false">GARDIENS</button>
@@ -1954,13 +1958,21 @@ const filterPlayerLibrary = () => {
   if(!root) return;
   const query=(document.getElementById('library-search')?.value||'').trim().toLocaleLowerCase('fr');
   const activeRole=document.querySelector('[data-library-role].active');
-  const role=activeRole?.dataset.libraryRole||'all';
+  const role=document.getElementById('library-role')?.value || activeRole?.dataset.libraryRole || 'all';
+  const club=document.getElementById('library-club')?.value || 'all';
+  const minimum=Math.max(1,Math.min(99,Number(document.getElementById('library-min-rating')?.value)||1));
+  const sort=document.getElementById('library-sort')?.value || 'rating';
   const cards=[...root.querySelectorAll('[data-library-card]')];
-  cards.sort((a,b)=>Number(b.dataset.rating)-Number(a.dataset.rating));
+  cards.sort((a,b)=>sort==='name' ? a.dataset.name.localeCompare(b.dataset.name,'fr')
+    : sort==='potential' ? Number(b.dataset.potential)-Number(a.dataset.potential)
+    : sort==='age' ? Number(a.dataset.age)-Number(b.dataset.age)
+    : Number(b.dataset.rating)-Number(a.dataset.rating));
   let matched=0,visible=0;
   for(const card of cards){
     const match=(card.dataset.name.includes(query)||card.dataset.archetype.includes(query))
-      &&(role==='all'||card.dataset.role===role);
+      &&(role==='all'||card.dataset.role===role)
+      &&(club==='all'||card.dataset.club===club)
+      &&Number(card.dataset.rating)>=minimum;
     card.classList.toggle('hidden',!match);
     if(match){matched++; if(visible<playerLibraryLimit){card.classList.remove('hidden');visible++;} else card.classList.add('hidden');}
     root.appendChild(card);
@@ -1973,8 +1985,15 @@ const filterPlayerLibrary = () => {
   if(more) more.hidden=visible>=matched;
 };
 const onPlayerLibraryFilter = event => {
-  if(event.target.id==='library-search'){
-    playerLibraryLimit=24; filterPlayerLibrary();
+  if(['library-search','library-club','library-role','library-sort','library-min-rating'].includes(event.target.id)){
+    playerLibraryLimit=24;
+    const role=document.getElementById('library-role')?.value||'all';
+    menu.querySelectorAll('[data-library-role]').forEach(button=>{
+      const active=button.dataset.libraryRole===role;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-pressed',String(active));
+    });
+    filterPlayerLibrary();
   }
 };
 menu.addEventListener('click',event=>{
