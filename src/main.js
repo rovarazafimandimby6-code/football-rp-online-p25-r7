@@ -1773,7 +1773,8 @@ menu.addEventListener('click', event => {
   } else if (action === 'account-train' || action === 'account-practice') {
     submitAccountTraining(action, event.target.closest('[data-attribute]')?.dataset.attribute || '');
   } else if (action === 'online-menu') {
-    renderPage('mercato');
+    // Offline career entry: open the player's local career/profile, never the online mercato.
+    renderPage('player');
   } else if (action === 'create-online') {
     if (OFFLINE_ONLY) return;
     createOnlineRoom();
