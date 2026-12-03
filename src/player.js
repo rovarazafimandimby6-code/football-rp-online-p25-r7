@@ -635,10 +635,33 @@ export class Player {
       v.rightLeg.hip.rotation.x = 0.16;
       v.body.position.y = 0.92 + Math.sin(progress * Math.PI) * 0.035;
     } else if (state === 'control') {
-      v.body.position.y = 0.87;
-      v.leftLeg.hip.rotation.x = -0.3;
-      v.leftLeg.knee.rotation.x = 0.45;
-      v.rightLeg.hip.rotation.x = 0.15;
+      // Réception sur le vrai pied de contact : le pied opposé stabilise l'appui.
+      const contactLeft = this.firstTouchFoot === 'left';
+      const contactLeg = contactLeft ? v.leftLeg : v.rightLeg;
+      const supportLeg = contactLeft ? v.rightLeg : v.leftLeg;
+      const contactArm = contactLeft ? v.leftArm : v.rightArm;
+      const supportArm = contactLeft ? v.rightArm : v.leftArm;
+      const quality = THREE.MathUtils.clamp(this.firstTouchQuality ?? 0.5, 0, 1);
+      const pressure = THREE.MathUtils.clamp(this.firstTouchPressure ?? 0, 0, 1);
+      const poorTouch = 1 - quality;
+      const duration = Math.max(0.12, this.animDuration || 0.2);
+      const progress = THREE.MathUtils.clamp(1 - this.animTimer / duration, 0, 1);
+      const absorb = Math.sin(progress * Math.PI);
+      const footSide = contactLeft ? -1 : 1;
+      // Le bassin descend et se décale légèrement vers l'appui ; une réception
+      // difficile demande davantage de flexion et une ouverture des bras.
+      v.body.position.y = 0.92 - 0.045 - poorTouch * 0.035 + absorb * 0.012;
+      v.body.rotation.x = 0.06 + poorTouch * 0.12;
+      v.body.rotation.z = footSide * (0.035 + pressure * 0.055);
+      contactLeg.hip.rotation.x = -0.22 - poorTouch * 0.16 + absorb * 0.08;
+      contactLeg.knee.rotation.x = 0.34 + poorTouch * 0.24 - absorb * 0.08;
+      supportLeg.hip.rotation.x = 0.12 + poorTouch * 0.08;
+      supportLeg.knee.rotation.x = 0.12 + pressure * 0.08;
+      contactArm.shoulder.rotation.x = -0.18 - pressure * 0.12;
+      supportArm.shoulder.rotation.x = -0.32 - poorTouch * 0.2;
+      contactArm.shoulder.rotation.z = footSide * (0.18 + poorTouch * 0.12);
+      supportArm.shoulder.rotation.z = -footSide * (0.2 + pressure * 0.16);
+      v.headGroup.rotation.x = 0.035 + poorTouch * 0.035;
     } else if (state === 'skill') {
       const duration = Math.max(0.1, this.animDuration || 0.72);
       const progress = THREE.MathUtils.clamp(1 - this.animTimer / duration, 0, 1);
