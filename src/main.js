@@ -13,6 +13,7 @@ import { renderClubFinanceIdentityCards } from './club-finance-identity.js';
 import { Player } from './player.js';
 import { createMatchSquad } from './match-squad.js';
 import { selectAutomaticFriendlyMatchup } from './friendly-match-selection.js';
+import { listJoinableHumanMatchRooms } from './automatic-matchmaking.js';
 import { OnlineMatchClient } from './online-client.js';
 import { OnlineAccountClient } from './online-account-client.js';
 import { PlayerSyncOutbox } from './player-sync-outbox.js';
@@ -180,6 +181,21 @@ const queueAndSyncCurrentProfile = async () => {
   profileSyncCoordinator.enqueueCurrentProfile();
   return profileSyncCoordinator.flush();
 };
+let offlineMatchEvidenceSyncPromise = null;
+function syncPendingOfflineMatchEvidence() {
+  if (!accountClient.hasSession || !localPlayerIdentity?.accountId || !localPlayerIdentity?.id) {
+    return Promise.resolve({ submitted: 0, skipped: true });
+  }
+  if (offlineMatchEvidenceSyncPromise) return offlineMatchEvidenceSyncPromise;
+  const pending = accountClient.submitOfflineMatchEvidence(offlineMatchOutbox, { localIdentity: localPlayerIdentity })
+    .catch(error => {
+      console.warn('[Football RP Online] Résultats hors ligne en attente de synchronisation :', error);
+      return { submitted: 0, failed: 1 };
+    })
+    .finally(() => { if (offlineMatchEvidenceSyncPromise === pending) offlineMatchEvidenceSyncPromise = null; });
+  offlineMatchEvidenceSyncPromise = pending;
+  return pending;
+}
 void accountClient.resumeCookieSession().then(async () => {
   if (!localPlayerIdentity && localPlayerProfileStore && /^FRP-[0-9]{6}$/.test(accountClient.account?.playerId || '')) {
     try {
@@ -190,13 +206,20 @@ void accountClient.resumeCookieSession().then(async () => {
     }
   }
   void profileSyncCoordinator.flush();
+  void syncPendingOfflineMatchEvidence();
   if (activeMenuPage === 'mercato') renderPage('mercato');
   const button = document.querySelector('[data-action="account-recovery-preview"]');
   if (button) button.disabled = false;
 }).catch(() => {});
-window.addEventListener('online', () => { void profileSyncCoordinator.flush().catch(() => {}); });
+window.addEventListener('online', () => {
+  void profileSyncCoordinator.flush().catch(() => {});
+  void accountClient.resumeCookieSession().then(() => syncPendingOfflineMatchEvidence()).catch(() => {});
+});
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') void profileSyncCoordinator.flush().catch(() => {});
+  if (document.visibilityState === 'visible') {
+    void profileSyncCoordinator.flush().catch(() => {});
+    if (navigator.onLine) void accountClient.resumeCookieSession().then(() => syncPendingOfflineMatchEvidence()).catch(() => {});
+  }
 });
 const onlineClient = new OnlineMatchClient({ baseUrl: location.origin, accountTokenProvider: () => accountClient.token });
 let avatarPreview = null;
@@ -1263,6 +1286,41 @@ async function createOnlineRoom() {
   } catch (error) { if (status) status.textContent = `Création impossible : ${String(error.message || error).slice(0, 80)}`; }
 }
 
+async function startAutomaticFriendlyMatch() {
+  const availableClubs = clubs.listClubs();
+  const preferredClubId = career.clubId && !career.getContractStatus()?.expired
+    ? career.clubId
+    : null;
+  selectedMatchup = selectAutomaticFriendlyMatchup(availableClubs, preferredClubId);
+  let online = null;
+
+  // A friendly is online only when another real human is already available.
+  // No human found (or no network) means an immediate local match against system players.
+  if (navigator.onLine) {
+    try {
+      const rooms = await onlineClient.listRooms();
+      for (const room of listJoinableHumanMatchRooms(rooms)) {
+        try {
+          const joinResult = await onlineClient.joinRoom(room.id, {
+            displayName: profileStore.profile.identity.displayName,
+            role: profileStore.profile.identity.role
+          });
+          online = { client: onlineClient, joinResult };
+          break;
+        } catch (error) {
+          // A room can fill or close between discovery and join; try the next human room.
+          if (error?.message === 'HUMAN_ALREADY_IN_ACTIVE_MATCH') break;
+        }
+      }
+    } catch (error) {
+      console.info('[Football RP Online] Aucun matchmaking distant disponible, lancement local :', error?.message || error);
+    }
+  }
+
+  pendingOnlineMatch = online;
+  await startMatch(online);
+}
+
 async function joinOnlineRoom(roomId) {
   const status = document.getElementById('online-status');
   const id = String(roomId).trim().toLowerCase();
@@ -1305,7 +1363,8 @@ async function startMatch(online = null) {
     const careerClubEntry = homeClub?.roster?.find(player => player.id === 'career-player') || null;
     const awayClub = onlineTeams?.red?.id ? clubs.getClub(onlineTeams.red.id) : clubs.getClub(selectedMatchup.away);
     const loadActiveClubSponsor = async (clubId) => {
-      if (!clubId) return null;
+      // Local matches must not wait on optional sponsor API requests.
+      if (!online || !clubId) return null;
       try {
         const data = await onlineClient.request(`/api/clubs/${encodeURIComponent(clubId)}/partners`);
         const sponsor = (Array.isArray(data?.sponsors) ? data.sponsors : [])
@@ -1894,14 +1953,9 @@ menu.addEventListener('click', event => {
     const field = document.getElementById('online-room-id'); if (field) field.value = id;
     joinOnlineRoom(id);
   } else if (action === 'choose-match') {
-    // Friendly matches are instant, local-first sessions: no club selection,
-    // room creation, human opponent, or network connection is required.
-    const availableClubs = clubs.listClubs();
-    const preferredClubId = career.clubId && !career.getContractStatus()?.expired
-      ? career.clubId
-      : null;
-    selectedMatchup = selectAutomaticFriendlyMatchup(availableClubs, preferredClubId);
-    startMatch();
+    // Connectivity is automatic: join another human if one is available,
+    // otherwise launch immediately against system players on this device.
+    void startAutomaticFriendlyMatch();
   } else if (action === 'show-lineup') {
     document.getElementById('menu-page-title').textContent = 'Avant-match';
     document.getElementById('menu-page-subtitle').textContent = 'Vérifie les titulaires et les remplaçants avant le coup d’envoi.';
