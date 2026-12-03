@@ -1282,6 +1282,12 @@ async function startMatch(online = null) {
 
 async function submitAccountTraining(action, attribute) {
   const status = document.getElementById('account-status');
+  if (OFFLINE_ONLY) {
+    const result = action === 'account-train' ? profileStore.train(attribute, 1) : profileStore.practice(attribute, 1);
+    if (status) status.textContent = result.ok ? 'Progression enregistrée localement.' : 'Séance impossible : ressources insuffisantes ou attribut au maximum.';
+    if (activeMenuPage === 'player') renderPage('player');
+    return;
+  }
   if (status) status.textContent = 'Entraînement envoyé au serveur…';
   try {
     const result = action === 'account-train' ? await accountClient.trainAttribute(attribute, 1) : await accountClient.practiceAttribute(attribute, 1);
@@ -1342,6 +1348,7 @@ function readAccountRecoveryLocalState() {
 }
 
 async function previewAccountRecoveryFromUi() {
+  if (OFFLINE_ONLY) return;
   const status = document.getElementById('account-recovery-status');
   const button = document.querySelector('[data-action="account-recovery-preview"]');
   if (!accountClient.hasSession) {
@@ -1390,6 +1397,7 @@ async function previewAccountRecoveryFromUi() {
 }
 
 async function restoreAccountRecoveryFromUi() {
+  if (OFFLINE_ONLY) return;
   const status = document.getElementById('account-recovery-status');
   const button = document.querySelector('[data-action="account-recovery-restore"]');
   const preview = pendingAccountRecoveryPreview;
@@ -1705,6 +1713,7 @@ menu.addEventListener('click', event => {
   } else if (action === 'account-restore-profile') {
     submitAccountForm('restore-profile');
   } else if (action === 'google-link' || action === 'google-login') {
+    if (OFFLINE_ONLY) return;
     const googleStatus = document.getElementById('account-recovery-status');
     if (googleStatus) googleStatus.textContent = 'Connexion sécurisée en cours…';
     void (async () => {
@@ -2021,25 +2030,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   }, { once: true });
 }
 
-/* P27 LOT 21 — report connectivity without exposing account or sync internals. */
+/* P27 offline-only phase: network state never changes game behavior or UI. */
 const networkStatusNotice = document.getElementById('network-status');
-function updateNetworkStatus() {
-  if (!networkStatusNotice) return;
-  if (!navigator.onLine) {
-    networkStatusNotice.textContent = 'HORS LIGNE · progression locale';
-    networkStatusNotice.dataset.state = 'offline';
-    networkStatusNotice.hidden = false;
-    return;
-  }
-  if (networkStatusNotice.dataset.state === 'offline') {
-    networkStatusNotice.textContent = 'CONNEXION RÉTABLIE';
-    networkStatusNotice.dataset.state = 'online';
-    networkStatusNotice.hidden = false;
-    window.setTimeout(() => {
-      if (networkStatusNotice.dataset.state === 'online') networkStatusNotice.hidden = true;
-    }, 2200);
-  }
-}
-window.addEventListener('offline', updateNetworkStatus);
-window.addEventListener('online', updateNetworkStatus);
-updateNetworkStatus();
+if (networkStatusNotice) networkStatusNotice.hidden = true;
