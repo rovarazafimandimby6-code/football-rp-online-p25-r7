@@ -4,6 +4,7 @@ import { KIT_PALETTES } from './player-profile.js';
 import { mountHumanoidPlayer } from './player-models.js';
 import { resolveGroundShadow } from './player-shadow.js';
 import { resolvePlayerAppearance, resolveStablePlayerId } from './player-appearance.js';
+import { createPlayerSponsorBadge, disposePlayerSponsorBadge } from './player-sponsor-badge.js';
 
 /**
  * Fabrique de personnage humanoïde articulé 3D (prête pour remplacement GLB/GLTF futur).
@@ -141,6 +142,13 @@ export function createPlayerVisual({ team, isGK, number, playerId, appearance = 
   else if (kitDesign === 'shoulder') { addMotif(0.23,0.12,-0.19,0.57,0.22,-0.18); addMotif(0.23,0.12,0.19,0.57,0.22,0.18); }
   else if (kitDesign === 'cross') { addMotif(0.09,0.42,0,0.405,0.247); addMotif(0.44,0.075,0,0.43,0.247); }
   else if (kitDesign === 'sidepanels') { addMotif(0.075,0.4,-0.2,0.405,0.247); addMotif(0.075,0.4,0.2,0.405,0.247); }
+
+  // Marque du sponsor réellement sous contrat : aucun logo n'est créé sans donnée serveur.
+  const sponsorBadge = createPlayerSponsorBadge(appearance?.sponsor, goalkeeperPalette?.accent || '#ffffff');
+  if (sponsorBadge) {
+    sponsorBadge.position.set(0.17, 0.46, 0.257);
+    body.add(sponsorBadge);
+  }
 
   // Numéro lisible sur la poitrine et le dos ; texture actualisable si le profil change.
   const numberCanvas = document.createElement('canvas');
@@ -405,6 +413,7 @@ export function createPlayerVisual({ team, isGK, number, playerId, appearance = 
       this.disposed = true;
       root.userData.disposed = true;
       this.model?.dispose?.();
+      if (sponsorBadge) disposePlayerSponsorBadge(sponsorBadge);
       numberTexture.dispose();
     }
   };
