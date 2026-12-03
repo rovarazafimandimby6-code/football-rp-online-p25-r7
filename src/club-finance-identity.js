@@ -26,13 +26,13 @@ export function renderClubFinanceIdentityCards({ sponsors = [], loans = [] } = {
       + '</div></article>';
   }).join('');
   const bankCards = (Array.isArray(loans) ? loans : []).filter(item =>
-    item && typeof item === 'object' && item.id && item.lender
+    item && typeof item === 'object' && item.id && (item.lender || item.name)
   ).map(item => {
     const principal = amount(item.principal);
     const status = item.status === 'repaid' ? 'PRÊT REMBOURSÉ' : 'FINANCEMENT EN COURS';
     return '<article class="finance-identity-card finance-bank-card">'
-      + renderBankMark({ id:item.id, name:item.lender, industry:'finance', size:54 })
-      + '<div class="finance-identity-copy"><b>' + safe(item.lender) + '</b>'
+      + renderBankMark({ id:item.id, name:item.lender || item.name, industry:'finance', size:54 })
+      + '<div class="finance-identity-copy"><b>' + safe(item.lender || item.name) + '</b>'
       + '<span>' + status + '</span>'
       + (principal ? '<small>Capital : ' + principal + '</small>' : '')
       + '</div></article>';
