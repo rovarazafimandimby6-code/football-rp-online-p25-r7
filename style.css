@@ -7033,3 +7033,34 @@ html,body,#main-menu,.menu-layout,.menu-main,#menu-content {
   border-color: var(--hub-accent, rgba(232,198,111,.65)) !important;
   filter: brightness(1.12) !important;
 }
+
+/* P27 — feedback visuel discret lors d'une hausse réelle des ressources ou de la note */
+.value-increase-pop { position: relative; animation: value-increase-pulse .42s ease-out; }
+.value-increase-float {
+  position: absolute;
+  z-index: 30;
+  top: -1.35em;
+  right: -.35em;
+  color: #8ff0b4;
+  font-size: .78em;
+  font-weight: 950;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 2px 8px rgba(0,0,0,.8);
+  animation: value-increase-rise .82s cubic-bezier(.16,.72,.3,1) both;
+}
+@keyframes value-increase-pulse {
+  0% { filter: brightness(1); transform: scale(1); }
+  38% { filter: brightness(1.65); transform: scale(1.09); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+@keyframes value-increase-rise {
+  0% { opacity: 0; transform: translateY(5px) scale(.82); }
+  22% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-15px) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .value-increase-pop, .value-increase-float { animation: none !important; }
+  .value-increase-float { opacity: 1; }
+}
