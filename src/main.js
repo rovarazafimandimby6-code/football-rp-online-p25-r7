@@ -188,6 +188,14 @@ function syncPendingOfflineMatchEvidence() {
   }
   if (offlineMatchEvidenceSyncPromise) return offlineMatchEvidenceSyncPromise;
   const pending = accountClient.submitOfflineMatchEvidence(offlineMatchOutbox, { localIdentity: localPlayerIdentity })
+    .then(result => {
+      // Failed uploads are rate-limited by the outbox; retry after its first backoff
+      // window so a single online event is enough to resume delivery.
+      if (result.remaining > 0 && navigator.onLine) {
+        window.setTimeout(() => { if (navigator.onLine) void syncPendingOfflineMatchEvidence(); }, 31_000);
+      }
+      return result;
+    })
     .catch(error => {
       console.warn('[Football RP Online] Résultats hors ligne en attente de synchronisation :', error);
       return { submitted: 0, failed: 1 };
