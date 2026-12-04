@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { collectDueSystemFixtures, simulateSystemFixtureScore } from '../src/offline-fixture-simulation.js';
 
 const clubs = [{ id:'alpha', rating:78 }, { id:'beta', rating:62 }, { id:'gamma', rating:54 }];
@@ -35,4 +36,12 @@ test('offline system fixtures: score is deterministic and bounded', () => {
 test('offline system fixtures: invalid clock or collections are rejected', () => {
   assert.throws(() => collectDueSystemFixtures({ fixtures:null }), /INVALID_SYSTEM_FIXTURE_INPUT/);
   assert.throws(() => collectDueSystemFixtures({ fixtures:[], clubs, now:NaN }), /INVALID_SYSTEM_FIXTURE_INPUT/);
+});
+test('offline system fixtures: competition screen applies results locally and preserves the career fixture', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.ok(main.includes('collectDueSystemFixtures({'));
+  assert.ok(main.includes('simulateSystemFixtureScore(fixture, home, away)'));
+  assert.ok(main.includes('clubs.resolveAttendance(fixture.id, 5, 5)'));
+  assert.ok(main.includes('clubs.recordResult(fixture.id, score.home, score.away)'));
+  assert.ok(main.includes('playerClubId: activePlayerContract ? playerClubId : null'));
 });
