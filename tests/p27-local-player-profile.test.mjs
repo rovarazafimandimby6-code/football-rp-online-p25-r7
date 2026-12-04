@@ -45,3 +45,16 @@ test('adopts a trusted cloud identity on a new device without changing its FRP I
   assert.equal(store.load().localProofSecret, 'b'.repeat(64));
   assert.throws(() => store.adoptFromServer({}), { message: 'LOCAL_PROFILE_ALREADY_EXISTS' });
 });
+
+test('recovers the local player identity from its backup after storage corruption', () => {
+  const storage = memoryStorage();
+  const store = new LocalPlayerProfile({ storage, idFactory: () => '123456' });
+  const initial = store.create({ displayName: 'Nom initial' });
+  store.update({ displayName: 'Nom modifié' });
+  assert.ok(storage.getItem(LOCAL_PLAYER_PROFILE_STORAGE_KEY + '.backup'));
+  storage.setItem(LOCAL_PLAYER_PROFILE_STORAGE_KEY, '{corrupt');
+  const restored = new LocalPlayerProfile({ storage }).load();
+  assert.equal(restored.id, initial.id);
+  assert.equal(restored.displayName, 'Nom initial');
+  assert.doesNotThrow(() => JSON.parse(storage.getItem(LOCAL_PLAYER_PROFILE_STORAGE_KEY)));
+});
