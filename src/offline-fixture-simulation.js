@@ -63,3 +63,37 @@ export function collectDueSystemFixtures({ fixtures = [], clubs = [], playerClub
     return byId.has(fixture.homeClubId) && byId.has(fixture.awayClubId);
   }).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt) || a.id.localeCompare(b.id));
 }
+
+
+/**
+ * Resolve every elapsed league fixture between system clubs through the local
+ * ClubManager so the official standings and season save stay in one place.
+ * Fixtures involving the player's active club are deliberately left untouched.
+ */
+export function simulateDueSystemFixtures({ clubManager, playerClubId = null, now = Date.now() } = {}) {
+  if (!clubManager || !Array.isArray(clubManager.fixtures)
+    || typeof clubManager.listClubs !== 'function'
+    || typeof clubManager.getClub !== 'function'
+    || typeof clubManager.resolveAttendance !== 'function'
+    || typeof clubManager.recordResult !== 'function') {
+    throw new TypeError('INVALID_LOCAL_CLUB_MANAGER');
+  }
+  const due = collectDueSystemFixtures({
+    fixtures: clubManager.fixtures,
+    clubs: clubManager.listClubs(),
+    playerClubId,
+    now
+  });
+  const completed = [];
+  for (const fixture of due) {
+    const home = clubManager.getClub(fixture.homeClubId);
+    const away = clubManager.getClub(fixture.awayClubId);
+    if (!home || !away) continue;
+    const score = simulateSystemFixtureScore(fixture, home, away);
+    const attendance = clubManager.resolveAttendance(fixture.id, 5, 5);
+    if (!attendance.ok || attendance.result?.outcome !== 'ready') continue;
+    const recorded = clubManager.recordResult(fixture.id, score.home, score.away);
+    if (recorded.ok) completed.push({ fixtureId: fixture.id, home: score.home, away: score.away });
+  }
+  return { considered: due.length, completed, completedCount: completed.length };
+}
