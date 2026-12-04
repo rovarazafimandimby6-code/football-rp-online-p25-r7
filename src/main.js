@@ -1,5 +1,6 @@
 import { P27_OFFLINE_ONLY } from './offline-runtime.js';
 import { LocalPlayerBackup } from './local-player-backup.js';
+import { readJsonWithBackup, writeJsonWithBackup } from './persistent-json.js';
 import { ClubManager } from './club-manager.js';
 import { PlayerProfileStore } from './player-profile.js';
 import { listP27Players } from './p27-player-library.js';
@@ -169,19 +170,18 @@ function buildTransferWindows() {
 const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTransferWindows() });
 
 const OFFLINE_COC_STORAGE_KEY = 'p27.offline-coc-season.v1';
+const normalizeOfflineCocSeason = value => value && auditCupOfChampion(value).ok ? value : null;
 let offlineCocSeason = null;
 function getOfflineCocSeason() {
   if (offlineCocSeason) return offlineCocSeason;
-  try {
-    const saved = JSON.parse(localStorage.getItem(OFFLINE_COC_STORAGE_KEY) || 'null');
-    if (saved && auditCupOfChampion(saved).ok) offlineCocSeason = saved;
-  } catch (_) {}
+  offlineCocSeason = readJsonWithBackup(globalThis.localStorage, OFFLINE_COC_STORAGE_KEY, normalizeOfflineCocSeason);
   if (!offlineCocSeason) {
     offlineCocSeason = createCupOfChampion({
       seasonId:'p27-offline-season-1',
       clubs:clubs.listClubs(),
       drawSeed:'p27-offline-coc-season-1'
     });
+    writeJsonWithBackup(globalThis.localStorage, OFFLINE_COC_STORAGE_KEY, offlineCocSeason, normalizeOfflineCocSeason);
   }
   return offlineCocSeason;
 }
@@ -192,11 +192,11 @@ function progressOfflineCocSeason() {
   const progress = playerClubId
     ? simulateOfflineCocProgress(competition, clubs.listClubs(), { playerClubId })
     : { groupResults:0, knockoutResults:0, stage:competition.stage, championClubId:competition.championClubId, audit:auditCupOfChampion(competition) };
-  try { localStorage.setItem(OFFLINE_COC_STORAGE_KEY, JSON.stringify(competition)); } catch (_) {}
+  writeJsonWithBackup(globalThis.localStorage, OFFLINE_COC_STORAGE_KEY, competition, normalizeOfflineCocSeason);
   return { competition, progress, playerClubId };
 }
 function saveOfflineCocSeason() {
-  try { localStorage.setItem(OFFLINE_COC_STORAGE_KEY, JSON.stringify(getOfflineCocSeason())); } catch (_) {}
+  return writeJsonWithBackup(globalThis.localStorage, OFFLINE_COC_STORAGE_KEY, getOfflineCocSeason(), normalizeOfflineCocSeason);
 }
 syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
 let game = null;
