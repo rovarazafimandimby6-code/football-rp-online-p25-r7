@@ -189,7 +189,9 @@ function progressOfflineCocSeason() {
   const competition = getOfflineCocSeason();
   const playerClubId = career.clubId && career.contract?.clubId === career.clubId && !career.getContractStatus()?.expired
     ? career.clubId : null;
-  const progress = simulateOfflineCocProgress(competition, clubs.listClubs(), { playerClubId });
+  const progress = playerClubId
+    ? simulateOfflineCocProgress(competition, clubs.listClubs(), { playerClubId })
+    : { groupResults:0, knockoutResults:0, stage:competition.stage, championClubId:competition.championClubId, audit:auditCupOfChampion(competition) };
   try { localStorage.setItem(OFFLINE_COC_STORAGE_KEY, JSON.stringify(competition)); } catch (_) {}
   return { competition, progress, playerClubId };
 }
