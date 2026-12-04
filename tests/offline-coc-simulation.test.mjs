@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createCupOfChampion, qualifyCocTeams, createCocKnockout, auditCupOfChampion } from '../src/cup-of-champion.js';
 import { simulateOfflineCocProgress, recordOfflineCocMatchResult } from '../src/offline-coc-simulation.js';
+import { readJsonWithBackup, writeJsonWithBackup } from '../src/persistent-json.js';
 
 function makeClubs() {
   const divisions = [['D1',16],['D2',20],['D3',24],['D4',32],['D5',64]];
@@ -105,4 +106,21 @@ test('offline COC: tournament waits for the player to sign a club contract', () 
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.ok(main.includes("groupResults:0, knockoutResults:0, stage:competition.stage"));
   assert.ok(main.includes('Signe un contrat avec un club pour participer au COC'));
+});
+
+test('offline COC : récupère la dernière sauvegarde valide si la saison courante est corrompue', () => {
+  const clubs = makeClubs();
+  const key = 'p27.offline-coc-recovery.test';
+  const values = new Map();
+  const storage = { getItem: name => values.has(name) ? values.get(name) : null, setItem: (name, value) => values.set(name, String(value)) };
+  const normalize = value => value && auditCupOfChampion(value).ok ? value : null;
+  const competition = createCupOfChampion({ seasonId: 'coc-recovery', clubs, drawSeed: 'coc-recovery' });
+  assert.equal(writeJsonWithBackup(storage, key, competition, normalize), true);
+  simulateOfflineCocProgress(competition, clubs, { playerClubId: clubs[0].id });
+  assert.equal(writeJsonWithBackup(storage, key, competition, normalize), true);
+  storage.setItem(key, '{corrupt');
+  const restored = readJsonWithBackup(storage, key, normalize);
+  assert.ok(restored);
+  assert.equal(restored.fixtures.filter(item => item.status === 'completed').length, 0);
+  assert.equal(auditCupOfChampion(restored).ok, true);
 });
