@@ -15,6 +15,7 @@ import { Player } from './player.js';
 import { createMatchSquad } from './match-squad.js';
 import { selectAutomaticFriendlyMatchup } from './friendly-match-selection.js';
 import { buildLocalLeagueSchedule } from './local-league-schedule.js';
+import { collectDueSystemFixtures, simulateSystemFixtureScore } from './offline-fixture-simulation.js';
 import { OnlineMatchClient } from './online-client.js';
 import { OnlineAccountClient } from './online-account-client.js';
 import { PlayerSyncOutbox } from './player-sync-outbox.js';
@@ -896,6 +897,22 @@ function renderPage(page = 'home') {
       loadPublicClubDirectory();
     }
   } else if (page === 'competitions') {
+    const playerClubId = career.clubId || null;
+    const activePlayerContract = Boolean(playerClubId && career.contract && career.contract.clubId === playerClubId && !career.getContractStatus()?.expired);
+    const dueSystemFixtures = collectDueSystemFixtures({
+      fixtures: clubs.fixtures,
+      clubs: clubs.listClubs(),
+      playerClubId: activePlayerContract ? playerClubId : null,
+      now: Date.now()
+    });
+    for (const fixture of dueSystemFixtures) {
+      const home = clubs.getClub(fixture.homeClubId);
+      const away = clubs.getClub(fixture.awayClubId);
+      if (!home || !away) continue;
+      const score = simulateSystemFixtureScore(fixture, home, away);
+      const attendance = clubs.resolveAttendance(fixture.id, 5, 5);
+      if (attendance.ok) clubs.recordResult(fixture.id, score.home, score.away);
+    }
     const divisions = clubs.listDivisions();
     const division = divisions[0] || { id:'D1', name:'Premier League' };
     const standings = clubs.standings(division.id);
