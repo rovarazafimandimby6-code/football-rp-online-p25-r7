@@ -16,6 +16,8 @@ import { createMatchSquad } from './match-squad.js';
 import { selectAutomaticFriendlyMatchup } from './friendly-match-selection.js';
 import { buildLocalLeagueSchedule } from './local-league-schedule.js';
 import { collectDueSystemFixtures, simulateSystemFixtureScore } from './offline-fixture-simulation.js';
+import { createCupOfChampion, auditCupOfChampion } from './cup-of-champion.js';
+import { simulateOfflineCocProgress, recordOfflineCocMatchResult } from './offline-coc-simulation.js';
 import { OnlineMatchClient } from './online-client.js';
 import { OnlineAccountClient } from './online-account-client.js';
 import { PlayerSyncOutbox } from './player-sync-outbox.js';
@@ -165,6 +167,35 @@ function buildTransferWindows() {
   return windows;
 }
 const career = new CareerManager({ initialCoins: 2500, transferWindows: buildTransferWindows() });
+
+const OFFLINE_COC_STORAGE_KEY = 'p27.offline-coc-season.v1';
+let offlineCocSeason = null;
+function getOfflineCocSeason() {
+  if (offlineCocSeason) return offlineCocSeason;
+  try {
+    const saved = JSON.parse(localStorage.getItem(OFFLINE_COC_STORAGE_KEY) || 'null');
+    if (saved && auditCupOfChampion(saved).ok) offlineCocSeason = saved;
+  } catch (_) {}
+  if (!offlineCocSeason) {
+    offlineCocSeason = createCupOfChampion({
+      seasonId:'p27-offline-season-1',
+      clubs:clubs.listClubs(),
+      drawSeed:'p27-offline-coc-season-1'
+    });
+  }
+  return offlineCocSeason;
+}
+function progressOfflineCocSeason() {
+  const competition = getOfflineCocSeason();
+  const playerClubId = career.clubId && career.contract?.clubId === career.clubId && !career.getContractStatus()?.expired
+    ? career.clubId : null;
+  const progress = simulateOfflineCocProgress(competition, clubs.listClubs(), { playerClubId });
+  try { localStorage.setItem(OFFLINE_COC_STORAGE_KEY, JSON.stringify(competition)); } catch (_) {}
+  return { competition, progress, playerClubId };
+}
+function saveOfflineCocSeason() {
+  try { localStorage.setItem(OFFLINE_COC_STORAGE_KEY, JSON.stringify(getOfflineCocSeason())); } catch (_) {}
+}
 syncCareerPlayerRoster({ clubs, career, profile: profileStore.profile });
 let game = null;
 let pendingOnlineMatch = null;
