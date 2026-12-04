@@ -916,8 +916,6 @@ function renderPage(page = 'home') {
     const divisions = clubs.listDivisions();
     const division = divisions[0] || { id:'D1', name:'Premier League' };
     const standings = clubs.standings(division.id);
-    const playerClubId = career.clubId || null;
-    const activePlayerContract = Boolean(career.contract && career.contract.clubId === playerClubId && !career.getContractStatus()?.expired);
     const fixtures = clubs.fixtures.slice().sort((a,b) => {
       const aPlayer = playerClubId && (a.homeClubId === playerClubId || a.awayClubId === playerClubId) ? 0 : 1;
       const bPlayer = playerClubId && (b.homeClubId === playerClubId || b.awayClubId === playerClubId) ? 0 : 1;
