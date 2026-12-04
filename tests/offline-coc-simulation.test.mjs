@@ -61,6 +61,8 @@ test('offline COC: competition screen persists the draw and exposes playable car
   assert.ok(main.includes('data-action="play-coc-fixture"'));
   assert.ok(main.includes("action === 'play-coc-fixture'"));
   assert.ok(main.includes('recordOfflineCocMatchResult(coc, fixture.id'));
+  assert.ok(main.includes('extraTimeEnabled: Boolean(pendingCompetitionFixture?.type === \'coc\''));
+  assert.ok(main.includes('if (result.requiresPenaltyShootout)'));
 });
 
 test('offline COC: an undecided knockout result cannot corrupt a scheduled fixture', () => {
