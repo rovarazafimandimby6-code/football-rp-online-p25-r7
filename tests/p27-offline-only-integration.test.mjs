@@ -29,9 +29,23 @@ test('P27 match startup and account runtime remain offline-only', () => {
   assert.match(main, /if \(OFFLINE_ONLY\) return \{ uploaded: 0, skipped: true \}/);
 });
 
+test('P27 offline shootouts are connected to the local match and persisted as the actual COC result', () => {
+  const game = read('src/game.js');
+  const main = read('src/main.js');
+  const coc = read('src/offline-coc-simulation.js');
+  assert.match(game, /createOfflinePenaltyShootout/);
+  assert.match(game, /resolveOfflinePenaltyAttempt/);
+  assert.match(game, /showPenaltyShootout/);
+  assert.match(main, /recordOfflineCocMatchResult\(coc, fixture\.id,[^;]+penalties\)/);
+  assert.match(coc, /knockout-penalty-score-mismatch/);
+});
+
 test('P27 service worker precaches app modules and local Three.js, then uses cache-first assets', () => {
   const worker = read('service-worker.js');
   assert.match(worker, /'\.\/src\/offline-runtime\.js'/);
+  assert.match(worker, /'\.\/src\/offline-coc-simulation\.js'/);
+  assert.match(worker, /'\.\/src\/offline-fixture-simulation\.js'/);
+  assert.match(worker, /'\.\/src\/offline-penalty-shootout\.js'/);
   assert.match(worker, /'\.\/vendor\/three\/build\/three\.module\.js'/);
   assert.match(worker, /const cached = await cache\.match\(request\)/);
   assert.match(worker, /if \(cached\) return cached/);
