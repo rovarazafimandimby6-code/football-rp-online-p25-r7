@@ -165,3 +165,43 @@ test('P27 : affiche le temps additionnel séparément après 45 et 90 minutes', 
   match.elapsedMatchTime = 286;
   assert.equal(match.formatClock(), '105+2:15');
 });
+
+
+test('COC knockout: a level score after regulation enters two 80-second extra-time halves', () => {
+  const match = new MatchState({ extraTimeEnabled:true });
+  match.blueScore = 1;
+  match.redScore = 1;
+  match.stepClock(120, 'blue');
+  assert.equal(match.phase, 'halftime');
+  assert.equal(match.startSecondHalf(), true);
+  match.stepClock(120, 'red');
+  assert.equal(match.phase, 'halftime');
+  assert.equal(match.period, 3);
+  assert.equal(match.timeLeft, 80);
+  assert.equal(match.halftimeKind, 'extra-time-break');
+  assert.equal(match.startSecondHalf(), true);
+  assert.equal(match.period, 4);
+  assert.equal(match.timeLeft, 80);
+  match.stepClock(80, 'blue');
+  assert.equal(match.phase, 'halftime');
+  assert.equal(match.period, 4);
+  assert.equal(match.startSecondHalf(), false);
+  match.stepClock(80, 'red');
+  assert.equal(match.phase, 'fulltime');
+  const result = match.getResult();
+  assert.equal(result.requiresPenaltyShootout, true);
+  assert.equal(result.durationSeconds, 400);
+  assert.equal(result.winner, null);
+});
+
+test('regular matches and COC ties after regulation keep their original duration and result rules', () => {
+  const regular = new MatchState();
+  regular.stepClock(120, 'blue'); regular.startSecondHalf(); regular.stepClock(120, 'red');
+  assert.equal(regular.getResult().durationSeconds, 240);
+  assert.equal(regular.getResult().requiresPenaltyShootout, false);
+  const cup = new MatchState({ extraTimeEnabled:true });
+  cup.blueScore = 1; cup.redScore = 0;
+  cup.stepClock(120, 'blue'); cup.startSecondHalf(); cup.stepClock(120, 'red');
+  assert.equal(cup.phase, 'fulltime');
+  assert.equal(cup.getResult().winner, 'blue');
+});
