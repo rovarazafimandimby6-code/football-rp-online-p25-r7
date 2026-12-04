@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createCupOfChampion, auditCupOfChampion } from '../src/cup-of-champion.js';
+import { createCupOfChampion, qualifyCocTeams, createCocKnockout, auditCupOfChampion } from '../src/cup-of-champion.js';
 import { simulateOfflineCocProgress, recordOfflineCocMatchResult } from '../src/offline-coc-simulation.js';
 
 function makeClubs() {
@@ -66,11 +66,10 @@ test('offline COC: competition screen persists the draw and exposes playable car
 test('offline COC: an undecided knockout result cannot corrupt a scheduled fixture', () => {
   const clubs = makeClubs();
   const competition = createCupOfChampion({ seasonId:'tie-validation', clubs, drawSeed:'tie-validation' });
-  simulateOfflineCocProgress(competition, clubs);
-  assert.equal(competition.stage,'completed');
+  createCocKnockout(competition, qualifyCocTeams(competition));
   const match = competition.fixtures.find(item=>item.stage==='knockout' && item.round===1);
   const result = recordOfflineCocMatchResult(competition, match.id, 1, 1);
   assert.equal(result.ok,false);
-  assert.equal(match.status,'completed');
-  assert.equal(auditCupOfChampion(competition).ok,true);
+  assert.equal(match.status,'scheduled');
+  assert.equal(match.result,null);
 });
