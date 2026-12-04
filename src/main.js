@@ -964,8 +964,9 @@ function renderPage(page = 'home') {
     const coc = cocState.competition;
     const cocGroup = coc.groups.find(group => group.members.some(member => member.id === cocState.playerClubId)) || coc.groups[0];
     const cocGroupRows = cocGroup.standings.map((club,index)=>`<tr><td>${index+1}</td><td><b>${escapeHTML(club.name)}</b></td><td>${club.played}</td><td>${club.wins}</td><td>${club.draws}</td><td>${club.losses}</td><td><b>${club.points}</b></td></tr>`).join('');
+    const cocFixtureStage = coc.stage === 'group-stage' ? 'group' : 'knockout';
     const cocFixtures = coc.fixtures.filter(match => cocState.playerClubId
-      ? match.stage === coc.stage && (match.homeClubId === cocState.playerClubId || match.awayClubId === cocState.playerClubId)
+      ? match.stage === cocFixtureStage && (match.homeClubId === cocState.playerClubId || match.awayClubId === cocState.playerClubId)
       : match.stage === 'group' && match.groupId === cocGroup.id).sort((a,b)=>a.round-b.round);
     const cocFixtureRows = cocFixtures.map(match=>{
       const home=coc.members.find(item=>item.id===match.homeClubId),away=coc.members.find(item=>item.id===match.awayClubId);
