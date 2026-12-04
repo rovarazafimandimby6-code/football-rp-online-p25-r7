@@ -52,6 +52,25 @@ test('offline COC: career club fixtures stay playable while system fixtures prog
   }
   assert.equal(auditCupOfChampion(competition).ok,true);
 });
+test('offline COC: actual local shootout score is persisted and must match the winner', () => {
+  const clubs = makeClubs();
+  const competition = createCupOfChampion({ seasonId:'offline-penalty-score', clubs, drawSeed:'offline-penalty-score' });
+  createCocKnockout(competition, qualifyCocTeams(competition));
+  const match = competition.fixtures.find(item => item.stage === 'knockout' && item.round === 1);
+  const valid = recordOfflineCocMatchResult(competition, match.id, 1, 1, match.homeClubId, { home:6, away:5 });
+  assert.equal(valid.ok, true);
+  assert.deepEqual(match.result.penalties, { home:6, away:5 });
+  assert.equal(auditCupOfChampion(competition).ok, true);
+
+  const second = createCupOfChampion({ seasonId:'offline-penalty-score-invalid', clubs, drawSeed:'offline-penalty-score-invalid' });
+  createCocKnockout(second, qualifyCocTeams(second));
+  const pending = second.fixtures.find(item => item.stage === 'knockout' && item.round === 1);
+  const invalid = recordOfflineCocMatchResult(second, pending.id, 1, 1, pending.homeClubId, { home:4, away:4 });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.reason, 'invalid-knockout-penalty-score');
+  assert.equal(pending.status, 'scheduled');
+});
+
 test('offline COC: competition screen persists the draw and exposes playable career fixtures', () => {
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.ok(main.includes("OFFLINE_COC_STORAGE_KEY = 'p27.offline-coc-season.v1'"));
@@ -62,7 +81,10 @@ test('offline COC: competition screen persists the draw and exposes playable car
   assert.ok(main.includes("action === 'play-coc-fixture'"));
   assert.ok(main.includes('recordOfflineCocMatchResult(coc, fixture.id'));
   assert.ok(main.includes('extraTimeEnabled: Boolean(pendingCompetitionFixture?.type === \'coc\''));
-  assert.ok(main.includes('if (result.requiresPenaltyShootout)'));
+  assert.ok(main.includes('const penalties = result.penalties'));
+  assert.ok(main.includes('recordOfflineCocMatchResult(coc, fixture.id'));
+  const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+  assert.ok(game.includes('beginOfflinePenaltyShootout()'));
 });
 
 test('offline COC: an undecided knockout result cannot corrupt a scheduled fixture', () => {
