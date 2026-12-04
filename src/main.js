@@ -1277,6 +1277,10 @@ async function startMatch(online = null) {
       onCameraZoom: (zoom) => { preferences.cameraZoom = zoom; try { localStorage.setItem('fpro-menu-preferences', JSON.stringify(preferences)); } catch (_) {} },
       onExitMatch: showMainMenu,
       onMatchEnd: (result) => {
+        if (result.requiresPenaltyShootout) {
+          console.warn('[Football RP Offline] Résultat COC en attente : les tirs au but locaux doivent encore être joués.');
+          return;
+        }
         // Online result authority is paused; all match outcomes are processed locally.
         const outcome = !result.winner ? 'draw' : result.winner === 'blue' ? 'win' : 'loss';
         const cleanSheet = outcome === 'win' && (result.winner === 'blue' ? result.redScore === 0 : result.blueScore === 0);
