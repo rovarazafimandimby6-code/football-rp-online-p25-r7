@@ -4,6 +4,7 @@ const DEFAULT_KEYS = Object.freeze({
   season: 'football-rp-online.player-season-stats.v1',
   localIdentity: 'fpro.local-player-profile.v1',
   clubSeason: 'football-rp-online.competition-season.v1',
+  coc: 'p27.offline-coc-season.v1',
   finance: 'football-rp-online.p27-finance.v1',
   preferences: 'fpro-menu-preferences'
 });
@@ -23,6 +24,7 @@ function validStoredValue(name, value) {
   if (name === 'season') return Boolean(value.totals && typeof value.totals === 'object' && Array.isArray(value.matches));
   if (name === 'localIdentity') return value.version === 1 && Boolean(value.profile && /^FRP-\d{6}$/.test(value.profile.id || '') && typeof value.profile.displayName === 'string');
   if (name === 'clubSeason') return Number.isSafeInteger(value.version) && value.version >= 1 && Array.isArray(value.clubs) && Array.isArray(value.fixtures);
+  if (name === 'coc') return value.type === 'cup' && value.name === 'CUP OF CHAMPION (COC)' && Array.isArray(value.members) && value.members.length === 156 && Array.isArray(value.groups) && value.groups.length === 26 && Array.isArray(value.fixtures);
   if (name === 'finance') return value.version === 1 && Array.isArray(value.accounts);
   if (name === 'preferences') return typeof value === 'object' && !Array.isArray(value);
   return false;
