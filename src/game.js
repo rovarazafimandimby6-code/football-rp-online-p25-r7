@@ -1092,8 +1092,10 @@ export class Game {
           this.audio?.playFx('fulltime');
           this.announceCommentary('fulltime');
           const pos = this.match.getPossessionPercent();
-          const verdict = this.match.blueScore > this.match.redScore
-            ? "Victoire de l'équipe Bleue !"
+          const verdict = this.match.getResult()?.requiresPenaltyShootout
+            ? 'ÉGALITÉ — TIRS AU BUT REQUIS'
+            : this.match.blueScore > this.match.redScore
+              ? "Victoire de l'équipe Bleue !"
             : this.match.blueScore < this.match.redScore
               ? "Victoire de l'équipe Rouge !"
               : 'Match nul !';
@@ -1185,8 +1187,10 @@ export class Game {
           this.audio?.playFx('fulltime');
           this.announceCommentary('fulltime');
           const pos = this.match.getPossessionPercent();
-          const verdict = this.match.blueScore > this.match.redScore
-            ? 'Victoire de l\'équipe Bleue !'
+          const verdict = this.match.getResult()?.requiresPenaltyShootout
+            ? 'ÉGALITÉ — TIRS AU BUT REQUIS'
+            : this.match.blueScore > this.match.redScore
+              ? 'Victoire de l\'équipe Bleue !'
             : this.match.blueScore < this.match.redScore
               ? 'Victoire de l\'équipe Rouge !'
               : 'Match nul !';
