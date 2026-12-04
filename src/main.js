@@ -1265,6 +1265,7 @@ async function startMatch(online = null) {
       playerAttributes: profileStore.profile.progression.attributes,
       onlineClient: online?.client || null,
       onlineJoinResult: online?.joinResult || null,
+      extraTimeEnabled: Boolean(pendingCompetitionFixture?.type === 'coc' && getOfflineCocSeason().fixtures.find(item => item.id === pendingCompetitionFixture.id)?.stage === 'knockout'),
       preferredFoot: profileStore.profile.identity.preferredFoot,
       homeRoster: homeClub?.roster,
       awayRoster: awayClub?.roster,
