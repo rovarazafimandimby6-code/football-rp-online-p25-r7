@@ -187,3 +187,18 @@ test('P27 sponsors : les tranches arrondies à zéro sont checkpointées sans é
  assert.equal(end.account.sponsors[0].status,'completed');
  assert.equal(end.account.entries.length,1);
 });
+
+test('P27 finance : récupère la trésorerie et les écritures depuis la copie de secours',()=>{
+ const data=new Map(),storage={getItem:k=>data.has(k)?data.get(k):null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
+ const finance=new ClubFinanceStore(storage,'finance-recovery');
+ finance.openAccount('club-recovery',1000);
+ finance.post('club-recovery',{id:'income-kept',category:'sponsorship',amount:500,direction:'income'});
+ finance.post('club-recovery',{id:'income-newer',category:'ticketing',amount:300,direction:'income'});
+ assert.ok(storage.getItem('finance-recovery.backup'));
+ storage.setItem('finance-recovery','{corrupt');
+ const restored=new ClubFinanceStore(storage,'finance-recovery');
+ assert.equal(restored.balance('club-recovery'),1500);
+ assert.equal(restored.getAccount('club-recovery').entries.some(entry=>entry.id==='income-kept'),true);
+ assert.equal(restored.getAccount('club-recovery').entries.some(entry=>entry.id==='income-newer'),false);
+ assert.doesNotThrow(()=>JSON.parse(storage.getItem('finance-recovery')));
+});
