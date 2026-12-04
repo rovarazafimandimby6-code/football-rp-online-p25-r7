@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCupOfChampion, applyCocGroupResult, auditCupOfChampion } from '../src/cup-of-champion.js';
-import { simulateOfflineCocProgress } from '../src/offline-coc-simulation.js';
+import { simulateOfflineCocProgress, recordOfflineCocMatchResult } from '../src/offline-coc-simulation.js';
 
 function makeClubs() {
   const divisions = [['D1',16],['D2',20],['D3',24],['D4',32],['D5',64]];
@@ -34,11 +34,20 @@ test('offline COC: career club fixtures stay playable while system fixtures prog
   assert.equal(pending.length,5);
   assert.ok(pending.every(match => match.homeClubId===playerClubId || match.awayClubId===playerClubId));
   for (const match of pending) {
-    match.result = { home:2, away:1 };
-    match.status = 'completed';
-    applyCocGroupResult(competition, match);
+    const playerWasHome = match.homeClubId === playerClubId;
+    const recorded = recordOfflineCocMatchResult(competition, match.id, playerWasHome ? 4 : 0, playerWasHome ? 0 : 4);
+    assert.equal(recorded.ok,true);
   }
   const next = simulateOfflineCocProgress(competition, clubs, { playerClubId });
   assert.ok(['knockout','completed'].includes(next.stage));
+  if (next.stage === 'knockout') {
+    const playerKnockout = competition.fixtures.find(match => match.stage==='knockout' && match.status==='scheduled' &&
+      (match.homeClubId===playerClubId || match.awayClubId===playerClubId));
+    if (playerKnockout) {
+      const tied = recordOfflineCocMatchResult(competition, playerKnockout.id, 1, 1, playerClubId);
+      assert.equal(tied.ok,true);
+      assert.ok(playerKnockout.result.penalties);
+    }
+  }
   assert.equal(auditCupOfChampion(competition).ok,true);
 });
