@@ -977,6 +977,7 @@ function renderPage(page = 'home') {
       return `<article class="fixture-row"><span><b>${escapeHTML(home?.name||'À déterminer')}</b><small>${match.stage==='group'?'PHASE DE GROUPES':match.roundLabel||'ÉLIMINATION DIRECTE'}</small></span><strong>${score}</strong><span><b>${escapeHTML(away?.name||'À déterminer')}</b><small>${match.status==='completed'?'TERMINÉ':match.status==='waiting'?'EN ATTENTE':'À JOUER'}</small></span>${playable?`<button class="small-action" data-action="play-coc-fixture" data-fixture="${escapeHTML(match.id)}">JOUER</button>`:''}</article>`;
     }).join('');
     const cocStatus = coc.stage==='completed' ? `COC · VAINQUEUR : ${escapeHTML(coc.members.find(item=>item.id===coc.championClubId)?.name||'Club champion')}` : coc.stage==='knockout' ? 'COC · PHASE À ÉLIMINATION DIRECTE' : 'COC · 26 GROUPES · 156 CLUBS';
+    const cocParticipationHint = cocState.playerClubId ? '' : '<p class="notice">Signe un contrat avec un club pour participer au COC. Le tournoi reste en attente jusque-là.</p>';
     title.textContent = 'Compétitions'; subtitle.textContent = 'Championnats et coupe continentale en mode local.';
     content.innerHTML = `<div class="game-competition-screen">
       <nav class="game-screen-tabs competition-tabs" aria-label="Rubriques compétition"><button class="game-screen-tab active" data-competition-tab="standings" aria-selected="true">CLASSEMENT</button><button class="game-screen-tab" data-competition-tab="calendar" aria-selected="false">CALENDRIER</button><button class="game-screen-tab" data-competition-tab="coc" aria-selected="false">COC</button></nav>
@@ -990,7 +991,7 @@ function renderPage(page = 'home') {
         <div class="fixture-list compact-fixtures">${fixtureCards||'<div class="empty-fixtures"><b>Calendrier vide</b><p>Les prochaines rencontres apparaîtront ici.</p></div>'}</div>
       </section>
       <section class="game-screen-panel competition-view" data-competition-panel="coc" hidden>
-        <div class="competition-quick-header"><div><span class="eyebrow">CUP OF CHAMPION</span><h2>${cocStatus}</h2></div><span class="local-tag">LOCAL · OFFLINE</span></div>
+        <div class="competition-quick-header"><div><span class="eyebrow">CUP OF CHAMPION</span><h2>${cocStatus}</h2></div><span class="local-tag">LOCAL · OFFLINE</span></div>${cocParticipationHint}
         <div class="competition-table-wrap"><table class="standings-table compact-standings"><thead><tr><th>#</th><th>CLUB · GROUPE ${escapeHTML(cocGroup.id)}</th><th>J</th><th>V</th><th>N</th><th>D</th><th>PTS</th></tr></thead><tbody>${cocGroupRows}</tbody></table></div>
         <div class="fixture-list compact-fixtures">${cocFixtureRows||'<div class="empty-fixtures"><b>Aucune rencontre à afficher</b><p>Le calendrier COC local est à jour.</p></div>'}</div>
       </section>
