@@ -41,6 +41,8 @@ test('P27 sauvegarde locale : restaure profil, carrière et saison sur un autre 
   assert.deepEqual(JSON.parse(target.getItem(LOCAL_PLAYER_BACKUP_KEYS.profile)), profile);
   assert.deepEqual(JSON.parse(target.getItem(LOCAL_PLAYER_BACKUP_KEYS.career)), career);
   assert.deepEqual(JSON.parse(target.getItem(LOCAL_PLAYER_BACKUP_KEYS.season)), season);
+  assert.deepEqual(JSON.parse(target.getItem(LOCAL_PLAYER_BACKUP_KEYS.profile + '.backup')), profile);
+  assert.deepEqual(JSON.parse(target.getItem(LOCAL_PLAYER_BACKUP_KEYS.career + '.backup')), career);
 });
 
 test('P27 sauvegarde locale : refuse une archive modifiée avant toute écriture', async () => {
@@ -71,7 +73,16 @@ test('P27 sauvegarde locale : restaure les anciennes valeurs si le stockage éch
   assert.deepEqual(JSON.parse(original.getItem(LOCAL_PLAYER_BACKUP_KEYS.career)), career);
 });
 
-test('P27 sauvegarde locale : ne crée pas de fichier vide et refuse une source corrompue', async () => {
+test('P27 sauvegarde locale : récupère une source principale corrompue depuis sa copie de secours', async () => {
+  const storage = memoryStorage({
+    [LOCAL_PLAYER_BACKUP_KEYS.profile]: '{broken',
+    [LOCAL_PLAYER_BACKUP_KEYS.profile + '.backup']: JSON.stringify(profile)
+  });
+  const backup = await make(storage).export();
+  assert.deepEqual(JSON.parse(backup.files.profile), profile);
+});
+
+test('P27 sauvegarde locale : ne crée pas de fichier vide et refuse une source corrompue sans secours', async () => {
   await assert.rejects(make(memoryStorage()).export(), /LOCAL_BACKUP_NO_PLAYER_DATA/);
   const storage = memoryStorage({ [LOCAL_PLAYER_BACKUP_KEYS.profile]: '{broken' });
   await assert.rejects(make(storage).export(), /LOCAL_BACKUP_SOURCE_CORRUPT:profile/);
