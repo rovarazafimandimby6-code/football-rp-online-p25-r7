@@ -25,6 +25,7 @@ export class UIManager {
     this.overlayStats = document.getElementById('overlay-stats');
     this.callbacks = callbacks;
     this.players = players;
+    this.penaltyInputCallback = callbacks.onPenaltyInput || null;
     this.isOnline = callbacks.isOnline === true;
     this.halftimeReady = false;
     this.cameraToggleButton = document.createElement('button');
@@ -140,6 +141,11 @@ export class UIManager {
 
     this.overlayAction.addEventListener('click', () => cb.onOverlayAction(), this.listenerOptions);
     this.overlay.addEventListener('click', (event) => {
+      const penaltyButton = event.target.closest('[data-penalty-input]');
+      if (penaltyButton) {
+        this.penaltyInputCallback?.({ x: Number(penaltyButton.dataset.x), y: Number(penaltyButton.dataset.y), power: 0.78 });
+        return;
+      }
       const action = event.target.closest('[data-pause-action]')?.dataset.pauseAction;
       if (action) this.handlePauseAction(action, event.target.closest('[data-pause-action]'));
     }, this.listenerOptions);
@@ -391,6 +397,32 @@ export class UIManager {
     const summary = teamName('blue')+' '+result.score.blue+' – '+result.score.red+' '+teamName('red')+'\n\n'+(award?'JOUEUR DU MATCH : '+award.name+' · '+award.rating.toFixed(1)+'/10':'Aucune performance individuelle classée')+'\n\nBILAN COLLECTIF\n'+teamName('blue')+' : '+(stats('blue').shots||0)+' tirs · '+(stats('blue').completedPasses||0)+'/'+(stats('blue').passes||0)+' passes réussies · '+(stats('blue').tackles||0)+' tacles\n'+teamName('red')+' : '+(stats('red').shots||0)+' tirs · '+(stats('red').completedPasses||0)+'/'+(stats('red').passes||0)+' passes réussies · '+(stats('red').tackles||0)+' tacles';
     this.showOverlay('Rapport de match',summary,'QUITTER LE MATCH');
     this.pauseActionsEl.innerHTML='<section class="match-report-ratings"><h3>MEILLEURES PERFORMANCES</h3>'+(performers||'<p>Aucune performance disponible.</p>')+'<h3>NOTES DES JOUEURS</h3>'+(rows||'<p>Aucun joueur avec du temps de jeu.</p>')+'</section>';
+    this.overlay.classList.remove('hidden');
+    return true;
+  }
+
+  showPenaltyShootout(view, mode) {
+    if (!view || !view.turn || !['shooter', 'goalkeeper'].includes(mode)) return false;
+    const positions = [
+      { x: -0.86, y: 0.18, xLabel: 'GAUCHE', yLabel: 'BAS' },
+      { x: 0, y: 0.18, xLabel: 'CENTRE', yLabel: 'BAS' },
+      { x: 0.86, y: 0.18, xLabel: 'DROITE', yLabel: 'BAS' },
+      { x: -0.86, y: 0.52, xLabel: 'GAUCHE', yLabel: 'MILIEU' },
+      { x: 0, y: 0.52, xLabel: 'CENTRE', yLabel: 'MILIEU' },
+      { x: 0.86, y: 0.52, xLabel: 'DROITE', yLabel: 'MILIEU' },
+      { x: -0.86, y: 0.86, xLabel: 'GAUCHE', yLabel: 'HAUT' },
+      { x: 0, y: 0.86, xLabel: 'CENTRE', yLabel: 'HAUT' },
+      { x: 0.86, y: 0.86, xLabel: 'DROITE', yLabel: 'HAUT' }
+    ];
+    const action = mode === 'shooter' ? 'TIRER' : 'PLONGER';
+    const buttons = positions.map(point => `<button type="button" data-penalty-input="true" data-x="${point.x}" data-y="${point.y}" style="min-height:42px;padding:8px 5px;border:1px solid rgba(255,255,255,.28);border-radius:8px;background:#203447;color:#fff;font:800 10px system-ui,sans-serif;">${action} ${point.yLabel} ${point.xLabel}</button>`).join('');
+    this.pauseMenuOpen = false;
+    this.overlay.classList.remove('pause-active');
+    this.overlayTitle.textContent = mode === 'shooter' ? 'À VOUS DE TIRER' : 'À VOUS DE DÉFENDRE';
+    this.overlayText.textContent = `TIRS AU BUT · BLEU ${view.blue} – ${view.red} ROUGE\nTentative ${view.turn.attemptNumber}${view.turn.suddenDeath ? ' · MORT SUBITE' : ''}\nChoisissez votre direction.`;
+    this.overlayAction.style.display = 'none';
+    this.overlayStats.style.display = 'none';
+    this.pauseActionsEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">${buttons}</div>`;
     this.overlay.classList.remove('hidden');
     return true;
   }
