@@ -23,6 +23,7 @@ import { TeamVoiceChat } from './team-voice-chat.js';
 import { LocalMatchReplay } from './local-match-replay.js';
 import { isMatchReplayActive } from './match-replay-guard.js';
 import { AudioDirector } from './audio-director.js';
+import { createOfflinePenaltyShootout, getOfflinePenaltyShootoutView, resolveOfflinePenaltyAttempt } from './offline-penalty-shootout.js';
 
 export class Game {
   constructor(container, callbacks = {}) {
@@ -45,6 +46,7 @@ export class Game {
     this.matchResultReported = false;
     this.matchResultReportPending = false;
     this.matchResultRetryAt = 0;
+    this.offlinePenaltyShootout = null;
     this.onlineHalftimeShown = false;
     this.onlineKickoffShown = false;
     this.onlineReplayId = null;
@@ -271,6 +273,7 @@ export class Game {
       onOverlayAction: () => this.handleOverlayAction(),
       getSubstitutionOptions: () => this.getSubstitutionOptions(),
       onSubstitute: (outgoingId, incomingId) => this.applySubstitution(outgoingId, incomingId),
+      onPenaltyInput: (input) => this.resolveLocalPenaltyInput(input),
       onExitMatch: () => callbacks.onExitMatch?.()
     });
 
@@ -523,9 +526,97 @@ export class Game {
     this.ui.setStatus('CHANGEMENT DE CÔTÉ');
   }
 
-  reportMatchEnd() {
-    if (this.matchResultReported || this.matchResultReportPending || this.match.phase !== 'fulltime' || Date.now() < this.matchResultRetryAt) return false;
+  beginOfflinePenaltyShootout() {
+    if (this.onlineBridge || !this.match.getResult()?.requiresPenaltyShootout) return false;
+    try {
+      this.offlinePenaltyShootout = createOfflinePenaltyShootout({
+        blueRoster: this.players.filter(player => player.team === 'blue').map(player => ({ id: player.id, role: player.role, attributes: player.attributes })),
+        redRoster: this.players.filter(player => player.team === 'red').map(player => ({ id: player.id, role: player.role, attributes: player.attributes })),
+        playerId: this.activePlayer.id,
+        firstTeam: this.firstKickoffTeam
+      });
+      this.match.phase = 'penalty-shootout';
+      this.ui.setStatus('SÉANCE DE TIRS AU BUT');
+      this.advanceOfflinePenaltyShootout();
+      return true;
+    } catch (error) {
+      console.error('[Football RP Offline] Impossible de lancer les tirs au but :', error);
+      this.match.phase = 'fulltime';
+      this.reportMatchEnd({ winner: null, requiresPenaltyShootout: false, penaltyShootoutError: true });
+      this.ui.showOverlay('Fin du match', 'Égalité après prolongation. La séance de tirs au but n’a pas pu démarrer.', 'CONTINUER');
+      return false;
+    }
+  }
+
+  resolveLocalPenaltyInput(input) {
+    const state = this.offlinePenaltyShootout;
+    if (!state || state.phase !== 'active' || this.match.phase !== 'penalty-shootout') return false;
+    const turn = getOfflinePenaltyShootoutView(state).turn;
+    if (!turn) return false;
+    try {
+      const result = resolveOfflinePenaltyAttempt(state, {
+        ...(turn.shooterId === state.playerId ? { shot: input } : {}),
+        ...(turn.goalkeeperId === state.playerId ? { dive: input } : {})
+      });
+      this.offlinePenaltyShootout = result.state;
+      this.advanceOfflinePenaltyShootout();
+      return true;
+    } catch (error) {
+      this.ui.setStatus(`ACTION IMPOSSIBLE · ${String(error?.message || 'réessayez').slice(0, 36)}`);
+      return false;
+    }
+  }
+
+  advanceOfflinePenaltyShootout() {
+    let state = this.offlinePenaltyShootout;
+    if (!state) return false;
+    while (state.phase === 'active') {
+      const view = getOfflinePenaltyShootoutView(state);
+      if (view.turn.shooterId === state.playerId) {
+        this.ui.showPenaltyShootout(view, 'shooter');
+        return true;
+      }
+      if (view.turn.goalkeeperId === state.playerId) {
+        this.ui.showPenaltyShootout(view, 'goalkeeper');
+        return true;
+      }
+      state = resolveOfflinePenaltyAttempt(state).state;
+      this.offlinePenaltyShootout = state;
+    }
+    const view = getOfflinePenaltyShootoutView(state);
+    this.match.phase = 'fulltime';
+    this.match.penaltyShootoutResult = { blue: view.blue, red: view.red, winner: view.winner };
+    this.audio?.playFx('whistle');
+    this.reportMatchEnd({
+      winner: view.winner,
+      requiresPenaltyShootout: false,
+      penalties: { blue: view.blue, red: view.red }
+    });
+    this.ui.showOverlay('Résultat des tirs au but', `BLEU ${view.blue} – ${view.red} ROUGE\\n${view.winner === 'blue' ? 'VICTOIRE BLEUE' : 'VICTOIRE ROUGE'}`, 'CONTINUER');
+    return true;
+  }
+
+  finishLocalFulltime() {
+    this.audio?.playFx('fulltime');
+    this.announceCommentary('fulltime');
     const result = this.match.getResult();
+    if (result?.requiresPenaltyShootout) {
+      this.beginOfflinePenaltyShootout();
+      return;
+    }
+    this.reportMatchEnd();
+    const pos = this.match.getPossessionPercent();
+    const verdict = this.match.blueScore > this.match.redScore
+      ? "Victoire de l'équipe Bleue !"
+      : this.match.blueScore < this.match.redScore
+        ? "Victoire de l'équipe Rouge !"
+        : 'Match nul !';
+    this.ui.showOverlay('Fin du match', `${verdict}\\nScore final : ${this.match.blueScore} – ${this.match.redScore}\\nPossession : ${pos.blue}% – ${pos.red}%`, 'REJOUER');
+  }
+
+  reportMatchEnd(resultOverride = null) {
+    if (this.matchResultReported || this.matchResultReportPending || this.match.phase !== 'fulltime' || Date.now() < this.matchResultRetryAt) return false;
+    const result = { ...(this.match.getResult() || {}), ...(resultOverride || {}) };
     if (!result) return false;
     const matchId = this.match.matchId;
     const payload = { ...result, stats: structuredClone(this.match.stats), playerStats: { ...this.playerMatchStats, cleanSheet: result.redScore === 0, minutesPlayedMs: Math.round(Math.max(0, this.match.elapsedMatchTime) * 1000) } };
@@ -1088,22 +1179,7 @@ export class Game {
           this.match.phaseTimer = this.match.halftimePauseSeconds;
           this.ui.showPauseMenu(this.match, this.activePlayer);
         } else if (goalPeriodEnd === 'fulltime') {
-          this.reportMatchEnd();
-          this.audio?.playFx('fulltime');
-          this.announceCommentary('fulltime');
-          const pos = this.match.getPossessionPercent();
-          const verdict = this.match.getResult()?.requiresPenaltyShootout
-            ? 'ÉGALITÉ — TIRS AU BUT REQUIS'
-            : this.match.blueScore > this.match.redScore
-              ? "Victoire de l'équipe Bleue !"
-            : this.match.blueScore < this.match.redScore
-              ? "Victoire de l'équipe Rouge !"
-              : 'Match nul !';
-          this.ui.showOverlay(
-            'Fin du match',
-            `${verdict}\nScore final : ${this.match.blueScore} – ${this.match.redScore}\nPossession : ${pos.blue}% – ${pos.red}%`,
-            'REJOUER'
-          );
+          this.finishLocalFulltime();
         } else if (this.match.phase === 'goal' && this.match.phaseTimer <= 0) {
           this.match.phase = 'playing';
           this.resetPositions();
@@ -1183,22 +1259,7 @@ export class Game {
           this.match.phaseTimer = this.match.halftimePauseSeconds;
           this.ui.showPauseMenu(this.match, this.activePlayer);
         } else if (endEvt === 'fulltime') {
-          this.reportMatchEnd();
-          this.audio?.playFx('fulltime');
-          this.announceCommentary('fulltime');
-          const pos = this.match.getPossessionPercent();
-          const verdict = this.match.getResult()?.requiresPenaltyShootout
-            ? 'ÉGALITÉ — TIRS AU BUT REQUIS'
-            : this.match.blueScore > this.match.redScore
-              ? 'Victoire de l\'équipe Bleue !'
-            : this.match.blueScore < this.match.redScore
-              ? 'Victoire de l\'équipe Rouge !'
-              : 'Match nul !';
-          this.ui.showOverlay(
-            'Fin du match',
-            `${verdict}\nScore final : ${this.match.blueScore} – ${this.match.redScore}\nPossession : ${pos.blue}% – ${pos.red}%`,
-            'REJOUER'
-          );
+          this.finishLocalFulltime();
         }
       }
 
