@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { collectDueSystemFixtures, simulateSystemFixtureScore } from '../src/offline-fixture-simulation.js';
+import { collectDueSystemFixtures, simulateSystemFixtureScore, simulateDueSystemFixtures } from '../src/offline-fixture-simulation.js';
 
 const clubs = [{ id:'alpha', rating:78 }, { id:'beta', rating:62 }, { id:'gamma', rating:54 }];
 const fixture = (id, homeClubId, awayClubId, overrides = {}) => ({
@@ -44,4 +44,43 @@ test('offline system fixtures: competition screen applies results locally and pr
   assert.ok(main.includes('clubs.resolveAttendance(fixture.id, 5, 5)'));
   assert.ok(main.includes('clubs.recordResult(fixture.id, score.home, score.away)'));
   assert.ok(main.includes('playerClubId: activePlayerContract ? playerClubId : null'));
+});
+
+
+test('offline system fixtures: resolves due system-only league matches and updates local standings once', () => {
+  const localFixtures = [fixture('system-match','alpha','beta'), fixture('player-match','alpha','gamma')];
+  const localClubs = new Map(clubs.map(club => [club.id, { ...club }]));
+  const manager = {
+    fixtures: localFixtures,
+    listClubs: () => [...localClubs.values()],
+    getClub: id => localClubs.get(id),
+    resolveAttendance(id, home, away) {
+      const item = this.fixtures.find(match => match.id === id);
+      if (!item || item.status !== 'scheduled' || home !== 5 || away !== 5) return { ok:false };
+      item.status = 'ready';
+      item.result = { outcome:'ready', format:'5v5' };
+      return { ok:true, result:item.result };
+    },
+    recordResult(id, home, away) {
+      const item = this.fixtures.find(match => match.id === id);
+      if (!item || item.status !== 'ready') return { ok:false };
+      item.status = 'completed';
+      item.result = { home, away };
+      return { ok:true };
+    }
+  };
+  const result = simulateDueSystemFixtures({
+    clubManager: manager,
+    playerClubId:'alpha',
+    now:Date.parse('2026-12-04T10:00:00.000Z')
+  });
+  assert.equal(result.considered, 1);
+  assert.equal(result.completedCount, 1);
+  assert.equal(manager.fixtures[0].status, 'completed');
+  assert.equal(manager.fixtures[1].status, 'scheduled');
+  assert.equal(simulateDueSystemFixtures({ clubManager:manager, playerClubId:'alpha', now:Date.parse('2026-12-04T10:00:00.000Z') }).completedCount, 0);
+});
+
+test('offline system fixtures: rejects a malformed local club manager', () => {
+  assert.throws(() => simulateDueSystemFixtures({ clubManager:{} }), /INVALID_LOCAL_CLUB_MANAGER/);
 });
