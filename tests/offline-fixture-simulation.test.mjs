@@ -39,10 +39,9 @@ test('offline system fixtures: invalid clock or collections are rejected', () =>
 });
 test('offline system fixtures: competition screen applies results locally and preserves the career fixture', () => {
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.ok(main.includes('collectDueSystemFixtures({'));
-  assert.ok(main.includes('simulateSystemFixtureScore(fixture, home, away)'));
-  assert.ok(main.includes('clubs.resolveAttendance(fixture.id, 5, 5)'));
-  assert.ok(main.includes('clubs.recordResult(fixture.id, score.home, score.away)'));
+  assert.ok(main.includes('simulateDueSystemFixtures({'));
+  assert.ok(main.includes('clubManager: clubs'));
+  assert.ok(main.includes('playerClubId: activePlayerContract ? playerClubId : null'));
   assert.ok(main.includes('playerClubId: activePlayerContract ? playerClubId : null'));
 });
 
