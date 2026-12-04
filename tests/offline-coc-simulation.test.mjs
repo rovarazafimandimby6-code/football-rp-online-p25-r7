@@ -74,6 +74,10 @@ test('offline COC: actual local shootout score is persisted and must match the w
 test('offline COC: competition screen persists the draw and exposes playable career fixtures', () => {
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.ok(main.includes("OFFLINE_COC_STORAGE_KEY = 'p27.offline-coc-season.v1'"));
+  assert.ok(main.includes('readJsonWithBackup(globalThis.localStorage, OFFLINE_COC_STORAGE_KEY, normalizeOfflineCocSeason)'));
+  assert.ok(main.includes('writeJsonWithBackup(globalThis.localStorage, OFFLINE_COC_STORAGE_KEY, normalizeOfflineCocSeason)') === false);
+  assert.ok(main.includes('writeJsonWithBackup(globalThis.localStorage, OFFLINE_COC_STORAGE_KEY, competition, normalizeOfflineCocSeason)'));
+  assert.ok(main.includes('function saveOfflineCocSeason() {\n  return writeJsonWithBackup'));
   assert.ok(main.includes('createCupOfChampion({'));
   assert.ok(main.includes('progressOfflineCocSeason()'));
   assert.ok(main.includes('data-competition-tab="coc"'));
