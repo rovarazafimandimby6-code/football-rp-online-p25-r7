@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCupOfChampion, applyCocGroupResult, auditCupOfChampion } from '../src/cup-of-champion.js';
+import { simulateOfflineCocProgress } from '../src/offline-coc-simulation.js';
+
+function makeClubs() {
+  const divisions = [['D1',16],['D2',20],['D3',24],['D4',32],['D5',64]];
+  const clubs = []; let index = 0;
+  for (const [division,count] of divisions) for (let n=0;n<count;n++) {
+    clubs.push({ id:`${division.toLowerCase()}-${n+1}`, name:`${division} Club ${n+1}`, division, rating:45+(index*17%45) });
+    index++;
+  }
+  return clubs;
+}
+
+test('offline COC: system-only tournament resolves all 390 group matches and 63 knockouts locally', () => {
+  const clubs = makeClubs();
+  const competition = createCupOfChampion({ seasonId:'offline-season', clubs, drawSeed:'stable-offline-draw' });
+  const result = simulateOfflineCocProgress(competition, clubs);
+  assert.equal(result.groupResults,390);
+  assert.equal(result.knockoutResults,63);
+  assert.equal(result.stage,'completed');
+  assert.ok(result.championClubId);
+  assert.equal(auditCupOfChampion(competition).ok,true);
+});
+
+test('offline COC: career club fixtures stay playable while system fixtures progress', () => {
+  const clubs = makeClubs();
+  const playerClubId = clubs[0].id;
+  const competition = createCupOfChampion({ seasonId:'career-season', clubs, drawSeed:'career-draw' });
+  const first = simulateOfflineCocProgress(competition, clubs, { playerClubId });
+  const pending = competition.fixtures.filter(match => match.stage==='group' && match.status==='scheduled');
+  assert.equal(first.groupResults,385);
+  assert.equal(pending.length,5);
+  assert.ok(pending.every(match => match.homeClubId===playerClubId || match.awayClubId===playerClubId));
+  for (const match of pending) {
+    match.result = { home:2, away:1 };
+    match.status = 'completed';
+    applyCocGroupResult(competition, match);
+  }
+  const next = simulateOfflineCocProgress(competition, clubs, { playerClubId });
+  assert.ok(['knockout','completed'].includes(next.stage));
+  assert.equal(auditCupOfChampion(competition).ok,true);
+});
