@@ -542,8 +542,7 @@ export class Game {
     } catch (error) {
       console.error('[Football RP Offline] Impossible de lancer les tirs au but :', error);
       this.match.phase = 'fulltime';
-      this.reportMatchEnd({ winner: null, requiresPenaltyShootout: false, penaltyShootoutError: true });
-      this.ui.showOverlay('Fin du match', 'Égalité après prolongation. La séance de tirs au but n’a pas pu démarrer.', 'CONTINUER');
+      this.ui.showOverlay('Tirs au but indisponibles', 'Le résultat de cette rencontre reste non validé. Rejouez le match pour conserver votre progression en coupe.', 'REJOUER');
       return false;
     }
   }
