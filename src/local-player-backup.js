@@ -22,7 +22,7 @@ function validStoredValue(name, value) {
   if (name === 'profile') return Boolean(value.identity && typeof value.identity === 'object' && value.progression && typeof value.progression === 'object');
   if (name === 'career') return Number.isFinite(Number(value.wallet)) && Array.isArray(value.history);
   if (name === 'season') return Boolean(value.totals && typeof value.totals === 'object' && Array.isArray(value.matches));
-  if (name === 'localIdentity') return value.version === 1 && Boolean(value.profile && /^FRP-\d{6}$/.test(value.profile.id || '') && typeof value.profile.displayName === 'string');
+  if (name === 'localIdentity') return value.version === 1 && Boolean(value.profile && /^FRP-\\d{6}$/.test(value.profile.id || '') && typeof value.profile.displayName === 'string');
   if (name === 'clubSeason') return Number.isSafeInteger(value.version) && value.version >= 1 && Array.isArray(value.clubs) && Array.isArray(value.fixtures);
   if (name === 'coc') return value.type === 'cup' && value.name === 'CUP OF CHAMPION (COC)' && Array.isArray(value.members) && value.members.length === 156 && Array.isArray(value.groups) && value.groups.length === 26 && Array.isArray(value.fixtures);
   if (name === 'finance') return value.version === 1 && Array.isArray(value.accounts);
@@ -31,6 +31,17 @@ function validStoredValue(name, value) {
 }
 function resolveKeys(keys = {}) {
   return Object.fromEntries(Object.keys(DEFAULT_KEYS).map(name => [name, keys[name] || DEFAULT_KEYS[name]]));
+}
+function parseValidStoredValue(name, raw) {
+  if (typeof raw !== 'string') return { ok: false, reason: 'missing' };
+  try {
+    const value = JSON.parse(raw);
+    return validStoredValue(name, value)
+      ? { ok: true, raw }
+      : { ok: false, reason: 'invalid' };
+  } catch {
+    return { ok: false, reason: 'corrupt' };
+  }
 }
 
 export class LocalPlayerBackup {
@@ -50,12 +61,18 @@ export class LocalPlayerBackup {
     if (!this.storage?.getItem) throw new Error('LOCAL_BACKUP_STORAGE_UNAVAILABLE');
     const files = {};
     for (const [name, key] of Object.entries(this.keys)) {
-      const raw = this.storage.getItem(key);
-      if (raw === null) continue;
-      let parsed;
-      try { parsed = JSON.parse(raw); } catch { throw new Error(`LOCAL_BACKUP_SOURCE_CORRUPT:${name}`); }
-      if (!validStoredValue(name, parsed)) throw new Error(`LOCAL_BACKUP_SOURCE_INVALID:${name}`);
-      files[name] = raw;
+      const primary = parseValidStoredValue(name, this.storage.getItem(key));
+      if (primary.ok) {
+        files[name] = primary.raw;
+        continue;
+      }
+      const backup = parseValidStoredValue(name, this.storage.getItem(`${key}.backup`));
+      if (backup.ok) {
+        files[name] = backup.raw;
+        continue;
+      }
+      if (primary.reason !== 'missing') throw new Error(`LOCAL_BACKUP_SOURCE_${primary.reason === 'corrupt' ? 'CORRUPT' : 'INVALID'}:${name}`);
+      if (backup.reason !== 'missing') throw new Error(`LOCAL_BACKUP_SOURCE_${backup.reason === 'corrupt' ? 'CORRUPT' : 'INVALID'}:${name}`);
     }
     if (!Object.keys(files).length) throw new Error('LOCAL_BACKUP_NO_PLAYER_DATA');
     const checksum = await this.digest(files);
@@ -71,9 +88,7 @@ export class LocalPlayerBackup {
     for (const name of names) {
       const raw = backup.files[name];
       if (typeof raw !== 'string') return { ok: false, reason: `BACKUP_FILE_INVALID:${name}` };
-      let parsed;
-      try { parsed = JSON.parse(raw); } catch { return { ok: false, reason: `BACKUP_FILE_INVALID:${name}` }; }
-      if (!validStoredValue(name, parsed)) return { ok: false, reason: `BACKUP_FILE_INVALID:${name}` };
+      if (!parseValidStoredValue(name, raw).ok) return { ok: false, reason: `BACKUP_FILE_INVALID:${name}` };
     }
     const checksum = await this.digest(backup.files);
     if (checksum !== backup.checksum.toLowerCase()) return { ok: false, reason: 'BACKUP_CHECKSUM_INVALID' };
@@ -87,14 +102,23 @@ export class LocalPlayerBackup {
     const verification = await this.verify(backup);
     if (!verification.ok) throw new Error(verification.reason);
     const previous = new Map();
-    for (const name of verification.files) previous.set(name, this.storage.getItem(this.keys[name]));
+    for (const name of verification.files) {
+      const key = this.keys[name];
+      previous.set(key, this.storage.getItem(key));
+      previous.set(`${key}.backup`, this.storage.getItem(`${key}.backup`));
+    }
     try {
-      for (const name of verification.files) this.storage.setItem(this.keys[name], backup.files[name]);
+      for (const name of verification.files) {
+        const key = this.keys[name];
+        const raw = backup.files[name];
+        this.storage.setItem(`${key}.backup`, raw);
+        this.storage.setItem(key, raw);
+      }
     } catch (error) {
-      for (const [name, raw] of previous) {
+      for (const [key, raw] of previous) {
         try {
-          if (raw === null) this.storage.removeItem(this.keys[name]);
-          else this.storage.setItem(this.keys[name], raw);
+          if (raw === null) this.storage.removeItem(key);
+          else this.storage.setItem(key, raw);
         } catch {}
       }
       throw new Error('LOCAL_BACKUP_RESTORE_FAILED', { cause: error });
