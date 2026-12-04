@@ -1291,14 +1291,31 @@ async function startMatch(online = null) {
               showMatchRewardCelebration(reward);
         seasonStats.recordMatch({ matchId, result: outcome, stats: { ...result.playerStats, cleanSheet }, minutesPlayedMs: result.playerStats?.minutesPlayedMs, role: profileStore.profile.identity.role });
         if (pendingCompetitionFixture) {
-          const fixture = clubs.fixtures.find(item => item.id === pendingCompetitionFixture.id);
-          if (fixture) {
-            const attendance = clubs.resolveAttendance(fixture.id, 5, 5);
-            if (attendance.ok) {
+          if (pendingCompetitionFixture.type === 'coc') {
+            const coc = getOfflineCocSeason();
+            const fixture = coc.fixtures.find(item => item.id === pendingCompetitionFixture.id && item.status === 'scheduled');
+            if (fixture) {
               const homeGoals = pendingCompetitionFixture.userWasHome ? result.blueScore : result.redScore;
               const awayGoals = pendingCompetitionFixture.userWasHome ? result.redScore : result.blueScore;
-              const recorded = clubs.recordResult(fixture.id, Number(homeGoals) || 0, Number(awayGoals) || 0);
-              if (!recorded.ok) console.warn('[Football RP Offline] Résultat de championnat non enregistré :', recorded.reason);
+              const playerClubId = career.clubId;
+              const opponentId = fixture.homeClubId === playerClubId ? fixture.awayClubId : fixture.homeClubId;
+              const winnerClubId = result.winner === 'blue' ? playerClubId : result.winner === 'red' ? opponentId : null;
+              const recorded = recordOfflineCocMatchResult(coc, fixture.id, Number(homeGoals) || 0, Number(awayGoals) || 0, winnerClubId);
+              if (recorded.ok) {
+                progressOfflineCocSeason();
+                saveOfflineCocSeason();
+              } else console.warn('[Football RP Offline] Résultat COC non enregistré :', recorded.reason);
+            }
+          } else {
+            const fixture = clubs.fixtures.find(item => item.id === pendingCompetitionFixture.id);
+            if (fixture) {
+              const attendance = clubs.resolveAttendance(fixture.id, 5, 5);
+              if (attendance.ok) {
+                const homeGoals = pendingCompetitionFixture.userWasHome ? result.blueScore : result.redScore;
+                const awayGoals = pendingCompetitionFixture.userWasHome ? result.redScore : result.blueScore;
+                const recorded = clubs.recordResult(fixture.id, Number(homeGoals) || 0, Number(awayGoals) || 0);
+                if (!recorded.ok) console.warn('[Football RP Offline] Résultat de championnat non enregistré :', recorded.reason);
+              }
             }
           }
           pendingCompetitionFixture = null;
@@ -1873,7 +1890,18 @@ menu.addEventListener('click', event => {
     const userWasHome = fixture.homeClubId === playerClubId;
     const opponentId = userWasHome ? fixture.awayClubId : fixture.homeClubId;
     selectedMatchup = { home: playerClubId, away: opponentId };
-    pendingCompetitionFixture = { id: fixture.id, userWasHome };
+    pendingCompetitionFixture = { type:'league', id: fixture.id, userWasHome };
+    void startMatch(null);
+  } else if (action === 'play-coc-fixture') {
+    const fixtureId = event.target.closest('[data-fixture]')?.dataset.fixture;
+    const coc = getOfflineCocSeason();
+    const fixture = coc.fixtures.find(item => item.id === fixtureId && item.status === 'scheduled');
+    const playerClubId = career.clubId;
+    if (!fixture || !playerClubId || !career.contract || career.contract.clubId !== playerClubId || career.getContractStatus()?.expired) return;
+    const userWasHome = fixture.homeClubId === playerClubId;
+    const opponentId = userWasHome ? fixture.awayClubId : fixture.homeClubId;
+    selectedMatchup = { home: playerClubId, away: opponentId };
+    pendingCompetitionFixture = { type:'coc', id: fixture.id, userWasHome };
     void startMatch(null);
   } else if (action === 'create-schedule') {
     const schedule = buildLocalLeagueSchedule(clubs.listClubs(), { startAt: Date.now() + 5 * 60 * 1000, matchIntervalHours: 4 });
