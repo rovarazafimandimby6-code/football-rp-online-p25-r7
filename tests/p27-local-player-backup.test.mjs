@@ -82,6 +82,7 @@ test('P27 sauvegarde locale : inclut aussi identité FRP, clubs, finances et par
     ...seed(),
     [LOCAL_PLAYER_BACKUP_KEYS.localIdentity]: JSON.stringify({ version: 1, profile: { id: 'FRP-123456', displayName: 'Joueur local' } }),
     [LOCAL_PLAYER_BACKUP_KEYS.clubSeason]: JSON.stringify({ version: 8, clubs: [{ id: 'club-a' }], fixtures: [] }),
+    [LOCAL_PLAYER_BACKUP_KEYS.coc]: JSON.stringify({ type: 'cup', name: 'CUP OF CHAMPION (COC)', members: Array.from({ length: 156 }, (_, index) => ({ id: `club-${index}` })), groups: Array.from({ length: 26 }, (_, index) => ({ id: String(index) })), fixtures: [] }),
     [LOCAL_PLAYER_BACKUP_KEYS.finance]: JSON.stringify({ version: 1, accounts: [{ clubId: 'club-a' }] }),
     [LOCAL_PLAYER_BACKUP_KEYS.preferences]: JSON.stringify({ cameraMode: 'broadcast', quality: 'low' })
   };
