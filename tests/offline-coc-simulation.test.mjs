@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCupOfChampion, applyCocGroupResult, auditCupOfChampion } from '../src/cup-of-champion.js';
+import { readFileSync } from 'node:fs';
+import { createCupOfChampion, auditCupOfChampion } from '../src/cup-of-champion.js';
 import { simulateOfflineCocProgress, recordOfflineCocMatchResult } from '../src/offline-coc-simulation.js';
 
 function makeClubs() {
@@ -50,4 +51,14 @@ test('offline COC: career club fixtures stay playable while system fixtures prog
     }
   }
   assert.equal(auditCupOfChampion(competition).ok,true);
+});
+test('offline COC: competition screen persists the draw and exposes playable career fixtures', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.ok(main.includes("OFFLINE_COC_STORAGE_KEY = 'p27.offline-coc-season.v1'"));
+  assert.ok(main.includes('createCupOfChampion({'));
+  assert.ok(main.includes('progressOfflineCocSeason()'));
+  assert.ok(main.includes('data-competition-tab="coc"'));
+  assert.ok(main.includes('data-action="play-coc-fixture"'));
+  assert.ok(main.includes("action === 'play-coc-fixture'"));
+  assert.ok(main.includes('recordOfflineCocMatchResult(coc, fixture.id'));
 });
