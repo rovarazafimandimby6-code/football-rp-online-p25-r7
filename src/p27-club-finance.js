@@ -1,8 +1,10 @@
+import { readJsonWithBackup, writeJsonWithBackup } from './persistent-json.js';
 const MAX_MONEY = 1_000_000_000_000;
 const cleanId = value => String(value ?? '').trim().slice(0,80);
 const money = value => Number.isSafeInteger(value) && value >= 0 && value <= MAX_MONEY ? value : null;
 const categories = new Set(['sponsorship','ticketing','matchday','merchandise','transfer-income','transfer-expense','wages','staff','stadium-maintenance','medical','training','travel','competition-prize','loan','other']);
 const clone = value => JSON.parse(JSON.stringify(value));
+const normalizeFinanceState = value => value && value.version === 1 && Array.isArray(value.accounts) ? value : null;
 const safeBonusId = value => typeof value==='string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value);
 const normalizeEntry = entry => {
   if (!entry || typeof entry !== 'object') return null;
@@ -51,8 +53,8 @@ export class ClubFinanceStore {
   }
   load() {
     try {
-      const raw=JSON.parse(this.storage?.getItem(this.storageKey)||'null');
-      if(!raw || raw.version!==1 || !Array.isArray(raw.accounts)) return false;
+      const raw=readJsonWithBackup(this.storage,this.storageKey,normalizeFinanceState);
+      if(!raw) return false;
       const restored=new Map();
       for(const item of raw.accounts) {
         const clubId=cleanId(item?.clubId), opening=money(item?.openingBalance), entries=Array.isArray(item?.entries)?item.entries.map(normalizeEntry).filter(Boolean):[];
@@ -66,10 +68,7 @@ export class ClubFinanceStore {
     } catch(_) { return false; }
   }
   persist() {
-    try {
-      this.storage?.setItem(this.storageKey,JSON.stringify({version:1,accounts:[...this.accounts.values()]}));
-      return true;
-    } catch(_) { return false; }
+    return writeJsonWithBackup(this.storage,this.storageKey,{version:1,accounts:[...this.accounts.values()]},normalizeFinanceState);
   }
   openAccount(clubId, openingBalance=0) {
     const id=cleanId(clubId), opening=money(openingBalance);
