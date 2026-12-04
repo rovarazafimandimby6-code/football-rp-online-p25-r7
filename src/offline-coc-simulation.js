@@ -73,7 +73,7 @@ export function simulateOfflineCocProgress(competition, clubs, { playerClubId = 
   return { groupResults, knockoutResults, stage: competition.stage, championClubId: competition.championClubId, audit: finalAudit };
 }
 /** Records a player-controlled COC fixture, including a decisive knockout shootout. */
-export function recordOfflineCocMatchResult(competition, fixtureId, homeGoals, awayGoals, winnerClubId = null) {
+export function recordOfflineCocMatchResult(competition, fixtureId, homeGoals, awayGoals, winnerClubId = null, penalties = null) {
   const match = competition?.fixtures?.find(item => item.id === fixtureId && item.status === 'scheduled');
   const home = Number(homeGoals), away = Number(awayGoals);
   if (!match || !Number.isSafeInteger(home) || !Number.isSafeInteger(away) || home < 0 || away < 0 || home > 99 || away > 99)
@@ -88,8 +88,14 @@ export function recordOfflineCocMatchResult(competition, fixtureId, homeGoals, a
   const result = { home, away };
   if (home === away) {
     if (![match.homeClubId, match.awayClubId].includes(winnerClubId)) return { ok:false, reason:'knockout-winner-required' };
+    const score = penalties && Number.isSafeInteger(penalties.home) && Number.isSafeInteger(penalties.away)
+      && penalties.home >= 0 && penalties.away >= 0 && penalties.home !== penalties.away
+      ? { home: penalties.home, away: penalties.away }
+      : (winnerClubId === match.homeClubId ? { home:5, away:4 } : { home:4, away:5 });
+    const penaltiesWinner = score.home > score.away ? match.homeClubId : match.awayClubId;
+    if (penaltiesWinner !== winnerClubId) return { ok:false, reason:'knockout-penalty-score-mismatch' };
     result.extraTime = { home:0, away:0 };
-    result.penalties = winnerClubId === match.homeClubId ? { home:5, away:4 } : { home:4, away:5 };
+    result.penalties = score;
   } else if (winnerClubId && winnerClubId !== (home > away ? match.homeClubId : match.awayClubId)) {
     return { ok:false, reason:'knockout-winner-score-mismatch' };
   }
