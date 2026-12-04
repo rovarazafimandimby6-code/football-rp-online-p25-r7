@@ -62,7 +62,7 @@ export class MatchState {
         this.phase = 'halftime'; this.phaseTimer = this.halftimePauseSeconds; this.halftimeKind = 'regular'; return 'halftime';
       }
       if (this.extraTimeEnabled && this.period === 2 && this.blueScore === this.redScore) {
-        this.period = 3; this.timeLeft = 80; this.phase = 'halftime'; this.phaseTimer = this.halftimePauseSeconds;
+        this.timeLeft = 80; this.phase = 'halftime'; this.phaseTimer = this.halftimePauseSeconds;
         this.halftimeKind = 'extra-time-break'; return 'halftime';
       }
       if (this.extraTimeEnabled && this.period === 3) {
@@ -76,8 +76,8 @@ export class MatchState {
   }
 
   startSecondHalf() {
-    if (this.phase !== 'halftime' || ![1, 3].includes(this.period)) return false;
-    this.period = this.period === 1 ? 2 : 4;
+    if (this.phase !== 'halftime' || ![1, 2, 3].includes(this.period)) return false;
+    this.period = this.period === 1 ? 2 : this.period === 2 ? 3 : 4;
     this.timeLeft = this.period === 2 ? this.halfDuration : 80;
     this.phase = 'playing';
     this.phaseTimer = 0;
