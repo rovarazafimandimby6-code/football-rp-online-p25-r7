@@ -88,10 +88,16 @@ export function recordOfflineCocMatchResult(competition, fixtureId, homeGoals, a
   const result = { home, away };
   if (home === away) {
     if (![match.homeClubId, match.awayClubId].includes(winnerClubId)) return { ok:false, reason:'knockout-winner-required' };
-    const score = penalties && Number.isSafeInteger(penalties.home) && Number.isSafeInteger(penalties.away)
-      && penalties.home >= 0 && penalties.away >= 0 && penalties.home !== penalties.away
-      ? { home: penalties.home, away: penalties.away }
-      : (winnerClubId === match.homeClubId ? { home:5, away:4 } : { home:4, away:5 });
+    let score;
+    if (penalties !== null) {
+      if (!Number.isSafeInteger(penalties?.home) || !Number.isSafeInteger(penalties?.away)
+        || penalties.home < 0 || penalties.away < 0 || penalties.home === penalties.away) {
+        return { ok:false, reason:'invalid-knockout-penalty-score' };
+      }
+      score = { home: penalties.home, away: penalties.away };
+    } else {
+      score = winnerClubId === match.homeClubId ? { home:5, away:4 } : { home:4, away:5 };
+    }
     const penaltiesWinner = score.home > score.away ? match.homeClubId : match.awayClubId;
     if (penaltiesWinner !== winnerClubId) return { ok:false, reason:'knockout-penalty-score-mismatch' };
     result.extraTime = { home:0, away:0 };
