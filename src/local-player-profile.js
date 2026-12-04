@@ -14,7 +14,7 @@ function createLocalProofSecret() { if (!globalThis.crypto?.getRandomValues) thr
 function cleanDisplayName(value) { return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, 32) : ''; }
 function normalizeLocalProfileRecord(value) {
   return value && value.version === 1 && value.profile
-    && typeof value.profile.id === 'string' && /^FRP-\\d{6}$/.test(value.profile.id)
+    && typeof value.profile.id === 'string' && /^FRP-\d{6}$/.test(value.profile.id)
     && typeof value.profile.displayName === 'string' && value.profile.displayName.trim()
     ? value : null;
 }
