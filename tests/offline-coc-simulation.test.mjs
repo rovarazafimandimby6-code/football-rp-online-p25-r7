@@ -73,3 +73,9 @@ test('offline COC: an undecided knockout result cannot corrupt a scheduled fixtu
   assert.equal(match.status,'scheduled');
   assert.equal(match.result,null);
 });
+
+test('offline COC: tournament waits for the player to sign a club contract', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.ok(main.includes("groupResults:0, knockoutResults:0, stage:competition.stage"));
+  assert.ok(main.includes('Signe un contrat avec un club pour participer au COC'));
+});
