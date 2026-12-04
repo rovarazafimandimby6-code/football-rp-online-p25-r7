@@ -78,20 +78,22 @@ export function recordOfflineCocMatchResult(competition, fixtureId, homeGoals, a
   const home = Number(homeGoals), away = Number(awayGoals);
   if (!match || !Number.isSafeInteger(home) || !Number.isSafeInteger(away) || home < 0 || away < 0 || home > 99 || away > 99)
     return { ok:false, reason:'invalid-coc-player-result' };
-  match.result = { home, away };
   if (match.stage === 'group') {
+    match.result = { home, away };
     match.status = 'completed';
     applyCocGroupResult(competition, match);
     return { ok:true, stage:competition.stage, championClubId:competition.championClubId };
   }
   if (match.stage !== 'knockout') return { ok:false, reason:'invalid-coc-stage' };
+  const result = { home, away };
   if (home === away) {
     if (![match.homeClubId, match.awayClubId].includes(winnerClubId)) return { ok:false, reason:'knockout-winner-required' };
-    match.result.extraTime = { home:0, away:0 };
-    match.result.penalties = winnerClubId === match.homeClubId ? { home:5, away:4 } : { home:4, away:5 };
+    result.extraTime = { home:0, away:0 };
+    result.penalties = winnerClubId === match.homeClubId ? { home:5, away:4 } : { home:4, away:5 };
   } else if (winnerClubId && winnerClubId !== (home > away ? match.homeClubId : match.awayClubId)) {
     return { ok:false, reason:'knockout-winner-score-mismatch' };
   }
+  match.result = result;
   match.status = 'completed';
   const award = advanceCocKnockout(competition, match, winnerOf(match));
   return { ok:true, award, stage:competition.stage, championClubId:competition.championClubId };
