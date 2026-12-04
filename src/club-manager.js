@@ -1,3 +1,4 @@
+import { readJsonWithBackup, writeJsonWithBackup } from './persistent-json.js';
 import { createSystemPlayerContract, setSystemPlayerContractTerm, expireSystemPlayerContract, renewSystemPlayerContract, evaluateSystemContractRenewal } from './p27-player-contracts.js';
 import { generateClubRoster } from './club-roster.js';
 import { LEAGUE_DIVISIONS, normalizeDivision, normalizeConference } from './league-structure.js';
@@ -5,6 +6,9 @@ import { generateClubCharacteristics, generateClubRecruitmentProfile, generateCl
 import { generateClubLore } from './p27-club-lore.js';
 import { P27_EXPANSION_CLUBS } from './p27-club-expansion.js';
 
+const normalizeCompetitionSeason = value => value && typeof value === 'object' && !Array.isArray(value)
+  && Number.isSafeInteger(value.version) && value.version >= 1
+  && Array.isArray(value.clubs) && Array.isArray(value.fixtures) ? value : null;
 const safeId = value => String(value ?? '').trim().slice(0, 48);
 const safeCount = value => Number.isFinite(Number(value)) && Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 5 ? Number(value) : null;
 const cleanText = (value, fallback, max = 48) => String(value ?? fallback).replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, max) || fallback;
@@ -195,7 +199,7 @@ export class ClubManager {
 
   loadSeason() {
     try {
-      const data = JSON.parse(this.storage?.getItem(this.storageKey) || 'null');
+      const data = readJsonWithBackup(this.storage, this.storageKey, normalizeCompetitionSeason);
       if (!data || typeof data !== 'object') return false;
       const rosterNeedsMigration = Number(data.version || 1) < 6;
       for (const saved of Array.isArray(data.clubs) ? data.clubs : []) {
@@ -264,7 +268,7 @@ export class ClubManager {
   }
 
   saveSeason() {
-    try { this.storage?.setItem(this.storageKey, JSON.stringify({ version: 9, clubs: this.listClubs(), fixtures: this.fixtures })); return true; } catch (_) { return false; }
+    return writeJsonWithBackup(this.storage, this.storageKey, { version: 9, clubs: this.listClubs(), fixtures: this.fixtures }, normalizeCompetitionSeason);
   }
 
   listClubs() { return [...this.clubs.values()].map(cloneClub); }
