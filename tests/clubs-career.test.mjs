@@ -444,3 +444,31 @@ test('P27 audit: détecte les dépassements humains, les identifiants dupliqués
   assert.ok(result.errors.some(issue=>issue.code==='duplicate-player-id'));
   assert.ok(result.errors.some(issue=>issue.code==='invalid-player-type'));
 });
+
+test('sauvegarde hors ligne: le calendrier et les effectifs sont récupérés depuis la copie de secours', () => {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: key => values.delete(key)
+  };
+  const catalogue = [
+    { id: 'recovery-home', name: 'Recovery Home', capacity: 5 },
+    { id: 'recovery-away', name: 'Recovery Away', capacity: 5 }
+  ];
+  const manager = new ClubManager(catalogue, storage, 'p27-recovery-season');
+  manager.createFixture({
+    id: 'recovery-fixture',
+    homeClubId: 'recovery-home',
+    awayClubId: 'recovery-away',
+    scheduledAt: '2026-12-05T14:00:00Z'
+  });
+  manager.addPlayer('recovery-home', { id: 'recovery-player', name: 'Joueur conservé' });
+  manager.saveSeason();
+  assert.ok(storage.getItem('p27-recovery-season.backup'));
+  storage.setItem('p27-recovery-season', '{corrupt');
+  const restored = new ClubManager(catalogue, storage, 'p27-recovery-season');
+  assert.equal(restored.fixtures.some(item => item.id === 'recovery-fixture'), true);
+  assert.equal(restored.getClub('recovery-home').roster.some(player => player.id === 'recovery-player'), true);
+  assert.doesNotThrow(() => JSON.parse(storage.getItem('p27-recovery-season')));
+});
