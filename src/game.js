@@ -591,7 +591,7 @@ export class Game {
       requiresPenaltyShootout: false,
       penalties: { blue: view.blue, red: view.red }
     });
-    this.ui.showOverlay('Résultat des tirs au but', `BLEU ${view.blue} – ${view.red} ROUGE\\n${view.winner === 'blue' ? 'VICTOIRE BLEUE' : 'VICTOIRE ROUGE'}`, 'CONTINUER');
+    this.ui.showOverlay('Résultat des tirs au but', `BLEU ${view.blue} – ${view.red} ROUGE\n${view.winner === 'blue' ? 'VICTOIRE BLEUE' : 'VICTOIRE ROUGE'}`, 'CONTINUER');
     return true;
   }
 
@@ -610,7 +610,7 @@ export class Game {
       : this.match.blueScore < this.match.redScore
         ? "Victoire de l'équipe Rouge !"
         : 'Match nul !';
-    this.ui.showOverlay('Fin du match', `${verdict}\\nScore final : ${this.match.blueScore} – ${this.match.redScore}\\nPossession : ${pos.blue}% – ${pos.red}%`, 'REJOUER');
+    this.ui.showOverlay('Fin du match', `${verdict}\nScore final : ${this.match.blueScore} – ${this.match.redScore}\nPossession : ${pos.blue}% – ${pos.red}%`, 'REJOUER');
   }
 
   reportMatchEnd(resultOverride = null) {
