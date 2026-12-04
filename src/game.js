@@ -38,7 +38,7 @@ export class Game {
     this.cam.setZoom(callbacks.cameraZoom ?? 55);
     this.ai = new TeamAI();
     this.controls = new ControlsManager();
-    this.match = new MatchState();
+    this.match = new MatchState({ extraTimeEnabled: Boolean(callbacks.extraTimeEnabled) });
     this.firstKickoffTeam = Math.random() < 0.5 ? 'blue' : 'red';
     this.nextKickoffTeam = this.firstKickoffTeam;
     this.localKickoffTimer = 0;
@@ -568,7 +568,7 @@ export class Game {
       this.nextKickoffTeam = this.firstKickoffTeam === 'blue' ? 'red' : 'blue';
       this.resetPositions();
       this.ui.hideOverlay();
-      this.ui.setStatus('2E PÉRIODE — COUP D\'ENVOI');
+      this.ui.setStatus(this.match.period === 2 ? '2E PÉRIODE — COUP D’ENVOI' : this.match.period === 3 ? 'PROLONGATION 1 — COUP D’ENVOI' : 'PROLONGATION 2 — COUP D’ENVOI');
       this.audio?.playFx('whistle');
     } else if (this.match.phase === 'fulltime') {
       this.match.reset();
@@ -1075,7 +1075,7 @@ export class Game {
           this.nextKickoffTeam = this.firstKickoffTeam === 'blue' ? 'red' : 'blue';
           this.resetPositions();
           this.ui.hideOverlay();
-          this.ui.setStatus('2E PÉRIODE — COUP D’ENVOI');
+          this.ui.setStatus(this.match.period === 2 ? '2E PÉRIODE — COUP D’ENVOI' : this.match.period === 3 ? 'PROLONGATION 1 — COUP D’ENVOI' : 'PROLONGATION 2 — COUP D’ENVOI');
         }
         for (const p of this.players) p.updateVisual(dt);
       } else if (this.match.phase === 'goal') {
