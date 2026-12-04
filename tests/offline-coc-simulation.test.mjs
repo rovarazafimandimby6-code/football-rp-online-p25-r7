@@ -62,3 +62,15 @@ test('offline COC: competition screen persists the draw and exposes playable car
   assert.ok(main.includes("action === 'play-coc-fixture'"));
   assert.ok(main.includes('recordOfflineCocMatchResult(coc, fixture.id'));
 });
+
+test('offline COC: an undecided knockout result cannot corrupt a scheduled fixture', () => {
+  const clubs = makeClubs();
+  const competition = createCupOfChampion({ seasonId:'tie-validation', clubs, drawSeed:'tie-validation' });
+  simulateOfflineCocProgress(competition, clubs);
+  assert.equal(competition.stage,'completed');
+  const match = competition.fixtures.find(item=>item.stage==='knockout' && item.round===1);
+  const result = recordOfflineCocMatchResult(competition, match.id, 1, 1);
+  assert.equal(result.ok,false);
+  assert.equal(match.status,'completed');
+  assert.equal(auditCupOfChampion(competition).ok,true);
+});
